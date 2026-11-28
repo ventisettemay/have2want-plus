@@ -216,6 +216,7 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
+          dedupe: ['react', 'react-dom'],
           manualChunks(id) {
             const normalized = id.replace(/\\/g, '/');
             if (!normalized.includes('/node_modules/')) return undefined;
@@ -228,16 +229,6 @@ export default defineConfig(({ mode }) => {
             }
             if (normalized.includes('/node_modules/jspdf/') || normalized.includes('/node_modules/html2canvas/')) {
               return 'vendor-pdf';
-            }
-            if (normalized.includes('/node_modules/lucide-react/') || normalized.includes('/node_modules/motion/')) {
-              return 'vendor-ui';
-            }
-            if (
-              normalized.includes('/node_modules/react/') ||
-              normalized.includes('/node_modules/react-dom/') ||
-              normalized.includes('/node_modules/scheduler/')
-            ) {
-              return 'vendor-react';
             }
             return undefined;
           },

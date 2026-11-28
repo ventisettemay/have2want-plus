@@ -1006,11 +1006,6 @@ export default function Globo3D({
     // Weather state reference inside Three.js
     let weatherEnabled = true;
 
-    // Sincronizza isRadarPlaying con isRadarPlayingRef
-    useEffect(() => {
-      isRadarPlayingRef.current = isRadarPlaying;
-    }, [isRadarPlaying]);
-
     toggleWeatherRef.current = (forceValue) => {
       const next = typeof forceValue === 'boolean' ? forceValue : !weatherEnabled;
       weatherEnabled = next;
