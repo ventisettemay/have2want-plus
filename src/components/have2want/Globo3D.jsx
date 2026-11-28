@@ -12,8 +12,9 @@ import { toast } from 'sonner';
 
 import { INITIAL_SATELLITES_CATALOG, satelliteEngine } from '@/lib/satelliteModularEngine';
 import { buildEngineeredSpacecraft, createSharedAerospaceMaterials } from '@/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
-import { composeRainViewerGlobeCanvas } from '@/lib/rainViewerGlobeLayer';
+import { collectRainViewerTimelineFrames, composeRainViewerGlobeCanvas } from '@/lib/rainViewerGlobeLayer';
 import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weatherService';
+import { satelliteTelemetryStore, computeInstantaneousOrbitTrack, altitudeKmToGlobeRadius } from '@/lib/satelliteTrackingService';
 
 // Database unificato ad altissima copertura per il raycasting su qualsiasi territorio del pianeta
 const ALL_COUNTRIES_DATA = (() => {
@@ -240,10 +241,34 @@ export default function Globo3D({
   const [isWeatherActive, setIsWeatherActive] = useState(true);
   const [isRadarPlaying, setIsRadarPlaying] = useState(true);
   const [radarTimestamp, setRadarTimestamp] = useState(null);
+  const [radarMeta, setRadarMeta] = useState({
+    status: 'loading',
+    source: 'RainViewer • Open-Meteo',
+    updatedAt: null,
+    frames: [],
+    frameIdx: 0,
+    isPlaying: false,
+  });
+  const radarStepRef = useRef(null);
   const [isGlobeToolsOpen, setIsGlobeToolsOpen] = useState(false);
   const globeListingEntriesRef = useRef([]);
   const globeMerchantGroupsRef = useRef([]);
   const globeChatGroupsRef = useRef([]);
+
+  // Stato selezione e telemetria reale dei satelliti CelesTrak GP/OMM
+  const [selectedSatelliteId, setSelectedSatelliteId] = useState(null);
+  const selectedSatelliteIdRef = useRef(null);
+  const setSelectedSatelliteSynced = (satId) => {
+    selectedSatelliteIdRef.current = satId;
+    setSelectedSatelliteId(satId);
+    if (onSelectSatelliteRef.current) {
+      onSelectSatelliteRef.current(satId);
+    }
+  };
+  const [satelliteTelemetryMap, setSatelliteTelemetryMap] = useState(() =>
+    satelliteTelemetryStore.getSnapshot(new Date())
+  );
+  const [isRefreshingSatellites, setIsRefreshingSatellites] = useState(false);
 
   // Helper per creare badge compatto per la bandiera e il nome nazione (con indicatore annunci presenti)
   const createCountrySprite = (country, isSelected, listingsCount = 0) => {
@@ -729,16 +754,21 @@ export default function Globo3D({
 
     // Sfera base con texture terrestre ad alta definizione
     const globoGeo = new THREE.SphereGeometry(raggioGlobo, 64, 64);
+    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
     const earthTexture = textureLoader.load('/textures/earth_atmos_2048.jpg');
     earthTexture.colorSpace = THREE.SRGBColorSpace;
+    earthTexture.anisotropy = maxAnisotropy;
     const earthNight = textureLoader.load('/textures/earth_night.jpg');
     earthNight.colorSpace = THREE.SRGBColorSpace;
+    earthNight.anisotropy = maxAnisotropy;
     const earthNormal = textureLoader.load('/textures/earth_normal_2048.jpg');
+    earthNormal.anisotropy = maxAnisotropy;
     const earthSpecular = textureLoader.load('/textures/earth_specular_2048.jpg');
+    earthSpecular.anisotropy = maxAnisotropy;
 
     const sunNormalizedDir = sunLight.position.clone().normalize();
 
-    // Shader PBR fotorealistico Terra Giorno/Notte con coordinate mondiali, bump map normale e illuminazione solare astronomica
+    // Shader PBR fotorealistico Terra Giorno/Notte con riflettanza oceanica orbitale naturale (zero griglie sintetiche)
     const initialGeo = Boolean(isGeoMode);
     const earthShaderDef = {
       uniforms: {
@@ -749,15 +779,18 @@ export default function Globo3D({
         uSunDirection: { value: sunNormalizedDir },
         uCameraWorldPos: { value: camera.position.clone() },
         uOpacity: { value: initialGeo ? 0.0 : 1.0 },
-        uTime: { value: 0 },
+        uTime: { value: 0.0 },
+        uWeatherActive: { value: initialGeo ? 0.0 : 1.0 },
       },
       vertexShader: `
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         varying vec3 vWorldPosition;
+        varying vec3 vLocalPos;
 
         void main() {
           vUv = uv;
+          vLocalPos = normalize(position);
           vec4 worldPos = modelMatrix * vec4(position, 1.0);
           vWorldPosition = worldPos.xyz;
           vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
@@ -775,68 +808,80 @@ export default function Globo3D({
         uniform vec3 uCameraWorldPos;
         uniform float uOpacity;
         uniform float uTime;
+        uniform float uWeatherActive;
 
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         varying vec3 vWorldPosition;
+        varying vec3 vLocalPos;
 
         void main() {
           vec3 worldNormal = normalize(vWorldNormal);
           vec3 viewDir = normalize(uCameraWorldPos - vWorldPosition);
 
-          // Calcolo perturbazione normale orografica sicura (anti-NaN)
+          // Calcolo perturbazione normale orografica sicura (solo rilievi terrestri, mari lisci)
           vec3 bump = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;
-          vec3 perturbedNormal = normalize(worldNormal + bump * 0.20);
+          float specMask = texture2D(uSpecularMap, vUv).r;
+          float oceanMask = smoothstep(0.22, 0.65, specMask);
+          float landBumpScale = mix(0.20, 0.02, oceanMask);
+          vec3 perturbedNormal = normalize(worldNormal + bump * landBumpScale);
           if (length(perturbedNormal) < 0.05) {
             perturbedNormal = worldNormal;
           }
 
-          // Onde e mare mosso su oceani (peturbazione normale procedurale animata)
-          float specMask = texture2D(uSpecularMap, vUv).r;
-          float oceanMask = smoothstep(0.10, 0.50, specMask);
-          if (oceanMask > 0.02) {
-            vec2 noiseUv = vUv * vec2(2.6, 1.9);
-            float n1 = fract(sin(dot(noiseUv, vec2(12.9898, 78.233))) * 43758.5453);
-            float n2 = fract(sin(dot(noiseUv * 2.1, vec2(3.1415, 2.718))) * 43758.5453);
-            float swell = sin((n1 + n2) * 6.28318 + uTime * 0.7) * 0.14;
-            vec3 swellBump = normalize(vec3(n1 * 2.0 - 1.0, swell, n2 * 2.0 - 1.0)) * 0.11;
-            perturbedNormal = normalize(perturbedNormal + swellBump * oceanMask * 0.55);
-          }
-
-          // Orientamento solare
-          float sunDot = dot(perturbedNormal, uSunDirection);
-
           // Campionamento texture giorno e notte con fallback base anti-schermo nero
           vec4 daySample = texture2D(uDayTexture, vUv);
           vec3 dayColor = daySample.rgb;
-          // Se la texture sta ancora caricando, applica base colore oceanico/continentale immediata
           if (length(dayColor) < 0.04) {
-            dayColor = vec3(0.06, 0.22, 0.42);
+            dayColor = vec3(0.04, 0.16, 0.34);
           }
 
           vec4 nightSample = texture2D(uNightTexture, vUv);
           // Luci cittadine dorate NASA Black Marble
-          vec3 cityLights = nightSample.rgb * vec3(1.6, 1.35, 0.90) * 3.2;
+          vec3 cityLights = nightSample.rgb * vec3(1.6, 1.35, 0.90) * 3.2 * (1.0 - oceanMask * 0.85);
 
-          // Riflesso speculare marino naturale e riposante (luccichio oceanico elegante, mai disco bianco bruciato)
-          float specMask = texture2D(uSpecularMap, vUv).r;
+          // Moto ondoso e correnti marine sugli oceani (onde e creste animate visibili su uWeatherActive)
+          vec3 p = normalize(vLocalPos);
+          float s1 = sin(dot(p, vec3(73.1, 41.7, -59.3)) + uTime * 1.35);
+          float s2 = sin(dot(p, vec3(-53.4, 89.2, 37.6)) - uTime * 1.12);
+          float s3 = cos(dot(p, vec3(31.9, -67.8, 94.1)) + uTime * 0.92);
+          float s4 = cos(dot(p, vec3(112.7, 29.3, 64.9)) - uTime * 1.65);
+          float organicSwell = (s1 + s2 + s3 + s4) * 0.25;
+          float waveCrests = smoothstep(0.28, 0.72, organicSwell) * oceanMask * uWeatherActive;
+          float roughSeaZone = smoothstep(0.15, 0.65, sin(dot(p, vec3(5.2, -3.7, 4.4)) + uTime * 0.15)) * oceanMask * uWeatherActive;
+
+          vec3 oceanTilt = normalize(
+            perturbedNormal +
+            vec3(organicSwell * 0.045, -organicSwell * 0.038, organicSwell * 0.032) * oceanMask * uWeatherActive
+          );
+          vec3 surfaceNormal = mix(perturbedNormal, oceanTilt, oceanMask);
+
+          float sunDot = dot(surfaceNormal, uSunDirection);
+          float fresnelOcean = pow(1.0 - max(dot(viewDir, surfaceNormal), 0.0), 3.4);
+
+          // Riflesso solare realistico sugli oceani (Orbital Sunglint + Fresnel marino naturale)
           vec3 halfDir = normalize(uSunDirection + viewDir);
-          float specAngle = max(dot(perturbedNormal, halfDir), 0.0);
-          float spec = pow(specAngle, 72.0) * specMask * 0.40;
-          vec3 specularColor = vec3(0.82, 0.92, 1.0) * spec * smoothstep(0.05, 0.35, sunDot);
+          float specAngle = max(dot(surfaceNormal, halfDir), 0.0);
+          float glintMod = mix(1.0, 0.80 + 0.22 * organicSwell, uWeatherActive);
+          float broadSheen = pow(specAngle, 26.0) * 0.14;
+          float sharpGlint = pow(specAngle, 128.0) * 0.42;
+          float totalSpec = (broadSheen + sharpGlint) * oceanMask * glintMod * smoothstep(0.02, 0.35, sunDot);
+          vec3 specularColor = vec3(0.95, 0.97, 1.0) * totalSpec;
+          vec3 oceanFresnelScatter = vec3(0.04, 0.18, 0.38) * fresnelOcean * oceanMask * smoothstep(-0.15, 0.48, sunDot) * 0.42;
+          vec3 marineSwellColor = vec3(0.22, 0.56, 0.88) * waveCrests * (0.14 + 0.16 * roughSeaZone);
 
           // Transizione fluida giorno/notte
           float dayFactor = smoothstep(-0.20, 0.22, sunDot);
 
-          // Bagliore dorato atmosferico lungo il terminatore (Alba e Tramonto)
-          float twilight = clamp(1.0 - abs(sunDot) / 0.28, 0.0, 1.0);
-          vec3 sunsetGlow = vec3(1.0, 0.52, 0.18) * pow(twilight, 2.5) * 0.60;
+          // Bagliore dorato atmosferico discreto lungo il terminatore (Alba e Tramonto)
+          float twilight = clamp(1.0 - abs(sunDot) / 0.22, 0.0, 1.0);
+          vec3 sunsetGlow = vec3(1.0, 0.56, 0.22) * pow(twilight, 3.0) * 0.18;
 
-          // Fondo oceanico notturno chiaramente leggibile (continenti e oceani sempre distinguibili anche di notte)
-          vec3 deepNight = dayColor * vec3(0.46, 0.56, 0.78) + vec3(0.05, 0.09, 0.16);
+          // Fondo oceanico notturno naturale ad alto contrasto + creste marine deboli
+          vec3 deepNight = dayColor * vec3(0.38, 0.50, 0.74) + vec3(0.02, 0.05, 0.11) + marineSwellColor * 0.45;
 
-          // Superficie diurna illuminata dal sole, nitida e luminosa
-          vec3 sunlitDay = dayColor * (1.06 + 0.34 * max(sunDot, 0.0));
+          // Superficie diurna fotorealistica con moto ondoso oceanico visibile
+          vec3 sunlitDay = dayColor * (1.03 + 0.30 * max(sunDot, 0.0)) + oceanFresnelScatter + marineSwellColor;
 
           vec3 finalColor = mix(deepNight + cityLights, sunlitDay + specularColor + sunsetGlow, dayFactor);
 
@@ -915,22 +960,7 @@ export default function Globo3D({
     }
     globeGroup.add(atmosMesh);
 
-    // 9. NUVOLE ATMOSFERICHE PULITE + RADAR METEOROLOGICO RAINVIEWER MORBIDO
-    // con dissolvenza allo zoom per evitare blocchi pixelati e fallback automatico su earth_clouds_1024.png
-    const softCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png');
-    softCloudsTexture.colorSpace = THREE.SRGBColorSpace;
-    const softCloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.44, 64, 48);
-    const softCloudsMat = new THREE.MeshStandardMaterial({
-      map: softCloudsTexture,
-      transparent: true,
-      opacity: 0.50,
-      blending: THREE.NormalBlending,
-      depthWrite: false,
-    });
-    const softCloudsMesh = new THREE.Mesh(softCloudsGeo, softCloudsMat);
-    softCloudsMesh.visible = !initialGeo;
-    globeGroup.add(softCloudsMesh);
-
+    // 9. RADAR METEOROLOGICO REALE RAINVIEWER (DOPPLER + SATELLITE IR, ZERO NUVOLE STATICHE FITTIZIE)
     const radarCanvas = document.createElement('canvas');
     radarCanvas.width = 1024;
     radarCanvas.height = 512;
@@ -940,25 +970,72 @@ export default function Globo3D({
     radarTexture.magFilter = THREE.LinearFilter;
 
     let hasRadarTiles = false;
-    let staticCloudsTexture = null;
-    const applyStaticCloudsFallback = () => {
-      if (!isAlive) return;
-      hasRadarTiles = false;
-      if (!staticCloudsTexture) {
-        staticCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png', () => {
-          if (isAlive) {
-            staticCloudsTexture.needsUpdate = true;
-            cloudsMat.needsUpdate = true;
-          }
-        });
-        staticCloudsTexture.colorSpace = THREE.SRGBColorSpace;
-      }
-      cloudsMat.map = staticCloudsTexture;
-      cloudsMat.opacity = 0.42;
-      cloudsMat.needsUpdate = true;
-    };
+    let latestRadarPayload = null;
+    let latestSatelliteFrame = null;
+    let timelineFramesCache = [];
 
-    const cloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.62, 64, 48);
+    // Strato nuvoloso atmosferico morbido e privo di artefatti/quadratini (5-tap blur + soglia smoothstep)
+    const staticCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png');
+    staticCloudsTexture.colorSpace = THREE.SRGBColorSpace;
+    staticCloudsTexture.minFilter = THREE.LinearFilter;
+    staticCloudsTexture.magFilter = THREE.LinearFilter;
+    staticCloudsTexture.anisotropy = maxAnisotropy;
+    const staticCloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.48, 64, 48);
+    const staticCloudsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uCloudTexture: { value: staticCloudsTexture },
+        uSunDirection: { value: sunNormalizedDir },
+        uOpacity: { value: initialGeo ? 0.0 : 0.46 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        uniform sampler2D uCloudTexture;
+        uniform vec3 uSunDirection;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+
+        void main() {
+          vec2 texel = vec2(1.0 / 1024.0, 1.0 / 512.0) * 2.4;
+          float c0 = texture2D(uCloudTexture, vUv).r;
+          float c1 = texture2D(uCloudTexture, vUv + vec2(texel.x, 0.0)).r;
+          float c2 = texture2D(uCloudTexture, vUv - vec2(texel.x, 0.0)).r;
+          float c3 = texture2D(uCloudTexture, vUv + vec2(0.0, texel.y)).r;
+          float c4 = texture2D(uCloudTexture, vUv - vec2(0.0, texel.y)).r;
+          float c5 = texture2D(uCloudTexture, vUv + vec2(texel.x, texel.y)).r;
+          float c6 = texture2D(uCloudTexture, vUv + vec2(-texel.x, texel.y)).r;
+          float c7 = texture2D(uCloudTexture, vUv + vec2(texel.x, -texel.y)).r;
+          float c8 = texture2D(uCloudTexture, vUv + vec2(-texel.x, -texel.y)).r;
+          float avgCloud = (c0 * 4.0 + (c1 + c2 + c3 + c4) * 2.0 + (c5 + c6 + c7 + c8)) / 16.0;
+
+          // Elimina al 100% ogni quadratino/artefatto di compressione della texture (< 0.42 -> trasparente)
+          float cloudAlpha = smoothstep(0.42, 0.92, avgCloud);
+          if (cloudAlpha < 0.01) discard;
+
+          float sunDot = dot(normalize(vWorldNormal), uSunDirection);
+          float dayLight = mix(0.30, 1.0, smoothstep(-0.22, 0.30, sunDot));
+          vec3 cloudColor = mix(vec3(0.55, 0.68, 0.88), vec3(0.97, 0.99, 1.0), dayLight);
+
+          gl_FragColor = vec4(cloudColor, cloudAlpha * uOpacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+    });
+    const staticCloudsMesh = new THREE.Mesh(staticCloudsGeo, staticCloudsMat);
+    staticCloudsMesh.visible = !initialGeo;
+    globeGroup.add(staticCloudsMesh);
+
+    const cloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.65, 64, 48);
     const cloudsMat = new THREE.MeshStandardMaterial({
       map: radarTexture,
       transparent: true,
@@ -967,54 +1044,116 @@ export default function Globo3D({
       depthWrite: false,
     });
     const cloudsMesh = new THREE.Mesh(cloudsGeo, cloudsMat);
-    // Nuvole sempre visibili di default (fallback statico applicato subito sotto);
-    // vengono nascoste solo nella vista politica/geo tramite il crossfade.
-    cloudsMesh.visible = !initialGeo;
+    cloudsMesh.visible = false;
     globeGroup.add(cloudsMesh);
 
-    // Mostra subito nuvole statiche pulite mentre RainViewer carica i tasselli radar
-    applyStaticCloudsFallback();
-
-    const refreshRealRadarOverlay = async () => {
+    const renderRadarFrameAtIndex = async (idx, payloadOverride = null) => {
+      const payload = payloadOverride || latestRadarPayload;
+      if (!payload || !isAlive) return;
+      const frames = collectRainViewerTimelineFrames(payload).slice(-6);
+      timelineFramesCache = frames;
+      if (frames.length === 0) {
+        hasRadarTiles = false;
+        cloudsMesh.visible = false;
+        setRadarMeta((prev) => ({
+          ...prev,
+          status: 'unavailable',
+          frames: [],
+          isPlaying: false,
+        }));
+        return;
+      }
+      const safeIdx = ((idx % frames.length) + frames.length) % frames.length;
+      const frame = frames[safeIdx];
       try {
-        const result = await composeRainViewerGlobeCanvas(radarCanvas);
+        const result = await composeRainViewerGlobeCanvas(radarCanvas, payload, frame, latestSatelliteFrame);
         if (!isAlive) return;
         if (result && result.tilesLoaded > 0) {
           hasRadarTiles = true;
           cloudsMat.map = radarTexture;
           cloudsMat.opacity = 0.72;
+          cloudsMesh.visible = weatherEnabled && !isPoliticalActiveRef.current;
           radarTexture.needsUpdate = true;
           cloudsMat.needsUpdate = true;
-          if (result.radarTimestamp) setRadarTimestamp(result.radarTimestamp);
-          if (result.satelliteTimestamp && !radarTimestamp) setRadarTimestamp(result.satelliteTimestamp);
+          setRadarMeta((prev) => ({
+            ...prev,
+            status: 'live',
+            source: result.source || 'RainViewer Doppler Radar + Open-Meteo',
+            updatedAt: result.radarTimestamp || result.satelliteTimestamp || frame.time || null,
+            frames,
+            frameIdx: safeIdx,
+          }));
         } else {
-          applyStaticCloudsFallback();
+          hasRadarTiles = false;
+          cloudsMesh.visible = false;
+          setRadarMeta((prev) => ({ ...prev, status: 'unavailable', isPlaying: false }));
         }
       } catch {
-        applyStaticCloudsFallback();
+        hasRadarTiles = false;
+        cloudsMesh.visible = false;
+        setRadarMeta((prev) => ({ ...prev, status: 'unavailable', isPlaying: false }));
+      }
+    };
+
+    radarStepRef.current = renderRadarFrameAtIndex;
+
+    const refreshRealRadarOverlay = async () => {
+      try {
+        const payload = await getRainViewerRadarData();
+        if (!isAlive) return;
+        if (!payload) {
+          hasRadarTiles = false;
+          cloudsMesh.visible = false;
+          setRadarMeta((prev) => ({ ...prev, status: 'unavailable', frames: [], isPlaying: false }));
+          return;
+        }
+        latestRadarPayload = payload;
+        latestSatelliteFrame =
+          payload.satelliteFrames && payload.satelliteFrames.length > 0
+            ? payload.satelliteFrames[payload.satelliteFrames.length - 1]
+            : null;
+        const frames = collectRainViewerTimelineFrames(payload).slice(-6);
+        timelineFramesCache = frames;
+        await renderRadarFrameAtIndex(Math.max(0, frames.length - 1), payload);
+      } catch {
+        if (!isAlive) return;
+        hasRadarTiles = false;
+        cloudsMesh.visible = false;
+        setRadarMeta((prev) => ({ ...prev, status: 'unavailable', frames: [], isPlaying: false }));
       }
     };
     refreshRealRadarOverlayRef.current = refreshRealRadarOverlay;
     const radarInitTimeout = setTimeout(refreshRealRadarOverlay, 600);
     const radarRefreshInterval = setInterval(refreshRealRadarOverlay, 5 * 60 * 1000);
 
-    // Gruppo badge meteo live (☀️ Sole, ☁️ Nubi, 🌧️ Pioggia, ❄️ Neve, ⛈️ Temporale)
+    // Gruppo badge meteo live (☀️ Sole, ☁️ Nubi, 🌧️ Pioggia, ❄️ Neve, ⛈️ Temporale) + flussi vento e particelle 3D
     const weatherMarkersGroup = new THREE.Group();
-    weatherMarkersGroup.visible = !initialGeo;
+    const windStreamGroup = new THREE.Group();
+    const precipParticlesGroup = new THREE.Group();
+    if (initialGeo) {
+      weatherMarkersGroup.visible = false;
+      windStreamGroup.visible = false;
+      precipParticlesGroup.visible = false;
+    }
     globeGroup.add(weatherMarkersGroup);
+    globeGroup.add(windStreamGroup);
+    globeGroup.add(precipParticlesGroup);
 
     // Weather state reference inside Three.js
     let weatherEnabled = true;
-
     toggleWeatherRef.current = (forceValue) => {
       const next = typeof forceValue === 'boolean' ? forceValue : !weatherEnabled;
       weatherEnabled = next;
       setIsWeatherActive(next);
-      if (next) setShowWeatherLegend(true);
       if (!isPoliticalActiveRef.current) {
-        cloudsMesh.visible = next;
-        softCloudsMesh.visible = next;
+        staticCloudsMesh.visible = next;
+        cloudsMesh.visible = next && hasRadarTiles;
         weatherMarkersGroup.visible = next;
+        windStreamGroup.visible = next;
+        precipParticlesGroup.visible = next;
+        if (globoMat.uniforms?.uWeatherActive) {
+          globoMat.uniforms.uWeatherActive.value = next ? 1.0 : 0.0;
+        }
       }
       return next;
     };
@@ -1038,7 +1177,7 @@ export default function Globo3D({
 
     if (initialGeo) {
       cloudsMesh.visible = false;
-      softCloudsMesh.visible = false;
+      staticCloudsMesh.visible = false;
       weatherMarkersGroup.visible = false;
       atmosMesh.visible = false;
       sunLight.intensity = 0.95;
@@ -1104,7 +1243,7 @@ export default function Globo3D({
           atmosMesh.visible = !nextActive;
           if (nextActive) {
             cloudsMesh.visible = false;
-            softCloudsMesh.visible = false;
+            staticCloudsMesh.visible = false;
             weatherMarkersGroup.visible = false;
             atmosMesh.visible = false;
             sunLight.intensity = 0.95;
@@ -1112,7 +1251,7 @@ export default function Globo3D({
             cyanRimLight.intensity = 0.15;
           } else {
             cloudsMesh.visible = weatherEnabled;
-            softCloudsMesh.visible = weatherEnabled;
+            staticCloudsMesh.visible = weatherEnabled;
             weatherMarkersGroup.visible = weatherEnabled;
             atmosMesh.visible = true;
             sunLight.intensity = 1.25;
@@ -1156,46 +1295,105 @@ export default function Globo3D({
       createdResources.push({ mat });
     });
 
+    const computeRelayOrbitPos = (satEntry, angle) => {
+      const r = satEntry.orbitRadius || raggioGlobo * (satEntry.orbitMultiplier || 1.24);
+      const inc = satEntry.inclination || 0.4;
+      const yaw = satEntry.startAngle || 0;
+      const p = new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+      p.applyAxisAngle(new THREE.Vector3(1, 0, 0), inc);
+      p.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      return p;
+    };
+
+    const ensureCircularRelayOrbitGeometry = (satEntry) => {
+      if (!satEntry || !satEntry.orbitLine || satEntry.orbitMode === 'circular') return;
+      const pts = [];
+      const segments = 96;
+      for (let i = 0; i < segments; i++) {
+        pts.push(computeRelayOrbitPos(satEntry, (i / segments) * Math.PI * 2));
+      }
+      if (satEntry.orbitLine.geometry) satEntry.orbitLine.geometry.dispose();
+      satEntry.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+      satEntry.orbitMode = 'circular';
+    };
+
     const activeSatellites = [];
     const satellitesData = INITIAL_SATELLITES_CATALOG.map((sat) => ({
       ...sat,
       orbitRadius: raggioGlobo * sat.orbitMultiplier,
+      angle: sat.startAngle || 0,
     }));
 
-    satellitesData.forEach((sat) => {
-      // 1. Linea orbitale 3D visibile nello spazio intorno alla Terra
-      const orbitPoints = [];
-      const orbitSegments = 128;
-      for (let i = 0; i <= orbitSegments; i++) {
-        const theta = (i / orbitSegments) * Math.PI * 2;
-        orbitPoints.push(new THREE.Vector3(
-          sat.orbitRadius * Math.cos(theta),
-          sat.orbitRadius * Math.sin(theta) * Math.sin(sat.inclination),
-          sat.orbitRadius * Math.sin(theta) * Math.cos(sat.inclination)
-        ));
+    const rebuildSatelliteOrbitGeometry = (satEntry, nowDate) => {
+      if (!satEntry || !satEntry.orbitLine) return;
+      const omm = satelliteTelemetryStore.getOmmRecord(satEntry.id);
+      if (!omm) {
+        return;
       }
-      const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+      const trackPoints = computeInstantaneousOrbitTrack(omm, nowDate, 96);
+      if (!trackPoints || trackPoints.length < 3) {
+        return;
+      }
+      const vectors = trackPoints.map((pt) =>
+        convertiCoordinate(pt.lat, pt.lng, altitudeKmToGlobeRadius(pt.altitudeKm, raggioGlobo))
+      );
+      if (satEntry.orbitLine.geometry) {
+        satEntry.orbitLine.geometry.dispose();
+      }
+      satEntry.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(vectors);
+      satEntry.orbitMode = 'live';
+      satEntry.lastOrbitSyncMs = nowDate.getTime();
+    };
+
+    satellitesData.forEach((sat) => {
+      // 1. Traiettoria orbitale (reale da CelesTrak OMM per NORAD live o orbita relay calibrata per nodi logici)
+      const orbitGeo = new THREE.BufferGeometry();
       const orbitMat = new THREE.LineBasicMaterial({
         color: new THREE.Color(sat.color),
         transparent: true,
         opacity: 0.04,
       });
       const orbitLine = new THREE.LineLoop(orbitGeo, orbitMat);
+      orbitLine.visible = false;
       globeGroup.add(orbitLine);
-      createdResources.push({ geo: orbitGeo, mat: orbitMat });
+      createdResources.push({ mat: orbitMat });
 
-      // 2. Modello ingegneristico 3D del veicolo spaziale
-      const { craftGroup, clickables, strobeBeacons, radarPulse, lightMode } = buildEngineeredSpacecraft(
+      // 2. Collegamento visivo Nadir (raggio verticale dal satellite alla sua proiezione sulla Terra)
+      const nadirGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 1, 0),
+      ]);
+      const nadirMat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(sat.color),
+        transparent: true,
+        opacity: 0.45,
+      });
+      const nadirLine = new THREE.Line(nadirGeo, nadirMat);
+      nadirLine.visible = false;
+      globeGroup.add(nadirLine);
+      createdResources.push({ geo: nadirGeo, mat: nadirMat });
+
+      const footprintGeo = new THREE.RingGeometry(0.9, 1.8, 28);
+      const footprintMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(sat.color),
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const nadirFootprint = new THREE.Mesh(footprintGeo, footprintMat);
+      nadirFootprint.visible = false;
+      globeGroup.add(nadirFootprint);
+      createdResources.push({ geo: footprintGeo, mat: footprintMat });
+
+      // 3. Modello ingegneristico 3D del veicolo spaziale
+      const { craftGroup, clickables, strobeBeacons, radarPulse, badgeSprite, lightMode } = buildEngineeredSpacecraft(
         sat,
         sharedAerospaceMaterials,
         textureLoader
       );
+      craftGroup.visible = false;
       globeGroup.add(craftGroup);
-
-      // Sincronizzazione immediata visibilità iniziale dallo stato dell engine (Zero sprechi GPU)
-      const isActiveInitial = satelliteEngine.isSatelliteActive(sat.id);
-      craftGroup.visible = isActiveInitial;
-      orbitLine.visible = isActiveInitial;
 
       clickables.forEach((mesh) => {
         clickableNodes.push(mesh);
@@ -1205,28 +1403,102 @@ export default function Globo3D({
         ...sat,
         craftGroup,
         orbitLine,
+        nadirLine,
+        nadirFootprint,
         strobeBeacons: strobeBeacons || [],
         radarPulse,
+        badgeSprite,
         lightMode,
-        angle: sat.startAngle ?? sat.angle ?? 0,
-        orbitRadius: sat.orbitRadius,
-        inclination: sat.inclination,
-        speed: sat.speed,
+        orbitMode: 'none',
+        lastOrbitSyncMs: 0,
       });
     });
 
-    // Sottoscrizione reattiva al satelliteModularEngine: toggle ON/OFF istantaneo senza MAI distruggere o ricreare le mesh Three.js
-    const unsubscribeEngine = satelliteEngine.subscribe((states) => {
+    const syncSatellitesRealState = () => {
+      const nowDate = new Date();
+      const snap = satelliteTelemetryStore.getSnapshot(nowDate);
+      setSatelliteTelemetryMap(snap);
+
       activeSatellites.forEach((sat) => {
-        const active = states[sat.id] !== false;
-        if (sat.craftGroup) {
-          sat.craftGroup.visible = active;
+        const engineActive = satelliteEngine.isSatelliteActive(sat.id);
+        const telemetry = snap[sat.id];
+        if (!engineActive) {
+          sat.craftGroup.visible = false;
+          sat.orbitLine.visible = false;
+          sat.nadirLine.visible = false;
+          sat.nadirFootprint.visible = false;
+          return;
         }
-        if (sat.orbitLine) {
-          sat.orbitLine.visible = active;
+
+        const hasRealTrack =
+          telemetry &&
+          telemetry.status === 'live' &&
+          typeof telemetry.lat === 'number' &&
+          typeof telemetry.lng === 'number' &&
+          typeof telemetry.altitudeKm === 'number';
+
+        if (hasRealTrack) {
+          rebuildSatelliteOrbitGeometry(sat, nowDate);
+          const orbitR = altitudeKmToGlobeRadius(telemetry.altitudeKm, raggioGlobo);
+          const pos = convertiCoordinate(telemetry.lat, telemetry.lng, orbitR);
+          sat.craftGroup.position.copy(pos);
+        } else {
+          ensureCircularRelayOrbitGeometry(sat);
+          const pos = computeRelayOrbitPos(sat, sat.angle || 0);
+          sat.craftGroup.position.copy(pos);
+        }
+
+        sat.craftGroup.visible = true;
+        sat.orbitLine.visible = true;
+        const isSelected = selectedSatelliteIdRef.current === sat.id;
+        sat.orbitLine.material.opacity = isSelected ? 0.72 : 0.22;
+
+        // Aggiorna Nadir e Footprint
+        if (sat.nadirLine && sat.nadirFootprint) {
+          const craftPos = sat.craftGroup.position.clone();
+          sat.nadirLine.scale.set(1, craftPos.length(), 1);
+          sat.nadirLine.position.copy(craftPos.clone().multiplyScalar(0.5));
+          sat.nadirLine.lookAt(new THREE.Vector3(0, 0, 0));
+          sat.nadirLine.visible = true;
+
+          const footprintR = raggioGlobo + 1.2;
+          const nadirPos = craftPos.clone().normalize().multiplyScalar(footprintR);
+          sat.nadirFootprint.position.copy(nadirPos);
+          sat.nadirFootprint.lookAt(new THREE.Vector3(0, 0, 0));
+          sat.nadirFootprint.visible = true;
+        }
+
+        // Badge billboard
+        if (sat.badgeSprite) {
+          sat.badgeSprite.position.copy(sat.craftGroup.position.clone().add(new THREE.Vector3(0, 14.5, 0)));
+          sat.badgeSprite.visible = true;
+        }
+
+        if (sat.strobeBeacons && sat.strobeBeacons.length > 0) {
+          sat.strobeBeacons.forEach((b) => {
+            b.visible = true;
+          });
         }
       });
+    };
+
+    const unsubscribeEngine = satelliteEngine.subscribe(() => {
+      syncSatellitesRealState();
     });
+    const unsubscribeTelemetry = satelliteTelemetryStore.subscribe((snap) => {
+      if (!isAlive) return;
+      setSatelliteTelemetryMap(snap);
+      syncSatellitesRealState();
+    });
+    satelliteTelemetryStore.refreshAll().catch(() => {});
+    const telemetryOmmRefreshInterval = setInterval(() => {
+      satelliteTelemetryStore.refreshAll(true).catch(() => {});
+    }, 15 * 60 * 1000);
+    const telemetryHudTicker = setInterval(() => {
+      if (isAlive) {
+        setSatelliteTelemetryMap(satelliteTelemetryStore.getSnapshot(new Date()));
+      }
+    }, 1000);
 
     // A) BANDIERE E INDICATORI DEI PAESI (Sempre visibili sul globo per capire dove si trovano gli annunci)
     const sourceListings = (allListings && allListings.length > 0) ? allListings : (listings || []);
@@ -2227,7 +2499,7 @@ export default function Globo3D({
       const radarZoomFade = THREE.MathUtils.clamp((currentCameraDist - 85) / 35, 0.14, 1.0);
       if (weatherEnabled && !isPoliticalActiveRef.current) {
         cloudsMat.opacity = (hasRadarTiles ? 0.72 : 0.42) * radarZoomFade;
-        softCloudsMat.opacity = 0.50 * (0.45 + 0.55 * radarZoomFade);
+        staticCloudsMat.opacity = 0.50 * (0.45 + 0.55 * radarZoomFade);
       }
 
       // Lo strato radar reale RainViewer resta ancorato alle coordinate geografiche di globeGroup
@@ -2375,9 +2647,9 @@ export default function Globo3D({
       politicalTexture.dispose();
       cloudsGeo.dispose();
       cloudsMat.dispose();
-      softCloudsGeo.dispose();
-      softCloudsMat.dispose();
-      softCloudsTexture.dispose();
+      staticCloudsGeo.dispose();
+      staticCloudsMat.dispose();
+      staticCloudsTexture.dispose();
       radarTexture.dispose();
       if (staticCloudsTexture) {
         staticCloudsTexture.dispose();
