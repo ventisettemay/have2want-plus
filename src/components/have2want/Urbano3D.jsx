@@ -47,8 +47,8 @@ import WeatherAtmosphereOverlay from './WeatherAtmosphereOverlay';
 import StreetView360Modal from './StreetView360Modal';
 import MerchantDetailModal from './MerchantDetailModal';
 import { getRealtimeWeather, getRainViewerRadarData, getRouteWeatherForecast } from '@/lib/weatherService';
-import { getExternalServicesForArea, fetchRealExternalServicesForArea } from '@/lib/externalGatewayServices';
-import { calculateRealRoutes, distanceToRouteMeters } from '@/lib/routingService';
+import { getExternalServicesForArea } from '@/lib/externalGatewayServices';
+import { calculateRealRoute, recalculateRoute, getAlternativeRoutes } from '@/lib/routingService';
 import { collectRainViewerTimelineFrames, buildRainViewerMapLibreTileUrl } from '@/lib/rainViewerGlobeLayer';
 import { buildOsmBuildingLayers, TERRARIUM_DEM_SOURCE_CONFIG } from '@/lib/osmBuildingEnhancer';
 import { UrbanoThreeCustomLayer } from '@/lib/urbanoThreeLayer';
@@ -191,79 +191,6 @@ export function computeGpsCameraEaseOptions({
   return options;
 }
 
-function RouteWeatherSparkline({ points = [] }) {
-  if (!Array.isArray(points) || points.length === 0) return null;
-  const temps = points.map((p) => Number(p.temp ?? p.temperature ?? 15));
-  const minT = Math.min(...temps);
-  const maxT = Math.max(...temps);
-  const rangeT = Math.max(1, maxT - minT);
-  const svgW = 240;
-  const svgH = 44;
-  const padX = 14;
-  const coords = points.map((pt, i) => {
-    const x =
-      points.length === 1
-        ? svgW / 2
-        : padX + (i / (points.length - 1)) * (svgW - padX * 2);
-    const t = Number(pt.temp ?? pt.temperature ?? 15);
-    const y = 30 - ((t - minT) / rangeT) * 18;
-    const wind = Math.min(20, Math.max(3, Math.round((Number(pt.windSpeed ?? 8) / 45) * 18)));
-    return { x, y, wind, pt, t };
-  });
-  const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-
-  return (
-    <div className="w-full rounded-xl bg-black/55 border border-sky-500/30 p-2 space-y-1.5">
-      <div className="flex items-center justify-between text-[10px]">
-        <span className="font-black text-sky-300 uppercase tracking-wider">
-          Grafico Meteo Tratta (Temp °C / Vento)
-        </span>
-        <span className="font-mono text-zinc-400">
-          {minT.toFixed(0)}°C – {maxT.toFixed(0)}°C
-        </span>
-      </div>
-      <svg
-        viewBox={`0 0 ${svgW} ${svgH}`}
-        className="w-full h-11 overflow-visible"
-        aria-label="Grafico meteo lungo il percorso"
-      >
-        <polyline
-          fill="none"
-          stroke="#38bdf8"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          points={polylinePoints}
-        />
-        {coords.map((c, idx) => (
-          <g key={idx}>
-            <rect
-              x={c.x - 4}
-              y={svgH - c.wind}
-              width="8"
-              height={c.wind}
-              rx="2"
-              fill={c.pt.isRain || c.pt.precipProb > 45 ? '#60a5fa' : '#00ff66'}
-              opacity="0.45"
-            />
-            <circle cx={c.x} cy={c.y} r="3.2" fill="#00ff66" stroke="#020617" strokeWidth="1" />
-            <text
-              x={c.x}
-              y={Math.max(9, c.y - 6)}
-              textAnchor="middle"
-              fill="#e2e8f0"
-              fontSize="8.5"
-              fontWeight="bold"
-            >
-              {Math.round(c.t)}°
-            </text>
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
-
 export default function Urbano3D({
   centroLat,
   centroLng,
@@ -311,8 +238,6 @@ export default function Urbano3D({
   const merchantMarkersRef = useRef([]);
   const userArrowMarkerRef = useRef(null);
   const userArrowInnerRef = useRef(null);
-  const threeLayerRef = useRef(null);
-  const threeSceneEntitiesRef = useRef([]);
   const watchIdRef = useRef(null);
   const prevGpsRef = useRef(null);
   const activeRouteRef = useRef(null);
@@ -320,6 +245,8 @@ export default function Urbano3D({
   const orbitIntervalRef = useRef(null);
   const userHasAdjustedZoomRef = useRef(false);
   const userHasPannedRef = useRef(false);
+  const threeLayerRef = useRef(null);
+  const threeSceneEntitiesRef = useRef([]);
   const lastRerouteAtRef = useRef(0);
   const isReroutingRef = useRef(false);
   const lastSpokenBannerRef = useRef('');
@@ -327,23 +254,23 @@ export default function Urbano3D({
   const [selectedSponsor, setSelectedSponsor] = useState(null);
   const [selectedMerchantModal, setSelectedMerchantModal] = useState(null);
   const [cloudMerchants, setCloudMerchants] = useState([]);
-  const [realExternalServices, setRealExternalServices] = useState([]);
   const [pitch, setPitch] = useState(60); // 60° = Prospettiva 3D volumetrica reale per visualizzare gli edifici che sorgono
   const [bearing, setBearing] = useState(15);
   const [is3D, setIs3D] = useState(true); // 3D attivo di default
   const [isOrbiting, setIsOrbiting] = useState(false);
   const [mapStyleMode, setMapStyleMode] = useState('vector3d'); // DEFAULT: 'vector3d' con confini nitidi
   const [showBuildings3D, setShowBuildings3D] = useState(true); // EDIFICI 3D SEMPRE ATTIVI DI DEFAULT
-  const [showTerrain3D, setShowTerrain3D] = useState(true);
+  const [showTerrain3D, setShowTerrain3D] = useState(false);
   const [selectedCity, setSelectedCity] = useState(countryName || placeData?.name || 'Territorio');
   const [showWorldModal, setShowWorldModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showWeatherModal, setShowWeatherModal] = useState(false);
-  const [showWebcamsModal, setShowWebcamsModal] = useState(false);
-  const [useGooglePhotorealistic, setUseGooglePhotorealistic] = useState(false);
   const [showStreetView, setShowStreetView] = useState(false);
   const [weatherData, setWeatherData] = useState(null);
   const [weatherEffectsEnabled, setWeatherEffectsEnabled] = useState(true);
+  const [realExternalServices, setRealExternalServices] = useState([]);
+  const [showWebcamsModal, setShowWebcamsModal] = useState(false);
+  const [useGooglePhotorealistic, setUseGooglePhotorealistic] = useState(false);
   const [radarOverlayEnabled, setRadarOverlayEnabled] = useState(false);
   const [radarHost, setRadarHost] = useState('');
   const [radarFrames, setRadarFrames] = useState([]);
@@ -355,6 +282,8 @@ export default function Urbano3D({
   const [activeRoute, setActiveRoute] = useState(null);
   const [routeWeather, setRouteWeather] = useState(null);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [showRoutePlanner, setShowRoutePlanner] = useState(false);
+  const [isUrbanToolsOpen, setIsUrbanToolsOpen] = useState(false);
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isGpsFollowPaused, setIsGpsFollowPaused] = useState(false);
@@ -363,13 +292,134 @@ export default function Urbano3D({
   navProfileRef.current = navProfile;
   const [userLocation, setUserLocation] = useState(null);
   const [navDestination, setNavDestination] = useState(null);
-  const [showRoutePlanner, setShowRoutePlanner] = useState(false);
-  const [isUrbanToolsOpen, setIsUrbanToolsOpen] = useState(false);
+  const [alternativeRoutes, setAlternativeRoutes] = useState([]);
+  const [showAlternativeRoutes, setShowAlternativeRoutes] = useState(false);
+  const [selectedAlternativeIndex, setSelectedAlternativeIndex] = useState(-1);
   const [placeSearchQuery, setPlaceSearchQuery] = useState('');
   const [placeSearchResults, setPlaceSearchResults] = useState([]);
   const [isSearchingPlace, setIsSearchingPlace] = useState(false);
 
   activeRouteRef.current = activeRoute;
+
+  // Sintesi vocale indicazioni svolta-per-svolta (Web Speech API)
+  useEffect(() => {
+    if (!isNavigating || !voiceEnabled || !nextTurnBanner?.text) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (lastSpokenBannerRef.current === nextTurnBanner.text) return;
+    lastSpokenBannerRef.current = nextTurnBanner.text;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(nextTurnBanner.text);
+      utter.lang = 'it-IT';
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignora eventuali restrizioni browser autoplay
+    }
+  }, [isNavigating, voiceEnabled]);
+
+  // Caricamento e rimozione overlay radar RainViewer direttamente su MapLibre
+  const updateMapLibreRadarLayer = (host, frame) => {
+    const map = mapRef.current;
+    if (!map || !frame) return;
+    const tileUrl = buildRainViewerMapLibreTileUrl(host, frame, false);
+    const applyLayer = () => {
+      try {
+        if (map.getLayer('rainviewer-radar-layer')) {
+          map.removeLayer('rainviewer-radar-layer');
+        }
+        if (map.getSource('rainviewer-radar-source')) {
+          map.removeSource('rainviewer-radar-source');
+        }
+        map.addSource('rainviewer-radar-source', {
+          type: 'raster',
+          tiles: [tileUrl],
+          tileSize: 256,
+          maxzoom: 12,
+          attribution: 'RainViewer Radar',
+        });
+        const beforeId = map.getLayer('3d-buildings') ? '3d-buildings' : undefined;
+        map.addLayer(
+          {
+            id: 'rainviewer-radar-layer',
+            type: 'raster',
+            source: 'rainviewer-radar-source',
+            paint: { 'raster-opacity': 0.58 },
+          },
+          beforeId
+        );
+      } catch (e) {
+        console.warn('RainViewer MapLibre layer notice:', e);
+      }
+    };
+    if (map.isStyleLoaded()) {
+      applyLayer();
+    } else {
+      map.once('load', applyLayer);
+    }
+  };
+
+  // Overlay radar RainViewer: attiva/disattiva layer su mappa
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!radarOverlayEnabled) {
+      setRadarPlaying(false);
+      if (map) {
+        try {
+          if (map.getLayer('rainviewer-radar-layer')) map.removeLayer('rainviewer-radar-layer');
+          if (map.getSource('rainviewer-radar-source')) map.removeSource('rainviewer-radar-source');
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+
+    let alive = true;
+    setRadarLoading(true);
+    setRadarError(false);
+    getRainViewerRadarData()
+      .then((payload) => {
+        if (!alive) return;
+        const frames = collectRainViewerTimelineFrames(payload);
+        if (!payload || frames.length === 0) {
+          setRadarError(true);
+          setRadarFrames([]);
+          toast.error('Radar meteorologico RainViewer non disponibile');
+          return;
+        }
+        const host = payload.host || 'https://tilecache.rainviewer.com';
+        const lastIdx = Math.max(0, frames.length - 1);
+        setRadarHost(host);
+        setRadarFrames(frames);
+        setRadarFrameIdx(lastIdx);
+        setRadarSourceLabel(payload.source || 'RainViewer Doppler Radar');
+        updateMapLibreRadarLayer(host, frames[lastIdx]);
+      })
+      .catch(() => {
+        if (alive) setRadarError(true);
+      })
+      .finally(() => {
+        if (alive) setRadarLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [radarOverlayEnabled, mapStyleMode]);
+
+  // Animazione timeline radar (frame successivi)
+  useEffect(() => {
+    if (!radarOverlayEnabled || !radarPlaying || radarFrames.length <= 1 || !radarHost) return;
+    const timer = setInterval(() => {
+      setRadarFrameIdx((prev) => {
+        const nextIdx = (prev + 1) % radarFrames.length;
+        updateMapLibreRadarLayer(radarHost, radarFrames[nextIdx]);
+        return nextIdx;
+      });
+    }, 1700);
+    return () => clearInterval(timer);
+  }, [radarOverlayEnabled, radarPlaying, radarFrames, radarHost]);
 
   // Unisci sempre INITIAL_PI_MERCHANTS + prop sponsoredBusinesses + Firestore senza duplicati
   const allMerchants = useMemo(() => {
@@ -499,95 +549,6 @@ export default function Urbano3D({
       setSelectedCity(placeData.name || countryName);
     }
   }, [placeData, countryName]);
-
-  // Carica servizi territoriali reali da OpenStreetMap Overpass API per l'area corrente (zero coordinate inventate)
-  useEffect(() => {
-    if (!hasValidCoords) {
-      setRealExternalServices([]);
-      return;
-    }
-    let alive = true;
-    fetchRealExternalServicesForArea(
-      effectiveLat,
-      effectiveLng,
-      selectedCity,
-      currentPlace?.countryCode || ''
-    )
-      .then((res) => {
-        if (!alive) return;
-        if (Array.isArray(res?.places)) {
-          setRealExternalServices(res.places);
-        }
-      })
-      .catch(() => {
-        if (alive) setRealExternalServices([]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [hasValidCoords, effectiveLat, effectiveLng, selectedCity, currentPlace?.countryCode]);
-
-  // Elenco entità 3D GLB architettoniche ancorate a coordinate reali verificabili (Zero box fittizi)
-  const threeSceneEntities = useMemo(() => {
-    const entities = [];
-    allMerchants.forEach((biz) => {
-      if (!isValidCoord(biz?.lat, biz?.lng)) return;
-      const pinVisual = classifyMerchantPin(biz);
-      const isDouble = pinVisual.type === 'DOUBLE_RING';
-      const isPi = pinVisual.type === 'PI_ACCEPTED';
-      entities.push({
-        id: `merchant_glb_${biz.id}`,
-        assetKey: isDouble ? 'commercial_hub' : 'merchant_pavilion',
-        lat: biz.lat,
-        lng: biz.lng,
-        scale: isDouble ? 12 : 9,
-        tintHex: isPi ? 0x8b5cf6 : 0xfbbf24,
-      });
-    });
-
-    let civicTreeCount = 0;
-    realExternalServices.slice(0, 14).forEach((svc) => {
-      if (!isValidCoord(svc?.lat, svc?.lng)) return;
-      if (svc.category === 'event_fair' || svc.category === 'pro_ethical') {
-        entities.push({
-          id: `civic_glb_${svc.id}`,
-          assetKey: 'civic_landmark',
-          lat: svc.lat,
-          lng: svc.lng,
-          scale: 13,
-        });
-        if (civicTreeCount < 3) {
-          civicTreeCount += 1;
-          entities.push({
-            id: `tree_glb_${svc.id}`,
-            assetKey: 'urban_tree',
-            lat: svc.lat + 0.00009,
-            lng: svc.lng + 0.00011,
-            scale: 4.5,
-          });
-        }
-      } else if (svc.category === 'supermarket_flyer' || svc.category === 'nightlife') {
-        entities.push({
-          id: `hub_glb_${svc.id}`,
-          assetKey: 'commercial_hub',
-          lat: svc.lat,
-          lng: svc.lng,
-          scale: 11,
-        });
-      } else if (svc.category === 'locker') {
-        entities.push({
-          id: `pavilion_glb_${svc.id}`,
-          assetKey: 'merchant_pavilion',
-          lat: svc.lat,
-          lng: svc.lng,
-          scale: 8.5,
-        });
-      }
-    });
-    return entities;
-  }, [allMerchants, realExternalServices]);
-
-  threeSceneEntitiesRef.current = threeSceneEntities;
 
   // Normalizza gli annunci con coordinate visibili e supporto dedicato a ogni città
   const annunci = useMemo(() => {
@@ -787,36 +748,28 @@ export default function Urbano3D({
   useEffect(() => {
     if (!mapContainerRef.current || !hasValidCoords) return;
 
-    // Tile Raster Satellitari HD (Esri World Imagery - maxzoom limitato per evitare tile inesistenti allo zoom urbano)
+    // Tile Raster Satellitari HD (Esri World Imagery)
     const esriSatelliteTiles = [
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     ];
-    // Etichette stradali OpenStreetMap/OpenFreeMap (copertura globale,zero API key) - usate come overlay sulla vista satellitare
     const esriRoadsTiles = [
-      'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
     ];
-    // Etichette luoghi OpenStreetMap/OpenFreeMap (copertura globale, zero API key)
     const esriPlacesTiles = [
-      'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
     ];
 
-    // Tile Stradali CartoDB Positron (Copertura globale inclusa Cina/Pechino, Zero API key, OpenStreetMap)
+    // Tile Stradali Esri World Street Map HD (Senza filigrana, Zero API key)
     const esriStreetTiles = [
-      'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     ];
 
-    // Tile Notturne CartoDB Dark Matter (Notturno HD pulito, Zero filigrana, copertura globale)
+    // Tile Notturne Esri Dark Gray Base (Notturno HD pulito, Zero filigrana)
     const esriDarkTiles = [
-      'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     ];
     const esriDarkLabelsTiles = [
-      'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
     ];
 
     const isSatellite = mapStyleMode === 'satellite';
@@ -831,14 +784,14 @@ export default function Urbano3D({
             type: 'raster',
             tiles: esriSatelliteTiles,
             tileSize: 256,
-            maxzoom: 16,
+            maxzoom: 20,
             attribution: '© Esri, Maxar',
           },
           'roads-overlay': {
             type: 'raster',
             tiles: esriRoadsTiles,
             tileSize: 256,
-            maxzoom: 16,
+            maxzoom: 20,
           },
           'openmaptiles': {
             type: 'vector',
@@ -848,7 +801,7 @@ export default function Urbano3D({
             type: 'raster',
             tiles: esriPlacesTiles,
             tileSize: 256,
-            maxzoom: 16,
+            maxzoom: 20,
           },
           'terrain-dem': {
             type: 'raster-dem',
@@ -865,7 +818,7 @@ export default function Urbano3D({
             tiles: esriStreetTiles,
             tileSize: 256,
             maxzoom: 19,
-            attribution: '© OpenStreetMap contributors',
+            attribution: '© Esri, HERE, Garmin, USGS, OpenStreetMap',
           },
           'openmaptiles': {
             type: 'vector',
@@ -885,7 +838,7 @@ export default function Urbano3D({
             tiles: esriDarkTiles,
             tileSize: 256,
             maxzoom: 19,
-            attribution: '© OpenStreetMap contributors',
+            attribution: '© Esri, DeLorme, NAVTEQ',
           },
           'night-labels': {
             type: 'raster',
@@ -2717,12 +2670,29 @@ export default function Urbano3D({
               duration: 3000,
             });
           }}
+          className="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300 shadow-xl backdrop-blur-xl flex items-center justify-center cursor-pointer transition-all active:scale-90 font-black text-[11px]"
           title="Street View 360°: Gira per le strade con il nostro sistema di navigazione"
         >
           <span>360°</span>
         </button>
 
-        {/* TOGGLE GOOGLE PHOTOREALISTIC 3D TILES OPZIONALE (GATED DA CHIAVE API) */}
+        {/* VOCE GUIDA NAVIGAZIONE */}
+        <button
+          id="btn-urbano-voice"
+          type="button"
+          onClick={() => setVoiceEnabled((prev) => !prev)}
+          className={`w-10 h-10 rounded-xl shadow-xl flex flex-col items-center justify-center cursor-pointer transition-all border active:scale-90 font-black text-[8px] ${
+            voiceEnabled
+              ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-emerald-500/30'
+              : 'bg-slate-900/90 text-zinc-400 border-slate-700/80 hover:bg-slate-800'
+          }`}
+          title={voiceEnabled ? 'Disattiva voce guida' : 'Attiva voce guida italiana'}
+        >
+          {voiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          <span className="leading-none mt-0.5">VOCE</span>
+        </button>
+
+        {/* GOOGLE PHOTOREALISTIC 3D TILES (FOTO3D) */}
         <button
           id="btn-urbano-photorealistic"
           type="button"
@@ -2730,7 +2700,7 @@ export default function Urbano3D({
             const hasKey = Boolean(getConfiguredGoogleMapsKey());
             if (!useGooglePhotorealistic && !hasKey) {
               toast.info('Google Photorealistic 3D Tiles richiede VITE_GOOGLE_MAPS_API_KEY', {
-                description: 'Apro l\'informativa sicura a costo zero con fallback Open-Data 3D.',
+                description: 'Apro l’informativa sicura a costo zero con fallback Open-Data 3D.',
               });
             }
             setUseGooglePhotorealistic((prev) => !prev);
@@ -2746,7 +2716,7 @@ export default function Urbano3D({
           <span className="leading-none mt-0.5">FOTO3D</span>
         </button>
 
-        {/* WEBCAM LIVE WINDY V3 */}
+        {/* WEBCAM LIVE TERRITORIALI (CAM) */}
         <button
           id="btn-urbano-webcams"
           type="button"
@@ -2758,7 +2728,7 @@ export default function Urbano3D({
           <span className="leading-none mt-0.5">CAM</span>
         </button>
 
-        {/* TOGGLE RADAR PRECIPITAZIONI RAINVIEWER SU MAPPA */}
+        {/* RADAR PRECIPITAZIONI RAINVIEWER */}
         <button
           id="btn-urbano-radar"
           type="button"
@@ -2773,117 +2743,10 @@ export default function Urbano3D({
           <Radar className="w-4 h-4" />
           <span className="text-[7px] leading-none mt-0.5">RADAR</span>
         </button>
-
-        {/* STREET VIEW 360° & NAVIGAZIONE STRADALE INTEGRATA */}
-        <button
-          id="btn-open-street-view-360"
-          type="button"
-          onClick={() => {
-            setShowStreetView(true);
-            toast.success(`🚶 Entro in Street View 360° a ${selectedCity}`, {
-              description: 'Navigazione per le strade e indicazioni svolta per svolta attive',
-              duration: 3000,
-            });
-          }}
-          className="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300 shadow-xl backdrop-blur-xl flex items-center justify-center cursor-pointer transition-all active:scale-90 font-black text-[11px]"
-          title="Street View 360°: Gira per le strade con il nostro sistema di navigazione"
-        >
-          <span>360°</span>
-        </button>
       </div>
-      {radarOverlayEnabled && (
-        <div className="absolute bottom-3 right-14 z-25 pointer-events-auto bg-black/90 backdrop-blur-md border border-sky-500/50 rounded-xl px-2.5 py-1.5 text-[10px] text-white shadow-xl flex items-center gap-2 max-w-[calc(100%-5rem)]">
-          <CloudRain className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-          {radarLoading ? (
-            <span className="text-zinc-300">Caricamento radar RainViewer...</span>
-          ) : radarError || radarFrames.length === 0 ? (
-            <span className="text-amber-300">Radar RainViewer non disponibile</span>
-          ) : (
-            <>
-              <span className="text-sky-200 font-bold">
-                {radarSourceLabel} •{' '}
-                {radarFrames[radarFrameIdx]?.time
-                  ? new Date(radarFrames[radarFrameIdx].time * 1000).toLocaleTimeString('it-IT', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
-                  : 'Live'}
-              </span>
-              {radarFrames.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setRadarPlaying((prev) => !prev)}
-                  className="px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-black flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  {radarPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
-                  <span>{radarFrameIdx + 1}/{radarFrames.length}</span>
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
 
-      {/* CONTENITORE IMPILATO IN BASSO A SINISTRA (BARRA MEZZI VISIBILE SOLO QUANDO SI PIANIFICA/AVVIA UN PERCORSO) */}
-      <div className="absolute bottom-10 left-4 right-14 sm:right-auto z-40 pointer-events-none flex flex-col items-start gap-1.5">
-        {!isNavigating && (showRoutePlanner || isCalculatingRoute || Boolean(activeRoute)) && (
-          <div id="urbano-route-transport-bar" className="pointer-events-auto flex flex-wrap items-center gap-1 bg-black/90 border border-zinc-800 rounded-xl p-1 shadow-xl">
-            <button
-              type="button"
-              onClick={() => setNavProfile('walking')}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
-                navProfile === 'walking' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
-              }`}
-              title="Modalità navigazione a piedi"
-            >
-              🚶 Piedi
-            </button>
-            <button
-              type="button"
-              onClick={() => setNavProfile('cycling')}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
-                navProfile === 'cycling' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
-              }`}
-              title="Modalità navigazione in bicicletta"
-            >
-              🚲 Bici
-            </button>
-            <button
-              type="button"
-              onClick={() => setNavProfile('driving')}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
-                navProfile === 'driving' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
-              }`}
-              title="Modalità navigazione in auto"
-            >
-              🚗 Auto
-            </button>
-            <button
-              id="btn-quick-start-navigation"
-              type="button"
-              onClick={() => startTurnByTurnNavigation()}
-              disabled={isCalculatingRoute}
-              className="px-2.5 py-1 rounded-lg bg-[#00ff66] hover:bg-[#00e65c] text-black text-[10px] font-black flex items-center gap-1 cursor-pointer shadow-md"
-            >
-              <Navigation className="w-3 h-3" />
-              <span>{isCalculatingRoute ? 'Calcolo...' : 'Avvia Navigazione'}</span>
-            </button>
-            {!activeRoute && !isCalculatingRoute && (
-              <button
-                type="button"
-                onClick={() => setShowRoutePlanner(false)}
-                className="p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
-                title="Chiudi barra percorso"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* FOOTER INFORMATIVO & TELEMETRIA 3D */}
-        <div className="absolute bottom-10 left-4 right-14 sm:right-auto z-40 pointer-events-auto text-[10px] text-slate-300 font-medium flex flex-wrap items-center gap-x-2 gap-y-1 bg-slate-950/90 px-3 py-1.5 rounded-2xl backdrop-blur-md border border-slate-800 shadow-2xl">
-      <div className="absolute bottom-10 left-4 z-40 pointer-events-auto text-[10px] text-slate-300 font-medium flex flex-wrap items-center gap-2 bg-slate-950/90 px-3.5 py-1.5 rounded-2xl backdrop-blur-md border border-slate-800 shadow-2xl">
+      {/* FOOTER INFORMATIVO & TELEMETRIA 3D IN BASSO A SINISTRA */}
+      <div className="absolute bottom-2 left-4 z-20 pointer-events-auto text-[10px] text-slate-300 font-medium flex flex-wrap items-center gap-2 bg-slate-950/90 px-3.5 py-1.5 rounded-2xl backdrop-blur-md border border-slate-800 shadow-2xl">
         <span className="flex items-center gap-1.5 font-bold text-white">
           <span className="text-xs">{currentPlace.flag || '📍'}</span>
           <span>{currentPlace.name}</span>
@@ -3155,6 +3018,61 @@ export default function Urbano3D({
         cityName={selectedSponsor?.city || selectedCity}
         streetName={selectedSponsor?.address || `Via ${selectedCity}`}
       />
+
+      {/* GOOGLE PHOTOREALISTIC 3D TILES (OPZIONALE, GATED DA CHIAVE API) */}
+      {useGooglePhotorealistic && hasValidCoords && (
+        <Google3DUrbanLayer
+          lat={effectiveLat}
+          lng={effectiveLng}
+          pitch={pitch}
+          bearing={bearing}
+          cityName={selectedCity}
+          onFallbackToOpenData={() => setUseGooglePhotorealistic(false)}
+        />
+      )}
+
+      {/* MODAL WEBCAM LIVE TERRITORIALI (WINDY WEBCAMS API V3) */}
+      <LiveWebcamsModal
+        isOpen={showWebcamsModal}
+        onClose={() => setShowWebcamsModal(false)}
+        lat={effectiveLat}
+        lng={effectiveLng}
+        cityName={selectedCity}
+      />
+
+      {/* CONTROLLO TIMELINE RADAR METEO IN MAPPA URBANA QUANDO ATTIVO */}
+      {radarOverlayEnabled && (
+        <div className="absolute bottom-3 right-14 z-25 pointer-events-auto bg-black/90 backdrop-blur-md border border-sky-500/50 rounded-xl px-2.5 py-1.5 text-[10px] text-white shadow-xl flex items-center gap-2 max-w-[calc(100%-5rem)]">
+          <CloudRain className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+          {radarLoading ? (
+            <span className="text-zinc-300">Caricamento radar RainViewer...</span>
+          ) : radarError || radarFrames.length === 0 ? (
+            <span className="text-amber-300">Radar RainViewer non disponibile</span>
+          ) : (
+            <>
+              <span className="text-sky-200 font-bold">
+                {radarSourceLabel} •{' '}
+                {radarFrames[radarFrameIdx]?.time
+                  ? new Date(radarFrames[radarFrameIdx].time * 1000).toLocaleTimeString('it-IT', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'Live'}
+              </span>
+              {radarFrames.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setRadarPlaying((prev) => !prev)}
+                  className="px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-black flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  {radarPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                  <span>{radarFrameIdx + 1}/{radarFrames.length}</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
