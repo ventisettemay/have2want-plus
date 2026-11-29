@@ -1024,19 +1024,35 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      {/* HomeFeedView - feed annunci con filtri, ricerca e categorie */}
-      <div className="flex-1 w-full h-full overflow-y-auto bg-black">
-        <HomeFeedView
+      {/* Globo a schermo pieno */}
+      <div className="flex-1 w-full h-full relative">
+        <MapView3DContainer
           listings={listings}
-          currentUser={pioneerUser}
-          onAddListing={handleAddListing}
-          onSelectListingForTrade={handleTriggerHandshake}
-          initialFilter={activeFilter}
-          onSectionSelect={(section) => {
-            if (section === 'bacheca') setViewMode('BACHECA');
-            if (section === 'salvavatutto') setShowGuides(true);
-            if (section === 'pi-hub') setOpenPiHubCount((c) => c + 1);
-          }}
+          currentProfile={user}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+          resetWorldTrigger={resetWorldCount}
+          onResetToWorld={handleResetToWorld}
+          focusItalyTrigger={focusItalyCount}
+          selectedCountryId={selectedCountry?.id || null}
+          countrySelectTrigger={countrySelectCount}
+          onSelectCountry={setSelectedCountry}
+          openPiHubTrigger={openPiHubCount}
+          openAdModalTrigger={openAdModalCount}
+          openVoiceChatTrigger={openVoiceChatCount}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+          proximityPreference={proximityPreference}
+          onProximityPreferenceChange={setProximityPreference}
+          onTriggerHandshake={handleTriggerHandshake}
+          onSelectListing={handleBuildingSelect}
+          onOpenAdHub={handleOpenAdHub}
+          onOpenTutor={() => setShowTutorModal(true)}
+          activeSatelliteChannel={activeSatelliteChannel}
+          onActiveSatelliteChannelChange={setActiveSatelliteChannel}
         />
       </div>
       {/* Barra azioni rapide Home (sovrapposta, non copre controlli Globo) */}

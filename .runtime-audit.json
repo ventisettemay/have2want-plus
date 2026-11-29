@@ -88,5 +88,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx2gppeo-441e084a",
+    "timestamp": 1795994432736,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
