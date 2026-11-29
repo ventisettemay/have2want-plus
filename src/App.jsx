@@ -236,6 +236,7 @@ function Have2WantPlusMain() {
   const HOME_INDEX = 5;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Meteo, 2=Mappa
+  const [targetCoords, setTargetCoords] = useState(null);
   const scrollContainerRef = useRef(null);
 
   const navigateToPage = (index) => {
