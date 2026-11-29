@@ -88,6 +88,8 @@ import {
   ExternalLink,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  ArrowDown,
   CloudSun,
   CloudRain,
   MessageSquare,
@@ -208,14 +210,12 @@ function Have2WantPlusMain() {
   const [showPiVerification, setShowPiVerification] = useState(false);
 
   const PAGE_ORDER = [
-    { id: 'meteo', label: 'Meteo Live', icon: CloudSun, color: '#38bdf8', channel: 'WEATHER', branch: 'left' },
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
     { id: 'defiance', label: 'Defiance Pulse · Video & Creator', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
     { id: 'pubblicita', label: 'Pubblicità & Creazioni', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
     { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'left' },
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
-    { id: 'mappa', label: 'Mappa 3D', icon: Map, color: '#06b6d4', channel: 'MAP', branch: 'right' },
     { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
     { id: 'specialita', label: 'Specialità & Prodotti del Mondo', icon: Package, color: '#f59e0b', channel: 'SPECIALITA', branch: 'right' },
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
@@ -223,13 +223,15 @@ function Have2WantPlusMain() {
     { id: 'actionflow', label: 'ActionFlow Hub · Giochi & Guadagno', icon: Gamepad2, color: '#8b5cf6', channel: 'ACTIONFLOW', branch: 'right' },
   ];
 
-  const HOME_INDEX = 6;
+  const HOME_INDEX = 5;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
+  const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Meteo, 2=Mappa
   const scrollContainerRef = useRef(null);
 
   const navigateToPage = (index) => {
     if (index >= 0 && index < PAGE_ORDER.length) {
       setCurrentPageIndex(index);
+      setVerticalLevel(0);
       const page = PAGE_ORDER[index];
       if (page.channel) {
         setActiveSatelliteChannel(page.channel);
@@ -240,6 +242,28 @@ function Have2WantPlusMain() {
       }
     }
   };
+
+  const goVerticalUp = () => {
+    setVerticalLevel((prev) => Math.min(prev + 1, 2));
+  };
+
+  const goVerticalDown = () => {
+    setVerticalLevel((prev) => Math.max(prev - 1, 0));
+  };
+
+  // Sincronizza canale satellite con il livello verticale
+  useEffect(() => {
+    if (verticalLevel === 1) setActiveSatelliteChannel('WEATHER');
+    else if (verticalLevel === 2) setActiveSatelliteChannel('MAP');
+    else setActiveSatelliteChannel(null);
+  }, [verticalLevel]);
+
+  // Mount ottimizzato: corrente + adiacenti + Home (Globo) sempre montati
+  const shouldMountPage = (index) =>
+    index === currentPageIndex ||
+    index === currentPageIndex - 1 ||
+    index === currentPageIndex + 1 ||
+    index === HOME_INDEX;
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -567,7 +591,24 @@ function Have2WantPlusMain() {
           />
         </div>
       </div>
-      <PageNavigationArrow currentIndex={0} targetIndex={1} direction="right" onNavigate={navigateToPage} />
+      <div className="flex justify-between px-4 py-2">
+        <button
+          onClick={goVerticalUp}
+          className="px-4 py-2 rounded-xl bg-[#38bdf8]20 border border-[#38bdf8] text-[#38bdf8] text-xs font-black cursor-pointer hover:bg-[#38bdf8]40 transition-colors"
+          title="Su: Mappa 3D"
+        >
+          <ArrowUp className="w-4 h-4 stroke-[3]" />
+          <span className="ml-1">Mappa</span>
+        </button>
+        <button
+          onClick={goVerticalDown}
+          className="px-4 py-2 rounded-xl bg-[#38bdf8]20 border border-[#38bdf8] text-[#38bdf8] text-xs font-black cursor-pointer hover:bg-[#38bdf8]40 transition-colors"
+          title="Giù: Home"
+        >
+          <ArrowDown className="w-4 h-4 stroke-[3]" />
+          <span className="ml-1">Home</span>
+        </button>
+      </div>
     </div>
   );
 
@@ -619,8 +660,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={1} targetIndex={0} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={1} targetIndex={2} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -662,8 +701,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={2} targetIndex={1} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={2} targetIndex={3} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -710,8 +747,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={3} targetIndex={2} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={3} targetIndex={4} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -748,8 +783,6 @@ function Have2WantPlusMain() {
           </button>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={4} targetIndex={3} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={4} targetIndex={5} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -804,8 +837,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={5} targetIndex={4} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={5} targetIndex={6} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -859,8 +890,16 @@ function Have2WantPlusMain() {
           onActiveSatelliteChannelChange={setActiveSatelliteChannel}
         />
       </div>
-      <PageNavigationArrow currentIndex={6} targetIndex={0} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={6} targetIndex={7} direction="right" onNavigate={navigateToPage} />
+      {verticalLevel === 0 && (
+        <button
+          onClick={goVerticalUp}
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 bg-gradient-to-t from-[#38bdf8]20 to-[#38bdf8]40 border-2 border-[#38bdf8] text-[#38bdf8] flex items-center gap-3"
+          title="Su: Meteo"
+        >
+          <ArrowUp className="w-6 h-6 stroke-[3]" />
+          <span className="hidden sm:inline">Meteo</span>
+        </button>
+      )}
     </div>
   );
 
@@ -899,8 +938,14 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={7} targetIndex={6} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={7} targetIndex={8} direction="right" onNavigate={navigateToPage} />
+      <button
+        onClick={goVerticalDown}
+        className="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-xl bg-[#06b6d4]20 border border-[#06b6d4] text-[#06b6d4] text-xs font-black cursor-pointer hover:bg-[#06b6d4]40 transition-colors"
+        title="Giù: Meteo"
+      >
+        <ArrowDown className="w-4 h-4 stroke-[3]" />
+        <span className="ml-1">Meteo</span>
+      </button>
     </div>
   );
 
@@ -949,8 +994,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={8} targetIndex={7} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={8} targetIndex={9} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -1001,8 +1044,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={9} targetIndex={8} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={9} targetIndex={10} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -1058,8 +1099,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={10} targetIndex={9} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={10} targetIndex={11} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -1105,8 +1144,6 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={11} targetIndex={10} direction="left" onNavigate={navigateToPage} />
-      <PageNavigationArrow currentIndex={11} targetIndex={12} direction="right" onNavigate={navigateToPage} />
     </div>
   );
 
@@ -1154,12 +1191,36 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <PageNavigationArrow currentIndex={12} targetIndex={11} direction="left" onNavigate={navigateToPage} />
     </div>
   );
 
+  const renderPage = (index) => {
+    switch (index) {
+      case 0: return <ChatPage />;
+      case 1: return <DefiancePage />;
+      case 2: return <PubblicitaPage />;
+      case 3: return <SoccorsoPage />;
+      case 4: return <ProfiloPage />;
+      case 5: return <HomePage />;
+      case 6: return <Km0Page />;
+      case 7: return <SpecialitaPage />;
+      case 8: return <MarketplacePage />;
+      case 9: return <MarketEsterniPage />;
+      case 10: return <ActionFlowPage />;
+      default: return null;
+    }
+  };
+
+  const currentPage = PAGE_ORDER[currentPageIndex];
+  const nextIndex = currentPageIndex + 1;
+  const isLastPage = nextIndex >= PAGE_ORDER.length;
+  const nextPage = isLastPage ? PAGE_ORDER[0] : PAGE_ORDER[nextIndex];
+  const forwardColor = CHANNEL_TO_COLOR[nextPage.channel] || nextPage.color || '#00ff66';
+  const forwardLabel = isLastPage ? 'Home' : nextPage.label;
+
   return (
     <div className="w-full h-full max-h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
+      {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
         className="flex flex-row flex-1 w-full overflow-x-auto no-scrollbar touch-pan-x"
@@ -1170,22 +1231,56 @@ function Have2WantPlusMain() {
             className="w-screen min-w-[100vw] snap-start shrink-0 flex flex-col"
             style={{ scrollSnapAlign: 'start' }}
           >
-            {index === 0 && <MeteoPage />}
-            {index === 1 && <ChatPage />}
-            {index === 2 && <DefiancePage />}
-            {index === 3 && <PubblicitaPage />}
-            {index === 4 && <SoccorsoPage />}
-            {index === 5 && <ProfiloPage />}
-            {index === 6 && <HomePage />}
-            {index === 7 && <MappaPage />}
-            {index === 8 && <Km0Page />}
-            {index === 9 && <SpecialitaPage />}
-            {index === 10 && <MarketplacePage />}
-            {index === 11 && <MarketEsterniPage />}
-            {index === 12 && <ActionFlowPage />}
+            {shouldMountPage(index) ? renderPage(index) : null}
           </div>
         ))}
       </div>
+
+      {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
+      {verticalLevel > 0 && (
+        <div className="absolute inset-0 z-40 flex flex-col">
+          {verticalLevel >= 1 && <MeteoPage />}
+          {verticalLevel >= 2 && <MappaPage />}
+        </div>
+      )}
+
+      {/* Freccia orizzontale fissa in basso (solo orizzontale, fuori dal container scroll) */}
+      {verticalLevel === 0 && (
+        <button
+          onClick={() => {
+            navigateToPage(isLastPage ? 0 : nextIndex);
+          }}
+          className="fixed bottom-4 right-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
+          style={{
+            background: `linear-gradient(to right, ${forwardColor}20, ${forwardColor}40)`,
+            border: `2px solid ${forwardColor}`,
+            color: forwardColor,
+          }}
+          title={`Vai a: ${forwardLabel}`}
+        >
+          <span className="hidden sm:inline">{forwardLabel}</span>
+          <ArrowRight className="w-6 h-6 stroke-[3]" />
+        </button>
+      )}
+
+      {/* Freccia destra orizzontale anche in basso a sinistra per coerenza su mobile */}
+      {verticalLevel === 0 && window.innerWidth < 640 && (
+        <button
+          onClick={() => {
+            navigateToPage(isLastPage ? 0 : nextIndex);
+          }}
+          className="fixed bottom-4 left-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
+          style={{
+            background: `linear-gradient(to right, ${forwardColor}20, ${forwardColor}40)`,
+            border: `2px solid ${forwardColor}`,
+            color: forwardColor,
+          }}
+          title={`Vai a: ${forwardLabel}`}
+        >
+          <span className="inline sm:hidden">{forwardLabel}</span>
+          <ArrowRight className="w-6 h-6 stroke-[3]" />
+        </button>
+      )}
     </div>
   );
 }
