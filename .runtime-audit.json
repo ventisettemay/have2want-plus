@@ -733,5 +733,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx1vgf68-dba13de5",
+    "timestamp": 1795958727632,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
