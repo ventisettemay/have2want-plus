@@ -11,7 +11,7 @@ import {
 import { executePiSdkPayment } from '@/lib/piSdkService';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
-import TextTailsBackdrop from './TextTailsBackdrop';
+import { TextTailsBackdrop } from './TextTailsBackdrop';
 
 export default function BusinessSponsorModal({
   isOpen = false,
