@@ -913,5 +913,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx21jvdf-0352703f",
+    "timestamp": 1795968966291,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
