@@ -10,7 +10,7 @@ import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { INITIAL_SATELLITES_CATALOG, satelliteEngine } from '@/lib/satelliteModularEngine';
+import { INITIAL_SATELLITES_CATALOG, satelliteEngine, CHANNEL_TO_COLOR, resolveChannelColor } from '@/lib/satelliteModularEngine';
 import { buildEngineeredSpacecraft, createSharedAerospaceMaterials } from '@/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
 import { collectRainViewerTimelineFrames, composeRainViewerGlobeCanvas } from '@/lib/rainViewerGlobeLayer';
 import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weatherService';
@@ -254,6 +254,8 @@ export default function Globo3D({
   const globeListingEntriesRef = useRef([]);
   const globeMerchantGroupsRef = useRef([]);
   const globeChatGroupsRef = useRef([]);
+  const weatherMarkersGroupRef = useRef(null);
+  const nationalMarkersGroupRef = useRef(null);
 
   // Stato selezione e telemetria reale dei satelliti CelesTrak GP/OMM
   const [selectedSatelliteId, setSelectedSatelliteId] = useState(null);
@@ -1128,6 +1130,7 @@ export default function Globo3D({
 
     // Gruppo badge meteo live (☀️ Sole, ☁️ Nubi, 🌧️ Pioggia, ❄️ Neve, ⛈️ Temporale) + flussi vento e particelle 3D
     const weatherMarkersGroup = new THREE.Group();
+    weatherMarkersGroupRef.current = weatherMarkersGroup;
     const windStreamGroup = new THREE.Group();
     const precipParticlesGroup = new THREE.Group();
     if (initialGeo) {
@@ -1282,6 +1285,7 @@ export default function Globo3D({
     // 11. GRUPPO PUNTI GEOGRAFICI & ANNUNCI (PRECISIONE MILLIMETRICA SUL GLOBO)
     // Punti fissati rigidamente alle coordinate reali: Spagna in Spagna, Cina in Cina, Italia in Italia.
     const nationalMarkersGroup = new THREE.Group();
+    nationalMarkersGroupRef.current = nationalMarkersGroup;
     globeGroup.add(nationalMarkersGroup);
 
     const clickableNodes = [];
@@ -1654,6 +1658,9 @@ export default function Globo3D({
         id: listing.id ?? `listing_${lIdx}`,
         group: listingGroup,
         sprite,
+        category: listing.category || listing.category_key || 'unknown',
+        subcategory: listing.subcategory || '',
+        intent: listing.intent || '',
       });
     });
 
@@ -1819,7 +1826,7 @@ export default function Globo3D({
       globeMerchantGroupsRef.current.push({ group: merchantGroup, sprite });
     });
 
-    // D) CANALE CHAT: UTENTI ATTIVI PIONEER CON SIMBOLI 👨 E 👩
+    // D) CANALE CHAT: UTENTI ATTIVI PIONEER CON SAGOMA 3D UOMO/DONNA
     const chatUsersList = activeChatUsersRef.current || ACTIVE_CHAT_USERS;
     chatUsersList.forEach((user) => {
       if (!isValidCoord(user.lat, user.lng)) return;
@@ -1830,6 +1837,7 @@ export default function Globo3D({
       const pos = convertiCoordinate(user.lat, user.lng, raggioGlobo);
       const normal = pos.clone().normalize();
       const userColor = user.gender === 'woman' ? 0xec4899 : 0x38bdf8;
+      const isWoman = user.gender === 'woman';
 
       // Perno snello per l'utente
       const stemHeight = 2.6;
@@ -1860,9 +1868,81 @@ export default function Globo3D({
       pulsingRings.push({ ring: userRing, baseScale: 1.0 });
       createdResources.push({ geo: userRingGeo, mat: userRingMat });
 
-      // Badge con simbolo 👨 Uomo o 👩 Donna - nascosto nella vista neutra per tenere il globo pulito
+      // SAGOMA 3D UOMO/DONNA in cima al perno
+      const silhouetteGroup = new THREE.Group();
+      const silhouetteHeight = 1.8;
+      const silhouettePos = pos.clone().add(normal.clone().multiplyScalar(stemHeight + silhouetteHeight * 0.5));
+      
+      if (isWoman) {
+        // Sagoma donna: corpo a clessidra, testa arrotondata
+        // Corpo
+        const bodyGeo = new THREE.CapsuleGeometry(0.25, 0.8, 8, 16);
+        const bodyMat = new THREE.MeshBasicMaterial({ color: userColor, transparent: true, opacity: 0.95 });
+        const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+        bodyMesh.position.y = -0.3;
+        silhouetteGroup.add(bodyMesh);
+        createdResources.push({ geo: bodyGeo, mat: bodyMat });
+        
+        // Testa
+        const headGeo = new THREE.SphereGeometry(0.35, 16, 16);
+        const headMat = new THREE.MeshBasicMaterial({ color: userColor, transparent: true, opacity: 0.95 });
+        const headMesh = new THREE.Mesh(headGeo, headMat);
+        headMesh.position.y = 0.7;
+        silhouetteGroup.add(headMesh);
+        createdResources.push({ geo: headGeo, mat: headMat });
+        
+        // Capelli (semicerchio sopra la testa)
+        const hairGeo = new THREE.SphereGeometry(0.38, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+        const hairMat = new THREE.MeshBasicMaterial({ color: 0x3d2b1f, transparent: true, opacity: 0.9 });
+        const hairMesh = new THREE.Mesh(hairGeo, hairMat);
+        hairMesh.position.y = 0.85;
+        silhouetteGroup.add(hairMesh);
+        createdResources.push({ geo: hairGeo, mat: hairMat });
+      } else {
+        // Sagoma uomo: corpo rettangolare, spalle larghe, testa
+        // Corpo (torso)
+        const bodyGeo = new THREE.CapsuleGeometry(0.3, 0.9, 8, 16);
+        const bodyMat = new THREE.MeshBasicMaterial({ color: userColor, transparent: true, opacity: 0.95 });
+        const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+        bodyMesh.position.y = -0.2;
+        silhouetteGroup.add(bodyMesh);
+        createdResources.push({ geo: bodyGeo, mat: bodyMat });
+        
+        // Spalle (cilindro orizzontale)
+        const shoulderGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.15, 12);
+        const shoulderMat = new THREE.MeshBasicMaterial({ color: userColor, transparent: true, opacity: 0.95 });
+        const shoulderMesh = new THREE.Mesh(shoulderGeo, shoulderMat);
+        shoulderMesh.rotation.z = Math.PI / 2;
+        shoulderMesh.position.y = 0.4;
+        silhouetteGroup.add(shoulderMesh);
+        createdResources.push({ geo: shoulderGeo, mat: shoulderMat });
+        
+        // Testa
+        const headGeo = new THREE.SphereGeometry(0.38, 16, 16);
+        const headMat = new THREE.MeshBasicMaterial({ color: userColor, transparent: true, opacity: 0.95 });
+        const headMesh = new THREE.Mesh(headGeo, headMat);
+        headMesh.position.y = 0.75;
+        silhouetteGroup.add(headMesh);
+        createdResources.push({ geo: headGeo, mat: headMat });
+        
+        // Capelli corti
+        const hairGeo = new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.5);
+        const hairMat = new THREE.MeshBasicMaterial({ color: 0x2d1b0e, transparent: true, opacity: 0.9 });
+        const hairMesh = new THREE.Mesh(hairGeo, hairMat);
+        hairMesh.position.y = 0.9;
+        silhouetteGroup.add(hairMesh);
+        createdResources.push({ geo: hairGeo, mat: hairMat });
+      }
+      
+      silhouetteGroup.position.copy(silhouettePos);
+      silhouetteGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      silhouetteGroup.userData = { isChatUserSilhouette: true, user, name: user.displayName, lat: user.lat, lng: user.lng };
+      chatGroup.add(silhouetteGroup);
+      clickableNodes.push(silhouetteGroup);
+
+      // Badge con nome utente - nascosto nella vista neutra per tenere il globo pulito
       const { sprite, texture, material } = createChatUserSprite(user);
-      sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight + 1.6)));
+      sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight + silhouetteHeight + 1.2)));
       sprite.visible = activeChannelRef.current === 'CHAT';
       chatGroup.add(sprite);
       clickableNodes.push(sprite);
@@ -2672,34 +2752,103 @@ export default function Globo3D({
   // Sincronizzazione reattiva dei marker e dei cartellini flottanti sul globo 3D
   useEffect(() => {
     const allowedIds = new Set((listings || []).map((item) => item.id));
-    const isChatOnly = activeChannel === 'CHAT';
-    const isBusinessOnly = activeChannel === 'BUSINESS_ADS';
     const hasChannelFilter = Boolean(activeChannel);
+    
+    // Mapping canale → gruppi di pin da mostrare
+    const channelPinMap = {
+      MAP: { listings: true, merchants: true, chat: true, weather: false, national: true, satellites: true },
+      WEATHER: { listings: false, merchants: false, chat: false, weather: true, national: true, satellites: true },
+      KMZERO: { listings: true, merchants: false, chat: false, weather: false, national: true, satellites: true },
+      SUPERMARKET: { listings: true, merchants: false, chat: false, weather: false, national: true, satellites: true },
+      CHAT: { listings: false, merchants: false, chat: true, weather: false, national: true, satellites: true },
+      EMERGENCY: { listings: false, merchants: false, chat: false, weather: false, national: true, satellites: true },
+      DEFIANCE_PULSE: { listings: false, merchants: false, chat: false, weather: false, national: true, satellites: true },
+      ACTIONFLOW: { listings: false, merchants: false, chat: false, weather: false, national: true, satellites: true },
+      EXTERNAL: { listings: false, merchants: false, chat: false, weather: false, national: true, satellites: true },
+      CREATOR_ADS: { listings: false, merchants: true, chat: false, weather: false, national: true, satellites: true },
+      PUBLISH_STORE: { listings: false, merchants: true, chat: false, weather: false, national: true, satellites: true },
+    };
 
-    globeListingEntriesRef.current.forEach(({ id, group, sprite }) => {
+    const pinConfig = channelPinMap[activeChannel] || { 
+      listings: true, merchants: true, chat: true, weather: true, national: true, satellites: true 
+    };
+
+    // Listing pins (annunci utenti) - filtro per categoria per KMZERO e SUPERMARKET
+    globeListingEntriesRef.current.forEach(({ id, group, sprite, category, subcategory, intent }) => {
       if (!group) return;
-      if (isChatOnly || isBusinessOnly) {
-        group.visible = false;
-      } else if (hasChannelFilter) {
-        group.visible = allowedIds.has(id);
-        if (sprite) sprite.visible = true;
+      if (hasChannelFilter) {
+        let showListing = pinConfig.listings && allowedIds.has(id);
+        // Filtro specifico per categoria
+        if (activeChannel === 'KMZERO') {
+          // Mostra solo produttori locali, agricoltori, filiera corta
+          const isKmZero = category === 'km_zero' || category === 'produttori_locali' || 
+            subcategory === 'km_zero' || subcategory === 'agricoltura' ||
+            intent === 'VENDO' && (category === 'alimentari' || category === 'prodotti_locali');
+          showListing = showListing && isKmZero;
+        } else if (activeChannel === 'SUPERMARKET') {
+          // Mostra solo marketplace interno (compravendita, baratto, cerco, lavoro)
+          const isMarketplace = category === 'marketplace' || category === 'compravendita' ||
+            category === 'baratto' || category === 'cerco' || category === 'lavoro' ||
+            category === 'punti_sicuri' || intent === 'CERCO' || intent === 'SCAMBIO';
+          showListing = showListing && isMarketplace;
+        } else if (activeChannel === 'MAP') {
+          // MAP mostra tutti gli annunci
+          showListing = showListing;
+        } else {
+          // Altri canali non mostrano annunci
+          showListing = false;
+        }
+        group.visible = showListing;
+        if (sprite) sprite.visible = showListing;
       } else {
         group.visible = true;
         if (sprite) sprite.visible = allowedIds.size <= 6;
       }
     });
 
+    // Merchant pins (attività commerciali / sponsor)
     globeMerchantGroupsRef.current.forEach(({ group, sprite }) => {
       if (!group) return;
-      group.visible = !hasChannelFilter || isBusinessOnly;
-      if (sprite) sprite.visible = isBusinessOnly;
+      if (hasChannelFilter) {
+        group.visible = pinConfig.merchants;
+        if (sprite) sprite.visible = pinConfig.merchants && (activeChannel === 'CREATOR_ADS' || activeChannel === 'PUBLISH_STORE');
+      } else {
+        group.visible = true;
+        if (sprite) sprite.visible = false; // nascosti di default per pulizia
+      }
     });
 
+    // Chat user pins (utenti online con sagoma uomo/donna)
     globeChatGroupsRef.current.forEach(({ group, sprite }) => {
       if (!group) return;
-      group.visible = !hasChannelFilter || isChatOnly;
-      if (sprite) sprite.visible = isChatOnly;
+      if (hasChannelFilter) {
+        group.visible = pinConfig.chat;
+        if (sprite) sprite.visible = pinConfig.chat;
+      } else {
+        group.visible = true;
+        if (sprite) sprite.visible = false; // nascosti di default per pulizia
+      }
     });
+
+    // Weather markers
+    if (weatherMarkersGroupRef.current) {
+      weatherMarkersGroupRef.current.visible = hasChannelFilter ? pinConfig.weather : true;
+    }
+
+    // National markers (country pins + satellite pins)
+    if (nationalMarkersGroupRef.current) {
+      nationalMarkersGroupRef.current.visible = pinConfig.national;
+      // Satellite pins are children of nationalMarkersGroup
+      if (pinConfig.satellites) {
+        nationalMarkersGroupRef.current.children.forEach(child => {
+          if (child.userData?.isSatellitePin) child.visible = true;
+        });
+      } else {
+        nationalMarkersGroupRef.current.children.forEach(child => {
+          if (child.userData?.isSatellitePin) child.visible = false;
+        });
+      }
+    }
   }, [listings, activeChannel]);
 
   // Ascolta trigger esterno di reset al Mondo

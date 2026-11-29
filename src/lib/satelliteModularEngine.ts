@@ -306,6 +306,28 @@ export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
   PUBLISH_STORE_SAT: 'MerchantDetailModal',
 };
 
+// ============================================================================
+// MAPPA CANALE → COLORE SATELLITE (per coerenza PIN ↔ SATELLITE ↔ BOTTONE)
+// ============================================================================
+export const CHANNEL_TO_COLOR: Record<string, string> = {
+  MAP: '#06b6d4',           // Ciano - MAPPA 3D
+  WEATHER: '#38bdf8',       // Azzurro - METEO LIVE
+  KMZERO: '#10b981',        // Smeraldo - KM 0
+  SUPERMARKET: '#a855f7',   // Viola - MARKETPLACE
+  CHAT: '#22c55e',          // Verde - CHAT & VIDEOCHAT
+  EMERGENCY: '#ef4444',     // Rosso - SOCCORSO
+  DEFIANCE_PULSE: '#ec4899', // Rosa - DEFiance PULSE
+  ACTIONFLOW: '#8b5cf6',    // Indaco - ACTIONFLOW
+  EXTERNAL: '#f97316',      // Arancione - MARKET ESTERNI
+  CREATOR_ADS: '#ffd700',   // Oro - PUBBLICITÀ H2W
+  PUBLISH_STORE: '#8b5cf6', // Viola/Indaco - VETRINE & NEGOZI
+};
+
+// Risolve il colore associato a un canale UI (per PIN, LED, badge coerenti)
+export function resolveChannelColor(channel: string): string {
+  return CHANNEL_TO_COLOR[channel] || '#00ff66';
+}
+
 // Risolve il canale UI associato a un SatelliteId (wrapper sulla mappa canonica)
 export function resolveSatelliteChannel(satId: SatelliteId): string {
   return SATELLITE_TO_CHANNEL[satId];
