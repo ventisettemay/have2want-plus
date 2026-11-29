@@ -676,6 +676,9 @@ export default function MapView3DContainer({
   const handleBuildingSelect = (item) => {
     setSelectedListing(item);
     setIsBottomSheetOpen(true);
+    if (item && typeof item.lat === 'number' && typeof item.lng === 'number' && !Number.isNaN(item.lat) && !Number.isNaN(item.lng) && !(item.lat === 0 && item.lng === 0)) {
+      setTargetCoords({ lat: item.lat, lng: item.lng });
+    }
     if (onSelectListing) {
       onSelectListing(item);
     }
@@ -1590,7 +1593,13 @@ export default function MapView3DContainer({
         <LiveWeatherModal
           isOpen={true}
           onClose={handleCloseSatelliteModal}
-          country={selectedCountry}
+          place={{
+            name: selectedCountry?.name || 'Posizione selezionata',
+            countryName: selectedCountry?.name || 'Mondo',
+            lat: targetCoords?.lat,
+            lng: targetCoords?.lng,
+            timezone: selectedCountry?.timezone || 'UTC',
+          }}
         />
       )}
       {activeSatellite === 'BUSINESS_ADS' && (
