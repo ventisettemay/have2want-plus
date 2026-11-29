@@ -978,6 +978,14 @@ function Have2WantPlusMain() {
               onClose={() => {}}
             />
           </div>
+          <div className="pt-4 border-t border-zinc-800">
+            <PiNetworkHub
+              isOpen={true}
+              onClose={() => setOpenPiHubCount(0)}
+              onOpenAdModal={handleOpenAdHub}
+              onOpenRewardsHub={() => {}}
+            />
+          </div>
           <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               onClick={() => setShowGuides(true)}
@@ -997,11 +1005,44 @@ function Have2WantPlusMain() {
             >
               <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
             </button>
+            <button
+              onClick={() => setShowInterruttoriModal(true)}
+              className="w-full py-3 rounded-xl bg-zinc-950/50 border border-zinc-700 hover:border-zinc-600 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Settings className="w-4 h-4" /> <span>Impostazioni</span>
+            </button>
+            <button
+              onClick={() => setShowAIAssistant(true)}
+              className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <MessageSquare className="w-4 h-4" /> <span>Discreet AI Assistant</span>
+            </button>
           </div>
         </div>
       </div>
     </div>
   );
+
+  {showInterruttoriModal && (
+    <InterruttoriRapidiModal
+      isOpen={showInterruttoriModal}
+      onClose={() => setShowInterruttoriModal(false)}
+      isClassicMode={false}
+      onToggleClassicMode={() => {}}
+      isDiscreetMode={isDiscreetMode}
+      onToggleDiscreetMode={handleToggleDiscreetMode}
+      isAutoTutorActive={isAutoTutorActive}
+      onToggleAutoTutor={(enabled) => setIsAutoTutorActive(enabled)}
+      onOpenCreateModal={() => setShowCreateModal(true)}
+      onOpenVoiceChat={handleOpenVoiceChat}
+      onOpenCarpool={() => setShowCarpoolModal(true)}
+      onOpenShops={() => setShowAdHub(true)}
+      onOpenTutor={() => setShowTutorModal(true)}
+      onOpenLegalShield={() => setShowLegalShield(true)}
+      onOpenSafePoints={() => setShowMeetingPoints(true)}
+      onResetWorld={handleResetToWorld}
+    />
+  )}
 
   const HomePage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">

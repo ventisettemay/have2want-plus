@@ -118,5 +118,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx2hrwcd-6ab03a44",
+    "timestamp": 1795996214654,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
