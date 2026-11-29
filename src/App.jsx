@@ -780,6 +780,7 @@ function Have2WantPlusMain() {
 
   const HomePage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+      {/* Header minimale - solo logo */}
       <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -798,6 +799,7 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
+      {/* Globo a schermo pieno */}
       <div className="flex-1 w-full h-full relative">
         <MapView3DContainer
           listings={listings}
@@ -827,6 +829,24 @@ function Have2WantPlusMain() {
           activeSatelliteChannel={activeSatelliteChannel}
           onActiveSatelliteChannelChange={setActiveSatelliteChannel}
         />
+      </div>
+      {/* Barra azioni rapide Home (sovrapposta, non copre controlli Globo) */}
+      <div className="absolute bottom-16 left-4 right-4 sm:left-auto sm:right-4 sm:w-72 z-30 flex flex-col items-end gap-2 pointer-events-none">
+        <button onClick={() => setShowCreativeStudio(true)} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-amber-950/50 border border-amber-500/30 hover:border-amber-400/50 text-left text-xs font-bold flex items-center gap-2">
+          <Megaphone className="w-4 h-4" /> Crea Pubblicità
+        </button>
+        <button onClick={() => { setShowCreativeStudio(true); setShowVideoCreator(true); }} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-rose-950/50 border border-rose-500/30 hover:border-rose-400/50 text-left text-xs font-bold flex items-center gap-2">
+          <Film className="w-4 h-4" /> Crea Video
+        </button>
+        <button onClick={() => setShowProfileWalletModal(true)} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center gap-2">
+          <Wallet className="w-4 h-4" /> Profilo & Wallet
+        </button>
+        <button onClick={() => setShowInterruttoriModal(true)} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-zinc-950/50 border border-zinc-700 hover:border-zinc-600 text-left text-xs font-bold flex items-center gap-2">
+          <Settings className="w-4 h-4" /> Impostazioni
+        </button>
+        <button onClick={() => setOpenPiHubCount(c => c + 1)} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center gap-2">
+          <Zap className="w-4 h-4" /> Pi Hub
+        </button>
       </div>
       {verticalLevel === 0 && (
         <button
