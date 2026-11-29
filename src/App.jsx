@@ -27,6 +27,16 @@ import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { SATELLITE_TO_CHANNEL, CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
 import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
+import PiChatUnifiedHub from '@/components/have2want/PiChatUnifiedHub';
+import DefiancePulseHub from '@/components/have2want/DefiancePulseHub';
+import BusinessSponsorModal from '@/components/have2want/BusinessSponsorModal';
+import VetrinaKmZero from '@/components/have2want/VetrinaKmZero';
+import { GlobalMarketplaceView } from '@/components/have2want/GlobalMarketplaceView';
+import { ExternalListings } from '@/components/have2want/ExternalListings';
+import ActionFlowHubModal from '@/components/have2want/ActionFlowHubModal';
+import Urbano3D from '@/components/have2want/Urbano3D';
+import PioneerRewardsHubModal from '@/components/have2want/PioneerRewardsHubModal';
+import PiNetworkHub from '@/components/have2want/PiNetworkHub';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
 import {
   findCountryByNameOrCode,
@@ -614,7 +624,7 @@ function Have2WantPlusMain() {
 
   const ChatPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
@@ -625,47 +635,21 @@ function Have2WantPlusMain() {
               <p className="text-sm text-emerald-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">💬 Chat privata</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">🎙️ Note vocali</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">📹 Videochiamata</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">👥 Gruppi quartiere</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">💬 Utenti Online</h3>
-            <p className="text-zinc-400">Seleziona un utente dalla lista per avviare una chat privata, inviare note vocali o iniziare una videochiamata P2P.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ACTIVE_CHAT_USERS.map((user) => (
-              <button
-                key={user.id}
-                onClick={() => { toast.info(`💬 Apertura chat con ${user.displayName}`); }}
-                className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 transition-colors flex items-center gap-3 text-left"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">
-                  {user.gender === 'woman' ? '👩' : '👨'}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-white truncate">{user.displayName}</div>
-                  <div className="text-xs text-emerald-400">{user.city}</div>
-                  <div className="text-[10px] text-zinc-500 mt-1">{user.status}</div>
-                </div>
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <PiChatUnifiedHub
+          currentUserId={user?.id || 'current_user'}
+          isOpen={true}
+          onClose={() => {}}
+        />
       </div>
     </div>
   );
 
   const DefiancePage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-300">
@@ -676,28 +660,20 @@ function Have2WantPlusMain() {
               <p className="text-sm text-rose-400/80">Video, musica e creazione video AI</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-rose-950/50 border border-rose-500/30 text-rose-300">🎬 Video Creator</span>
-            <span className="px-2.5 py-1 rounded-full bg-rose-950/50 border border-rose-500/30 text-rose-300">🎵 Music AI</span>
-            <span className="px-2.5 py-1 rounded-full bg-rose-950/50 border border-rose-500/30 text-rose-300">⚡ Creator Hub</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">⚡ Defiance Pulse Hub</h3>
-            <p className="text-zinc-400">Spazio creativo senza pubblicità commerciale per video, musica e contenuti AI. Apri il Creator Studio per iniziare.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button onClick={() => { setShowCreativeStudio(true); setShowVideoCreator(true); }} className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/30 hover:border-rose-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-2xl">🎬</div>
-              <div><div className="font-bold text-white">Video Creator</div><div className="text-xs text-rose-400">Crea video con AI</div></div>
-            </button>
-            <button onClick={() => { }} className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/30 hover:border-rose-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-2xl">🎵</div>
-              <div><div className="font-bold text-white">Music AI</div><div className="text-xs text-rose-400">Genera musica</div></div>
-            </button>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <DefiancePulseHub
+            isOpen={true}
+            onClose={() => {}}
+            currentUser={{ id: user?.id || 'current_user', name: user?.name }}
+          />
+          <div className="pt-4 border-t border-zinc-800">
+            <VideoCreator
+              isOpen={true}
+              onClose={() => {}}
+            />
           </div>
         </div>
       </div>
@@ -706,7 +682,7 @@ function Have2WantPlusMain() {
 
   const PubblicitaPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
@@ -717,33 +693,28 @@ function Have2WantPlusMain() {
               <p className="text-sm text-amber-400/80">Vetrine sponsorizzate, H2W Ads, Pi Ads, AI Creator</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🏪 H2W Ads</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">📡 Pi Ads</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🎨 Creative Studio</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🎁 1+1 Ad Sblocco</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button onClick={() => { setShowCreativeStudio(true); }} className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/30 hover:border-amber-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🎨</div>
-              <div><div className="font-bold text-white">Creative Studio</div><div className="text-xs text-amber-400">Banner, volantini, spot AI</div></div>
-            </button>
-            <button onClick={() => { setShowPiAds(true); }} className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/30 hover:border-amber-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">📡</div>
-              <div><div className="font-bold text-white">Pi Ads</div><div className="text-xs text-amber-400">Canale autonomo Pi Network</div></div>
-            </button>
-            <button onClick={() => { setActiveSatelliteChannel('PUBLISH_STORE'); }} className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/30 hover:border-amber-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🏪</div>
-              <div><div className="font-bold text-white">Vetrine & Negozi</div><div className="text-xs text-amber-400">MerchantDetail, attività paganti</div></div>
-            </button>
-            <button onClick={() => { }} className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/30 hover:border-amber-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🎁</div>
-              <div><div className="font-bold text-white">1+1 Ad Sblocco</div><div className="text-xs text-amber-400">Guarda ad → sblocca creazione</div></div>
-            </button>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <CreativeStudio
+            isOpen={true}
+            onClose={() => {}}
+            currentUserId={user?.id}
+          />
+          <div className="pt-4 border-t border-zinc-800">
+            <BusinessSponsorModal
+              isOpen={true}
+              onClose={() => {}}
+              onAddSponsoredBusiness={() => {}}
+              currentLocation={{
+                lat: selectedCountry?.lat || 0,
+                lng: selectedCountry?.lng || 0,
+                city: selectedCountry?.name || '',
+                region: selectedCountry?.name || '',
+                countryCode: selectedCountry?.code || ''
+              }}
+            />
           </div>
         </div>
       </div>
@@ -752,7 +723,7 @@ function Have2WantPlusMain() {
 
   const SoccorsoPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300">
@@ -763,32 +734,21 @@ function Have2WantPlusMain() {
               <p className="text-sm text-red-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-red-950/50 border border-red-500/30 text-red-300">🆘 Numeri emergenza</span>
-            <span className="px-2.5 py-1 rounded-full bg-red-950/50 border border-red-500/30 text-red-300">🤝 Mutuo aiuto</span>
-            <span className="px-2.5 py-1 rounded-full bg-red-950/50 border border-red-500/30 text-red-300">🏛️ Presidi civici</span>
-            <span className="px-2.5 py-1 rounded-full bg-red-950/50 border border-red-500/30 text-red-300">🌍 Per paese</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🆘 Numeri di Emergenza per Paese</h3>
-            <p className="text-zinc-400">Seleziona una nazione per vedere i numeri di emergenza locali (polizia, ambulanza, vigili del fuoco, protezione civile).</p>
-          </div>
-          <button onClick={() => { setShowEmergencyModal(true); }} className="w-full p-4 rounded-2xl bg-red-950/50 border border-red-500/30 hover:border-red-400/50 flex items-center gap-3 text-left">
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-400/40 flex items-center justify-center text-2xl">🆘</div>
-            <div><div className="font-bold text-white">Apri WorldEmergencyModal</div><div className="text-xs text-red-400">Numeri utili globali per paese</div></div>
-          </button>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <WorldEmergencyModal
+          isOpen={true}
+          onClose={() => {}}
+          defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
+        />
       </div>
     </div>
   );
 
   const ProfiloPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
@@ -799,41 +759,19 @@ function Have2WantPlusMain() {
               <p className="text-sm text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">👤 Profilo Pioneer</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">💰 Wallet Pi</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">⚙️ Impostazioni</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">🔒 Modalità Discreta</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800 flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-3xl">👤</div>
-            <div>
-              <div className="font-bold text-white text-lg">{pioneerUser.name}</div>
-              <div className="text-emerald-400">{pioneerUser.username}</div>
-              <div className="text-xs text-zinc-400 mt-1">📍 {pioneerUser.city} | ⭐ {pioneerUser.reputation} | π {pioneerUser.piBalance}</div>
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button onClick={() => { setShowProfileWalletModal(true); }} className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">💰</div>
-              <div><div className="font-bold text-white">Wallet & Profilo</div><div className="text-xs text-emerald-400">Saldo Pi, reputazione, KYC</div></div>
-            </button>
-            <button onClick={() => { setOpenPiHubCount(c => c + 1); }} className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">π</div>
-              <div><div className="font-bold text-white">Pi Studio Hub</div><div className="text-xs text-emerald-400">SDK, Developer Portal, App</div></div>
-            </button>
-            <button onClick={() => { setShowInterruttoriModal(true); }} className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">⚙️</div>
-              <div><div className="font-bold text-white">Impostazioni</div><div className="text-xs text-emerald-400">Privacy, notifiche, tutor</div></div>
-            </button>
-            <button onClick={() => { handleToggleDiscreetMode(); }} className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 flex items-center gap-3 text-left">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">🔒</div>
-              <div><div className="font-bold text-white">Modalità Discreta</div><div className="text-xs text-emerald-400">{isDiscreetMode ? 'Attiva (centroide ~2.5km)' : 'Disattiva'}</div></div>
-            </button>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <ProfileWalletModal
+            isOpen={true}
+            onClose={() => {}}
+          />
+          <div className="pt-4 border-t border-zinc-800">
+            <PioneerRewardsHubModal
+              isOpen={true}
+              onClose={() => {}}
+            />
           </div>
         </div>
       </div>
@@ -905,7 +843,7 @@ function Have2WantPlusMain() {
 
   const MappaPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
@@ -916,27 +854,45 @@ function Have2WantPlusMain() {
               <p className="text-sm text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300">🛰️ Navigazione reale</span>
-            <span className="px-2.5 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300">🗺️ Strade/Edifici</span>
-            <span className="px-2.5 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300">🌤️ Meteo percorso</span>
-            <span className="px-2.5 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300">📷 Webcam</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🗺️ Mappa 3D Completa</h3>
-            <p className="text-zinc-400">Navigazione GPS reale con strade, edifici 3D, routing OSRM, meteo lungo il percorso, webcam live e radar prossimità.</p>
-          </div>
-          <div className="w-full h-[400px] rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center">
-            <div className="text-center text-zinc-500">
-              <Map className="w-16 h-16 mx-auto mb-3 text-zinc-600" />
-              <p>Integrazione MapView3DContainer qui</p>
-            </div>
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <Urbano3D
+          centroLat={targetCoords?.lat ?? selectedCountry?.lat}
+          centroLng={targetCoords?.lng ?? selectedCountry?.lng}
+          lat={targetCoords?.lat ?? selectedCountry?.lat}
+          lng={targetCoords?.lng ?? selectedCountry?.lng}
+          onBazarSelect={handleBuildingSelect}
+          countryName={selectedCountry?.name || 'Territorio'}
+          isFullscreen={isFullscreenMap}
+          onToggleFullscreen={handleToggleFullscreen}
+          activeChannel={activeSatelliteChannel}
+          placeData={selectedCountry ? {
+            name: selectedCountry.capital || selectedCountry.name,
+            displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+            countryName: selectedCountry.name,
+            countryCode: selectedCountry.code || 'GLOBO',
+            flag: selectedCountry.flag,
+            language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+            currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+            lat: selectedCountry.lat,
+            lng: selectedCountry.lng,
+            timezone: selectedCountry.timezone,
+          } : null}
+          onLocationChange={(place) => {
+            if (place && isValidCoord(place.lat, place.lng)) {
+              setTargetCoords({ lat: place.lat, lng: place.lng });
+            }
+          }}
+          filter={activeFilter}
+          filteredListings={listings}
+          onSelectListing={handleBuildingSelect}
+          selectedListing={null}
+          onBackToGlobe={() => { goVerticalDown(); }}
+          sponsoredBusinesses={sponsoredBusinesses}
+          onOpenVoiceChat={handleOpenVoiceChatForStore}
+          onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
+        />
       </div>
       <button
         onClick={goVerticalDown}
@@ -951,7 +907,7 @@ function Have2WantPlusMain() {
 
   const Km0Page = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
@@ -962,44 +918,25 @@ function Have2WantPlusMain() {
               <p className="text-sm text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">🌾 Agricoltura</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">🥩 Macelleria</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">🐟 Ittico</span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">🚜 Filiera corta ≤100km</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🌾 Produttori Locali a Km Zero</h3>
-            <p className="text-zinc-400">Scopri agricoltori, allevatori e pescatori nella tua zona. Acquista direttamente senza intermediari.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { icon: '🌾', label: 'Agricoltura', desc: 'Frutta, verdura, cereali bio' },
-              { icon: '🥩', label: 'Macelleria', desc: 'Carni locali, salumi artigianali' },
-              { icon: '🐟', label: 'Ittico', desc: 'Pesce fresco, allevamento sostenibile' },
-              { icon: '🥛', label: 'Latticini', desc: 'Formaggi, yogurt, latte crudo' },
-              { icon: '🍯', label: 'Miele & Confetture', desc: 'Produzione apistica locale' },
-              { icon: '🍷', label: 'Vino & Birra', desc: 'Cantine e microbirrifici km 0' },
-            ].map((cat, i) => (
-              <button key={i} className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 flex flex-col items-center text-center">
-                <div className="text-3xl mb-2">{cat.icon}</div>
-                <div className="font-bold text-white">{cat.label}</div>
-                <div className="text-xs text-emerald-400">{cat.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <VetrinaKmZero
+          listings={listings}
+          currentProfile={user}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+        />
       </div>
     </div>
   );
 
   const SpecialitaPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
@@ -1010,47 +947,26 @@ function Have2WantPlusMain() {
               <p className="text-sm text-amber-400/80">Agricoltura, macelleria, ittico ed eccellenze tipiche globali</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🌍 Eccellenze globali</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🥩 Carni pregiate</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🐟 Pesce esotico</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/30 text-amber-300">🧀 Formaggi DOP</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🌍 Specialità Tipiche dal Mondo</h3>
-            <p className="text-zinc-400">Sezione dedicata esclusivamente ad agricoltura, macelleria, ittico ed eccellenze tipiche globali (non mischiata con merce comune).</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { flag: '🇮🇹', region: 'Italia', items: 'Parmigiano, Prosciutto San Daniele, Tartufo, Vino Barolo' },
-              { flag: '🇫🇷', region: 'Francia', items: 'Foie Gras, Camembert, Champagne, Ostriche' },
-              { flag: '🇯🇵', region: 'Giappone', items: 'Wagyu Kobe, Tonno Bluefin, Matcha, Sake' },
-              { flag: '🇪🇸', region: 'Spagna', items: 'Jamón Ibérico, Manchego, Vino Rioja, Zafferano' },
-              { flag: '🇦🇷', region: 'Argentina', items: 'Asado, Malbec, Dulce de Leche, Empanadas' },
-              { flag: '🇦🇺', region: 'Australia', items: 'Wagyu, Agnello, Vino Shiraz, Barramundi' },
-            ].map((cat, i) => (
-              <button key={i} className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 text-left">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-2xl">{cat.flag}</span>
-                  <div className="font-bold text-white">{cat.region}</div>
-                </div>
-                <div className="text-xs text-amber-400">{cat.items}</div>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <GlobalMarketplaceView
+          listings={listings}
+          currentProfile={user}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+        />
       </div>
     </div>
   );
 
   const MarketplacePage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-400/40 text-purple-300">
               <ShoppingBag className="w-7 h-7" />
@@ -1060,17 +976,16 @@ function Have2WantPlusMain() {
               <p className="text-sm text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300">📦 Compravendita</span>
-            <span className="px-2.5 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300">🔄 Baratto</span>
-            <span className="px-2.5 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300">💼 Lavoro</span>
-            <span className="px-2.5 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300">🛡️ Punti sicuri</span>
+          <div className="flex gap-2">
+            <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
+              <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
+            </button>
           </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
         <div className="max-w-5xl mx-auto space-y-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 mb-4">
             {['NEAR_YOU', 'COMMUNITY', 'EVERYWHERE'].map((pref) => (
               <button
                 key={pref}
@@ -1085,18 +1000,15 @@ function Have2WantPlusMain() {
               </button>
             ))}
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
-              <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-            </button>
-            <button onClick={() => { setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white flex items-center gap-2 border border-zinc-700">
-              <LayoutGrid className="w-4 h-4" /> Vedi tutti
-            </button>
-          </div>
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🛒 Marketplace P2P</h3>
-            <p className="text-zinc-400">Annunci utenti: compravendita, baratto, richieste lavoro, punti d'incontro sicuri. Filtra per prossimità (≤25km / ≤80km / Mondo).</p>
-          </div>
+          <GlobalMarketplaceView
+            listings={listings}
+            currentProfile={user}
+            filter={activeFilter}
+            searchQuery={searchQuery}
+            onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+            isDiscreetMode={isDiscreetMode}
+            onToggleDiscreetMode={handleToggleDiscreetMode}
+          />
         </div>
       </div>
     </div>
@@ -1104,7 +1016,7 @@ function Have2WantPlusMain() {
 
   const MarketEsterniPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-orange-500/20 border border-orange-400/40 text-orange-300">
@@ -1115,41 +1027,19 @@ function Have2WantPlusMain() {
               <p className="text-sm text-orange-400/80">Amazon, eBay, AliExpress, commissioni crypto</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-orange-950/50 border border-orange-500/30 text-orange-300">📦 Amazon</span>
-            <span className="px-2.5 py-1 rounded-full bg-orange-950/50 border border-orange-500/30 text-orange-300">🛍️ eBay</span>
-            <span className="px-2.5 py-1 rounded-full bg-orange-950/50 border border-orange-500/30 text-orange-300">🛒 AliExpress</span>
-            <span className="px-2.5 py-1 rounded-full bg-orange-950/50 border border-orange-500/30 text-orange-300">₿ Crypto</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🌐 Marketplace Esterni Globali</h3>
-            <p className="text-zinc-400">Ricerca prodotti sui principali marketplace mondiali. Commissione crypto opzionale per transazioni decentralizzate.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { name: 'Amazon', flag: '📦', color: 'bg-orange-500' },
-              { name: 'eBay', flag: '🛍️', color: 'bg-blue-500' },
-              { name: 'AliExpress', flag: '🛒', color: 'bg-red-500' },
-              { name: 'Crypto', flag: '₿', color: 'bg-amber-500' },
-            ].map((m, i) => (
-              <button key={i} className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-orange-500/50 flex flex-col items-center text-center">
-                <div className={`w-12 h-12 rounded-xl ${m.color} flex items-center justify-center text-xl mb-2`}>{m.flag}</div>
-                <div className="font-bold text-white">{m.name}</div>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <ExternalListings
+          currentProfile={user}
+        />
       </div>
     </div>
   );
 
   const ActionFlowPage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-3 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-violet-300">
@@ -1160,36 +1050,13 @@ function Have2WantPlusMain() {
               <p className="text-sm text-violet-400/80">Giochi, guadagno, portal app esterne (fino a 3)</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-violet-950/50 border border-violet-500/30 text-violet-300">🎮 Giochi P2E</span>
-            <span className="px-2.5 py-1 rounded-full bg-violet-950/50 border border-violet-500/30 text-violet-300">💰 Guadagno</span>
-            <span className="px-2.5 py-1 rounded-full bg-violet-950/50 border border-violet-500/30 text-violet-300">🔗 Portal App</span>
-            <span className="px-2.5 py-1 rounded-full bg-violet-950/50 border border-violet-500/30 text-violet-300">⚡ ActionFlow</span>
-          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🎮 ActionFlow Hub</h3>
-            <p className="text-zinc-400">Portal per collegare fino a 3 app esterne. Giochi Play-to-Earn, micro-task, guadagno decentralizzato.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { label: 'Giochi P2E', desc: 'Guadagna giocando', icon: '🎮' },
-              { label: 'Micro-task', desc: 'Task veloci per π', icon: '⚡' },
-              { label: 'App Esterne', desc: 'Fino a 3 collegate', icon: '🔗' },
-              { label: 'Staking', desc: 'Guadagno passivo', icon: '💰' },
-              { label: 'NFT Gaming', desc: 'Asset digitali', icon: '🖼️' },
-              { label: 'Tornei', desc: 'Competi e vinci', icon: '🏆' },
-            ].map((cat, i) => (
-              <button key={i} className="p-4 rounded-2xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 flex items-center gap-3 text-left">
-                <div className="w-12 h-12 rounded-2xl bg-violet-500/20 border border-violet-400/40 flex items-center justify-center text-2xl">{cat.icon}</div>
-                <div><div className="font-bold text-white">{cat.label}</div><div className="text-xs text-violet-400">{cat.desc}</div></div>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <ActionFlowHubModal
+          isOpen={true}
+          onClose={() => {}}
+        />
       </div>
     </div>
   );
