@@ -493,5 +493,35 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx15aqd6-bb4d3b01",
+    "timestamp": 1795914792186,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
+  },
+  {
+    "id": "mx15d02m-ad38336b",
+    "timestamp": 1795914898078,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
