@@ -718,5 +718,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx1tao5m-b9ced9b2",
+    "timestamp": 1795955100106,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
