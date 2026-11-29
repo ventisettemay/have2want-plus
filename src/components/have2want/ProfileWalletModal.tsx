@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
 import {
   User,
@@ -17,8 +18,7 @@ import { useAuth } from '@/lib/AuthContext';
 import {
   getPioneerRewardsState,
   subscribeRewardsState,
-  pointsToPi,
-  REWARDS_CONFIG,
+  WITHDRAWAL_CONFIG,
   PioneerRewardsState,
 } from '@/lib/communityRewardsService';
 import AdRewardHub from './AdRewardHub';
@@ -57,7 +57,7 @@ export default function ProfileWalletModal({
 
   if (!isOpen) return null;
 
-  const currentPiBalance = pointsToPi(rewardsState.pointsBalance);
+  const currentPiBalance = rewardsState?.merchantPiBalance ?? 0;
   const displayName = user?.name || 'Utente Have2Want';
   const displayHandle = user?.username || '@utente_locale';
   const isVerifiedPioneer = Boolean(user?.verified_pioneer);
@@ -97,7 +97,7 @@ export default function ProfileWalletModal({
                   )}
                 </div>
                 <p className="text-xs text-zinc-400">
-                  {displayName} · {displayHandle} · Saldo: {currentPiBalance} π ({rewardsState.pointsBalance} pts)
+                  {displayName} · {displayHandle} · Saldo: {currentPiBalance} π
                 </p>
               </div>
             </div>
@@ -222,7 +222,6 @@ export default function ProfileWalletModal({
                     <div className="text-xl font-black font-mono text-amber-300 mt-0.5">
                       {currentPiBalance} π
                     </div>
-                    <div className="text-[11px] text-zinc-500">{rewardsState.pointsBalance} punti comunitari</div>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800">
                     <div className="text-[11px] text-zinc-400 font-bold">Affidabilità Scambi</div>
@@ -230,7 +229,7 @@ export default function ProfileWalletModal({
                       <Award className="w-5 h-5" />
                       <span>{(user?.trust_rating ?? 4.9).toFixed(1)}</span>
                     </div>
-                    <div className="text-[11px] text-zinc-500">Soglia prelievo: {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π</div>
+                    <div className="text-[11px] text-zinc-500">Soglia prelievo: {WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI} π</div>
                   </div>
                 </div>
               </div>
@@ -245,13 +244,10 @@ export default function ProfileWalletModal({
                       <span>Saldo Wallet Pi Interno</span>
                     </div>
                     <div className="text-2xl font-black font-mono text-white mt-1">
-                      {currentPiBalance} π{' '}
-                      <span className="text-xs text-zinc-400 font-normal">
-                        ({rewardsState.pointsBalance} pts)
-                      </span>
+                      {currentPiBalance} π
                     </div>
                     <div className="text-xs text-zinc-400 mt-1">
-                      Prelievo non-custodial su Pi Wallet (minimo {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π) e regolamento USDT Polygon/TRC20 per gli acquisti.
+                      Prelievo non-custodial su Pi Wallet (minimo {WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI} π) e regolamento USDT Polygon/TRC20 per gli acquisti.
                     </div>
                   </div>
 

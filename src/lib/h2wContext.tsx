@@ -2,13 +2,11 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import {
   getPioneerRewardsState,
   subscribeRewardsState,
-  adjustCommunityPoints,
   addMerchantPiCredit,
   spendMerchantPiBalance,
 } from "./communityRewardsService";
 
 export interface H2WContextValue {
-  h2wPoints: number;
   h2wDaily: number;
   h2wWeekly: number;
   h2wMonthly: number;
@@ -16,7 +14,6 @@ export interface H2WContextValue {
   weeklyUsed: number;
   monthlyUsed: number;
   merchantPiBalance: number;
-  addPoints: (points: number) => void;
   incrementDaily: (points: number) => void;
   incrementWeekly: (points: number) => void;
   incrementMonthly: (points: number) => void;
@@ -114,7 +111,6 @@ function getNowTs(): number {
 
 export function H2WProvider({ children }: H2WProviderProps) {
   // Unificato sulla singola fonte di verità communityRewardsService
-  const [h2wPoints, setH2wPoints] = useState<number>(() => getPioneerRewardsState().pointsBalance);
   const [merchantPiBalance, setMerchantPiBalance] = useState<number>(() => getPioneerRewardsState().merchantPiBalance);
   const merchantBalanceRef = useRef<number>(merchantPiBalance);
   merchantBalanceRef.current = merchantPiBalance;
@@ -171,13 +167,11 @@ export function H2WProvider({ children }: H2WProviderProps) {
   useEffect(() => {
     const syncNow = () => {
       const state = getPioneerRewardsState();
-      setH2wPoints(state.pointsBalance);
       merchantBalanceRef.current = state.merchantPiBalance;
       setMerchantPiBalance(state.merchantPiBalance);
     };
     syncNow();
     return subscribeRewardsState((state) => {
-      setH2wPoints(state.pointsBalance);
       merchantBalanceRef.current = state.merchantPiBalance;
       setMerchantPiBalance(state.merchantPiBalance);
     });
@@ -225,11 +219,6 @@ export function H2WProvider({ children }: H2WProviderProps) {
     }, 60000);
 
     return () => clearInterval(interval);
-  }, []);
-
-  const addPoints = useCallback((points: number) => {
-    const res = adjustCommunityPoints(points, points >= 0 ? "Accredito punti H2W" : "Utilizzo punti H2W");
-    setH2wPoints(res.newBalance);
   }, []);
 
   const incrementDaily = useCallback((points: number) => {
@@ -343,7 +332,6 @@ export function H2WProvider({ children }: H2WProviderProps) {
 
   const value = useMemo(
     () => ({
-      h2wPoints,
       h2wDaily,
       h2wWeekly,
       h2wMonthly,
@@ -351,7 +339,6 @@ export function H2WProvider({ children }: H2WProviderProps) {
       weeklyUsed,
       monthlyUsed,
       merchantPiBalance,
-      addPoints,
       incrementDaily,
       incrementWeekly,
       incrementMonthly,
@@ -367,7 +354,6 @@ export function H2WProvider({ children }: H2WProviderProps) {
       spendMerchantPi,
     }),
     [
-      h2wPoints,
       h2wDaily,
       h2wWeekly,
       h2wMonthly,
@@ -375,7 +361,6 @@ export function H2WProvider({ children }: H2WProviderProps) {
       weeklyUsed,
       monthlyUsed,
       merchantPiBalance,
-      addPoints,
       incrementDaily,
       incrementWeekly,
       incrementMonthly,

@@ -1,4 +1,4 @@
-import { spendPoints, pointsToPi } from '@/lib/communityRewardsService';
+
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { isValidCoord } from '@/lib/worldAtlas';
@@ -362,31 +362,19 @@ export async function verifySpecialistCap(cityName, currentAbitanti) {
   }
 }
 
+// Aggiornato il: 2026-11-29
 /**
- * Gestore della Tokenomics: Controlla ed addebita la Quota X (0.15 π = 150 punti) dal saldo comunitario unificato
+ * Gestore della Tokenomics: interazione chat discreta sempre gratuita (zero punti, zero addebito)
  */
 export async function processChatInteractionBilling(profileId) {
   try {
-    const QUOTA_POINTS = 150; // 0.15 π equivalenti (1000 punti = 1.0 π)
-    const spend = spendPoints(
-      QUOTA_POINTS,
-      `Sblocco interazione chat discreta (${profileId || 'pioneer'})`
-    );
-
-    if (!spend.success) {
-      return {
-        success: false,
-        reason: `Saldo insufficiente: servono ${QUOTA_POINTS} punti (0.15 π) per avviare la chat discreta.`,
-        pointsRemaining: spend.newBalance,
-      };
-    }
-
+    // Interazione chat discreta sempre gratuita: zero punti, zero addebito
     return {
       success: true,
-      newBalance: pointsToPi(spend.newBalance),
-      pointsRemaining: spend.newBalance,
+      newBalance: 0,
+      pointsRemaining: 0,
     };
   } catch (err) {
-    return { success: false, reason: "Errore nell'addebito della quota chat" };
+    return { success: false, reason: "Errore nell'elaborazione della chat discreta" };
   }
 }

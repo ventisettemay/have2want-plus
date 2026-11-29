@@ -4,7 +4,6 @@ import {
   subscribeRewardsState,
   setActiveWalletUser,
   setAdStreamEnabledPreference,
-  pointsToPi,
 } from './communityRewardsService';
 import {
   clearPiSession,
@@ -27,12 +26,10 @@ const DEFAULT_USER_BASE = {
 
 function buildSyncedUser(baseUser, rewardsState) {
   if (!baseUser) return null;
-  const pointsBalance = rewardsState?.pointsBalance ?? 0;
   return {
     ...baseUser,
     username: rewardsState?.pioneerUsername || baseUser.username,
-    points_balance: pointsBalance,
-    credit_balance: pointsToPi(pointsBalance),
+    credit_balance: rewardsState?.merchantPiBalance ?? 0,
     ad_completed_streak: rewardsState?.adCompletedStreak ?? 0,
     ad_stream_enabled: rewardsState?.adStreamEnabled ?? true,
   };

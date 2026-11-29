@@ -1,8 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  REWARDS_CONFIG,
   getPioneerRewardsState,
   savePioneerRewardsState,
+  addMerchantPiCredit,
+  spendMerchantPiBalance,
+  WITHDRAWAL_CONFIG,
+  calculateWithdrawalBreakdown,
+  executePiWithdrawal,
 } from '../src/lib/communityRewardsService';
 
 describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
@@ -18,28 +22,24 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     return Math.round(R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 10) / 10;
   }
 
-  it('Dovrebbe rispettare i vincoli economici per la conversione in Pi Network', () => {
-    // 1000 Punti = 1.0 π
-    expect(REWARDS_CONFIG.POINTS_PER_PI).toBe(1000);
-
-    // Minimo prelievo: 0.50 π (500 Punti)
-    expect(REWARDS_CONFIG.MIN_WITHDRAWAL_PI).toBe(0.5);
-    expect(REWARDS_CONFIG.MIN_WITHDRAWAL_POINTS).toBe(500);
-
-    // Blockchain fee detratta
-    expect(REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI).toBe(0.01);
+  it('Dovrebbe rispettare i vincoli economici per il prelievo Pi Network', () => {
+    // Minimo prelievo: 0.50 π
+    expect(WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI).toBe(0.50);
+    // Fee blockchain: 0.01 π
+    expect(WITHDRAWAL_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI).toBe(0.01);
   });
 
-  it('Dovrebbe inizializzare e persistere lo stato del portafoglio punti del Pioneer', () => {
+  it('Dovrebbe inizializzare e persistere lo stato del portafoglio Pi del Pioneer', () => {
     const state = getPioneerRewardsState();
     expect(state).toBeDefined();
-    expect(state.pointsBalance).toBeGreaterThanOrEqual(100);
+    expect(typeof state.merchantPiBalance).toBe('number');
 
-    state.pointsBalance += 50;
-    savePioneerRewardsState(state);
+    const initial = state.merchantPiBalance;
+    const updated = addMerchantPiCredit(10, 'test_payment_123');
+    expect(updated).toBe(initial + 10);
 
     const reloaded = getPioneerRewardsState();
-    expect(reloaded.pointsBalance).toBe(state.pointsBalance);
+    expect(reloaded.merchantPiBalance).toBe(updated);
   });
 
   it('Dovrebbe calcolare con accuratezza le distanze geospaziali chilometriche (Haversine)', () => {
@@ -53,33 +53,12 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     expect(distZero).toBe(0);
   });
 
-  it('Dovrebbe convertire correttamente Punti in Pi e viceversa', async () => {
-    const { pointsToPi, piToPoints } = await import('../src/lib/communityRewardsService');
-    expect(pointsToPi(1000)).toBe(1.0);
-    expect(pointsToPi(500)).toBe(0.5);
-    expect(piToPoints(1.0)).toBe(1000);
-    expect(piToPoints(0.5)).toBe(500);
-  });
-
-  it('Dovrebbe assegnare punti per azioni comunitarie (awardPoints)', async () => {
-    const { awardPoints, getPioneerRewardsState } = await import('../src/lib/communityRewardsService');
-    const before = getPioneerRewardsState().pointsBalance;
-    const res = awardPoints('REAL_LISTING_VERIFIED');
-
-    expect(res.success).toBe(true);
-    expect(res.pointsEarned).toBe(120);
-    expect(res.newBalance).toBe(before + 120);
-  });
-
-  it('Dovrebbe calcolare la ripartizione del prelievo rispettando soglie e commissioni', async () => {
-    const { calculateWithdrawalBreakdown } = await import('../src/lib/communityRewardsService');
-    
+  it('Dovrebbe calcolare la ripartizione del prelievo rispettando soglie e commissioni', () => {
     // Prelievo valido (1.0 π)
     const validBreakdown = calculateWithdrawalBreakdown(1.0);
     expect(validBreakdown.isValidAmount).toBe(true);
     expect(validBreakdown.feePi).toBe(0.01);
     expect(validBreakdown.netReceivedPi).toBe(0.99);
-    expect(validBreakdown.requiredPoints).toBe(1000);
 
     // Prelievo non valido sotto soglia (0.2 π)
     const invalidBreakdown = calculateWithdrawalBreakdown(0.2);
@@ -88,11 +67,10 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
   });
 
   it('Dovrebbe gestire la procedura di prelievo Pi (executePiWithdrawal) con validazione completa', async () => {
-    const { executePiWithdrawal, awardPoints } = await import('../src/lib/communityRewardsService');
-    
-    // Aggiunge abbastanza punti per superare la soglia di 0.50 π (500 punti)
-    awardPoints('REAL_EXCHANGE_CONCLUDED');
-    awardPoints('REAL_EXCHANGE_CONCLUDED');
+    const { executePiWithdrawal } = await import('../src/lib/communityRewardsService');
+
+    // Carica saldo sufficiente
+    addMerchantPiCredit(10, 'test_topup');
 
     // 1. Errore importo sotto soglia minima
     const failMin = await executePiWithdrawal(0.2, 'pi_wallet_address_xyz');
@@ -120,16 +98,15 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     expect(success.txHash).toMatch(/^pi_live_tx_/);
     vi.unstubAllGlobals();
 
-    // 4. Errore punti insufficienti dopo aver svuotato il saldo
-    const failPoints = await executePiWithdrawal(50.0, 'pi_wallet_address_valid_123');
-    expect(failPoints.success).toBe(false);
-    expect(failPoints.error).toContain('Punti insufficienti');
+    // 4. Prelievo con importo superiore al saldo disponibile
+    const failBalance = await executePiWithdrawal(999.0, 'pi_wallet_address_valid_123');
+    expect(failBalance.success).toBe(false);
   });
 
   it('Non deve dichiarare un prelievo riuscito senza conferma del server Pi', async () => {
-    const { executePiWithdrawal, awardPoints, getPioneerRewardsState } = await import('../src/lib/communityRewardsService');
-    awardPoints('REAL_EXCHANGE_CONCLUDED');
-    const before = getPioneerRewardsState().pointsBalance;
+    const { executePiWithdrawal, getPioneerRewardsState } = await import('../src/lib/communityRewardsService');
+    addMerchantPiCredit(5, 'test_topup_2');
+    const before = getPioneerRewardsState().merchantPiBalance;
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: false,
@@ -141,29 +118,23 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
 
     expect(result.success).toBe(false);
     expect(result.txHash).toBeUndefined();
-    expect(getPioneerRewardsState().pointsBalance).toBe(before);
+    expect(getPioneerRewardsState().merchantPiBalance).toBe(before);
   });
 
-  it('Dovrebbe scalare 2 o 4 punti con spendPoints e bloccare se saldo insufficiente', async () => {
-    const { spendPoints, getPioneerRewardsState, savePioneerRewardsState } = await import('../src/lib/communityRewardsService');
+  it('Dovrebbe scalare e accreditare credito Pi esercente (spendMerchantPiBalance / addMerchantPiCredit)', () => {
+    const state = getPioneerRewardsState();
+    state.merchantPiBalance = 10;
+    savePioneerRewardsState(state);
 
-    const st = getPioneerRewardsState();
-    st.pointsBalance = 6;
-    savePioneerRewardsState(st);
-
-    const spendSimple = spendPoints(2, 'Pubblicazione annuncio semplice');
+    const spendSimple = spendMerchantPiBalance(2, 'Pubblicazione annuncio semplice');
     expect(spendSimple.success).toBe(true);
-    expect(spendSimple.pointsSpent).toBe(2);
-    expect(spendSimple.newBalance).toBe(4);
+    expect(spendSimple.newMerchantBalance).toBe(8);
 
-    const spendVoice = spendPoints(4, 'Pubblicazione annuncio con voce AI');
-    expect(spendVoice.success).toBe(true);
-    expect(spendVoice.pointsSpent).toBe(4);
-    expect(spendVoice.newBalance).toBe(0);
+    const recharge = addMerchantPiCredit(5, 'test_recharge');
+    expect(recharge).toBe(13);
 
-    const failInsufficient = spendPoints(2, 'Pubblicazione senza punti');
+    const failInsufficient = spendMerchantPiBalance(100, 'Senza saldo');
     expect(failInsufficient.success).toBe(false);
-    expect(failInsufficient.pointsSpent).toBe(0);
-    expect(failInsufficient.newBalance).toBe(0);
+    expect(failInsufficient.newMerchantBalance).toBe(13);
   });
 });

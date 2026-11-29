@@ -4,7 +4,6 @@ import {
   savePioneerRewardsState,
   addMerchantPiCredit,
   spendMerchantPiBalance,
-  adjustCommunityPoints,
 } from '../src/lib/communityRewardsService';
 import { processChatInteractionBilling } from '../src/lib/geoPrivacy';
 import { resolvePiSandboxMode, initPiSdk } from '../src/lib/piSdkService';
@@ -16,9 +15,8 @@ import {
 import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 
 describe('Sistema Unificato Saldi, Sandbox Pi, Radar RainViewer & Pin Esercenti', () => {
-  it('Sincronizza in modo sincrono addebiti esercente (fix deductMerchantSubscription) e punti comunitari', async () => {
+  it('Sincronizza in modo sincrono addebiti esercente e credito Pi (zero punti)', async () => {
     const state = getPioneerRewardsState();
-    state.pointsBalance = 300;
     state.merchantPiBalance = 0;
     savePioneerRewardsState(state);
 
@@ -36,15 +34,10 @@ describe('Sistema Unificato Saldi, Sandbox Pi, Radar RainViewer & Pin Esercenti'
     expect(fail.success).toBe(false);
     expect(fail.newMerchantBalance).toBe(30);
 
-    // Billing chat unificato (150 punti = 0.15 π)
+    // Billing chat unificato: sempre gratuito (zero punti, zero addebito)
     const chatRes = await processChatInteractionBilling('user_pioneer_001');
     expect(chatRes.success).toBe(true);
-    expect(chatRes.pointsRemaining).toBe(150);
-
-    // Ripristina punti tramite adjustCommunityPoints
-    const adj = adjustCommunityPoints(50, 'Bonus test');
-    expect(adj.success).toBe(true);
-    expect(adj.newBalance).toBe(200);
+    expect(chatRes.pointsRemaining).toBe(0);
   });
 
   it('Rimuove il blocco sandbox: true fisso e risolve sandbox dinamicamente', () => {

@@ -93,7 +93,7 @@ export default function VetrinaKmZero({
   // Calcolo prezzo in base al paese, durata e sconto Pi (50% se accettato)
   // Conversione Pi al cambio reale H24 via piRealPriceService
   useEffect(() => {
-    const pricing = getCountryAdPricingByType('IT', 'INTERNAL_LISTING_AD', durationTier, 0.2);
+    const pricing = getCountryAdPricingByType(currentUser?.countryCode || currentUser?.country || 'GLOBAL', 'INTERNAL_LISTING_AD', durationTier, 0.2);
     let priceFiat = pricing.currentPriceUsdt; // valore reale di mercato in valuta locale
     if (acceptsPi) {
       priceFiat = Math.max(0.1, Math.round(priceFiat * 0.5 * 100) / 100); // Sconto 50% per pagamenti in Pi

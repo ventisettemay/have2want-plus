@@ -1,10 +1,11 @@
+// Aggiornato il: 2026-11-29
 /**
  * communityRewardsService.ts
  * Fonte unica di verità (Single Source of Truth) per:
- * - Saldo Punti Comunitari (pointsBalance, 1000 Punti = 1.0 π)
  * - Saldo Pi Esercenti/Abbonamenti (merchantPiBalance)
  * - Persistenza cross-device su Cloud Firebase Firestore + cache locale localStorage
- * - Conversione e Prelievo su Pi Network tramite backend Express (/api/pi/withdraw)
+ * - Prelievo su Pi Network tramite backend Express (/api/pi/withdraw)
+ * Zero sistema a punti: tutte le transazioni sono in Pi Coin (π) o gratuite per gli utenti.
  */
 
 import {
@@ -19,9 +20,8 @@ import { getCurrentPiAccessToken } from './piSdkService';
 
 export interface RewardTransaction {
   id: string;
-  type: 'EARN_REAL_LISTING' | 'EARN_AD_VIEW' | 'EARN_COMMUNITY_ENGAGE' | 'WITHDRAW_PI';
+  type: 'WITHDRAW_PI' | 'MERCHANT_PI_ADJUST' | 'MERCHANT_REWARD_DEPOSIT';
   description: string;
-  pointsDelta: number;
   piEquivalent?: number;
   timestamp: number;
   txHash?: string;
@@ -30,8 +30,6 @@ export interface RewardTransaction {
 
 export interface PioneerRewardsState {
   walletId: string;
-  pointsBalance: number;
-  totalPointsEarned: number;
   pioneerUsername: string;
   pioneerWalletAddress: string;
   merchantPiBalance: number;
@@ -41,19 +39,9 @@ export interface PioneerRewardsState {
   history: RewardTransaction[];
 }
 
-export const REWARDS_CONFIG = {
-  POINTS_PER_PI: 1000,
+export const WITHDRAWAL_CONFIG = {
   MIN_WITHDRAWAL_PI: 0.50,
-  MIN_WITHDRAWAL_POINTS: 500,
   BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
-  EARN_RATES: {
-    QUICK_SPONSOR_AD: 4,
-    BANNER_CLICK: 2,
-    COMMUNITY_SHARING: 5,
-    REAL_LISTING_BASIC: 60,
-    REAL_LISTING_VERIFIED: 120,
-    REAL_EXCHANGE_CONCLUDED: 250,
-  },
 };
 
 const STORAGE_KEY = 'have2want_pioneer_rewards_v1';
@@ -91,25 +79,13 @@ function getActiveWalletId(): string {
 function getInitialRewardsState(walletId = getActiveWalletId()): PioneerRewardsState {
   return {
     walletId: normalizeWalletId(walletId),
-    pointsBalance: 120,
-    totalPointsEarned: 120,
     pioneerUsername: '@pioniere_001',
     pioneerWalletAddress: '',
     merchantPiBalance: 0,
     adStreamEnabled: true,
     adCompletedStreak: 0,
     updatedAt: Date.now(),
-    history: [
-      {
-        id: 'tx_init_welcome',
-        type: 'EARN_COMMUNITY_ENGAGE',
-        description: 'Bonus di benvenuto pioniere HAVE2WANT',
-        pointsDelta: 120,
-        piEquivalent: 0.12,
-        timestamp: Date.now() - 3600000 * 24,
-        status: 'completed',
-      },
-    ],
+    history: [],
   };
 }
 
@@ -117,8 +93,6 @@ function normalizeState(raw: Partial<PioneerRewardsState>): PioneerRewardsState 
   const base = getInitialRewardsState(raw.walletId || getActiveWalletId());
   return {
     walletId: normalizeWalletId(raw.walletId || base.walletId),
-    pointsBalance: typeof raw.pointsBalance === 'number' && !Number.isNaN(raw.pointsBalance) ? Math.max(0, raw.pointsBalance) : base.pointsBalance,
-    totalPointsEarned: typeof raw.totalPointsEarned === 'number' && !Number.isNaN(raw.totalPointsEarned) ? Math.max(0, raw.totalPointsEarned) : base.totalPointsEarned,
     pioneerUsername: raw.pioneerUsername || base.pioneerUsername,
     pioneerWalletAddress: raw.pioneerWalletAddress || '',
     merchantPiBalance: typeof raw.merchantPiBalance === 'number' && !Number.isNaN(raw.merchantPiBalance) ? Math.max(0, raw.merchantPiBalance) : 0,
@@ -145,8 +119,6 @@ function scheduleCloudSync(state: PioneerRewardsState) {
   cloudSyncTimer = setTimeout(() => {
     saveWalletToCloud(state.walletId, {
       walletId: state.walletId,
-      pointsBalance: state.pointsBalance,
-      totalPointsEarned: state.totalPointsEarned,
       merchantPiBalance: state.merchantPiBalance,
       pioneerUsername: state.pioneerUsername,
       pioneerWalletAddress: state.pioneerWalletAddress,
@@ -160,7 +132,6 @@ function scheduleCloudSync(state: PioneerRewardsState) {
 
 export async function syncWalletDeltaToCloud(params: {
   state: PioneerRewardsState;
-  pointsDelta: number;
   merchantPiDelta?: number;
   actionType: string;
   description: string;
@@ -169,7 +140,7 @@ export async function syncWalletDeltaToCloud(params: {
   txHash?: string;
   piEquivalent?: number;
   adCompletedStreakDelta?: number;
-}): Promise<{ synced: boolean; pointsBalance?: number; reason?: string }> {
+}): Promise<{ synced: boolean; reason?: string }> {
   if (typeof window === 'undefined' || isTestEnvironment() || typeof fetch !== 'function') {
     return { synced: false, reason: 'skipped_non_browser' };
   }
@@ -193,12 +164,11 @@ export async function syncWalletDeltaToCloud(params: {
       headers['X-Firebase-Token'] = firebaseIdToken;
     }
 
-    const res = await fetch(buildApiUrl('/api/wallet/points'), {
+    const res = await fetch(buildApiUrl('/api/wallet/pi'), {
       method: 'POST',
       headers,
       body: JSON.stringify({
         walletId: params.state.walletId,
-        pointsDelta: params.pointsDelta,
         merchantPiDelta: params.merchantPiDelta ?? 0,
         actionType: params.actionType,
         description: params.description,
@@ -223,12 +193,6 @@ export async function syncWalletDeltaToCloud(params: {
       savePioneerRewardsState(
         {
           ...latest,
-          pointsBalance:
-            typeof data.pointsBalance === 'number' ? data.pointsBalance : latest.pointsBalance,
-          totalPointsEarned:
-            typeof data.totalPointsEarned === 'number'
-              ? data.totalPointsEarned
-              : latest.totalPointsEarned,
           merchantPiBalance:
             typeof data.merchantPiBalance === 'number'
               ? data.merchantPiBalance
@@ -239,7 +203,7 @@ export async function syncWalletDeltaToCloud(params: {
       );
     }
 
-    return { synced: true, pointsBalance: data.pointsBalance };
+    return { synced: true };
   } catch {
     return { synced: false, reason: 'network_error' };
   }
@@ -296,7 +260,7 @@ export function savePioneerRewardsState(
 }
 
 /**
- * Collega il portafoglio locale all'utente attivo e sincronizza i punti con Cloud Firestore
+ * Collega il portafoglio locale all'utente attivo e sincronizza il credito Pi con Cloud Firestore
  */
 export async function setActiveWalletUser(
   userId?: string | null,
@@ -355,119 +319,6 @@ export async function setActiveWalletUser(
 }
 
 /**
- * Converte Punti in Pi Network equivalenti
- */
-export function pointsToPi(points: number): number {
-  return Number((points / REWARDS_CONFIG.POINTS_PER_PI).toFixed(4));
-}
-
-/**
- * Converte Pi in Punti equivalenti
- */
-export function piToPoints(pi: number): number {
-  return Math.round(pi * REWARDS_CONFIG.POINTS_PER_PI);
-}
-
-/**
- * Assegna punti per un'azione compiuta
- */
-export function awardPoints(
-  actionType: keyof typeof REWARDS_CONFIG.EARN_RATES,
-  customDescription?: string
-): { success: boolean; newBalance: number; pointsEarned: number } {
-  const points = REWARDS_CONFIG.EARN_RATES[actionType] || 0;
-  if (points <= 0) return { success: false, newBalance: 0, pointsEarned: 0 };
-
-  const state = getPioneerRewardsState();
-  state.pointsBalance += points;
-  state.totalPointsEarned += points;
-  if (actionType === 'QUICK_SPONSOR_AD') {
-    state.adCompletedStreak = (state.adCompletedStreak || 0) + 1;
-  }
-
-  const descMap: Record<string, string> = {
-    QUICK_SPONSOR_AD: 'Visione sponsor rapido partner',
-    BANNER_CLICK: 'Interazione con banner territoriale',
-    COMMUNITY_SHARING: 'Condivisione con la community locale',
-    REAL_LISTING_BASIC: 'Pubblicazione nuovo annuncio reale P2P',
-    REAL_LISTING_VERIFIED: 'Pubblicazione annuncio reale verificato con foto e geo',
-    REAL_EXCHANGE_CONCLUDED: 'Stretta di mano e scambio reale completato',
-  };
-
-  const newTx: RewardTransaction = {
-    id: 'rew_' + Math.random().toString(36).substring(2, 9),
-    type: actionType.startsWith('REAL_LISTING')
-      ? 'EARN_REAL_LISTING'
-      : actionType === 'QUICK_SPONSOR_AD'
-      ? 'EARN_AD_VIEW'
-      : 'EARN_COMMUNITY_ENGAGE',
-    description: customDescription || descMap[actionType] || 'Azione comunitaria completata',
-    pointsDelta: points,
-    piEquivalent: pointsToPi(points),
-    timestamp: Date.now(),
-    status: 'completed',
-  };
-
-  state.history.unshift(newTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: points,
-    actionType,
-    description: newTx.description,
-    txId: newTx.id,
-    piEquivalent: newTx.piEquivalent,
-    adCompletedStreakDelta: actionType === 'QUICK_SPONSOR_AD' ? 1 : 0,
-  });
-
-  return {
-    success: true,
-    newBalance: state.pointsBalance,
-    pointsEarned: points,
-  };
-}
-
-/**
- * Aggiunge o rimuove punti arbitrari mantenendo una sola fonte di verità
- */
-export function adjustCommunityPoints(
-  delta: number,
-  description = 'Aggiornamento saldo punti comunitario'
-): { success: boolean; newBalance: number; pointsDelta: number } {
-  if (!delta) {
-    return { success: false, newBalance: getPioneerRewardsState().pointsBalance, pointsDelta: 0 };
-  }
-  if (delta < 0) {
-    const spent = spendPoints(Math.abs(delta), description);
-    return { success: spent.success, newBalance: spent.newBalance, pointsDelta: -spent.pointsSpent };
-  }
-
-  const state = getPioneerRewardsState();
-  state.pointsBalance += delta;
-  state.totalPointsEarned += delta;
-  const adjTx: RewardTransaction = {
-    id: `tx_adj_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-    type: 'EARN_COMMUNITY_ENGAGE',
-    description,
-    pointsDelta: delta,
-    piEquivalent: pointsToPi(delta),
-    timestamp: Date.now(),
-    status: 'completed',
-  };
-  state.history.unshift(adjTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: delta,
-    actionType: 'EARN_COMMUNITY_ENGAGE',
-    description,
-    txId: adjTx.id,
-    piEquivalent: adjTx.piEquivalent,
-  });
-  return { success: true, newBalance: state.pointsBalance, pointsDelta: delta };
-}
-
-/**
  * Aggiorna la preferenza di stream ricompense
  */
 export function setAdStreamEnabledPreference(enabled: boolean): PioneerRewardsState {
@@ -489,7 +340,6 @@ export function addMerchantPiCredit(amount: number, piPaymentId?: string): numbe
   savePioneerRewardsState(state, { skipCloudSync: true });
   void syncWalletDeltaToCloud({
     state,
-    pointsDelta: 0,
     merchantPiDelta: amount,
     actionType: 'MERCHANT_REWARD_DEPOSIT',
     description: `Ricarica credito esercente (+${amount} π)`,
@@ -511,9 +361,8 @@ export function spendMerchantPiBalance(
   state.merchantPiBalance = Number((state.merchantPiBalance - costPi).toFixed(8));
   const merchTx: RewardTransaction = {
     id: `tx_merch_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-    type: 'WITHDRAW_PI',
+    type: 'MERCHANT_PI_ADJUST',
     description: `${description} (-${costPi} π)`,
-    pointsDelta: 0,
     piEquivalent: -costPi,
     timestamp: Date.now(),
     status: 'completed',
@@ -522,7 +371,6 @@ export function spendMerchantPiBalance(
   savePioneerRewardsState(state, { skipCloudSync: true });
   void syncWalletDeltaToCloud({
     state,
-    pointsDelta: 0,
     merchantPiDelta: -costPi,
     actionType: 'MERCHANT_PI_ADJUST',
     description: merchTx.description,
@@ -536,18 +384,16 @@ export function spendMerchantPiBalance(
  * Calcola i dettagli del prelievo rispettando la soglia minima di 0.50 π e la fee di 0.01 π
  */
 export function calculateWithdrawalBreakdown(requestedPi: number) {
-  const minPi = REWARDS_CONFIG.MIN_WITHDRAWAL_PI;
-  const feePi = REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI;
+  const minPi = WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI;
+  const feePi = WITHDRAWAL_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI;
 
   const isValidAmount = requestedPi >= minPi;
   const netReceivedPi = isValidAmount ? Number((requestedPi - feePi).toFixed(4)) : 0;
-  const requiredPoints = piToPoints(requestedPi);
 
   return {
     requestedPi,
     feePi,
     netReceivedPi,
-    requiredPoints,
     minPi,
     isValidAmount,
   };
@@ -567,7 +413,6 @@ export async function executePiWithdrawal(
   feeDeducted?: number;
   txHash?: string;
   mode?: string;
-  newPointsBalance?: number;
   error?: string;
 }> {
   const breakdown = calculateWithdrawalBreakdown(requestedPi);
@@ -575,15 +420,7 @@ export async function executePiWithdrawal(
   if (!breakdown.isValidAmount) {
     return {
       success: false,
-      error: `La soglia minima di prelievo è di ${REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π.`,
-    };
-  }
-
-  const state = getPioneerRewardsState();
-  if (state.pointsBalance < breakdown.requiredPoints) {
-    return {
-      success: false,
-      error: `Punti insufficienti. Hai ${state.pointsBalance} punti (${pointsToPi(state.pointsBalance)} π), necessari ${breakdown.requiredPoints} punti.`,
+      error: `La soglia minima di prelievo è di ${WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI} π.`,
     };
   }
 
@@ -598,6 +435,16 @@ export async function executePiWithdrawal(
   let mode = 'structured_fallback';
   let netPiSent = breakdown.netReceivedPi;
   let feeDeducted = breakdown.feePi;
+
+  const state = getPioneerRewardsState();
+
+  // Verifica saldo sufficiente prima di autorizzare il prelievo
+  if (state.merchantPiBalance < requestedPi) {
+    return {
+      success: false,
+      error: `Saldo Pi insufficiente: disponibili ${state.merchantPiBalance} π, richiesti ${requestedPi} π.`,
+    };
+  }
 
   if (typeof fetch === 'function') {
     try {
@@ -649,7 +496,6 @@ export async function executePiWithdrawal(
     };
   }
 
-  state.pointsBalance -= breakdown.requiredPoints;
   if (pioneerUsername) state.pioneerUsername = pioneerUsername;
   state.pioneerWalletAddress = walletAddress;
 
@@ -657,7 +503,6 @@ export async function executePiWithdrawal(
     id: 'wth_' + Math.random().toString(36).substring(2, 9),
     type: 'WITHDRAW_PI',
     description: `Prelievo sul Pi Wallet esterno (${walletAddress.substring(0, 10)}...)`,
-    pointsDelta: -breakdown.requiredPoints,
     piEquivalent: requestedPi,
     timestamp: Date.now(),
     txHash,
@@ -673,44 +518,5 @@ export async function executePiWithdrawal(
     feeDeducted,
     txHash,
     mode,
-    newPointsBalance: state.pointsBalance,
   };
-}
-
-// ============================================================
-// Spende/scala punti dal saldo comunitario unificato
-// Uso: spendPoints(2, "Pubblicazione annuncio semplice")
-// ============================================================
-export function spendPoints(
-  amount: number,
-  description: string
-): { success: boolean; newBalance: number; pointsSpent: number } {
-  if (!amount || amount <= 0) {
-    return { success: false, newBalance: getPioneerRewardsState().pointsBalance, pointsSpent: 0 };
-  }
-  const state = getPioneerRewardsState();
-  if (state.pointsBalance < amount) {
-    return { success: false, newBalance: state.pointsBalance, pointsSpent: 0 };
-  }
-  state.pointsBalance -= amount;
-  const tx: RewardTransaction = {
-    id: `tx_spend_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-    type: 'EARN_COMMUNITY_ENGAGE',
-    description,
-    pointsDelta: -amount,
-    piEquivalent: Number((amount / 1000).toFixed(6)),
-    timestamp: Date.now(),
-    status: 'completed',
-  };
-  state.history.unshift(tx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: -amount,
-    actionType: 'SPEND_LISTING_FEATURE',
-    description,
-    txId: tx.id,
-    piEquivalent: tx.piEquivalent,
-  });
-  return { success: true, newBalance: state.pointsBalance, pointsSpent: amount };
 }

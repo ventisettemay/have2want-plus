@@ -1,5 +1,5 @@
 // Aggiornato il: 2026-11-29
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
@@ -56,7 +56,7 @@ import {
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud } from '@/lib/firestoreService';
+import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 
@@ -76,6 +76,8 @@ import {
   Plus,
   Sparkles,
   ShieldCheck,
+  Archive,
+  Shield,
   BookOpen,
   CloudUpload,
   Scale,
@@ -266,6 +268,38 @@ function Have2WantPlusMain() {
   const goVerticalDown = () => {
     setVerticalLevel((prev) => Math.max(prev - 1, 0));
   };
+
+  // Sincronizzazione T-layout: quando si naviga sulla Mappa (livello 2),
+  // risolve il paese dalle coordinate e aggiorna selectedCountry così il Meteo (livello 1)
+  // e il Globo (livello 0) restano allineati su qualsiasi luogo nel mondo.
+  const [resolvingCoords, setResolvingCoords] = useState(false);
+
+  const resolveCountryFromCoords = useCallback((lat, lng) => {
+    if (!isValidCoord(lat, lng)) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const c of WORLD_COUNTRIES) {
+      if (isValidCoord(c.lat, c.lng)) {
+        const d = haversineDistanceKm(lat, lng, c.lat, c.lng);
+        if (d < bestDist) {
+          bestDist = d;
+          best = c;
+        }
+      }
+    }
+    // Soglia generosa: entro 800 km dal centroide paese
+    return bestDist < 800 ? best : null;
+  }, []);
+
+  useEffect(() => {
+    if (!targetCoords || resolvingCoords) return;
+    setResolvingCoords(true);
+    const country = resolveCountryFromCoords(targetCoords.lat, targetCoords.lng);
+    setResolvingCoords(false);
+    if (country && (!selectedCountry || selectedCountry.code !== country.code)) {
+      setSelectedCountry(country);
+    }
+  }, [targetCoords, resolvingCoords, resolveCountryFromCoords, selectedCountry]);
 
   // Profilo & Wallet: savedCity management
   const onSaveCity = (city) => {
@@ -713,8 +747,26 @@ function Have2WantPlusMain() {
           </div>
           <LiveWeatherModal
             inline
-            place={selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
-            country={selectedCountry || null}
+            place={
+              selectedCountry
+                ? {
+                    name: selectedCountry.name,
+                    countryName: selectedCountry.name,
+                    lat: selectedCountry.lat,
+                    lng: selectedCountry.lng,
+                    timezone: selectedCountry.timezone || 'UTC',
+                  }
+                : targetCoords
+                  ? {
+                      name: 'Posizione selezionata',
+                      countryName: targetCoords.countryName || targetCoords.countryCode || 'Mondo',
+                      lat: targetCoords.lat,
+                      lng: targetCoords.lng,
+                      timezone: 'UTC',
+                    }
+                  : null
+            }
+            country={selectedCountry || (targetCoords ? { code: targetCoords.countryCode || 'GLOBAL', name: targetCoords.countryName || 'Mondo', lat: targetCoords.lat, lng: targetCoords.lng } : null)}
             weatherEffectsEnabled={true}
           />
         </div>
@@ -900,6 +952,26 @@ function Have2WantPlusMain() {
               onClose={() => {}}
             />
           </div>
+          <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              onClick={() => setShowGuides(true)}
+              className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
+            </button>
+            <button
+              onClick={() => setShowDriveExport(true)}
+              className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
+            </button>
+            <button
+              onClick={() => setShowAuthorshipModal(true)}
+              className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -957,6 +1029,9 @@ function Have2WantPlusMain() {
         </button>
         <button onClick={() => setOpenPiHubCount(c => c + 1)} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center gap-2">
           <Zap className="w-4 h-4" /> Pi Hub
+        </button>
+        <button onClick={() => setShowAIAssistant(true)} className="pointer-events-auto w-full px-3 py-2 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center gap-2">
+          <MessageCircle className="w-4 h-4" /> Discreet AI Assistant
         </button>
       </div>
     </div>
@@ -1369,21 +1444,55 @@ function Have2WantPlusMain() {
       {showMeetingPoints && (
         <CertifiedMeetingPointsModal
           city={savedCity || 'Roma'}
-          onSelectMeetingPoint={() => {}}
+          onSelectMeetingPoint={(point) => {
+            if (point && isValidCoord(point.lat, point.lng)) {
+              setTargetCoords({ lat: point.lat, lng: point.lng, countryName: point.city, countryCode: point.countryCode || 'GLOBAL' });
+              setVerticalLevel(2);
+              const country = resolveCountryFromCoords(point.lat, point.lng);
+              if (country) setSelectedCountry(country);
+              toast.success(`Punto d'incontro impostato: ${point.label || point.city}`);
+            }
+            setShowMeetingPoints(false);
+          }}
           onClose={() => setShowMeetingPoints(false)}
         />
       )}
       {showLegalShield && (
         <LegalWelcomeShield
-          onAcceptTerms={() => {}}
+          onAcceptTerms={() => {
+            try {
+              localStorage.setItem('h2w_legal_terms_accepted', 'true');
+              localStorage.setItem('h2w_legal_terms_accepted_at', new Date().toISOString());
+            } catch {}
+            setShowLegalShield(false);
+            toast.success('Termini accettati e salvati.');
+          }}
           onClose={() => setShowLegalShield(false)}
         />
       )}
       {showGuides && (
         <SalvavatuttoArchive
           guides={guides}
-          onAddGuide={() => {}}
-          onUpvoteGuide={() => {}}
+          onAddGuide={async (guide) => {
+            const ok = await saveGuideToCloud({
+              ...guide,
+              authorName: user?.name || 'Pioniere',
+              city: savedCity || '',
+              country: selectedCountry?.name || '',
+            });
+            if (ok) {
+              toast.success('Guida salvata nell\'Archivio Salvavatutto (cloud)');
+              setShowGuides(false);
+            } else {
+              toast.error('Impossibile salvare la guida nel cloud.');
+            }
+          }}
+          onUpvoteGuide={async (guideId) => {
+            const ok = await upvoteGuideInCloud(guideId, user?.id || 'user_pioneer_001');
+            if (ok) {
+              toast.success('👍 Guida upvotata!');
+            }
+          }}
           onRedirectToDefiancePulse={() => {}}
         />
       )}
@@ -1394,6 +1503,20 @@ function Have2WantPlusMain() {
           userEmail={user?.email || ''}
         />
       )}
+
+      {/* AutoTutor Pill - visibile e sempre disponibile (Tutor passo-passo) */}
+      <AutoTutorPill
+        currentView={viewMode}
+        isClassicMode={isClassicMode}
+        isDiscreetMode={isDiscreetMode}
+        activeFilter={activeFilter}
+        selectedCountry={selectedCountry}
+        hasActiveModal={hasActiveModal}
+        onOpenInterruttori={() => setShowInterruttoriModal(true)}
+        onOpenTutor={() => setShowTutorModal(true)}
+        isEnabled={isAutoTutorActive}
+        onToggleEnabled={(enabled) => setIsAutoTutorActive(enabled)}
+      />
     </div>
   );
 }
