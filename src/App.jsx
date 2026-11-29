@@ -295,6 +295,59 @@ function Have2WantPlusMain() {
     }
   }, []);
 
+  // Edge-only horizontal scroll su Home: drag ruota Globo, cambio pagina solo da striscia bordo (~28px)
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    let touchStartX = 0;
+    let isEdgeDrag = false;
+    let startScrollLeft = 0;
+
+    const handleTouchStart = (e) => {
+      if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      startScrollLeft = container.scrollLeft;
+      const containerWidth = container.clientWidth;
+      const edgeThreshold = 28; // px dal bordo
+      isEdgeDrag = touchStartX <= edgeThreshold || touchStartX >= containerWidth - edgeThreshold;
+      if (!isEdgeDrag) {
+        // Non siamo sul bordo: impediamo lo scroll orizzontale nativo per far ruotare il Globo
+        container.style.scrollSnapType = 'none';
+        container.style.overflowX = 'hidden';
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
+      if (!isEdgeDrag) return;
+      // Siamo sul bordo: permettiamo lo scroll nativo
+      container.style.scrollSnapType = 'x mandatory';
+      container.style.overflowX = 'auto';
+    };
+
+    const handleTouchEnd = () => {
+      if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
+      // Ripristina
+      container.style.scrollSnapType = 'x mandatory';
+      container.style.overflowX = 'auto';
+      isEdgeDrag = false;
+    };
+
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+    container.addEventListener('touchend', handleTouchEnd);
+
+    return () => {
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchend', handleTouchEnd);
+      container.style.scrollSnapType = 'x mandatory';
+      container.style.overflowX = 'auto';
+    };
+  }, [currentPageIndex, verticalLevel]);
+
   const pioneerUser = {
     name: user?.name || "Utente Have2Want",
     username: user?.username || "@utente_locale",
@@ -601,24 +654,6 @@ function Have2WantPlusMain() {
           />
         </div>
       </div>
-      <div className="flex justify-between px-4 py-2">
-        <button
-          onClick={goVerticalUp}
-          className="px-4 py-2 rounded-xl bg-[#38bdf8]20 border border-[#38bdf8] text-[#38bdf8] text-xs font-black cursor-pointer hover:bg-[#38bdf8]40 transition-colors"
-          title="Su: Mappa 3D"
-        >
-          <ArrowUp className="w-4 h-4 stroke-[3]" />
-          <span className="ml-1">Mappa</span>
-        </button>
-        <button
-          onClick={goVerticalDown}
-          className="px-4 py-2 rounded-xl bg-[#38bdf8]20 border border-[#38bdf8] text-[#38bdf8] text-xs font-black cursor-pointer hover:bg-[#38bdf8]40 transition-colors"
-          title="Giù: Home"
-        >
-          <ArrowDown className="w-4 h-4 stroke-[3]" />
-          <span className="ml-1">Home</span>
-        </button>
-      </div>
     </div>
   );
 
@@ -848,16 +883,6 @@ function Have2WantPlusMain() {
           <Zap className="w-4 h-4" /> Pi Hub
         </button>
       </div>
-      {verticalLevel === 0 && (
-        <button
-          onClick={goVerticalUp}
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 bg-gradient-to-t from-[#38bdf8]20 to-[#38bdf8]40 border-2 border-[#38bdf8] text-[#38bdf8] flex items-center gap-3"
-          title="Su: Meteo"
-        >
-          <ArrowUp className="w-6 h-6 stroke-[3]" />
-          <span className="hidden sm:inline">Meteo</span>
-        </button>
-      )}
     </div>
   );
 
@@ -914,14 +939,6 @@ function Have2WantPlusMain() {
           onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
         />
       </div>
-      <button
-        onClick={goVerticalDown}
-        className="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-xl bg-[#06b6d4]20 border border-[#06b6d4] text-[#06b6d4] text-xs font-black cursor-pointer hover:bg-[#06b6d4]40 transition-colors"
-        title="Giù: Meteo"
-      >
-        <ArrowDown className="w-4 h-4 stroke-[3]" />
-        <span className="ml-1">Meteo</span>
-      </button>
     </div>
   );
 
@@ -1119,7 +1136,7 @@ function Have2WantPlusMain() {
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
-            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col"
+            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col p-2"
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
@@ -1135,38 +1152,108 @@ function Have2WantPlusMain() {
         </div>
       )}
 
-      {/* Freccia sinistra orizzontale (indice-1), solo se non siamo alla prima pagina */}
-      {verticalLevel === 0 && hasPrev && (
-        <button
-          onClick={() => navigateToPage(prevIndex)}
-          className="fixed bottom-4 left-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
-          style={{
-            background: `linear-gradient(to right, ${prevColor}20, ${prevColor}40)`,
-            border: `2px solid ${prevColor}`,
-            color: prevColor,
-          }}
-          title={`Vai a: ${prevLabel}`}
-        >
-          <ArrowLeft className="w-6 h-6 stroke-[3]" />
-          <span className="hidden sm:inline">{prevLabel}</span>
-        </button>
+      {/* Linguette bordo (edge tabs) - solo orizzontale (verticalLevel 0) */}
+      {verticalLevel === 0 && (
+        <>
+          {/* Linguetta sinistra - pagina precedente */}
+          {hasPrev && (
+            <button
+              onClick={() => navigateToPage(prevIndex)}
+              className="fixed left-0 top-1/2 -translate-y-1/2 z-50 w-7 h-32 rounded-r-xl font-black text-[10px] cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex flex-col items-center justify-center gap-1 writing-mode-vertical-rl text-orientation-mixed"
+              style={{
+                background: `linear-gradient(to right, ${prevColor}10, ${prevColor}30)`,
+                borderRight: `2px solid ${prevColor}`,
+                color: prevColor,
+              }}
+              title={`Vai a: ${prevLabel}`}
+            >
+              {prevLabel.split('').join(' ')}
+            </button>
+          )}
+
+          {/* Linguetta destra - pagina successiva */}
+          {hasNext && (
+            <button
+              onClick={() => navigateToPage(nextIndex)}
+              className="fixed right-0 top-1/2 -translate-y-1/2 z-50 w-7 h-32 rounded-l-xl font-black text-[10px] cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex flex-col items-center justify-center gap-1 writing-mode-vertical-rl text-orientation-mixed"
+              style={{
+                background: `linear-gradient(to left, ${nextColor}10, ${nextColor}30)`,
+                borderLeft: `2px solid ${nextColor}`,
+                color: nextColor,
+              }}
+              title={`Vai a: ${nextLabel}`}
+            >
+              {nextLabel.split('').join(' ')}
+            </button>
+          )}
+
+          {/* Linguetta alta Home -> Meteo */}
+          {currentPageIndex === HOME_INDEX && (
+            <button
+              onClick={goVerticalUp}
+              className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+              style={{
+                background: `linear-gradient(to bottom, #38bdf810, #38bdf830)`,
+                borderBottom: `2px solid #38bdf8`,
+                color: '#38bdf8',
+              }}
+              title="Su: Meteo"
+            >
+              <ArrowUp className="w-4 h-4" /> Meteo
+            </button>
+          )}
+        </>
       )}
 
-      {/* Freccia destra orizzontale (indice+1), solo se non siamo all'ultima pagina */}
-      {verticalLevel === 0 && hasNext && (
-        <button
-          onClick={() => navigateToPage(nextIndex)}
-          className="fixed bottom-4 right-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
-          style={{
-            background: `linear-gradient(to right, ${nextColor}20, ${nextColor}40)`,
-            border: `2px solid ${nextColor}`,
-            color: nextColor,
-          }}
-          title={`Vai a: ${nextLabel}`}
-        >
-          <span className="hidden sm:inline">{nextLabel}</span>
-          <ArrowRight className="w-6 h-6 stroke-[3]" />
-        </button>
+      {/* Linguette verticali - Meteo (level 1) */}
+      {verticalLevel === 1 && (
+        <>
+          {/* Linguetta alta Meteo -> Mappa */}
+          <button
+            onClick={goVerticalUp}
+            className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            style={{
+              background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
+              borderBottom: `2px solid #06b6d4`,
+              color: '#06b6d4',
+            }}
+            title="Su: Mappa"
+          >
+            <ArrowUp className="w-4 h-4" /> Mappa
+          </button>
+          {/* Linguetta bassa Meteo -> Home */}
+          <button
+            onClick={goVerticalDown}
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            style={{
+              background: `linear-gradient(to top, #00ff6610, #00ff6630)`,
+              borderTop: `2px solid #00ff66`,
+              color: '#00ff66',
+            }}
+            title="Giù: Home"
+          >
+            <ArrowDown className="w-4 h-4" /> Home
+          </button>
+        </>
+      )}
+
+      {/* Linguette verticali - Mappa (level 2) */}
+      {verticalLevel === 2 && (
+        <>
+          {/* Linguetta bassa Mappa -> Meteo */}
+          <button
+            onClick={goVerticalDown}
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            style={{
+              background: `linear-gradient(to top, #38bdf810, #38bdf830)`,
+              borderTop: `2px solid #38bdf8`,
+              color: '#38bdf8',
+            }}
+            title="Giù: Meteo"
+          >
+            <ArrowDown className="w-4 h-4" /> Meteo
+          </button>
+        </>
       )}
     </div>
   );
