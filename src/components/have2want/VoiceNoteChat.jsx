@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Pause, Trash2, Send, Volume2, Sparkles, X, Check, Store } from 'lucide-react';
 import { toast } from 'sonner';
+import { sendChatMessageToCloud } from '@/lib/firestoreService';
 
 export default function VoiceNoteChat({
   recipientName = 'Inserzionista / Negozio',
@@ -9,6 +10,8 @@ export default function VoiceNoteChat({
   isOpen = false,
   onClose = () => {},
   onSendVoiceNote = () => {},
+  fromUid = 'current_user',
+  roomId = 'pi_chat_room',
 }) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordDuration, setRecordDuration] = useState(0);
@@ -101,7 +104,7 @@ export default function VoiceNoteChat({
     setRecordDuration(0);
   };
 
-  const sendRecordedNote = () => {
+  const sendRecordedNote = async () => {
     if (!recordedAudioUrl && recordDuration === 0 && !textInput.trim()) return;
 
     const newMsg = {
@@ -111,6 +114,9 @@ export default function VoiceNoteChat({
       durationText: recordedAudioUrl ? `0:${recordDuration.toString().padStart(2, '0')}` : null,
       text: textInput.trim() || 'Nota vocale inviata',
       timestamp: 'Ora',
+      roomId,
+      fromUid,
+      voiceUrl: recordedAudioUrl || undefined,
     };
 
     setChatMessages((prev) => [...prev, newMsg]);
@@ -121,19 +127,19 @@ export default function VoiceNoteChat({
     toast.success('✨ Nota vocale inviata con successo al negozio!');
     onSendVoiceNote(newMsg);
 
-    // Risposta automatica simulata del negozio dopo 2 secondi
-    setTimeout(() => {
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          id: `msg-reply-${Date.now()}`,
-          sender: 'store',
-          type: 'text',
-          text: 'Abbiamo ricevuto la tua nota vocale! Ti rispondiamo al più presto su Pi Network.',
-          timestamp: 'Adesso',
-        },
-      ]);
-    }, 1800);
+    // Persisti il messaggio su Firestore (reale, no simulazione)
+    try {
+      await sendChatMessageToCloud({
+        fromUid,
+        roomId,
+        text: newMsg.text,
+        type: newMsg.type,
+        voiceUrl: newMsg.voiceUrl,
+        imageUrl: undefined,
+      });
+    } catch (err) {
+      console.warn('[VoiceNoteChat] Errore salvataggio messaggio su cloud:', err);
+    }
   };
 
   // Simula riproduzione forma d'onda

@@ -56,7 +56,7 @@ import {
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
+import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, saveGuideToCloud, upvoteGuideInCloud, publishCreatorPromoToCloud, subscribeToCloudCreatorPromos } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 
@@ -193,6 +193,15 @@ function Have2WantPlusMain() {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const unsubscribe = subscribeToCloudCreatorPromos((cloudPromos) => {
+      if (cloudPromos && cloudPromos.length > 0) {
+        setCreatorPromos(cloudPromos);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
   const listingsCountsByCategory = useMemo(() => {
     const counts = {};
     listings.forEach((item) => {
@@ -223,6 +232,7 @@ function Have2WantPlusMain() {
   const [showPiVerification, setShowPiVerification] = useState(false);
   const [savedCity, setSavedCity] = useState(user?.city || '');
   const [sponsoredBusinesses, setSponsoredBusinesses] = useState([]);
+  const [creatorPromos, setCreatorPromos] = useState([]);
   const [shops, setShops] = useState([]);
   const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
 
@@ -820,6 +830,22 @@ function Have2WantPlusMain() {
             isOpen={true}
             onClose={() => {}}
             currentUser={{ id: user?.id || 'current_user', name: user?.name }}
+            onPublishPromo={async (item) => {
+              const ok = await publishCreatorPromoToCloud({
+                creatorName: item.creatorName,
+                format: item.format,
+                title: item.title,
+                mediaUrl: item.mediaUrl,
+                placement: item.placement,
+                pinCoords: item.pinCoords,
+              });
+              if (ok) {
+                setCreatorPromos((prev) => [item, ...prev]);
+                toast.success('Promozione creator pubblicata su cloud Firestore');
+              } else {
+                toast.warn('Promozione creata localmente (cloud non disponibile).');
+              }
+            }}
           />
           <div className="pt-4 border-t border-zinc-800">
             <VideoCreator
@@ -1086,6 +1112,7 @@ function Have2WantPlusMain() {
           selectedListing={null}
           onBackToGlobe={() => { goVerticalDown(); }}
           sponsoredBusinesses={sponsoredBusinesses}
+          creatorPromos={creatorPromos}
           onOpenVoiceChat={handleOpenVoiceChatForStore}
           onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
         />
@@ -1493,7 +1520,7 @@ function Have2WantPlusMain() {
               toast.success('👍 Guida upvotata!');
             }
           }}
-          onRedirectToDefiancePulse={() => {}}
+          onRedirectToDefiancePulse={() => setCurrentPageIndex(1)}
         />
       )}
       {showDriveExport && (

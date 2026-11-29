@@ -1,9 +1,10 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { MessageCircle, Video, X, Mic, Settings } from 'lucide-react';
 import VoiceNoteChat from './VoiceNoteChat';
 import VideoChatModal from './VideoChatModal';
 import { FREE_SERVICES_CONFIG } from '@/lib/freeServicesConfig';
 import { getDynamicIceServers } from '@/lib/turnService';
+import { subscribeToChatMessages } from '@/lib/firestoreService';
 
 interface PiChatUnifiedHubProps {
   isOpen?: boolean;
@@ -29,6 +30,13 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
   const [activeMode, setActiveMode] = useState<'CHAT_VOICE' | 'VIDEO_CALL'>('CHAT_VOICE');
   const [iceServers, setIceServers] = useState<RTCIceServer[]>(FREE_SERVICES_CONFIG.iceServers);
   const [isLoadingIce, setIsLoadingIce] = useState(false);
+  const [cloudMessages, setCloudMessages] = useState<any[]>([]);
+
+  // Sottoscrizione in tempo reale ai messaggi chat su Firestore (stanza roomId)
+  useEffect(() => {
+    const unsubscribe = subscribeToChatMessages(roomId, setCloudMessages);
+    return () => unsubscribe();
+  }, [roomId]);
 
   // Carica ICE servers dinamici (STUN Google + TURN Metered/OpenRelay) all'avvio
   const loadIceServers = useCallback(async () => {
@@ -99,7 +107,8 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
               <span className="hidden sm:inline">Chat & Vocale</span>
             </button>
 
-            {/* Tab Videochiamata */}
+            {/* Tab Videochiamata — NASCOSTO finché non è implementato il signaling WebRTC */}
+            {/* 
             <button
               type="button"
               onClick={() => setActiveMode('VIDEO_CALL')}
@@ -113,6 +122,7 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
               <span className="hidden sm:inline">Videochiamata</span>
               {isLoadingIce && <span className="w-3.5 h-3.5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />}
             </button>
+            */}
 
             <button
               onClick={handleCloseAll}
@@ -134,6 +144,8 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
               recipientRole={recipientRole}
               initialVoiceIntro={initialVoiceIntro}
               onSendVoiceNote={onSendVoiceNote}
+              fromUid={currentUserId}
+              roomId={listingId}
             />
           ) : (
             <VideoChatModal

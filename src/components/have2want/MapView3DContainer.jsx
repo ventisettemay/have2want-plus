@@ -35,7 +35,7 @@ import {
 } from '@/lib/worldAtlas';
 import { getCachedPiRealPrice, PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 import { getDisplayCoordinates, filterVisibleListings, applyGeoPrivacy, setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
-import { publishShopToCloud, subscribeToCloudShops } from '@/lib/firestoreService';
+import { publishShopToCloud, subscribeToCloudShops, subscribeToCloudCreatorPromos } from '@/lib/firestoreService';
 import { SATELLITE_TO_CHANNEL, SATELLITE_TO_COMPONENT } from '@/lib/satelliteModularEngine';
 import MerchantDetailModal from './MerchantDetailModal';
 import StrettaDiMano from './StrettaDiMano';
@@ -352,6 +352,7 @@ export default function MapView3DContainer({
 
   // Inserzionisti & Sponsor Mappa 3D, Hub Pi Network e Note Vocali
   const [sponsoredBusinesses, setSponsoredBusinesses] = useState(SPONSORED_BUSINESSES);
+  const [creatorPromos, setCreatorPromos] = useState([]);
   const [selectedMerchantModal, setSelectedMerchantModal] = useState(null);
   const [isPiHubOpen, setIsPiHubOpen] = useState(false);
   const [isRewardsHubOpen, setIsRewardsHubOpen] = useState(false);
@@ -381,6 +382,15 @@ export default function MapView3DContainer({
           cloudShops.forEach((b) => merged.set(b.id, b));
           return Array.from(merged.values());
         });
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToCloudCreatorPromos((cloudPromos) => {
+      if (cloudPromos && cloudPromos.length > 0) {
+        setCreatorPromos(cloudPromos);
       }
     });
     return () => unsubscribe();
@@ -1001,6 +1011,7 @@ export default function MapView3DContainer({
             selectedListing={selectedListing}
             onBackToGlobe={() => setLodLevel('GLOBO')}
             sponsoredBusinesses={sponsoredBusinesses}
+            creatorPromos={creatorPromos}
             onOpenVoiceChat={handleOpenVoiceChatForStore}
             onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
           />
@@ -1523,6 +1534,7 @@ export default function MapView3DContainer({
               selectedListing={selectedListing}
               onBackToGlobe={() => { setLodLevel('GLOBO'); handleCloseSatelliteModal(); }}
               sponsoredBusinesses={sponsoredBusinesses}
+              creatorPromos={creatorPromos}
               onOpenVoiceChat={handleOpenVoiceChatForStore}
               onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
             />

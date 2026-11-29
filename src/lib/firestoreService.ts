@@ -20,6 +20,8 @@ const SHOPS_COLLECTION = 'shops';
 const WALLETS_COLLECTION = 'wallets';
 const GUIDES_COLLECTION = 'guides';
 const ABUSE_REPORTS_COLLECTION = 'abuse_reports';
+const CHAT_MESSAGES_COLLECTION = 'chat_messages';
+const CREATOR_PROMOS_COLLECTION = 'creator_promos';
 
 const knownExistingCloudWallets = new Set<string>();
 
@@ -585,5 +587,130 @@ export async function sendChatMessageToCloud(message: {
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
     return false;
+  }
+}
+
+/**
+ * Ascolta i messaggi di chat in tempo reale su Firestore per una stanza (roomId).
+ * Filtra i documenti chat_messages dove roomId corrisponde, ordinati per createdAt.
+ */
+export function subscribeToChatMessages(
+  roomId: string,
+  onUpdate: (messages: any[]) => void
+): () => void {
+  if (!auth.currentUser?.uid) return () => {};
+  try {
+    const q = query(
+      collection(db, CHAT_MESSAGES_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(200)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const items: any[] = [];
+        snapshot.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (d && d.roomId === roomId) {
+            items.push({ id: docSnap.id, ...d });
+          }
+        });
+        // Ordina per createdAt crescente (più vecchio prima)
+        items.sort((a, b) => {
+          const da = new Date(a.createdAt || 0).getTime();
+          const db_ = new Date(b.createdAt || 0).getTime();
+          return da - db_;
+        });
+        onUpdate(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, CHAT_MESSAGES_COLLECTION, { silentReturn: true });
+      }
+    );
+    return unsubscribe;
+  } catch {
+    return () => {};
+  }
+}
+
+/**
+ * Pubblica una promo creator su Cloud Firestore (collezione creator_promos).
+ * Richiede autenticazione Firebase.
+ */
+export async function publishCreatorPromoToCloud(creatorItem: {
+  creatorName: string;
+  format: 'MUSIC' | 'VIDEO' | 'PROMO';
+  title: string;
+  mediaUrl: string;
+  placement: 'BANNER' | 'PIN_VIDEO' | 'CREATOR_SPACE';
+  pinCoords?: { lat: number; lng: number };
+  pricePi?: number;
+  paymentMethod?: string;
+  txId?: string;
+}): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) {
+    console.warn('[Firestore] Utente non autenticato: creator promo salvata solo in locale.');
+    return false;
+  }
+  const docId = `creator_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const path = `${CREATOR_PROMOS_COLLECTION}/${docId}`;
+  try {
+    await setDoc(
+      doc(db, path),
+      cleanData({
+        id: docId,
+        ownerUid: authenticatedUid,
+        creatorName: creatorItem.creatorName,
+        format: creatorItem.format,
+        title: creatorItem.title,
+        mediaUrl: creatorItem.mediaUrl,
+        placement: creatorItem.placement,
+        pinCoords: creatorItem.pinCoords,
+        pricePi: creatorItem.pricePi,
+        paymentMethod: creatorItem.paymentMethod,
+        txId: creatorItem.txId,
+        createdAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+        isAiGenerated: false,
+      })
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+/**
+ * Ascolta le promo creator in tempo reale su Firestore (collezione creator_promos).
+ */
+export function subscribeToCloudCreatorPromos(onUpdate: (promos: any[]) => void): () => void {
+  if (!auth.currentUser?.uid) return () => {};
+  try {
+    const q = query(
+      collection(db, CREATOR_PROMOS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const items: any[] = [];
+        snapshot.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (d) {
+            items.push({ id: docSnap.id, ...d });
+          }
+        });
+        onUpdate(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, CREATOR_PROMOS_COLLECTION, { silentReturn: true });
+      }
+    );
+    return unsubscribe;
+  } catch {
+    return () => {};
   }
 }

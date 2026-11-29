@@ -1,6 +1,6 @@
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
-import { Store, Megaphone, X, Calendar, Eye, Wallet, Sliders } from 'lucide-react';
+import { Store, Megaphone, X, Calendar, Eye, Wallet, Sliders, Image, Film, Play } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AD_PLACEMENT_CATALOG,
@@ -35,6 +35,8 @@ export default function BusinessSponsorModal({
   const [hours, setHours] = useState('Lun-Sab: 09:00 - 19:30');
   const [piAccepted, setPiAccepted] = useState(true);
   const [hasAd, setHasAd] = useState(true);
+  const [creativeFormat, setCreativeFormat] = useState<'locandina' | 'banner' | 'video_promo'>('locandina');
+  const [creativeMediaUrl, setCreativeMediaUrl] = useState('');
 
   const [adType, setAdType] = useState('EXTERNAL_GLOBE_PIN');
   const [durationTier, setDurationTier] = useState('WEEKLY');
@@ -172,6 +174,9 @@ export default function BusinessSponsorModal({
         hours,
         voiceIntro: `Ciao! Benvenuti da ${name}. Scopri le nostre offerte in risalto sulla mappa 3D!`
       };
+
+      newBiz.creativeFormat = creativeFormat;
+      newBiz.creativeMediaUrl = creativeMediaUrl.trim() || undefined;
 
       onAddSponsoredBusiness(newBiz);
       toast.success(`Inserzione "${name}" attivata (${pricing.durationLabel})!`, {
@@ -371,6 +376,93 @@ export default function BusinessSponsorModal({
                 onChange={(e) => setVideoAdUrl(e.target.value)}
                 placeholder="URL spot video attività H2W (opzionale)"
                 className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+          </div>
+
+          {/* Formato Creativo (Locandina / Banner / Video Promo) */}
+          <div className="pt-2.5 border-t border-zinc-900 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-amber-300 uppercase tracking-wider text-[11px]">
+                Formato Creativo & Anteprima
+              </span>
+              <span className="text-xs text-zinc-500">Salvato su Firestore al completamento pagamento Pi</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: 'locandina', label: 'Locandina', icon: <Image className="w-4 h-4" />, color: '#00ff66' },
+                { id: 'banner', label: 'Banner', icon: <Play className="w-4 h-4" />, color: '#a855f7' },
+                { id: 'video_promo', label: 'Video Promo', icon: <Film className="w-4 h-4" />, color: '#ec4899' },
+              ].map((fmt) => (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  onClick={() => setCreativeFormat(fmt.id)}
+                  className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 text-xs transition-all ${
+                    creativeFormat === fmt.id
+                      ? `bg-${fmt.color === '#00ff66' ? 'emerald' : fmt.color === '#a855f7' ? 'violet' : 'rose'}-950/40 border-${fmt.color === '#00ff66' ? 'emerald' : fmt.color === '#a855f7' ? 'violet' : 'rose'}-500 text-white`
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  {fmt.icon}
+                  <span>{fmt.label}</span>
+                </button>
+              ))}
+            </div>
+            {/* Anteprima visiva del formato selezionato */}
+            <div className="pt-2 rounded-xl bg-zinc-950 border border-zinc-800 p-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold" style={{ backgroundColor: creativeFormat === 'locandina' ? '#00ff66' : creativeFormat === 'banner' ? '#a855f7' : '#ec4899' }}>
+                  {creativeFormat === 'locandina' && <Image className="w-4 h-4" />}
+                  {creativeFormat === 'banner' && <Play className="w-4 h-4" />}
+                  {creativeFormat === 'video_promo' && <Film className="w-4 h-4" />}
+                </div>
+                <div>
+                  <span className="font-bold text-white text-sm">
+                    {creativeFormat === 'locandina' ? 'Locandina Stampata' : creativeFormat === 'banner' ? 'Banner Digitale' : 'Video Promo'}
+                  </span>
+                  <p className="text-[10px] text-zinc-400">
+                    {creativeFormat === 'locandina' ? 'Volantino fisico esposto sul punto vendita con QR Pi' : creativeFormat === 'banner' ? 'Banner animato in rotazione su vetrine e globo 3D' : 'Spot video riprodotto al click sul pin creator'}
+                  </p>
+                </div>
+                {creativeMediaUrl && (
+                  <div className="ml-auto text-right">
+                    <span className="text-[10px] text-emerald-400 font-mono">Media: {creativeMediaUrl.length > 40 ? creativeMediaUrl.slice(0, 37) + '...' : creativeMediaUrl}</span>
+                  </div>
+                )}
+              </div>
+              {creativeMediaUrl && (
+                <div className="mt-2 rounded-xl bg-black overflow-hidden border border-zinc-800">
+                  {creativeFormat === 'video_promo' ? (
+                    <div className="aspect-video bg-zinc-900 flex items-center justify-center p-2">
+                      <video
+                        src={creativeMediaUrl}
+                        className="w-full h-full object-cover"
+                        controls
+                        muted
+                      />
+                    </div>
+                  ) : (
+                    <img
+                      src={creativeMediaUrl}
+                      alt="Anteprima creativo"
+                      className="w-full h-24 object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-bold text-white uppercase tracking-wider text-[11px]">
+                URL Media Creativo (opzionale)
+              </label>
+              <input
+                type="url"
+                value={creativeMediaUrl}
+                onChange={(e) => setCreativeMediaUrl(e.target.value)}
+                placeholder="https://.../immagine-o-video-creativo"
+                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
               />
             </div>
           </div>

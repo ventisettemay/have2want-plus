@@ -207,6 +207,7 @@ export default function Urbano3D({
   onHandshake,
   onBackToGlobe,
   sponsoredBusinesses = [],
+  creatorPromos = [],
   onOpenVoiceChat = () => {},
   onSelectExternalPlace = () => {},
   isFullscreen = false,
@@ -236,6 +237,7 @@ export default function Urbano3D({
   const mapRef = useRef(null);
   const markersRef = useRef([]);
   const merchantMarkersRef = useRef([]);
+  const creatorPromosMarkersRef = useRef([]);
   const userArrowMarkerRef = useRef(null);
   const userArrowInnerRef = useRef(null);
   const watchIdRef = useRef(null);
@@ -1674,6 +1676,109 @@ export default function Urbano3D({
       merchantMarkersRef.current.push(bizMarker);
     });
   }, [allMerchants, mapStyleMode, hasValidCoords, effectiveLat, effectiveLng, selectedCity]);
+
+  // 2. RENDER PIN CREATOR (Defiance Pulse PIN_VIDEO con coordinate valide)
+  // I pin creator sono sempre visibili sopra la mappa, anche durante la navigazione
+  useEffect(() => {
+    if (!mapRef.current || !hasValidCoords) return;
+    const map = mapRef.current;
+
+    creatorPromosMarkersRef.current.forEach((m) => m.remove());
+    creatorPromosMarkersRef.current = [];
+
+    const videoPins = creatorPromos.filter(
+      (p) => p.placement === 'PIN_VIDEO' && p.pinCoords && isValidCoord(p.pinCoords.lat, p.pinCoords.lng)
+    );
+
+    videoPins.forEach((promo, idx) => {
+      const el = document.createElement('div');
+      el.className = 'creator-pin-video cursor-pointer select-none';
+      el.style.position = 'relative';
+      el.style.width = '44px';
+      el.style.height = '44px';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.style.zIndex = '55';
+
+      const ring = document.createElement('div');
+      ring.style.position = 'absolute';
+      ring.style.inset = '-4px';
+      ring.style.borderRadius = '999px';
+      ring.style.border = '2.5px solid #ec4899';
+      ring.style.boxShadow = '0 0 16px rgba(236, 72, 153, 0.8)';
+      ring.style.animation = 'ping 2s cubic-bezier(0, 0, 0.2, 1) infinite';
+      ring.style.pointerEvents = 'none';
+
+      const dot = document.createElement('div');
+      dot.style.position = 'relative';
+      dot.style.width = '36px';
+      dot.style.height = '36px';
+      dot.style.borderRadius = '50%';
+      dot.style.background = 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)';
+      dot.style.border = '2px solid #ffffff';
+      dot.style.display = 'flex';
+      dot.style.alignItems = 'center';
+      dot.style.justifyContent = 'center';
+      dot.style.color = '#ffffff';
+      dot.style.fontWeight = '900';
+      dot.style.fontSize = '16px';
+      dot.innerHTML = '▶';
+
+      el.appendChild(ring);
+      el.appendChild(dot);
+
+      const tooltip = document.createElement('div');
+      tooltip.style.position = 'absolute';
+      tooltip.style.bottom = '130%';
+      tooltip.style.left = '50%';
+      tooltip.style.transform = 'translateX(-50%)';
+      tooltip.style.padding = '6px 12px';
+      tooltip.style.borderRadius = '10px';
+      tooltip.style.backgroundColor = '#05070e';
+      tooltip.style.border = '2px solid #ec4899';
+      tooltip.style.color = '#ffffff';
+      tooltip.style.fontSize = '12px';
+      tooltip.style.fontWeight = '900';
+      tooltip.style.letterSpacing = '0.02em';
+      tooltip.style.whiteSpace = 'nowrap';
+      tooltip.style.boxShadow = '0 10px 30px rgba(0,0,0,0.9)';
+      tooltip.style.pointerEvents = 'none';
+      tooltip.style.opacity = '0';
+      tooltip.style.transition = 'opacity 0.15s ease';
+      tooltip.style.zIndex = '40';
+      tooltip.innerText = `▶ ${promo.title}`;
+
+      el.appendChild(tooltip);
+
+      el.addEventListener('mouseenter', () => {
+        ring.style.transform = 'scale(1.2)';
+        tooltip.style.opacity = '1';
+      });
+      el.addEventListener('mouseleave', () => {
+        ring.style.transform = 'scale(1)';
+        tooltip.style.opacity = '0';
+      });
+
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toast.success('Promozione Creator', {
+          description: `${promo.title} — ${promo.creatorName}`,
+          duration: 3000,
+        });
+      });
+
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: 'center',
+      })
+        .setLngLat([promo.pinCoords.lng, promo.pinCoords.lat])
+        .addTo(map);
+
+      marker.getElement().style.zIndex = '55';
+      creatorPromosMarkersRef.current.push(marker);
+    });
+  }, [creatorPromos, hasValidCoords, effectiveLat, effectiveLng]);
 
   // Gestione Rotazione Automatica 360°
   useEffect(() => {
