@@ -262,7 +262,7 @@ export default function Urbano3D({
   const [isOrbiting, setIsOrbiting] = useState(false);
   const [mapStyleMode, setMapStyleMode] = useState('vector3d'); // DEFAULT: 'vector3d' con confini nitidi
   const [showBuildings3D, setShowBuildings3D] = useState(true); // EDIFICI 3D SEMPRE ATTIVI DI DEFAULT
-  const [showTerrain3D, setShowTerrain3D] = useState(false);
+  const [showTerrain3D, setShowTerrain3D] = useState(true);
   const [selectedCity, setSelectedCity] = useState(countryName || placeData?.name || 'Territorio');
   const [showWorldModal, setShowWorldModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
@@ -439,6 +439,42 @@ export default function Urbano3D({
     });
     return Array.from(merged.values());
   }, [sponsoredBusinesses, cloudMerchants]);
+
+  // Entità 3D per i modelli GLB (negozi, hub commerciali, monumenti creator, veicolo navigazione)
+  // I modelli GLB sono già presenti in /public/models/ e vengono istanziati da UrbanoThreeCustomLayer
+  const threeEntities = useMemo(() => {
+    const entities = [];
+    allMerchants.forEach((biz) => {
+      if (!isValidCoord(biz.lat, biz.lng)) return;
+      const pinType = classifyMerchantPin(biz);
+      const isPi = pinType.type === 'PI_ACCEPTED' || pinType.type === 'DOUBLE_RING';
+      entities.push({
+        id: `urbano-biz-${biz.id}`,
+        assetKey: isPi ? 'merchant_pavilion' : 'commercial_hub',
+        lat: biz.lat,
+        lng: biz.lng,
+        scale: isPi ? 1.35 : 1.15,
+        tintHex: isPi ? 0x7c3aed : 0xd97706,
+      });
+    });
+    creatorPromos.forEach((promo) => {
+      if (
+        promo.placement === 'PIN_VIDEO' &&
+        promo.pinCoords &&
+        isValidCoord(promo.pinCoords.lat, promo.pinCoords.lng)
+      ) {
+        entities.push({
+          id: `urbano-creator-${promo.id}`,
+          assetKey: 'civic_landmark',
+          lat: promo.pinCoords.lat,
+          lng: promo.pinCoords.lng,
+          scale: 1.25,
+          tintHex: 0xec4899,
+        });
+      }
+    });
+    return entities;
+  }, [allMerchants, creatorPromos]);
 
   // Ricerca immediata di vie, città, piazze o commercianti direttamente dalla barra in Urbano 3D
   useEffect(() => {
@@ -1093,6 +1129,42 @@ export default function Urbano3D({
             'fog-ground-blend': 0.02, // Quasi zero nebbia al suolo per massima nitidezza fotografica e colori reali
           });
         }
+
+        // 4. Terreno 3D DEM (Terrarium / AWS Open Data SRTM, gratuito) — attivo di default
+        try {
+          if (!map.getSource('terrain-dem-terrarium')) {
+            map.addSource('terrain-dem-terrarium', TERRARIUM_DEM_SOURCE_CONFIG);
+          }
+          if (showTerrain3D) {
+            map.setTerrain({ source: 'terrain-dem-terrarium', exaggeration: 2.2 });
+          }
+        } catch (e) {
+          console.warn('Terreno DEM 3D notice:', e);
+        }
+
+        // 5. Sostituzione layer edifici piatti con architettura OSM reale (basamento, facciate, tetti)
+        try {
+          ['3d-buildings-plinth', '3d-buildings', '3d-buildings-roofs'].forEach((id) => {
+            if (map.getLayer(id)) map.removeLayer(id);
+          });
+          const osmLayers = buildOsmBuildingLayers({ mode: mapStyleMode, showBuildings3D });
+          osmLayers.forEach((layer) => {
+            if (layer && layer.id && !map.getLayer(layer.id)) map.addLayer(layer);
+          });
+        } catch (e) {
+          console.warn('Layer edifici OSM notice:', e);
+        }
+
+        // 6. Custom layer Three.js per i modelli GLB 3D (negozi, hub, monumenti creator, veicolo nav)
+        try {
+          if (!map.getLayer('urbano-three-models-layer')) {
+            const threeLayer = new UrbanoThreeCustomLayer();
+            threeLayerRef.current = threeLayer;
+            map.addLayer(threeLayer);
+          }
+        } catch (e) {
+          console.warn('Custom layer Three.js notice:', e);
+        }
       } catch (e) {
         console.warn('Configurazione 3D notice:', e);
       }
@@ -1165,6 +1237,10 @@ export default function Urbano3D({
       if (orbitIntervalRef.current) clearInterval(orbitIntervalRef.current);
       map.remove();
       mapRef.current = null;
+      if (threeLayerRef.current) {
+        threeLayerRef.current.onRemove();
+        threeLayerRef.current = null;
+      }
     };
   }, [mapStyleMode, hasValidCoords]);
 
@@ -1175,15 +1251,11 @@ export default function Urbano3D({
     try {
       const isRoadsOnly = activeChannel === 'STRADARIO';
       const visibility = showBuildings3D && !isRoadsOnly ? 'visible' : 'none';
-      if (map.getLayer('3d-buildings')) {
-        map.setLayoutProperty('3d-buildings', 'visibility', visibility);
-      }
-      if (map.getLayer('procedural-3d-buildings-layer')) {
-        map.setLayoutProperty('procedural-3d-buildings-layer', 'visibility', visibility);
-      }
-      if (map.getLayer('building-3d')) {
-        map.setLayoutProperty('building-3d', 'visibility', visibility);
-      }
+      ['3d-buildings-plinth', '3d-buildings', '3d-buildings-roofs', 'procedural-3d-buildings-layer', 'building-3d'].forEach((id) => {
+        if (map.getLayer(id)) {
+          map.setLayoutProperty(id, 'visibility', visibility);
+        }
+      });
     } catch (e) {
       console.warn('Toggle palazzi 3D error:', e);
     }
@@ -1194,8 +1266,8 @@ export default function Urbano3D({
     if (!mapRef.current) return;
     const map = mapRef.current;
     try {
-      if (showTerrain3D && map.getSource('terrain-dem')) {
-        map.setTerrain({ source: 'terrain-dem', exaggeration: 2.2 });
+      if (showTerrain3D && map.getSource('terrain-dem-terrarium')) {
+        map.setTerrain({ source: 'terrain-dem-terrarium', exaggeration: 2.2 });
       } else {
         map.setTerrain(null);
       }
@@ -1203,6 +1275,27 @@ export default function Urbano3D({
       console.warn('Toggle terreno 3D error:', e);
     }
   }, [showTerrain3D]);
+
+  // Sincronizza entità GLB con il custom layer Three.js (negozi, hub, monumenti creator)
+  useEffect(() => {
+    if (!threeLayerRef.current) return;
+    threeLayerRef.current.setEntities(threeEntities);
+  }, [threeEntities, threeLayerRef.current]);
+
+  // Aggiorna veicolo di navigazione 3D sul layer Three.js durante la navigazione GPS
+  useEffect(() => {
+    if (!threeLayerRef.current) return;
+    if (isNavigating && userLocation) {
+      threeLayerRef.current.updateNavVehicle(
+        true,
+        userLocation.lat,
+        userLocation.lng,
+        userLocation.heading ?? 0
+      );
+    } else {
+      threeLayerRef.current.updateNavVehicle(false);
+    }
+  }, [isNavigating, userLocation, threeLayerRef.current]);
 
   // Aggiorna posizione quando cambiano le coordinate del centro
   useEffect(() => {
