@@ -28,17 +28,30 @@ import {
   Maximize2,
   Minimize2,
   Search,
+  Volume2,
+  VolumeX,
+  Play,
+  Radar,
+  Mountain,
+  Camera,
+  Building2,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import WorldNavigatorModal from './WorldNavigatorModal';
 import LocalCurrencyModal from './LocalCurrencyModal';
 import LiveWeatherModal from './LiveWeatherModal';
+import LiveWebcamsModal from './LiveWebcamsModal';
+import Google3DUrbanLayer, { getConfiguredGoogleMapsKey } from './Google3DUrbanLayer';
 import WeatherAtmosphereOverlay from './WeatherAtmosphereOverlay';
 import StreetView360Modal from './StreetView360Modal';
 import MerchantDetailModal from './MerchantDetailModal';
-import { getRealtimeWeather } from '@/lib/weatherService';
-import { getExternalServicesForArea } from '@/lib/externalGatewayServices';
-import { calculateRealRoute, recalculateRoute, getAlternativeRoutes } from '@/lib/routingService';
+import { getRealtimeWeather, getRainViewerRadarData, getRouteWeatherForecast } from '@/lib/weatherService';
+import { getExternalServicesForArea, fetchRealExternalServicesForArea } from '@/lib/externalGatewayServices';
+import { calculateRealRoutes, distanceToRouteMeters } from '@/lib/routingService';
+import { collectRainViewerTimelineFrames, buildRainViewerMapLibreTileUrl } from '@/lib/rainViewerGlobeLayer';
+import { buildOsmBuildingLayers, TERRARIUM_DEM_SOURCE_CONFIG } from '@/lib/osmBuildingEnhancer';
+import { UrbanoThreeCustomLayer } from '@/lib/urbanoThreeLayer';
 import { SPONSORED_BUSINESSES } from '@/data/regions';
 import { subscribeToCloudShops } from '@/lib/firestoreService';
 import {
@@ -178,6 +191,79 @@ export function computeGpsCameraEaseOptions({
   return options;
 }
 
+function RouteWeatherSparkline({ points = [] }) {
+  if (!Array.isArray(points) || points.length === 0) return null;
+  const temps = points.map((p) => Number(p.temp ?? p.temperature ?? 15));
+  const minT = Math.min(...temps);
+  const maxT = Math.max(...temps);
+  const rangeT = Math.max(1, maxT - minT);
+  const svgW = 240;
+  const svgH = 44;
+  const padX = 14;
+  const coords = points.map((pt, i) => {
+    const x =
+      points.length === 1
+        ? svgW / 2
+        : padX + (i / (points.length - 1)) * (svgW - padX * 2);
+    const t = Number(pt.temp ?? pt.temperature ?? 15);
+    const y = 30 - ((t - minT) / rangeT) * 18;
+    const wind = Math.min(20, Math.max(3, Math.round((Number(pt.windSpeed ?? 8) / 45) * 18)));
+    return { x, y, wind, pt, t };
+  });
+  const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+
+  return (
+    <div className="w-full rounded-xl bg-black/55 border border-sky-500/30 p-2 space-y-1.5">
+      <div className="flex items-center justify-between text-[10px]">
+        <span className="font-black text-sky-300 uppercase tracking-wider">
+          Grafico Meteo Tratta (Temp °C / Vento)
+        </span>
+        <span className="font-mono text-zinc-400">
+          {minT.toFixed(0)}°C – {maxT.toFixed(0)}°C
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${svgW} ${svgH}`}
+        className="w-full h-11 overflow-visible"
+        aria-label="Grafico meteo lungo il percorso"
+      >
+        <polyline
+          fill="none"
+          stroke="#38bdf8"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={polylinePoints}
+        />
+        {coords.map((c, idx) => (
+          <g key={idx}>
+            <rect
+              x={c.x - 4}
+              y={svgH - c.wind}
+              width="8"
+              height={c.wind}
+              rx="2"
+              fill={c.pt.isRain || c.pt.precipProb > 45 ? '#60a5fa' : '#00ff66'}
+              opacity="0.45"
+            />
+            <circle cx={c.x} cy={c.y} r="3.2" fill="#00ff66" stroke="#020617" strokeWidth="1" />
+            <text
+              x={c.x}
+              y={Math.max(9, c.y - 6)}
+              textAnchor="middle"
+              fill="#e2e8f0"
+              fontSize="8.5"
+              fontWeight="bold"
+            >
+              {Math.round(c.t)}°
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function Urbano3D({
   centroLat,
   centroLng,
@@ -225,6 +311,8 @@ export default function Urbano3D({
   const merchantMarkersRef = useRef([]);
   const userArrowMarkerRef = useRef(null);
   const userArrowInnerRef = useRef(null);
+  const threeLayerRef = useRef(null);
+  const threeSceneEntitiesRef = useRef([]);
   const watchIdRef = useRef(null);
   const prevGpsRef = useRef(null);
   const activeRouteRef = useRef(null);
@@ -232,36 +320,51 @@ export default function Urbano3D({
   const orbitIntervalRef = useRef(null);
   const userHasAdjustedZoomRef = useRef(false);
   const userHasPannedRef = useRef(false);
+  const lastRerouteAtRef = useRef(0);
+  const isReroutingRef = useRef(false);
+  const lastSpokenBannerRef = useRef('');
 
   const [selectedSponsor, setSelectedSponsor] = useState(null);
   const [selectedMerchantModal, setSelectedMerchantModal] = useState(null);
   const [cloudMerchants, setCloudMerchants] = useState([]);
+  const [realExternalServices, setRealExternalServices] = useState([]);
   const [pitch, setPitch] = useState(60); // 60° = Prospettiva 3D volumetrica reale per visualizzare gli edifici che sorgono
   const [bearing, setBearing] = useState(15);
   const [is3D, setIs3D] = useState(true); // 3D attivo di default
   const [isOrbiting, setIsOrbiting] = useState(false);
   const [mapStyleMode, setMapStyleMode] = useState('vector3d'); // DEFAULT: 'vector3d' con confini nitidi
   const [showBuildings3D, setShowBuildings3D] = useState(true); // EDIFICI 3D SEMPRE ATTIVI DI DEFAULT
-  const [showTerrain3D, setShowTerrain3D] = useState(false);
+  const [showTerrain3D, setShowTerrain3D] = useState(true);
   const [selectedCity, setSelectedCity] = useState(countryName || placeData?.name || 'Territorio');
   const [showWorldModal, setShowWorldModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showWeatherModal, setShowWeatherModal] = useState(false);
+  const [showWebcamsModal, setShowWebcamsModal] = useState(false);
+  const [useGooglePhotorealistic, setUseGooglePhotorealistic] = useState(false);
   const [showStreetView, setShowStreetView] = useState(false);
   const [weatherData, setWeatherData] = useState(null);
   const [weatherEffectsEnabled, setWeatherEffectsEnabled] = useState(true);
+  const [radarOverlayEnabled, setRadarOverlayEnabled] = useState(false);
+  const [radarHost, setRadarHost] = useState('');
+  const [radarFrames, setRadarFrames] = useState([]);
+  const [radarFrameIdx, setRadarFrameIdx] = useState(0);
+  const [radarPlaying, setRadarPlaying] = useState(false);
+  const [radarSourceLabel, setRadarSourceLabel] = useState('');
+  const [radarLoading, setRadarLoading] = useState(false);
+  const [radarError, setRadarError] = useState(false);
   const [activeRoute, setActiveRoute] = useState(null);
+  const [routeWeather, setRouteWeather] = useState(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isGpsFollowPaused, setIsGpsFollowPaused] = useState(false);
-  const [navProfile, setNavProfile] = useState('driving'); // 'driving' | 'walking'
+  const [navProfile, setNavProfile] = useState('driving'); // 'driving' | 'walking' | 'cycling'
+  const navProfileRef = useRef('driving');
+  navProfileRef.current = navProfile;
   const [userLocation, setUserLocation] = useState(null);
   const [navDestination, setNavDestination] = useState(null);
-  const [alternativeRoutes, setAlternativeRoutes] = useState([]);
-  const [showAlternativeRoutes, setShowAlternativeRoutes] = useState(false);
   const [showRoutePlanner, setShowRoutePlanner] = useState(false);
   const [isUrbanToolsOpen, setIsUrbanToolsOpen] = useState(false);
-  const [selectedAlternativeIndex, setSelectedAlternativeIndex] = useState(-1);
   const [placeSearchQuery, setPlaceSearchQuery] = useState('');
   const [placeSearchResults, setPlaceSearchResults] = useState([]);
   const [isSearchingPlace, setIsSearchingPlace] = useState(false);
@@ -396,6 +499,95 @@ export default function Urbano3D({
       setSelectedCity(placeData.name || countryName);
     }
   }, [placeData, countryName]);
+
+  // Carica servizi territoriali reali da OpenStreetMap Overpass API per l'area corrente (zero coordinate inventate)
+  useEffect(() => {
+    if (!hasValidCoords) {
+      setRealExternalServices([]);
+      return;
+    }
+    let alive = true;
+    fetchRealExternalServicesForArea(
+      effectiveLat,
+      effectiveLng,
+      selectedCity,
+      currentPlace?.countryCode || ''
+    )
+      .then((res) => {
+        if (!alive) return;
+        if (Array.isArray(res?.places)) {
+          setRealExternalServices(res.places);
+        }
+      })
+      .catch(() => {
+        if (alive) setRealExternalServices([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [hasValidCoords, effectiveLat, effectiveLng, selectedCity, currentPlace?.countryCode]);
+
+  // Elenco entità 3D GLB architettoniche ancorate a coordinate reali verificabili (Zero box fittizi)
+  const threeSceneEntities = useMemo(() => {
+    const entities = [];
+    allMerchants.forEach((biz) => {
+      if (!isValidCoord(biz?.lat, biz?.lng)) return;
+      const pinVisual = classifyMerchantPin(biz);
+      const isDouble = pinVisual.type === 'DOUBLE_RING';
+      const isPi = pinVisual.type === 'PI_ACCEPTED';
+      entities.push({
+        id: `merchant_glb_${biz.id}`,
+        assetKey: isDouble ? 'commercial_hub' : 'merchant_pavilion',
+        lat: biz.lat,
+        lng: biz.lng,
+        scale: isDouble ? 12 : 9,
+        tintHex: isPi ? 0x8b5cf6 : 0xfbbf24,
+      });
+    });
+
+    let civicTreeCount = 0;
+    realExternalServices.slice(0, 14).forEach((svc) => {
+      if (!isValidCoord(svc?.lat, svc?.lng)) return;
+      if (svc.category === 'event_fair' || svc.category === 'pro_ethical') {
+        entities.push({
+          id: `civic_glb_${svc.id}`,
+          assetKey: 'civic_landmark',
+          lat: svc.lat,
+          lng: svc.lng,
+          scale: 13,
+        });
+        if (civicTreeCount < 3) {
+          civicTreeCount += 1;
+          entities.push({
+            id: `tree_glb_${svc.id}`,
+            assetKey: 'urban_tree',
+            lat: svc.lat + 0.00009,
+            lng: svc.lng + 0.00011,
+            scale: 4.5,
+          });
+        }
+      } else if (svc.category === 'supermarket_flyer' || svc.category === 'nightlife') {
+        entities.push({
+          id: `hub_glb_${svc.id}`,
+          assetKey: 'commercial_hub',
+          lat: svc.lat,
+          lng: svc.lng,
+          scale: 11,
+        });
+      } else if (svc.category === 'locker') {
+        entities.push({
+          id: `pavilion_glb_${svc.id}`,
+          assetKey: 'merchant_pavilion',
+          lat: svc.lat,
+          lng: svc.lng,
+          scale: 8.5,
+        });
+      }
+    });
+    return entities;
+  }, [allMerchants, realExternalServices]);
+
+  threeSceneEntitiesRef.current = threeSceneEntities;
 
   // Normalizza gli annunci con coordinate visibili e supporto dedicato a ogni città
   const annunci = useMemo(() => {
@@ -2525,14 +2717,172 @@ export default function Urbano3D({
               duration: 3000,
             });
           }}
+          title="Street View 360°: Gira per le strade con il nostro sistema di navigazione"
+        >
+          <span>360°</span>
+        </button>
+
+        {/* TOGGLE GOOGLE PHOTOREALISTIC 3D TILES OPZIONALE (GATED DA CHIAVE API) */}
+        <button
+          id="btn-urbano-photorealistic"
+          type="button"
+          onClick={() => {
+            const hasKey = Boolean(getConfiguredGoogleMapsKey());
+            if (!useGooglePhotorealistic && !hasKey) {
+              toast.info('Google Photorealistic 3D Tiles richiede VITE_GOOGLE_MAPS_API_KEY', {
+                description: 'Apro l\'informativa sicura a costo zero con fallback Open-Data 3D.',
+              });
+            }
+            setUseGooglePhotorealistic((prev) => !prev);
+          }}
+          className={`w-10 h-10 rounded-xl shadow-xl flex flex-col items-center justify-center cursor-pointer transition-all border active:scale-90 font-black text-[8px] ${
+            useGooglePhotorealistic
+              ? 'bg-[#00ff66] text-black border-[#00ff66] shadow-[#00ff66]/30'
+              : 'bg-slate-900/90 text-amber-300 border-slate-700/80 hover:bg-slate-800'
+          }`}
+          title="Google Photorealistic 3D Tiles (Opzionale con API Key)"
+        >
+          <Building2 className="w-4 h-4" />
+          <span className="leading-none mt-0.5">FOTO3D</span>
+        </button>
+
+        {/* WEBCAM LIVE WINDY V3 */}
+        <button
+          id="btn-urbano-webcams"
+          type="button"
+          onClick={() => setShowWebcamsModal(true)}
+          className="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-sky-300 border border-slate-700/80 shadow-xl backdrop-blur-xl flex flex-col items-center justify-center cursor-pointer transition-all active:scale-90 font-black text-[8px]"
+          title="Webcam Live territoriali (Windy Webcams API v3)"
+        >
+          <Camera className="w-4 h-4" />
+          <span className="leading-none mt-0.5">CAM</span>
+        </button>
+
+        {/* TOGGLE RADAR PRECIPITAZIONI RAINVIEWER SU MAPPA */}
+        <button
+          id="btn-urbano-radar"
+          type="button"
+          onClick={() => setRadarOverlayEnabled((prev) => !prev)}
+          className={`w-10 h-10 rounded-xl shadow-xl flex flex-col items-center justify-center cursor-pointer transition-all border active:scale-90 font-black text-[9px] ${
+            radarOverlayEnabled
+              ? 'bg-sky-500 text-slate-950 border-sky-300 shadow-sky-500/30'
+              : 'bg-slate-900/90 text-sky-400 border-slate-700/80 hover:bg-slate-800'
+          }`}
+          title="Mostra/Nascondi radar meteorologico reale RainViewer sulla mappa"
+        >
+          <Radar className="w-4 h-4" />
+          <span className="text-[7px] leading-none mt-0.5">RADAR</span>
+        </button>
+
+        {/* STREET VIEW 360° & NAVIGAZIONE STRADALE INTEGRATA */}
+        <button
+          id="btn-open-street-view-360"
+          type="button"
+          onClick={() => {
+            setShowStreetView(true);
+            toast.success(`🚶 Entro in Street View 360° a ${selectedCity}`, {
+              description: 'Navigazione per le strade e indicazioni svolta per svolta attive',
+              duration: 3000,
+            });
+          }}
           className="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300 shadow-xl backdrop-blur-xl flex items-center justify-center cursor-pointer transition-all active:scale-90 font-black text-[11px]"
           title="Street View 360°: Gira per le strade con il nostro sistema di navigazione"
         >
           <span>360°</span>
         </button>
       </div>
+      {radarOverlayEnabled && (
+        <div className="absolute bottom-3 right-14 z-25 pointer-events-auto bg-black/90 backdrop-blur-md border border-sky-500/50 rounded-xl px-2.5 py-1.5 text-[10px] text-white shadow-xl flex items-center gap-2 max-w-[calc(100%-5rem)]">
+          <CloudRain className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+          {radarLoading ? (
+            <span className="text-zinc-300">Caricamento radar RainViewer...</span>
+          ) : radarError || radarFrames.length === 0 ? (
+            <span className="text-amber-300">Radar RainViewer non disponibile</span>
+          ) : (
+            <>
+              <span className="text-sky-200 font-bold">
+                {radarSourceLabel} •{' '}
+                {radarFrames[radarFrameIdx]?.time
+                  ? new Date(radarFrames[radarFrameIdx].time * 1000).toLocaleTimeString('it-IT', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'Live'}
+              </span>
+              {radarFrames.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setRadarPlaying((prev) => !prev)}
+                  className="px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-black flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  {radarPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                  <span>{radarFrameIdx + 1}/{radarFrames.length}</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
-      {/* FOOTER INFORMATIVO & TELEMETRIA 3D IN BASSO A SINISTRA */}
+      {/* CONTENITORE IMPILATO IN BASSO A SINISTRA (BARRA MEZZI VISIBILE SOLO QUANDO SI PIANIFICA/AVVIA UN PERCORSO) */}
+      <div className="absolute bottom-10 left-4 right-14 sm:right-auto z-40 pointer-events-none flex flex-col items-start gap-1.5">
+        {!isNavigating && (showRoutePlanner || isCalculatingRoute || Boolean(activeRoute)) && (
+          <div id="urbano-route-transport-bar" className="pointer-events-auto flex flex-wrap items-center gap-1 bg-black/90 border border-zinc-800 rounded-xl p-1 shadow-xl">
+            <button
+              type="button"
+              onClick={() => setNavProfile('walking')}
+              className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
+                navProfile === 'walking' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
+              }`}
+              title="Modalità navigazione a piedi"
+            >
+              🚶 Piedi
+            </button>
+            <button
+              type="button"
+              onClick={() => setNavProfile('cycling')}
+              className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
+                navProfile === 'cycling' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
+              }`}
+              title="Modalità navigazione in bicicletta"
+            >
+              🚲 Bici
+            </button>
+            <button
+              type="button"
+              onClick={() => setNavProfile('driving')}
+              className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
+                navProfile === 'driving' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
+              }`}
+              title="Modalità navigazione in auto"
+            >
+              🚗 Auto
+            </button>
+            <button
+              id="btn-quick-start-navigation"
+              type="button"
+              onClick={() => startTurnByTurnNavigation()}
+              disabled={isCalculatingRoute}
+              className="px-2.5 py-1 rounded-lg bg-[#00ff66] hover:bg-[#00e65c] text-black text-[10px] font-black flex items-center gap-1 cursor-pointer shadow-md"
+            >
+              <Navigation className="w-3 h-3" />
+              <span>{isCalculatingRoute ? 'Calcolo...' : 'Avvia Navigazione'}</span>
+            </button>
+            {!activeRoute && !isCalculatingRoute && (
+              <button
+                type="button"
+                onClick={() => setShowRoutePlanner(false)}
+                className="p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+                title="Chiudi barra percorso"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* FOOTER INFORMATIVO & TELEMETRIA 3D */}
+        <div className="absolute bottom-10 left-4 right-14 sm:right-auto z-40 pointer-events-auto text-[10px] text-slate-300 font-medium flex flex-wrap items-center gap-x-2 gap-y-1 bg-slate-950/90 px-3 py-1.5 rounded-2xl backdrop-blur-md border border-slate-800 shadow-2xl">
       <div className="absolute bottom-10 left-4 z-40 pointer-events-auto text-[10px] text-slate-300 font-medium flex flex-wrap items-center gap-2 bg-slate-950/90 px-3.5 py-1.5 rounded-2xl backdrop-blur-md border border-slate-800 shadow-2xl">
         <span className="flex items-center gap-1.5 font-bold text-white">
           <span className="text-xs">{currentPlace.flag || '📍'}</span>
