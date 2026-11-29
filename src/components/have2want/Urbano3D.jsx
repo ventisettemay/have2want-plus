@@ -1385,13 +1385,7 @@ export default function Urbano3D({
 
     // RENDER PIN DIRETTO SERVIZI REALI (GATEWAY ESTERNO: SUPERMERCATI, VOLANTINI, NOTTE, LOCKER, SANITÀ)
     // Nessun database o spesa interna: solo link e navigatore nativo
-    const externalServices = getExternalServicesForArea(
-      effectiveLat,
-      effectiveLng,
-      selectedCity,
-      currentPlace?.countryCode || ''
-    );
-    externalServices.forEach((svc) => {
+    realExternalServices.forEach((svc) => {
       if (!isValidCoord(svc.lat, svc.lng)) return;
       const el = document.createElement('div');
       el.className = 'group cursor-pointer select-none';
@@ -1482,7 +1476,23 @@ export default function Urbano3D({
 
       markersRef.current.push(svcMarker);
     });
-  }, [annunci, onBazarSelect, onSelectListing, onSelectExternalPlace, selectedCity, effectiveLat, effectiveLng]);
+  }, [annunci, onBazarSelect, onSelectListing, onSelectExternalPlace, realExternalServices, selectedCity, effectiveLat, effectiveLng]);
+
+  // Recupero servizi esterni reali (gateway esterno: supermercati, volantin, notte, locker, sanità)
+  // Popola realExternalServices usato per il rendering dei pin sopra
+  useEffect(() => {
+    if (!isValidCoord(effectiveLat, effectiveLng)) {
+      setRealExternalServices([]);
+      return;
+    }
+    const services = getExternalServicesForArea(
+      effectiveLat,
+      effectiveLng,
+      selectedCity,
+      currentPlace?.countryCode || ''
+    );
+    setRealExternalServices(services);
+  }, [effectiveLat, effectiveLng, selectedCity, currentPlace?.countryCode]);
 
   // 1B. RENDER SEMPRE VISIBILE DI TUTTI I COMMERCIANTI (INITIAL_PI_MERCHANTS + Firestore)
   // Rimangono visibili sia a mappa ferma che durante la navigazione a piedi/in auto e SOPRA il percorso
@@ -1947,7 +1957,15 @@ export default function Urbano3D({
         const nextRoute = { ...route, destinationName: destName, destLat, destLng };
         setActiveRoute(nextRoute);
         setNavDestination({ lat: destLat, lng: destLng, name: destName });
-        toast.success(`🧭 Percorso (${customProfile === 'walking' ? 'A piedi' : 'Auto'}) verso ${destName}: ${route.totalDistanceKm} km (${route.totalDurationMinutes} min)`);
+        try {
+          const routeWeatherData = await getRouteWeatherForecast(route.coordinates);
+          setRouteWeather(routeWeatherData);
+        } catch (e) {
+          console.warn('Meteo percorso non disponibile:', e);
+          setRouteWeather({ points: [], source: 'Open-Meteo', lastUpdated: null });
+        }
+        const profileLabel = customProfile === 'walking' ? 'A piedi' : customProfile === 'cycling' ? 'In bici' : 'Auto';
+        toast.success(`🧭 Percorso (${profileLabel}) verso ${destName}: ${route.totalDistanceKm} km (${route.totalDurationMinutes} min)`);
 
         renderRouteOnMap(route.coordinates);
 
@@ -2226,7 +2244,7 @@ export default function Urbano3D({
                   {nextTurnBanner.text}
                 </div>
                 <div className="text-[11px] text-zinc-200 font-bold flex items-center gap-2 mt-0.5 flex-wrap">
-                  <span>{navProfile === 'walking' ? '🚶 A piedi' : '🚗 In auto'} • Verso {activeRoute.destinationName}</span>
+                  <span>{navProfile === 'walking' ? '🚶 A piedi' : navProfile === 'cycling' ? '🚲 In bici' : '🚗 In auto'} • Verso {activeRoute.destinationName}</span>
                   <span className="text-[#00ff66]">{activeRoute.totalDistanceKm} km ({activeRoute.totalDurationMinutes} min)</span>
                 </div>
               </div>
@@ -2315,11 +2333,18 @@ export default function Urbano3D({
                   <span>Verso: {activeRoute.destinationName}</span>
                 </div>
                 <div className="text-[11px] text-zinc-300 font-bold mt-0.5">
-                  {activeRoute.totalDistanceKm} km • {activeRoute.totalDurationMinutes} min ({navProfile === 'walking' ? '🚶 A piedi' : '🚗 In auto'})
+                  {activeRoute.totalDistanceKm} km • {activeRoute.totalDurationMinutes} min ({navProfile === 'walking' ? '🚶 A piedi' : navProfile === 'cycling' ? '🚲 In bici' : '🚗 In auto'})
                 </div>
                 <div className="text-[10px] text-sky-300 font-bold truncate max-w-xs mt-0.5">
                   {nextTurnBanner.text}
                 </div>
+                {routeWeather?.points?.length > 0 && (
+                  <div className="text-[10px] text-zinc-400 font-medium mt-0.5 flex items-center gap-1">
+                    {routeWeather.points.map((p) => (
+                      <span key={p.label}>{p.label}: {p.temp}°C {p.condition?.label ?? ''}</span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2499,6 +2524,16 @@ export default function Urbano3D({
             title="Modalità navigazione a piedi"
           >
             🚶 A piedi
+          </button>
+          <button
+            type="button"
+            onClick={() => setNavProfile('cycling')}
+            className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
+              navProfile === 'cycling' ? 'bg-sky-500 text-slate-950' : 'text-zinc-300 hover:bg-zinc-900'
+            }`}
+            title="Modalità navigazione in bicicletta"
+          >
+            🚲 Bici
           </button>
           <button
             type="button"
