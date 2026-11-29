@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
+import { calculateRealPiEquivalent } from '@/lib/piRealPriceService';
+import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
 
 export default function VetrinaAgenziePaywall({ currentUser }) {
   const [acceptsPi, setAcceptsPi] = useState(false);
@@ -15,29 +17,41 @@ export default function VetrinaAgenziePaywall({ currentUser }) {
   const [locandine, setLocandine] = useState([]);
 
   // Calcolo prezzo in base al paese, durata e sconto Pi (50% se accettato)
+  // Conversione Pi al cambio reale H24 via piRealPriceService
   useEffect(() => {
     const pricing = getCountryAdPricingByType('IT', 'INTERNAL_LISTING_AD', durationTier, 0.2);
-    let pricePi = pricing.currentPricePi;
-    let priceUsdt = pricing.currentPriceUsdt;
+    let priceFiat = pricing.currentPriceUsdt;
     if (acceptsPi) {
-      pricePi = Math.max(0.1, Math.round(pricePi * 0.5 * 10) / 10); // Sconto 50% per pagamenti in Pi
-      priceUsdt = Math.max(0.1, Math.round(priceUsdt * 0.5 * 100) / 100);
+      priceFiat = Math.max(0.1, Math.round(priceFiat * 0.5 * 100) / 100);
     }
-    setCalculatedPricePi(pricePi);
-    setCalculatedPriceUsdt(priceUsdt);
+    const piEquivalent = calculateRealPiEquivalent(priceFiat, 'USD');
+    setCalculatedPricePi(piEquivalent.piAmount);
+    setCalculatedPriceUsdt(priceFiat);
   }, [durationTier, acceptsPi]);
 
   useEffect(() => {
     localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
-  const handlePayAndPublish = (e) => {
+  const handlePayAndPublish = async (e) => {
     e.preventDefault();
-    // 100% gratis, zero punti: pubblicazione libera dopo accettazione termini
-    setLocandine([{ ...newLocandina, id: Date.now(), durationTier, acceptsPi, pricePi: calculatedPricePi, priceUsdt: calculatedPriceUsdt, publishedAt: new Date().toISOString() }, ...locandine]);
+    if (!newLocandina.titolo.trim() || !newLocandina.location.trim()) {
+      toast.error("Compila titolo e località");
+      return;
+    }
+    const costPi = calculatedPricePi > 0 ? calculatedPricePi : 5;
+    // Addebito prezzo calcolato dall'esercente/agenzia (zero punti, pagamento in Pi)
+    const payment = spendMerchantPiBalance(costPi, `Vetrina Agenzie ${newLocandina.titolo} (${durationTier})`);
+    if (!payment.success) {
+      toast.error("Saldo Pi insufficiente per pubblicare la locandina.", {
+        description: `Servono ${costPi} π. Saldo disponibile: ${payment.newBalance ?? 0} π.`,
+      });
+      return;
+    }
+    setLocandine([{ ...newLocandina, id: Date.now(), durationTier, acceptsPi, pricePi: costPi, priceUsdt: calculatedPriceUsdt, publishedAt: new Date().toISOString() }, ...locandine]);
     setShowUploadForm(false);
     toast.success("Locandina Agenzia pubblicata con successo!", {
-      description: `Prezzo: ${calculatedPricePi} π / ${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
+      description: `Pagato ${costPi} π / $${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
     });
   };
 
@@ -87,7 +101,7 @@ export default function VetrinaAgenziePaywall({ currentUser }) {
             <span className="text-xs font-bold text-slate-300">🤝 Accetti Pi Coin? (Sconto 50% Tariffa)</span>
             <input type="checkbox" checked={acceptsPi} onChange={(e) => setAcceptsPi(e.target.checked)} className="bg-emerald-500" />
           </label>
-          <button type="submit" className="bg-rose-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase">Pubblica Locandina (0 punti, 100% gratis)</button>
+          <button type="submit" className="bg-rose-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase">Paga {calculatedPricePi} π e Pubblica</button>
         </form>
       )}
 

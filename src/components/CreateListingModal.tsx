@@ -244,14 +244,19 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
       return;
     }
 
-    // === REGOLA UTENTI: 100% GRATIS, ZERO PUNTI ===
-    // L'utente guarda 1 annuncio all'avvio e 1 annuncio alla pubblicazione, poi l'annuncio va online.
+    // === REGOLA UTENTI: 1 annuncio all'avvio, 1 annuncio alla pubblicazione ===
+    // 1° annuncio all'apertura → utente compila il form → 2° annuncio al click "Pubblica" → annuncio online
     // Nessun punto, nessun costo, nessuna ricompensa a punti.
     if (adsWatched < 2) {
       setAwaitingSecondAd(true);
       return;
     }
 
+    await publishListing();
+    return;
+  };
+
+  const publishListing = async () => {
     const normCity = newCity.trim().toLowerCase();
     let cityCoord: { lat: number; lng: number } | null = CITY_COORDINATES[normCity] || null;
     let resolvedCountryCode: string | undefined;
@@ -438,6 +443,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               onClick={() => {
                 setAdsWatched(2);
                 setAwaitingSecondAd(false);
+                publishListing();
               }}
               className="w-full max-w-md py-3 px-6 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg shadow-amber-500/30 hover:bg-amber-300 transition-all"
             >

@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
+import { calculateRealPiEquivalent } from '@/lib/piRealPriceService';
+import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
 
 export default function BachecaLavoroP2P({ currentUser }) {
   const [acceptsPi, setAcceptsPi] = useState(false);
@@ -17,29 +19,41 @@ export default function BachecaLavoroP2P({ currentUser }) {
   ]);
 
   // Calcolo prezzo in base al paese, durata e sconto Pi (50% se accettato)
+  // Conversione Pi al cambio reale H24 via piRealPriceService
   useEffect(() => {
     const pricing = getCountryAdPricingByType('IT', 'INTERNAL_LISTING_AD', durationTier, 0.2);
-    let pricePi = pricing.currentPricePi;
-    let priceUsdt = pricing.currentPriceUsdt;
+    let priceFiat = pricing.currentPriceUsdt;
     if (acceptsPi) {
-      pricePi = Math.max(0.1, Math.round(pricePi * 0.5 * 10) / 10); // Sconto 50% per pagamenti in Pi
-      priceUsdt = Math.max(0.1, Math.round(priceUsdt * 0.5 * 100) / 100);
+      priceFiat = Math.max(0.1, Math.round(priceFiat * 0.5 * 100) / 100);
     }
-    setCalculatedPricePi(pricePi);
-    setCalculatedPriceUsdt(priceUsdt);
+    const piEquivalent = calculateRealPiEquivalent(priceFiat, 'USD');
+    setCalculatedPricePi(piEquivalent.piAmount);
+    setCalculatedPriceUsdt(priceFiat);
   }, [durationTier, acceptsPi]);
 
   useEffect(() => {
     localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
-  const handlePayAndPublish = (e) => {
+  const handlePayAndPublish = async (e) => {
     e.preventDefault();
-    // 100% gratis, zero punti: pubblicazione libera dopo accettazione termini
-    setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job", durationTier, acceptsPi, pricePi: calculatedPricePi, priceUsdt: calculatedPriceUsdt, publishedAt: new Date().toISOString() }, ...annunci]);
+    if (!newAnnuncio.titolo.trim() || !newAnnuncio.location.trim()) {
+      toast.error("Compila titolo e località");
+      return;
+    }
+    const costPi = calculatedPricePi > 0 ? calculatedPricePi : 5;
+    // Addebito prezzo calcolato dall'esercente (zero punti, pagamento in Pi)
+    const payment = spendMerchantPiBalance(costPi, `Bacheca Lavoro ${newAnnuncio.titolo} (${durationTier})`);
+    if (!payment.success) {
+      toast.error("Saldo Pi insufficiente per pubblicare l'annuncio.", {
+        description: `Servono ${costPi} π. Saldo disponibile: ${payment.newBalance ?? 0} π.`,
+      });
+      return;
+    }
+    setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job", durationTier, acceptsPi, pricePi: costPi, priceUsdt: calculatedPriceUsdt, publishedAt: new Date().toISOString() }, ...annunci]);
     setShowUploadForm(false);
     toast.success("Locandina Lavoro pubblicata con successo!", {
-      description: `Prezzo: ${calculatedPricePi} π / ${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
+      description: `Pagato ${costPi} π / $${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
     });
   };
 
@@ -97,7 +111,7 @@ export default function BachecaLavoroP2P({ currentUser }) {
           </label>
           <div className="flex justify-end gap-2 text-xs font-bold">
             <button type="button" onClick={() => setShowUploadForm(false)} className="bg-slate-700 px-4 py-2 rounded-xl">Annulla</button>
-            <button type="submit" className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl uppercase">Pubblica Annuncio (0 punti, 100% gratis)</button>
+            <button type="submit" className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl uppercase">Paga {calculatedPricePi} π e Pubblica</button>
           </div>
         </form>
       )}

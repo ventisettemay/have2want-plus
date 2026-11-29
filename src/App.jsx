@@ -221,6 +221,8 @@ function Have2WantPlusMain() {
   const [showPiVerification, setShowPiVerification] = useState(false);
   const [savedCity, setSavedCity] = useState(user?.city || '');
   const [sponsoredBusinesses, setSponsoredBusinesses] = useState([]);
+  const [shops, setShops] = useState([]);
+  const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
 
   const PAGE_ORDER = [
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
@@ -599,6 +601,27 @@ function Have2WantPlusMain() {
     });
   };
 
+  const handleAddListing = (listing) => {
+    setListings((prev) => [listing, ...prev]);
+    setShowCreateModal(false);
+    toast.success('🎉 Annuncio pubblicato!', {
+      description: `${listing?.title || 'Nuovo annuncio'} è ora online.`,
+    });
+  };
+
+  const handleFlyToTarget = (target) => {
+    toast.info(`🎯 Volo verso: ${target.name || target.query}`, {
+      description: `${target.type} • ${target.description || ''}`,
+    });
+  };
+
+  const handleCategorySelect = (item) => {
+    setActiveCategoryKey(item.key);
+    toast.info(`📂 Categoria: ${item.title}`, {
+      description: item.subtitle || '',
+    });
+  };
+
   const handleOpenAdHub = () => {
     setShowAdHub(true);
     toast.info('🏪 Apertura Ad Reward Hub');
@@ -619,6 +642,7 @@ function Have2WantPlusMain() {
     showDriveExport ||
     showLegalShield ||
     showAuthorshipModal ||
+    showPiVerification ||
     showCountrySelector ||
     showInterruttoriModal ||
     showTutorModal ||
@@ -779,6 +803,20 @@ function Have2WantPlusMain() {
             currentUserId={user?.id}
           />
           <div className="pt-4 border-t border-zinc-800">
+            <GlobalSearchBar
+              shops={shops}
+              listings={listings}
+              onFlyToTarget={handleFlyToTarget}
+            />
+          </div>
+          <div className="pt-4 border-t border-zinc-800">
+            <RotatingCategoryBar
+              activeKey={activeCategoryKey}
+              onSelect={handleCategorySelect}
+              listingsCounts={listingsCountsByCategory}
+            />
+          </div>
+          <div className="pt-4 border-t border-zinc-800">
             <BusinessSponsorModal
               isOpen={true}
               onClose={() => {}}
@@ -888,35 +926,19 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      {/* Globo a schermo pieno */}
-      <div className="flex-1 w-full h-full relative">
-        <MapView3DContainer
+      {/* HomeFeedView - feed annunci con filtri, ricerca e categorie */}
+      <div className="flex-1 w-full h-full overflow-y-auto bg-black">
+        <HomeFeedView
           listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          resetWorldTrigger={resetWorldCount}
-          onResetToWorld={handleResetToWorld}
-          focusItalyTrigger={focusItalyCount}
-          selectedCountryId={selectedCountry?.id || null}
-          countrySelectTrigger={countrySelectCount}
-          onSelectCountry={setSelectedCountry}
-          openPiHubTrigger={openPiHubCount}
-          openAdModalTrigger={openAdModalCount}
-          openVoiceChatTrigger={openVoiceChatCount}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-          proximityPreference={proximityPreference}
-          onProximityPreferenceChange={setProximityPreference}
-          onTriggerHandshake={handleTriggerHandshake}
-          onSelectListing={handleBuildingSelect}
-          onOpenAdHub={handleOpenAdHub}
-          onOpenTutor={() => setShowTutorModal(true)}
-          activeSatelliteChannel={activeSatelliteChannel}
-          onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+          currentUser={pioneerUser}
+          onAddListing={handleAddListing}
+          onSelectListingForTrade={handleTriggerHandshake}
+          initialFilter={activeFilter}
+          onSectionSelect={(section) => {
+            if (section === 'bacheca') setViewMode('BACHECA');
+            if (section === 'salvavatutto') setShowGuides(true);
+            if (section === 'pi-hub') setOpenPiHubCount((c) => c + 1);
+          }}
         />
       </div>
       {/* Barra azioni rapide Home (sovrapposta, non copre controlli Globo) */}
@@ -1198,6 +1220,16 @@ function Have2WantPlusMain() {
         ))}
       </div>
 
+      {/* CreateListingModal - pubblicazione annuncio con 2 annunci pubblicitari */}
+      {showCreateModal && (
+        <CreateListingModal
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onAddListing={handleAddListing}
+          currentUser={pioneerUser}
+        />
+      )}
+
       {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
       {verticalLevel > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col">
@@ -1308,6 +1340,59 @@ function Have2WantPlusMain() {
             <ArrowDown className="w-4 h-4" /> Meteo
           </button>
         </>
+      )}
+
+      {/* Modali recuperati da aistudio_repo - collegati nel T-layout */}
+      {showAIAssistant && (
+        <DiscreetAIAssistant
+          listings={listings}
+          guides={guides}
+          onNavigateToSection={(section) => {
+            if (section === 'bacheca') setViewMode('BACHECA');
+            if (section === 'salvavatutto') setShowGuides(true);
+            if (section === 'pi-hub') setOpenPiHubCount((c) => c + 1);
+          }}
+        />
+      )}
+      {showPiVerification && (
+        <PiVerificationModal
+          isOpen={showPiVerification}
+          onClose={() => setShowPiVerification(false)}
+        />
+      )}
+      {showAuthorshipModal && (
+        <AuthorshipCertificateModal
+          isOpen={showAuthorshipModal}
+          onClose={() => setShowAuthorshipModal(false)}
+        />
+      )}
+      {showMeetingPoints && (
+        <CertifiedMeetingPointsModal
+          city={savedCity || 'Roma'}
+          onSelectMeetingPoint={() => {}}
+          onClose={() => setShowMeetingPoints(false)}
+        />
+      )}
+      {showLegalShield && (
+        <LegalWelcomeShield
+          onAcceptTerms={() => {}}
+          onClose={() => setShowLegalShield(false)}
+        />
+      )}
+      {showGuides && (
+        <SalvavatuttoArchive
+          guides={guides}
+          onAddGuide={() => {}}
+          onUpvoteGuide={() => {}}
+          onRedirectToDefiancePulse={() => {}}
+        />
+      )}
+      {showDriveExport && (
+        <DriveExporter
+          documentTitle="HAVE2WANT PLUS - Documento Esportato"
+          markdownContent="# Esportazione HAVE2WANT PLUS\n\nDocumento esportato dalla piattaforma P2P territoriale."
+          userEmail={user?.email || ''}
+        />
       )}
     </div>
   );
