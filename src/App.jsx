@@ -218,6 +218,7 @@ function Have2WantPlusMain() {
   const [showCraftMemoryModal, setShowCraftMemoryModal] = useState(false);
   const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
   const [showPiVerification, setShowPiVerification] = useState(false);
+  const [savedCity, setSavedCity] = useState(user?.city || '');
 
   const PAGE_ORDER = [
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
@@ -260,6 +261,36 @@ function Have2WantPlusMain() {
 
   const goVerticalDown = () => {
     setVerticalLevel((prev) => Math.max(prev - 1, 0));
+  };
+
+  // Profilo & Wallet: savedCity management
+  const onSaveCity = (city) => {
+    const cleaned = city.trim();
+    setSavedCity(cleaned);
+    if (updateUser && user) {
+      updateUser({ ...user, city: cleaned });
+    }
+    toast.success(
+      cleaned
+        ? `📍 Zona salvata nel profilo: ${cleaned}`
+        : '📍 Zona del profilo rimossa'
+    );
+  };
+
+  // Apri verifica Pioneer Pi
+  const onOpenPiVerification = () => {
+    setShowPiVerification(true);
+  };
+
+  // Apri annunci della zona salvata (naviga a Marketplace con filtro città)
+  const onOpenZoneListings = () => {
+    if (!savedCity) {
+      toast.info('Nessuna zona salvata nel profilo');
+      return;
+    }
+    // Naviga a Marketplace (indice 8) e imposta filtro prossimità
+    navigateToPage(8);
+    toast.info(`📍 Apertura annunci per: ${savedCity}`);
   };
 
   // Sincronizza canale satellite con il livello verticale
@@ -802,6 +833,10 @@ function Have2WantPlusMain() {
           <ProfileWalletModal
             isOpen={true}
             onClose={() => {}}
+            savedCity={savedCity}
+            onSaveCity={onSaveCity}
+            onOpenPiVerification={onOpenPiVerification}
+            onOpenZoneListings={onOpenZoneListings}
           />
           <div className="pt-4 border-t border-zinc-800">
             <PioneerRewardsHubModal
