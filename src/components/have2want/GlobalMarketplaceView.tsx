@@ -13,7 +13,11 @@ import {
   X,
   SlidersHorizontal,
   Star,
-  Settings
+  Settings,
+  Briefcase,
+  Handshake,
+  MapPin,
+  Map
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -40,6 +44,8 @@ export function GlobalMarketplaceView({
 }: GlobalMarketplaceViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [internalTab, setInternalTab] = useState<'PRODOTTI' | 'BARATTO' | 'LAVORO' | 'PUNTI_SICURI'>('PRODOTTI');
+  const [proximityPreference, setProximityPreference] = useState<'NEAR_YOU' | 'COMMUNITY' | 'EVERYWHERE'>('EVERYWHERE');
   const [walletConfig, setWalletConfig] = useState<PartnerWalletConfig>(getPartnerWalletConfig());
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [tempWalletAddress, setTempWalletAddress] = useState(walletConfig.payoutWalletAddress);
@@ -211,6 +217,80 @@ export function GlobalMarketplaceView({
               <span>{cat.label}</span>
             </button>
           ))}
+        </div>
+
+        {/* Categorie Orizzontali a Scorrimento */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                selectedCategory === cat.id
+                  ? 'bg-[#00ff66] text-black font-black shadow-md shadow-[#00ff66]/20'
+                  : 'bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800'
+              }`}
+            >
+              <span>{cat.icon}</span>
+              <span>{cat.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* SOTTO-TAB INTERNI MARKETPLACE INTERNO: PRODOTTI / BARATTO / LAVORO / PUNTI SICURI */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {[
+            { id: 'PRODOTTI', label: 'Prodotti', icon: '📦' },
+            { id: 'BARATTO', label: 'Baratto', icon: '🔄' },
+            { id: 'LAVORO', label: 'Lavoro', icon: '💼' },
+            { id: 'PUNTI_SICURI', label: 'Punti Sicuri', icon: '🛡️' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setInternalTab(tab.id as 'PRODOTTI' | 'BARATTO' | 'LAVORO' | 'PUNTI_SICURI')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                internalTab === tab.id
+                  ? 'bg-[#00ff66] text-black font-black shadow-md shadow-[#00ff66]/20'
+                  : 'bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800'
+              }`}
+            >
+              <span>{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* SELETTORE DISTANZA / VICINANZA */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => {
+              const next = proximityPreference === 'EVERYWHERE'
+                ? 'COMMUNITY'
+                : proximityPreference === 'COMMUNITY'
+                ? 'NEAR_YOU'
+                : 'EVERYWHERE';
+              setProximityPreference(next);
+              toast.info(
+                next === 'NEAR_YOU'
+                  ? '📍 Vicinanza: Near You (entro 25 km)'
+                  : next === 'COMMUNITY'
+                  ? '🏘️ Vicinanza: Community (entro 80 km)'
+                  : '🌍 Vicinanza: Everywhere (Globale)'
+              );
+            }}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-950 hover:bg-zinc-800 text-zinc-200 border border-sky-400/60 shadow-[0_0_10px_rgba(56,189,248,0.2)] flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 whitespace-nowrap"
+            title="Cambia raggio di vicinanza ricerca (Mondo / ≤80km / ≤25km)"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>
+              {proximityPreference === 'NEAR_YOU'
+                ? 'Vicinanza: ≤25km'
+                : proximityPreference === 'COMMUNITY'
+                ? 'Vicinanza: ≤80km'
+                : 'Vicinanza: Mondo'}
+            </span>
+          </button>
         </div>
 
         {/* Badge Risultati e Promemoria Logistica */}

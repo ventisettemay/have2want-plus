@@ -758,20 +758,20 @@ function Have2WantPlusMain() {
 
 
 
-            {/* Chat & Video → LED Verde #22c55e */}
+            {/* Chat & Videochat → LED Verde #22c55e */}
             <button
               id="btn-scroll-channel-chat-video"
               onClick={() => {
                 setActiveSatelliteChannel('CHAT');
-                toast.info("🎙️ PI CHAT — Messaggistica, Note Vocali, Videochiamata");
+                toast.info("🎙️ CHAT & VIDEOCHAT — Messaggistica, Note Vocali, Videochiamata");
               }}
               className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-emerald-950/60 border-2 border-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
-              title="PI CHAT — Chat Vocale & Video, Gruppi Quartiere"
+              title="CHAT & VIDEOCHAT — Chat Privata, Note Vocali, Videochiamata P2P"
             >
               <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e] shadow-[0_0_8px_#22c55e] animate-pulse shrink-0" />
               <div className="flex flex-col text-left leading-tight">
-                <span className="text-[12px] font-black text-emerald-300">🎙️ PI CHAT</span>
-                <span className="text-[9px] font-bold text-emerald-400/80 uppercase tracking-tighter">Chat & Video</span>
+                <span className="text-[12px] font-black text-emerald-300">🎙️ CHAT & VIDEOCHAT</span>
+                <span className="text-[9px] font-bold text-emerald-400/80 uppercase tracking-tighter">Messaggistica & Video</span>
               </div>
             </button>
 
