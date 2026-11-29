@@ -236,10 +236,7 @@ function Have2WantPlusMain() {
       }
       if (scrollContainerRef.current) {
         const pageWidth = window.innerWidth;
-        scrollContainerRef.current.scrollTo({
-          left: index * pageWidth,
-          behavior: 'smooth'
-        });
+        scrollContainerRef.current.scrollLeft = index * pageWidth;
       }
     }
   };
@@ -255,6 +252,14 @@ function Have2WantPlusMain() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentPageIndex]);
+
+  // Apertura obbligatoria al CENTRO sulla HOME (Globo 3D, indice 6)
+  // Posiziona scrollLeft immediatamente sulla pagina centrale.
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth;
+    }
+  }, []);
 
   const pioneerUser = {
     name: user?.name || "Utente Have2Want",
@@ -555,8 +560,7 @@ function Have2WantPlusMain() {
             <p className="text-zinc-400">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
           </div>
           <LiveWeatherModal
-            isOpen={true}
-            onClose={() => {}}
+            inline
             place={selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
             country={selectedCountry || null}
             weatherEffectsEnabled={true}
@@ -855,7 +859,7 @@ function Have2WantPlusMain() {
           onActiveSatelliteChannelChange={setActiveSatelliteChannel}
         />
       </div>
-      <PageNavigationArrow currentIndex={6} targetIndex={5} direction="left" onNavigate={navigateToPage} />
+      <PageNavigationArrow currentIndex={6} targetIndex={0} direction="left" onNavigate={navigateToPage} />
       <PageNavigationArrow currentIndex={6} targetIndex={7} direction="right" onNavigate={navigateToPage} />
     </div>
   );
@@ -1158,8 +1162,7 @@ function Have2WantPlusMain() {
     <div className="w-full h-full max-h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       <div
         ref={scrollContainerRef}
-        className="flex-1 w-full overflow-x-auto snap-x snap-mandatory no-scrollbar touch-pan-x"
-        style={{ scrollSnapType: 'x mandatory' }}
+        className="flex flex-row flex-1 w-full overflow-x-auto no-scrollbar touch-pan-x"
       >
         {PAGE_ORDER.map((page, index) => (
           <div

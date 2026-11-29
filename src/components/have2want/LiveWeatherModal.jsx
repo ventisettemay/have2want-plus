@@ -3,7 +3,7 @@ import { CloudSun, X, Wind, Droplets, CloudRain, Clock, RefreshCw, Calendar, Rad
 import { getLocalTimeString } from '@/lib/worldAtlas';
 import { getRealtimeWeather, getRealtimeMarineWeather, getRainViewerRadarData } from '@/lib/weatherService';
 
-export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeather, place, country }) {
+export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeather, place, country, inline = false }) {
   const [weather, setWeather] = useState(initialWeather || null);
   const [marineWeather, setMarineWeather] = useState(null);
   const [isLoading, setIsLoading] = useState(!initialWeather);
@@ -18,9 +18,9 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
   const loadLiveWeather = async () => { if (!hasValidTargetCoords) { setIsLoading(false); setLoadError('Seleziona un Paese o una zona sulla mappa per visualizzare il meteo locale.'); return; } setIsLoading(true); setLoadError(null); try { const [liveData, marineData] = await Promise.all([ getRealtimeWeather(targetPlace.lat, targetPlace.lng), getRealtimeMarineWeather(targetPlace.lat, targetPlace.lng) ]); if (liveData) setWeather(liveData); else setLoadError('Dati meteo al momento non disponibili.'); if (marineData) setMarineWeather(marineData); } catch (err) { console.error('Errore caricamento meteo:', err); setLoadError('Impossibile stabilire la connessione con la telemetria meteo.'); } finally { setIsLoading(false); } };
   const loadRadar = async () => { try { const data = await getRainViewerRadarData(); setRadarData(data); } catch (e) { console.warn('Errore radar:', e); } };
 
-  useEffect(() => { if (isOpen) { if (initialWeather) { setWeather(initialWeather); setIsLoading(false); loadMarine(); } else { loadLiveWeather(); } loadRadar(); } }, [isOpen, initialWeather, targetPlace.lat, targetPlace.lng]);
+  useEffect(() => { if (isOpen || inline) { if (initialWeather) { setWeather(initialWeather); setIsLoading(false); loadMarine(); } else { loadLiveWeather(); } loadRadar(); } }, [isOpen, inline, initialWeather, targetPlace.lat, targetPlace.lng]);
 
-  if (!isOpen) return null;
+  if (!isOpen && !inline) return null;
 
   const cond = weather?.condition || { label: 'In Rilevamento', icon: 'Meteo', description: 'Sincronizzazione parametri meteorologici...' };
 
@@ -38,19 +38,19 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
   const radarIframeSrc = 'https://www.rainviewer.com/map.html?loc=' + targetPlace.lat + ',' + targetPlace.lng + ',8&oFa=0&oC=1&oU=0&oCS=1&oF=0&oAP=1&c=1&o=83&lm=1&layer=radar&sm=1&sn=1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black-85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-white max-h-[90vh] overflow-y-auto">
+    <div className={inline ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black-85 backdrop-blur-md animate-in fade-in duration-200'}>
+      <div className={`relative w-full ${inline ? 'max-w-full' : 'max-w-2xl'} bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-white ${!inline ? 'max-h-[90vh] overflow-y-auto' : ''}`}>
         <div className="flex items-start justify-between border-b border-zinc-800-80 pb-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-sky-500-20 border border-sky-400-40 flex items-center justify-center text-2xl shadow-inner shadow-sky-500-20">{cond.icon || 'Meteo'}</div>
-            <div>
+            <div className="w-11 h-11 rounded-2xl bg-sky-500-20 border border-sky-400-40 flex items-center justify-center text-2xl shadow-inner shadow-sky-500-20 overflow-hidden">{typeof cond.icon === 'string' && cond.icon.length > 1 ? '🌤️' : cond.icon || '🌤️'}</div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2"><span className="text-xs font-black tracking-widest uppercase text-sky-400">TELEMETRIA METEOROLOGICA MONDIALE</span><span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500-20 text-emerald-400 border border-emerald-500-30">REALE</span></div>
-              <h3 className="text-xl font-black text-white flex items-center gap-2"><span>{targetPlace?.name}</span><span className="text-xs font-normal text-zinc-400">({targetPlace?.countryName})</span></h3>
+              <h3 className="text-xl font-black text-white flex items-center gap-2"><span className="min-w-0 truncate">{targetPlace?.name}</span><span className="text-xs font-normal text-zinc-400 shrink-0">({targetPlace?.countryName})</span></h3>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={loadLiveWeather} disabled={isLoading} title="Aggiorna dati meteo" className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 cursor-pointer transition-colors"><RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-sky-400' : ''}`} /></button>
-            <button onClick={onClose} className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 cursor-pointer transition-colors"><X className="w-5 h-5" /></button>
+            {!inline && <button onClick={onClose} className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 cursor-pointer transition-colors"><X className="w-5 h-5" /></button>}
           </div>
         </div>
         <div className="flex items-center gap-1.5 bg-zinc-950-80 p-1 rounded-2xl border border-zinc-800 text-xs font-bold">
@@ -74,7 +74,7 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
           </>
         ) : null}
       </div>
-      <div className="flex items-center justify-end pt-2 border-t border-zinc-800"><button type="button" onClick={onClose} className="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-black text-xs uppercase tracking-wider cursor-pointer transition-all shadow-md active:scale-98 flex items-center justify-center gap-2"><Check className="w-4 h-4 stroke-3" /><span>Chiudi Telemetria Meteo</span></button></div>
+      {!inline && (<div className="flex items-center justify-end pt-2 border-t border-zinc-800"><button type="button" onClick={onClose} className="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-black text-xs uppercase tracking-wider cursor-pointer transition-all shadow-md active:scale-98 flex items-center justify-center gap-2"><Check className="w-4 h-4 stroke-3" /><span>Chiudi Telemetria Meteo</span></button></div>)}
     </div>
   );
 }
