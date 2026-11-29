@@ -893,7 +893,7 @@ function Have2WantPlusMain() {
       {verticalLevel === 0 && (
         <button
           onClick={goVerticalUp}
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 bg-gradient-to-t from-[#38bdf8]20 to-[#38bdf8]40 border-2 border-[#38bdf8] text-[#38bdf8] flex items-center gap-3"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 bg-gradient-to-t from-[#38bdf8]20 to-[#38bdf8]40 border-2 border-[#38bdf8] text-[#38bdf8] flex items-center gap-3"
           title="Su: Meteo"
         >
           <ArrowUp className="w-6 h-6 stroke-[3]" />
@@ -1211,12 +1211,16 @@ function Have2WantPlusMain() {
     }
   };
 
-  const currentPage = PAGE_ORDER[currentPageIndex];
+  const prevIndex = currentPageIndex - 1;
   const nextIndex = currentPageIndex + 1;
-  const isLastPage = nextIndex >= PAGE_ORDER.length;
-  const nextPage = isLastPage ? PAGE_ORDER[0] : PAGE_ORDER[nextIndex];
-  const forwardColor = CHANNEL_TO_COLOR[nextPage.channel] || nextPage.color || '#00ff66';
-  const forwardLabel = isLastPage ? 'Home' : nextPage.label;
+  const hasPrev = prevIndex >= 0;
+  const hasNext = nextIndex < PAGE_ORDER.length;
+  const prevPage = hasPrev ? PAGE_ORDER[prevIndex] : null;
+  const nextPage = hasNext ? PAGE_ORDER[nextIndex] : null;
+  const prevColor = prevPage ? (CHANNEL_TO_COLOR[prevPage.channel] || prevPage.color || '#00ff66') : null;
+  const nextColor = nextPage ? (CHANNEL_TO_COLOR[nextPage.channel] || nextPage.color || '#00ff66') : null;
+  const prevLabel = prevPage ? prevPage.label : null;
+  const nextLabel = nextPage ? nextPage.label : null;
 
   return (
     <div className="w-full h-full max-h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
@@ -1244,40 +1248,36 @@ function Have2WantPlusMain() {
         </div>
       )}
 
-      {/* Freccia orizzontale fissa in basso (solo orizzontale, fuori dal container scroll) */}
-      {verticalLevel === 0 && (
+      {/* Freccia sinistra orizzontale (indice-1), solo se non siamo alla prima pagina */}
+      {verticalLevel === 0 && hasPrev && (
         <button
-          onClick={() => {
-            navigateToPage(isLastPage ? 0 : nextIndex);
-          }}
-          className="fixed bottom-4 right-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
+          onClick={() => navigateToPage(prevIndex)}
+          className="fixed bottom-4 left-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
           style={{
-            background: `linear-gradient(to right, ${forwardColor}20, ${forwardColor}40)`,
-            border: `2px solid ${forwardColor}`,
-            color: forwardColor,
+            background: `linear-gradient(to right, ${prevColor}20, ${prevColor}40)`,
+            border: `2px solid ${prevColor}`,
+            color: prevColor,
           }}
-          title={`Vai a: ${forwardLabel}`}
+          title={`Vai a: ${prevLabel}`}
         >
-          <span className="hidden sm:inline">{forwardLabel}</span>
-          <ArrowRight className="w-6 h-6 stroke-[3]" />
+          <ArrowLeft className="w-6 h-6 stroke-[3]" />
+          <span className="hidden sm:inline">{prevLabel}</span>
         </button>
       )}
 
-      {/* Freccia destra orizzontale anche in basso a sinistra per coerenza su mobile */}
-      {verticalLevel === 0 && window.innerWidth < 640 && (
+      {/* Freccia destra orizzontale (indice+1), solo se non siamo all'ultima pagina */}
+      {verticalLevel === 0 && hasNext && (
         <button
-          onClick={() => {
-            navigateToPage(isLastPage ? 0 : nextIndex);
-          }}
-          className="fixed bottom-4 left-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
+          onClick={() => navigateToPage(nextIndex)}
+          className="fixed bottom-4 right-4 z-50 px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center gap-3"
           style={{
-            background: `linear-gradient(to right, ${forwardColor}20, ${forwardColor}40)`,
-            border: `2px solid ${forwardColor}`,
-            color: forwardColor,
+            background: `linear-gradient(to right, ${nextColor}20, ${nextColor}40)`,
+            border: `2px solid ${nextColor}`,
+            color: nextColor,
           }}
-          title={`Vai a: ${forwardLabel}`}
+          title={`Vai a: ${nextLabel}`}
         >
-          <span className="inline sm:hidden">{forwardLabel}</span>
+          <span className="hidden sm:inline">{nextLabel}</span>
           <ArrowRight className="w-6 h-6 stroke-[3]" />
         </button>
       )}
