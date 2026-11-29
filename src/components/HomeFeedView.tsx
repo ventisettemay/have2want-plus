@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useMemo } from "react";
 import {
   Search,
@@ -24,7 +25,8 @@ import {
   FlaskConical,
   CheckCircle2,
   Filter,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Flag
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
@@ -36,10 +38,12 @@ import {
 import {
   HaveWantListing,
   InteractionIntent,
+  InteractionForm9,
   RealCategoryKey,
   RealSubcategoryKey,
   PioneerUser,
-  AbuseReportPayload
+  AbuseReportPayload,
+  AbuseReportReason
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { Country, COUNTRIES, getCountryForListing } from "@/data/countries";
@@ -51,11 +55,6 @@ import { TerritorialAdBanner } from "@/components/have2want/TerritorialAdBanner"
 import { ListingDetailModal } from "@/components/have2want/ListingDetailModal";
 import { DedicatedCategoryPage } from "@/components/DedicatedCategoryPage";
 import { GlobalMarketplaceView } from "@/components/have2want/GlobalMarketplaceView";
-import MarketplaceOrderModal from "@/components/have2want/MarketplaceOrderModal";
-import MarketplaceOrdersModal from "@/components/have2want/MarketplaceOrdersModal";
-import { ListingExpiryManager } from "@/components/have2want/ListingExpiryManager";
-import { GlobalSearchBar } from "@/components/GlobalSearchBar";
-import { CommerceShop } from "@/types";
 
 export type SectionKey = 'VENDO' | 'SCAMBIO' | 'CERCO' | 'TRASFERTE' | 'SERVIZI' | 'LIBRI' | 'ESTERNI' | 'ALL';
 
@@ -81,6 +80,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   onAddListing,
   onSelectListingForTrade,
   onNavigate,
+  onReportAbuse,
   initialFilter,
   onSectionSelect,
   onOpenCarpoolModal,
@@ -94,10 +94,6 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   const [isVoiceListening, setIsVoiceListening] = useState(false);
   const voiceRecRef = React.useRef<any>(null);
   const [dictatingField, setDictatingField] = useState<"title" | "description" | "exchange" | null>(null);
-
-
-
-
 
   const toggleVoiceSearch = () => {
     const SpeechRecognition =
@@ -212,15 +208,14 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   const [quickContactListing, setQuickContactListing] = useState<HaveWantListing | null>(null);
   const [contactMessage, setContactMessage] = useState("");
   const [messageSentToast, setMessageSentToast] = useState(false);
-
-  // Marketplace Modals
-  const [showMarketplaceOrder, setShowMarketplaceOrder] = useState(false);
-  const [selectedListingForOrder, setSelectedListingForOrder] = useState<HaveWantListing | null>(null);
-  const [showMarketplaceOrders, setShowMarketplaceOrders] = useState(false);
+  const [reportTargetListing, setReportTargetListing] = useState<HaveWantListing | null>(null);
+  const [reportReason, setReportReason] = useState<AbuseReportReason>("richiesta_valuta_fiat_euro");
+  const [reportDetails, setReportDetails] = useState("");
 
   // New Listing Form State
   const [newTitle, setNewTitle] = useState("");
   const [newIntent, setNewIntent] = useState<InteractionIntent>("BARATTO_SCAMBIO");
+  const [newInteractionForm, setNewInteractionForm] = useState<InteractionForm9>("baratto_puro");
   const [newCategory, setNewCategory] = useState<RealCategoryKey>("casa_fai_da_te");
   const [newSubcategory, setNewSubcategory] = useState<RealSubcategoryKey>("arredamento_mobili");
   const [newDescription, setNewDescription] = useState("");
@@ -436,6 +431,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     const created: HaveWantListing = {
       id: `listing-${Date.now()}`,
       intent: newIntent,
+      interactionForm: newInteractionForm,
       title: newTitle.trim(),
       description: newDescription.trim(),
       category: newCategory,
@@ -472,7 +468,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       isFuzzyLocation: true,
       imageUrl: newImageUrl.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,
       createdAt: "Pochi istanti fa",
-      tags: [newCategory, newIntent, newCity],
+      tags: [newCategory, newIntent, newInteractionForm, newCity],
       status: "active",
     };
 
@@ -484,6 +480,39 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     setNewPiPrice(0);
     setNewImageUrl("");
     toast.success("Annuncio pubblicato!");
+  };
+
+  const ABUSE_REASON_LABELS: Record<AbuseReportReason, string> = {
+    richiesta_valuta_fiat_euro: "Richiesta pagamento in valuta Fiat / Euro non consentita",
+    categoria_illegale_proibita: "Contenuto o categoria vietata dal regolamento",
+    molestie_comportamento_inappropriato: "Molestie o comportamento inappropriato",
+    merce_contraffatta_non_conforme: "Oggetto falso, truffaldino o non conforme",
+    abuso_consulenza_specialistica: "Abuso o falsa qualifica professionale",
+  };
+
+  const handleConfirmAbuseReport = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportTargetListing) return;
+    const payload: AbuseReportPayload = {
+      id: `rep-${Date.now()}`,
+      reporterUsername: currentUser.username || "@pioneer",
+      targetUsername: reportTargetListing.author?.username || "@utente",
+      targetType: "listing",
+      targetId: reportTargetListing.id,
+      targetTitle: reportTargetListing.title,
+      reason: reportReason,
+      reasonLabel: ABUSE_REASON_LABELS[reportReason],
+      details: reportDetails.trim() || ABUSE_REASON_LABELS[reportReason],
+      timestamp: new Date().toISOString(),
+      status: "inviata",
+    };
+    if (onReportAbuse) {
+      onReportAbuse(payload);
+    } else {
+      toast.info("Segnalazione registrata localmente (handler backend non connesso).");
+    }
+    setReportTargetListing(null);
+    setReportDetails("");
   };
 
   const handleSendQuickMessage = () => {
@@ -581,6 +610,14 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
           if (catKey) setNewCategory(catKey as any);
           setShowCreateModal(true);
         }}
+        onOpenWeather={() => {
+          setDedicatedCategory(null);
+          onNavigate?.('universe');
+        }}
+        onOpenCraftKnowledge={() => {
+          setDedicatedCategory(null);
+          onNavigate?.('salvavatutto');
+        }}
       />
     );
   }
@@ -632,13 +669,40 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
           </div>
         </div>
 
-        {/* Centro: GlobalSearchBar Polimorfica (Macro/Urban/Product LOD) */}
-        <GlobalSearchBar
-          shops={[]}
-          listings={listings}
-          onFlyToTarget={() => {}} // Handler gestito internamente da MapView3DContainer
-          className="w-full md:max-w-xl"
-        />
+        {/* Centro: Barra Ricerca Grande, Visibile e Voce */}
+        <div className="relative w-full md:max-w-xl flex items-center rounded-2xl border-2 border-zinc-700 focus-within:border-[#00ff66] bg-zinc-900 transition-all shadow-md">
+          <Search className="w-4 h-4 text-[#00ff66] absolute left-3.5 pointer-events-none stroke-[2.5]" />
+          <input
+            type="text"
+            placeholder="Cerca cosa ti serve (es. libro, bicicletta, riparazione...)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-24 py-2.5 rounded-2xl bg-transparent text-white text-xs sm:text-sm font-medium placeholder-zinc-400 focus:outline-none transition-all"
+          />
+          <div className="absolute right-2 flex items-center gap-1.5">
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="p-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleVoiceSearch}
+              className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                isVoiceListening
+                  ? "bg-[#00ff66] text-black animate-pulse"
+                  : "text-zinc-400 hover:text-[#00ff66]"
+              }`}
+              title="Ricerca Vocale"
+            >
+              {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
 
         {/* Destra: Desktop Pubblica Annuncio & Hub Pi Network */}
         <div className="hidden md:flex items-center gap-2.5">
@@ -668,45 +732,40 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         {selectedSection === null && !searchQuery.trim() ? (
           <div className="w-full space-y-8 animate-in fade-in duration-200 max-w-6xl mx-auto">
             
-            <div className="space-y-1 text-center sm:text-left">
-              <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
                 Cosa vuoi fare oggi?
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-400">
-                Scegli tra le opzioni della comunità locale o apri il catalogo internazionale di prodotti fisici.
-              </p>
+              <span className="text-xs text-zinc-400">
+                Scambi P2P locali e catalogo prodotti fisici
+              </span>
             </div>
 
-            {/* BANNER PRODOTTI DAL MONDO & BARATTO PI NETWORK */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-zinc-950 via-zinc-900 to-emerald-950/70 border-2 border-emerald-500/50 flex flex-col md:flex-row items-center justify-between gap-5 shadow-2xl relative overflow-hidden group">
-              <div className="space-y-2 text-left relative z-10 max-w-2xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-full bg-[#00ff66]/15 border border-[#00ff66]/40 text-[#00ff66] text-[11px] font-mono font-black uppercase tracking-wider">
-                    🌐 Prodotti Fisici dal Mondo
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-[10px] font-bold">
-                    Spedizioni a Casa • Rete Pi Network
-                  </span>
+            {/* BANNER PRODOTTI DAL MONDO & BARATTO PI NETWORK (Slot compatto anti-muro di testo) */}
+            <div className="px-4 py-3.5 sm:px-5 rounded-2xl bg-gradient-to-r from-zinc-950 via-zinc-900 to-emerald-950/70 border border-emerald-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#00ff66]/15 border border-[#00ff66]/40 text-[#00ff66] flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-white">
-                  Catalogo Internazionale & Conversione in Baratto
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                  Scopri prodotti fisici autentici dai partner mondiali con consegna a domicilio. Vuoi scambiare senza spendere denaro? Clicca <strong className="text-[#00ff66]">"Cerco in Baratto"</strong> per trasformare qualsiasi prodotto in una richiesta nella bacheca Have2Want in Pi Coin!
-                </p>
+                <div>
+                  <div className="text-[10px] font-mono font-black uppercase tracking-wider text-[#00ff66]">
+                    Prodotti Fisici dal Mondo • Spedizione o Baratto
+                  </div>
+                  <h2 className="text-sm sm:text-base font-black text-white">
+                    Catalogo Internazionale &amp; Richieste in Pi Coin
+                  </h2>
+                </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto relative z-10 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleSelectSection('ESTERNI')}
-                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-[#00ff66]/20 transition-all cursor-pointer"
-                >
-                  <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
-                  <span>Apri Prodotti dal Mondo</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectSection('ESTERNI')}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+              >
+                <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
+                <span>Apri Catalogo Mondo</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
 
             {/* LE 3 GRANDI SCHEDE REGINE: VENDO • SCAMBIO • CERCO */}
@@ -827,7 +886,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                   <div className="flex items-center gap-3">
                     <GraduationCap className="w-5 h-5 text-purple-400 group-hover:scale-110 transition-transform" />
                     <div>
-                      <h4 className="text-sm font-bold text-white">📚 Libri & Testi Scolastici</h4>
+                      <h4 className="text-sm font-bold text-white">Libri &amp; Testi Scolastici</h4>
                       <p className="text-[11px] text-zinc-400">Scambio e adozione testi usati</p>
                     </div>
                   </div>
@@ -903,7 +962,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <h4 className="text-xs font-black text-white group-hover:text-[#00ff66] transition-colors line-clamp-1 drop-shadow-sm">
+                        <h4 className="text-xs font-black text-white group-hover:text-[#00ff66] transition-colors leading-snug break-words drop-shadow-sm">
                           {cat.label}
                         </h4>
                       </div>
@@ -996,15 +1055,13 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               </div>
             </div>
 
-            {/* Quick Pills di Switch Sezione (Rotazione Morbida Automatica con Pausa al Tocco) */}
-            <div
-              className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none touch-pan-x"
-            >
+            {/* Quick Pills di Switch Sezione (Wrapped cleanly without slicing) */}
+            <div className="flex flex-wrap items-center gap-1.5">
               {SECTIONS_CATALOG.map((sec) => (
                 <button
                   key={sec.key}
                   onClick={() => handleSelectSection(sec.key)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedSection === sec.key
                       ? "bg-[#00ff66] text-black font-black shadow-[0_0_12px_rgba(0,255,102,0.3)]"
                       : "bg-[#0e0e11] text-zinc-300 hover:text-white hover:bg-zinc-900 border border-zinc-900"
@@ -1021,7 +1078,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                 <Filter className="w-3.5 h-3.5 text-[#00ff66]" />
                 <span>Filtra per Fonte:</span>
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={() => setActiveOriginFilter("ALL")}
                   className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer ${
@@ -1143,9 +1200,9 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                           )}
                         </div>
 
-                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/80 text-white backdrop-blur-md border border-white/10 shadow-md flex items-center gap-1 shrink-0">
-                          <MapPin className="w-3 h-3 text-[#00ff66]" />
-                          <span className="truncate max-w-[110px]">{item.author?.city || item.city || "Mondo"}</span>
+                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/80 text-white backdrop-blur-md border border-white/10 shadow-md flex items-center gap-1 max-w-[140px]">
+                          <MapPin className="w-3 h-3 text-[#00ff66] shrink-0" />
+                          <span className="break-words">{item.author?.city || item.city || "Mondo"}</span>
                         </span>
                       </div>
 
@@ -1159,7 +1216,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                           )}
                         </div>
 
-                        <h3 className="text-base sm:text-lg font-black text-white leading-tight drop-shadow-md group-hover:text-[#00ff66] transition-colors line-clamp-1">
+                        <h3 className="text-base sm:text-lg font-black text-white leading-tight drop-shadow-md group-hover:text-[#00ff66] transition-colors break-words">
                           {item.title}
                         </h3>
 
@@ -1168,9 +1225,22 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                             <Sparkles className="w-3 h-3 text-[#00ff66]" />
                             Tocca per specifiche complete
                           </span>
-                          <span className="text-zinc-400 font-mono text-[10px]">
-                            {item.images && item.images.length > 1 ? `📷 ${item.images.length} foto` : '📷 Foto'}
-                          </span>
+                          <div className="flex items-center gap-2 pointer-events-auto">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReportTargetListing(item);
+                              }}
+                              className="p-1 rounded-md bg-black/70 hover:bg-red-950/80 text-zinc-400 hover:text-red-400 transition-colors cursor-pointer"
+                              title="Segnala annuncio al Comitato Etico"
+                            >
+                              <Flag className="w-3 h-3" />
+                            </button>
+                            <span className="text-zinc-400 font-mono text-[10px]">
+                              {item.images && item.images.length > 1 ? `📷 ${item.images.length} foto` : '📷 Foto'}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1291,15 +1361,15 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                   </div>
 
                   {newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO" ? (
-                    <div className="col-span-1 sm:col-span-2 p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+                    <div className="col-span-1 sm:col-span-2 py-3 border-t border-b border-zinc-900 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <label className="block text-xs font-bold text-zinc-300">
-                          {newIntent === "VENDO" ? "Prezzo di Vendita" : "Budget / Prezzo d'Acquisto"} (Conversione Automatica)
+                          {newIntent === "VENDO" ? "Prezzo di Vendita" : "Budget / Prezzo d'Acquisto"} (Conversione Live)
                         </label>
                         {/* Riferimento Reale CoinMarketCap */}
-                        <div className="flex items-center gap-1.5 bg-black px-2.5 py-1 rounded-lg border border-zinc-800 text-[10px] text-emerald-400 font-mono">
+                        <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-mono">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                          CoinMarketCap Live: 1 π ≈ {currentRate} {selectedCurrency}
+                          1 π ≈ {currentRate} {selectedCurrency}
                         </div>
                       </div>
 
@@ -1309,7 +1379,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                           <label className="text-[10px] text-zinc-400 font-bold block mb-1">
                             Valuta Locale ({selectedCurrency})
                           </label>
-                          <div className="flex items-center rounded-lg bg-black border border-zinc-700 overflow-hidden focus-within:border-[#00ff66]">
+                          <div className="flex items-center rounded-lg bg-black border border-zinc-800 overflow-hidden focus-within:border-[#00ff66]">
                             <select
                               value={selectedCurrency}
                               onChange={(e) => setSelectedCurrency(e.target.value)}
@@ -1342,7 +1412,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                           <label className="text-[10px] text-[#00ff66] font-bold block mb-1">
                             Equivalente Pi Coin (π)
                           </label>
-                          <div className="flex items-center rounded-lg bg-black border border-[#00ff66]/50 overflow-hidden focus-within:border-[#00ff66]">
+                          <div className="flex items-center rounded-lg bg-black border border-[#00ff66]/40 overflow-hidden focus-within:border-[#00ff66]">
                             <span className="px-2.5 py-2 bg-[#00ff66]/10 text-[#00ff66] font-bold text-xs border-r border-zinc-800 font-mono">
                               π
                             </span>
@@ -1358,11 +1428,6 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                             />
                           </div>
                         </div>
-                      </div>
-
-                      <div className="text-[10px] text-zinc-400 flex items-center justify-between pt-0.5">
-                        <span>1 π ≈ {currentRate} {selectedCurrency}</span>
-                        <span className="text-[#00ff66] font-mono">Conversione automatica attiva ✓</span>
                       </div>
                     </div>
                   ) : (
@@ -1462,7 +1527,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                     <h3 className="text-sm font-black text-white">Contatta {quickContactListing.author.name}</h3>
                     <ListingOriginBadge listing={quickContactListing} size="xs" />
                   </div>
-                  <p className="text-xs text-zinc-400 truncate">{quickContactListing.title}</p>
+                  <p className="text-xs text-zinc-400 break-words">{quickContactListing.title}</p>
                 </div>
                 <button
                   onClick={() => setQuickContactListing(null)}
@@ -1475,7 +1540,8 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {messageSentToast ? (
                 <div className="p-6 text-center space-y-2">
                   <span className="text-2xl">✓</span>
-                  <p className="text-sm font-bold text-[#00ff66]">Messaggio inviato con successo!</p>
+                  <p className="text-sm font-bold text-[#00ff66]">Bozza messaggio registrata nella sessione</p>
+                  <p className="text-[11px] text-zinc-400">Nota: La chat remota P2P richiede la collezione Firestore dedicata lato server (Kilo).</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1507,45 +1573,82 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* MARKETPLACE ORDINE MODAL */}
-      <MarketplaceOrderModal
-        isOpen={showMarketplaceOrder}
-        onClose={() => setShowMarketplaceOrder(false)}
-        listing={selectedListingForOrder}
-        currentUser={currentUser}
-        onOrderPlaced={(order) => {
-          console.log('[HomeFeedView] Ordine piazzato:', order);
-          setShowMarketplaceOrder(false);
-        }}
-        onOpenOrders={() => {
-          setShowMarketplaceOrder(false);
-          setShowMarketplaceOrders(true);
-        }}
-      />
-
-      {/* MARKETPLACE ORDINI MODAL */}
-      <MarketplaceOrdersModal
-        isOpen={showMarketplaceOrders}
-        onClose={() => setShowMarketplaceOrders(false)}
-        currentUser={currentUser}
-      />
+      {/* 5. MODAL: SEGNALAZIONE ABUSO & MODERAZIONE */}
+      <AnimatePresence>
+        {reportTargetListing && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md bg-[#0e0e11] border border-red-500/30 rounded-2xl p-6 space-y-4 text-white relative shadow-2xl"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-900">
+                <div className="flex items-center gap-2">
+                  <Flag className="w-4 h-4 text-red-400" />
+                  <h3 className="text-sm font-black text-white">Segnala Annuncio al Comitato Etico</h3>
+                </div>
+                <button
+                  onClick={() => setReportTargetListing(null)}
+                  className="p-1.5 rounded-lg bg-black text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-zinc-400 break-words">
+                Annuncio: <strong className="text-white">{reportTargetListing.title}</strong>
+              </p>
+              <form onSubmit={handleConfirmAbuseReport} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-zinc-300 mb-1">Motivo della segnalazione</label>
+                  <select
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value as AbuseReportReason)}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-xs focus:outline-none cursor-pointer"
+                  >
+                    <option value="richiesta_valuta_fiat_euro">Richiesta valuta Fiat / Euro non consentita</option>
+                    <option value="merce_contraffatta_non_conforme">Oggetto falso, truffaldino o non conforme</option>
+                    <option value="categoria_illegale_proibita">Contenuto o categoria vietata</option>
+                    <option value="molestie_comportamento_inappropriato">Molestie o comportamento inappropriato</option>
+                    <option value="abuso_consulenza_specialistica">Abuso consulenza specialistica</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-zinc-300 mb-1">Dettagli aggiuntivi</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Descrivi brevemente il problema riscontrato..."
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-xs focus:outline-none focus:border-red-400"
+                  />
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setReportTargetListing(null)}
+                    className="px-4 py-2 rounded-xl bg-black text-zinc-400 text-xs font-bold cursor-pointer"
+                  >
+                    Annulla
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white text-xs font-black cursor-pointer"
+                  >
+                    Invia Segnalazione
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* HUB DEDICATO PUNTI COMUNITARI & PRELIEVO PI NETWORK (0.50 Pi SOGLIA) */}
       <PioneerRewardsHubModal
         isOpen={showRewardsHub}
         onClose={() => setShowRewardsHub(false)}
         onOpenCreateListing={() => setShowCreateModal(true)}
-      />
-
-      {/* SCADENZA & RINNOVO ANNUNCI (30 GIORNI) */}
-      <ListingExpiryManager
-        userListings={listings.filter(l => l.author.username === currentUser.username)}
-        onToggleAutoRenew={(listingId, enabled) => {
-          console.log('[HomeFeedView] Toggle auto-renew:', listingId, enabled);
-        }}
-        onManualRenew={(listingId) => {
-          console.log('[HomeFeedView] Manual renew:', listingId);
-        }}
       />
 
       {/* SCHEDA DETTAGLIO COMPLETA DELL'ANNUNCIO (DENTRO L'OFFERTA) */}
@@ -1579,10 +1682,10 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               setQuickContactListing(selectedListingForDetail);
             }
           }}
-          onOrder={(listing) => {
-            if (listing) {
-              setSelectedListingForOrder(listing);
-              setShowMarketplaceOrder(true);
+          onReport={() => {
+            if (selectedListingForDetail) {
+              setSelectedListingForDetail(null);
+              setReportTargetListing(selectedListingForDetail);
             }
           }}
         />

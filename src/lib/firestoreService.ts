@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import {
   collection,
   doc,
@@ -515,6 +516,69 @@ export async function submitAbuseReportToCloud(report: {
         status: 'open',
         createdAt: new Date().toISOString(),
         serverTimestamp: serverTimestamp(),
+      })
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+/**
+ * Registra un upvote su una guida Salvavatutto nel Cloud Firestore.
+ * Incrementa il contatore upvotes della guida e salva l'uid dell'utente che ha votato.
+ */
+// Aggiornato il: 2026-11-29
+export async function upvoteGuideInCloud(guideId: string, voterUid: string): Promise<boolean> {
+  if (!guideId || !voterUid) return false;
+  if (!auth.currentUser?.uid) return false;
+  const path = `${GUIDES_COLLECTION}/${guideId}`;
+  try {
+    const docRef = doc(db, GUIDES_COLLECTION, guideId);
+    await setDoc(
+      docRef,
+      cleanData({
+        upvotedBy: { [voterUid]: true },
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+/**
+ * Invia un messaggio di chat al Cloud Firestore (persistenza messaggi P2P).
+ * Salva il documento nella collezione chat_messages con mittente, destinatario, testo e timestamp.
+ */
+// Aggiornato il: 2026-11-29
+export async function sendChatMessageToCloud(message: {
+  fromUid: string;
+  toUid?: string;
+  roomId?: string;
+  text: string;
+  type?: 'text' | 'voice' | 'image';
+  imageUrl?: string;
+  voiceUrl?: string;
+}): Promise<boolean> {
+  if (!message.fromUid || !message.text) return false;
+  if (!auth.currentUser?.uid) return false;
+  const path = `chat_messages/${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  try {
+    await setDoc(
+      doc(db, path),
+      cleanData({
+        ...message,
+        id: path.split('/').pop(),
+        fromUid: auth.currentUser.uid,
+        createdAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+        read: false,
       })
     );
     return true;

@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
@@ -12,7 +13,7 @@ import { ClassicEssentialView } from '@/components/have2want/ClassicEssentialVie
 import { CreateListingModal } from '@/components/CreateListingModal';
 import { CertifiedMeetingPointsModal } from '@/components/CertifiedMeetingPointsModal';
 import { DiscreetAIAssistant } from '@/components/DiscreetAIAssistant';
-import { ConoscenzeMestieriArchive } from '@/components/SalvavatuttoArchive';
+import { SalvavatuttoArchive } from '@/components/SalvavatuttoArchive';
 import { DriveExporter } from '@/components/DriveExporter';
 import { LegalWelcomeShield } from '@/components/LegalWelcomeShield';
 import { AuthorshipCertificateModal } from '@/components/AuthorshipCertificateModal';
@@ -55,7 +56,7 @@ import {
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud } from '@/lib/firestoreService';
+import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 
@@ -219,6 +220,7 @@ function Have2WantPlusMain() {
   const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
   const [showPiVerification, setShowPiVerification] = useState(false);
   const [savedCity, setSavedCity] = useState(user?.city || '');
+  const [sponsoredBusinesses, setSponsoredBusinesses] = useState([]);
 
   const PAGE_ORDER = [
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
@@ -590,6 +592,13 @@ function Have2WantPlusMain() {
     });
   };
 
+  const handleBuildingSelect = (listing) => {
+    setSelectedHandshakeListing(listing);
+    toast.info('📍 Annuncio selezionato sulla mappa', {
+      description: `${listing?.title || 'Annuncio'} • ${listing?.author?.name || 'Venditore'}`,
+    });
+  };
+
   const handleOpenAdHub = () => {
     setShowAdHub(true);
     toast.info('🏪 Apertura Ad Reward Hub');
@@ -773,7 +782,16 @@ function Have2WantPlusMain() {
             <BusinessSponsorModal
               isOpen={true}
               onClose={() => {}}
-              onAddSponsoredBusiness={() => {}}
+              onAddSponsoredBusiness={(newBiz) => {
+                publishShopToCloud(newBiz).then((ok) => {
+                  if (ok) {
+                    setSponsoredBusinesses((prev) => [...prev, newBiz]);
+                    toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
+                      description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
+                    });
+                  }
+                });
+              }}
               currentLocation={{
                 lat: selectedCountry?.lat || 0,
                 lng: selectedCountry?.lng || 0,
@@ -894,7 +912,7 @@ function Have2WantPlusMain() {
           proximityPreference={proximityPreference}
           onProximityPreferenceChange={setProximityPreference}
           onTriggerHandshake={handleTriggerHandshake}
-          onSelectListing={(item) => {}}
+          onSelectListing={handleBuildingSelect}
           onOpenAdHub={handleOpenAdHub}
           onOpenTutor={() => setShowTutorModal(true)}
           activeSatelliteChannel={activeSatelliteChannel}

@@ -1,4 +1,5 @@
-import React, { useState, useRef } from "react";
+// Aggiornato il: 2026-11-29
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Plus,
@@ -10,7 +11,6 @@ import {
   GraduationCap,
   Image as ImageIcon,
   CheckCircle2,
-  BookOpen,
   Mic,
   MicOff,
   Upload,
@@ -23,6 +23,7 @@ import {
 import {
   HaveWantListing,
   InteractionIntent,
+  InteractionForm9,
   RealCategoryKey,
   RealSubcategoryKey,
   PioneerUser
@@ -30,7 +31,6 @@ import {
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
 import { publishProductApi } from "../lib/testnetEngine";
-import { spendPoints, awardPoints } from "../lib/communityRewardsService";
 import {
   getCachedPiMarketData,
   PI_COMMUNITY_BASELINE_EUR,
@@ -64,6 +64,18 @@ interface CreateListingModalProps {
   defaultCategory?: RealCategoryKey;
 }
 
+const INTERACTION_FORMS_9_OPTIONS: { value: InteractionForm9; label: string }[] = [
+  { value: "baratto_puro", label: "1. Baratto Puro (Oggetto ↔ Oggetto)" },
+  { value: "cessione_pi", label: "2. Cessione in Pi Coin (π)" },
+  { value: "ricerca_bisogno", label: "3. Ricerca & Bisogno (Cerco)" },
+  { value: "prestito_temporaneo", label: "4. Prestito Temporaneo Utensili/Beni" },
+  { value: "passaggio_carpool", label: "5. Passaggio & Trasferta Condivisa" },
+  { value: "competenza_servizio", label: "6. Competenza & Manodopera Locale" },
+  { value: "km0_filiera_corta", label: "7. Filiera Corta & Prodotti Km Zero" },
+  { value: "scambio_libri_scuola", label: "8. Scambio Testi & Libri Scolastici" },
+  { value: "orientamento_gratuito_specialista", label: "9. Orientamento Gratuito Specialisti" },
+];
+
 export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   isOpen,
   onClose,
@@ -74,6 +86,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 }) => {
   const [newTitle, setNewTitle] = useState("");
   const [newIntent, setNewIntent] = useState<InteractionIntent>(defaultIntent);
+  const [newInteractionForm, setNewInteractionForm] = useState<InteractionForm9>("baratto_puro");
   const [newCategory, setNewCategory] = useState<RealCategoryKey>(defaultCategory);
   const [newSubcategory, setNewSubcategory] = useState<RealSubcategoryKey>("arredamento_mobili");
   const [newDescription, setNewDescription] = useState("");
@@ -118,8 +131,18 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   const [isDemoListing, setIsDemoListing] = useState<boolean>(false);
   const [dictatingField, setDictatingField] = useState<"title" | "description" | "exchange" | null>(null);
   const [hasUsedVoiceAI, setHasUsedVoiceAI] = useState(false);
+  const [adsWatched, setAdsWatched] = useState(0);
+  const [awaitingSecondAd, setAwaitingSecondAd] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeRecognitionRef = useRef<any>(null);
+
+  // Reset contatore annunci quando il modal si apre: 1 annuncio all'avvio, 1 alla pubblicazione
+  useEffect(() => {
+    if (isOpen) {
+      setAdsWatched(0);
+      setAwaitingSecondAd(false);
+    }
+  }, [isOpen]);
 
   const startVoiceDictation = (field: "title" | "description" | "exchange") => {
     const SpeechRecognition =
@@ -214,21 +237,18 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDescription.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
       return;
     }
 
-    // === COSTO IN PUNTI ===
-    // Semplice (scritto a mano) = 2 punti | Con aiuto AI (voce) = 4 punti
-    const cost = hasUsedVoiceAI ? 4 : 2;
-    const spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle.trim()}"`);
-    if (!spend.success) {
-      toast.error(`Ti servono ${cost} punti per pubblicare.`, {
-        description: `Saldo attuale: ${spend.newBalance} punti. Guarda un video nell'Hub Ricompense per guadagnarli.`,
-      });
+    // === REGOLA UTENTI: 100% GRATIS, ZERO PUNTI ===
+    // L'utente guarda 1 annuncio all'avvio e 1 annuncio alla pubblicazione, poi l'annuncio va online.
+    // Nessun punto, nessun costo, nessuna ricompensa a punti.
+    if (adsWatched < 2) {
+      setAwaitingSecondAd(true);
       return;
     }
 
@@ -255,6 +275,33 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
       }
     }
 
+    // Geocodifica reale OpenStreetMap Nominatim se il comune non è nel dizionario rapido
+    if (!cityCoord && newCity.trim().length >= 2 && typeof fetch === "function") {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2200);
+        const nomRes = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+            [newCity.trim(), newProvince.trim()].filter(Boolean).join(", ")
+          )}`,
+          { signal: controller.signal }
+        );
+        clearTimeout(timer);
+        if (nomRes.ok) {
+          const nomData = await nomRes.json();
+          if (Array.isArray(nomData) && nomData[0]) {
+            const pLat = parseFloat(nomData[0].lat);
+            const pLng = parseFloat(nomData[0].lon);
+            if (isValidCoord(pLat, pLng)) {
+              cityCoord = { lat: pLat, lng: pLng };
+            }
+          }
+        }
+      } catch {
+        // Offline o timeout: nessuna coordinata inventata
+      }
+    }
+
     if (!cityCoord && isValidCoord((currentUser as any)?.lat, (currentUser as any)?.lng)) {
       cityCoord = { lat: (currentUser as any).lat, lng: (currentUser as any).lng };
     }
@@ -262,9 +309,14 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     const fuzzyOffsetLat = (Math.random() - 0.5) * 0.012;
     const fuzzyOffsetLng = (Math.random() - 0.5) * 0.012;
 
+    const hasValidCoord = Boolean(cityCoord && isValidCoord(cityCoord.lat, cityCoord.lng));
+    const fuzzyLat = hasValidCoord ? cityCoord!.lat + fuzzyOffsetLat : undefined;
+    const fuzzyLng = hasValidCoord ? cityCoord!.lng + fuzzyOffsetLng : undefined;
+
     const newListing: HaveWantListing = {
       id: `list-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       intent: newIntent,
+      interactionForm: newInteractionForm,
       title: newTitle.trim(),
       description: newDescription.trim(),
       category: newCategory,
@@ -296,11 +348,13 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         city: newCity.trim(),
         province: newProvince.trim().toUpperCase()
       },
-      ...(cityCoord && isValidCoord(cityCoord.lat, cityCoord.lng)
-        ? { lat: cityCoord.lat + fuzzyOffsetLat, lng: cityCoord.lng + fuzzyOffsetLng }
+      ...(hasValidCoord && isValidCoord(fuzzyLat, fuzzyLng)
+        ? { lat: fuzzyLat, lng: fuzzyLng }
         : {}),
       ...(resolvedCountryCode ? { countryCode: resolvedCountryCode } : {}),
-      locationArea: `${newCity.trim()} (${newProvince.trim().toUpperCase()})`,
+      locationArea: newProvince.trim()
+        ? `${newCity.trim()} (${newProvince.trim().toUpperCase()})`
+        : newCity.trim(),
       isFuzzyLocation: true,
       imageUrl: newImageUrl.trim() || (
         newCategory === "libri_scuola_cultura"
@@ -312,33 +366,30 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           : "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?w=600&auto=format&fit=crop&q=80"
       ),
       createdAt: new Date().toISOString(),
-      tags: [newCategory, newIntent, newSubcategory],
+      tags: [newCategory, newIntent, newSubcategory, newInteractionForm],
       status: "active",
       isDemo: isDemoListing
     };
 
     onAddListing(newListing);
 
-    // Premio per pubblicazione di un annuncio reale (solo annunci non demo)
-    if (!isDemoListing) {
-      awardPoints('REAL_LISTING_BASIC', `Pubblicazione annuncio: "${newTitle.trim()}"`);
+    // Sincronizzazione con il Flat DB / Backend API REST Testnet solo con coordinate valide (zero Null Island / crash null)
+    if (isValidCoord(fuzzyLat, fuzzyLng)) {
+      publishProductApi({
+        product_name: newTitle.trim(),
+        specs_anno: "2024",
+        user_lat: fuzzyLat!,
+        user_lng: fuzzyLng!,
+        is_18_plus: false,
+        imageFile: selectedFile,
+        imageUrl: newImageUrl.trim() || undefined
+      }).catch((err) => {
+        console.warn("Testnet sync notification:", err);
+      });
     }
 
-    // Sincronizzazione con il Flat DB / Backend API REST Testnet
-    publishProductApi({
-      product_name: newTitle.trim(),
-      specs_anno: "2024",
-      user_lat: cityCoord.lat + fuzzyOffsetLat,
-      user_lng: cityCoord.lng + fuzzyOffsetLng,
-      is_18_plus: false,
-      imageFile: selectedFile,
-      imageUrl: newImageUrl.trim() || undefined
-    }).catch((err) => {
-      console.warn("Testnet sync notification:", err);
-    });
-
     toast.success("🎉 Annuncio Pubblicato!", {
-      description: `Spesi ${cost} punti. Saldo rimasto: ${spend.newBalance} punti.`,
+      description: "Annuncio online dopo 2 annunci pubblicitari. 100% gratis, zero punti.",
     });
 
     setHasUsedVoiceAI(false);
@@ -353,7 +404,51 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         exit={{ scale: 0.95, opacity: 0, y: 15 }}
         className="w-full max-w-xl bg-slate-900 rounded-3xl border border-slate-700/80 p-5 sm:p-7 space-y-4 sm:space-y-5 shadow-2xl my-6 text-slate-100 relative"
       >
-        {/* Header */}
+        {/* === SCHERMO ANNUNCIO 1/2: obbligatorio prima di compilare === */}
+        {adsWatched === 0 && (
+          <div className="flex flex-col items-center justify-center text-slate-100 p-6">
+            <div className="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500 flex items-center justify-center mb-4">
+              <Video className="w-8 h-8 text-amber-400" />
+            </div>
+            <h3 className="text-xl font-black text-white mb-2">Guarda 1 annuncio per iniziare</h3>
+            <p className="text-slate-400 text-center mb-6 max-w-sm">
+              Per pubblicare il tuo annuncio su HAVE2WANT PLUS è richiesta la visione di 1 breve annuncio pubblicitario.
+              L'annuncio è gratuito: zero punti, zero costi, zero commissioni.
+            </p>
+            <button
+              onClick={() => setAdsWatched(1)}
+              className="w-full max-w-md py-3 px-6 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg shadow-amber-500/30 hover:bg-amber-300 transition-all"
+            >
+              Ho visto l'annuncio → Continua
+            </button>
+          </div>
+        )}
+        {/* === SCHERMO ANNUNCIO 2/2: obbligatorio prima della pubblicazione === */}
+        {awaitingSecondAd && (
+          <div className="flex flex-col items-center justify-center text-slate-100 p-6">
+            <div className="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500 flex items-center justify-center mb-4">
+              <Video className="w-8 h-8 text-amber-400" />
+            </div>
+            <h3 className="text-xl font-black text-white mb-2">Ultimo annuncio prima della pubblicazione</h3>
+            <p className="text-slate-400 text-center mb-6 max-w-sm">
+              Guarda 1 ultimo annuncio pubblicitario: dopo di che il tuo annuncio sarà online.
+              100% gratis, zero punti, zero costi.
+            </p>
+            <button
+              onClick={() => {
+                setAdsWatched(2);
+                setAwaitingSecondAd(false);
+              }}
+              className="w-full max-w-md py-3 px-6 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg shadow-amber-500/30 hover:bg-amber-300 transition-all"
+            >
+              Ho visto l'annuncio → Pubblica
+            </button>
+          </div>
+        )}
+        {/* Mostra il form solo dopo il primo annuncio e se non in attesa del secondo === */}
+        {adsWatched >= 1 && !awaitingSecondAd && (
+          <>
+            {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-md">
@@ -370,14 +465,6 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* 💡 AIUTO AUTOMATICO NON INVASIVO */}
-        <div className="px-3.5 py-2 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-emerald-200">
-          <span className="text-base shrink-0">💡</span>
-          <p className="text-[11px] leading-tight text-emerald-300">
-            <strong className="text-white font-semibold">Consiglio pratico:</strong> Scatta una foto dal vivo o usa il microfono per dettare. Il tuo indirizzo privato resta protetto: sulla mappa appare solo il centroide comunale (~2.5km).
-          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -458,21 +545,63 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
             />
           </div>
 
-          {/* Quick preset for Libri Scolastici */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setNewCategory("libri_scuola_cultura");
-                setNewSubcategory("libri_scolastici");
-                if (!newTitle) setNewTitle("Libri Scolastici Usati");
-                toast.info("Impostata categoria: Libri Scolastici e Cultura");
-              }}
-              className="text-[11px] px-2.5 py-1 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/30 font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Imposta per Libri Scolastici</span>
-            </button>
+          {/* Quick preset for Libri Scolastici & 9 Forme di Interazione */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNewCategory("libri_scuola_cultura");
+                  setNewSubcategory("scambio_libri_scolastici");
+                  setNewInteractionForm("scambio_libri_scuola");
+                  if (!newTitle) setNewTitle("Libri Scolastici Usati");
+                  toast.info("Impostata categoria: Libri Scolastici e Cultura");
+                }}
+                className="text-[11px] px-2.5 py-1 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/30 font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Imposta per Libri Scolastici</span>
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Forma di Interazione Libera (9 Modalità Comunità)
+              </label>
+              <select
+                value={newInteractionForm}
+                onChange={(e) => {
+                  const form = e.target.value as InteractionForm9;
+                  setNewInteractionForm(form);
+                  if (form === "cessione_pi") setNewIntent("VENDO");
+                  else if (form === "ricerca_bisogno") setNewIntent("ACQUISTO_CERCO");
+                  else if (form === "baratto_puro" || form === "prestito_temporaneo") setNewIntent("BARATTO_SCAMBIO");
+                  else if (form === "passaggio_carpool") {
+                    setNewCategory("servizi_lavoro_buoni");
+                    setNewSubcategory("trasferte_passaggi_carpool");
+                  } else if (form === "scambio_libri_scuola") {
+                    setNewCategory("libri_scuola_cultura");
+                    setNewSubcategory("scambio_libri_scolastici");
+                  } else if (form === "competenza_servizio") {
+                    setNewCategory("servizi_lavoro_buoni");
+                    setNewSubcategory("manodopera_mestieri_riparazioni");
+                  } else if (form === "km0_filiera_corta") {
+                    setNewCategory("alimentari_km0");
+                    setNewSubcategory("ortofrutta_fresca_stagione");
+                  } else if (form === "orientamento_gratuito_specialista") {
+                    setNewCategory("rete_specialisti_supporto");
+                    setNewSubcategory("medici_comunita");
+                  }
+                }}
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
+              >
+                {INTERACTION_FORMS_9_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Category & Subcategory */}
@@ -499,8 +628,23 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               </select>
             </div>
 
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">Sottocategoria</label>
+              <select
+                value={newSubcategory}
+                onChange={(e) => setNewSubcategory(e.target.value as RealSubcategoryKey)}
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
+              >
+                {(REAL_CATEGORIES_MATRIX.find((c) => c.key === newCategory)?.subcategories || []).map((sub) => (
+                  <option key={sub.key} value={sub.key}>
+                    {sub.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO" ? (
-              <div className="col-span-1 sm:col-span-2 p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5">
+              <div className="col-span-1 sm:col-span-2 py-3 border-y border-slate-800 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <label className="block text-xs font-bold text-slate-200">
                     {newIntent === "VENDO" ? "Prezzo di Vendita" : "Budget / Prezzo d'Acquisto"} (Conversione Automatica)
@@ -685,7 +829,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   className="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-200 truncate">Immagine allegata</p>
+                  <p className="text-xs font-bold text-slate-200">Immagine allegata</p>
                   <p className="text-[10px] text-emerald-400 flex items-center gap-1 mt-0.5">
                     <CheckCircle2 className="w-3 h-3" /> Pronta per la pubblicazione
                   </p>
@@ -747,7 +891,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           </div>
 
           {/* Natura dell'Annuncio: Trasparenza Community (Reale vs Di Prova) */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+          <div className="pt-2 border-t border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-amber-400" />
@@ -823,6 +967,8 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
             </button>
           </div>
         </form>
+        </>
+      )}
       </motion.div>
     </div>
   );

@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useMemo } from 'react';
 import {
   ArrowLeft,
@@ -36,6 +37,7 @@ interface DedicatedCategoryPageProps {
   onTriggerHandshake: (listing: HaveWantListing) => void;
   onOpenCreateListing: (preselectedCategory?: string) => void;
   onOpenWeather?: () => void;
+  onOpenCraftKnowledge?: () => void;
 }
 
 export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
@@ -47,6 +49,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
   onTriggerHandshake,
   onOpenCreateListing,
   onOpenWeather,
+  onOpenCraftKnowledge,
 }) => {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('ALL');
   const [selectedIntent, setSelectedIntent] = useState<'ALL' | 'VENDO' | 'BARATTO_SCAMBIO' | 'ACQUISTO_CERCO'>('ALL');
@@ -126,7 +129,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
 
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#00ff66]" />
-            <span className="text-xs sm:text-sm font-black text-white tracking-wide truncate">
+            <span className="text-xs sm:text-sm font-black text-white tracking-wide break-words">
               {categoryDef.label}
             </span>
           </div>
@@ -152,10 +155,13 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
             setSelectedSubcategory('ALL');
             setSelectedIntent('ALL');
             setSearchQuery('');
+          } else if (item.key === 'CONOSCENZE_MESTIERI' && onOpenCraftKnowledge) {
+            onOpenCraftKnowledge();
           }
         }}
         listingsCounts={categoryCounts}
         onOpenWeather={onOpenWeather}
+        onOpenCraftKnowledge={onOpenCraftKnowledge}
       />
 
       {/* 3. HERO BANNER SPECIFICO CON FOTOGRAFIA REALE (MAI DISEGNINI O ICONCINE) */}
@@ -212,7 +218,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
           </div>
 
           {/* Filtro per Tipologia di Transazione: Vendo, Scambio, Cerco */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mr-1 hidden sm:inline">
               Filtro:
             </span>
@@ -268,7 +274,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
 
         {/* SOTTOCATEGORIE A PILLOLE DELLA SOLA CATEGORIA CORRENTE */}
         {categoryDef.subcategories && categoryDef.subcategories.length > 0 && (
-          <div className="max-w-7xl mx-auto mt-2.5 pt-2 border-t border-zinc-900 flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+          <div className="max-w-7xl mx-auto mt-2.5 pt-2 border-t border-zinc-900 flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider shrink-0 mr-1">
               Dipartimenti:
             </span>
@@ -410,13 +416,13 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
                     {/* LOCALITÀ TERRITORIALE */}
                     <div className="absolute bottom-3 left-3 flex items-center gap-1 text-[11px] font-bold text-zinc-300 bg-black/80 px-2 py-0.5 rounded-lg border border-zinc-800">
                       <MapPin className="w-3 h-3 text-[#00ff66]" />
-                      <span className="truncate max-w-[150px]">{item.city || item.locationArea || 'Territorio'}</span>
+                      <span>{item.city || item.locationArea || 'Territorio'}</span>
                     </div>
                   </div>
 
                   {/* CORPO INFORMATIVO SENZA MURI DI TESTO */}
                   <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <h3 className="text-base font-black text-white group-hover:text-[#00ff66] transition-colors line-clamp-1 leading-snug">
+                    <h3 className="text-base font-black text-white group-hover:text-[#00ff66] transition-colors break-words leading-snug">
                       {item.title}
                     </h3>
 
@@ -431,7 +437,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
                           />
                         )}
                         <div className="min-w-0 leading-tight">
-                          <span className="text-xs font-bold text-zinc-200 block truncate">
+                          <span className="text-xs font-bold text-zinc-200 block break-words">
                             {item.author?.name || 'Pioniere'}
                           </span>
                           <span className="text-[10px] text-[#00ff66] font-mono">

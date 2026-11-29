@@ -1,8 +1,10 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
-import { useH2W } from '../../lib/h2wContext';
 import VideoChatModal from './VideoChatModal';
 import { toast } from 'sonner';
 import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin } from 'lucide-react';
+import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
+import { getCachedPiMarketData } from '@/lib/piRealPriceService';
 
 interface VetrinaKmZeroProps {
   currentUser?: any;
@@ -23,12 +25,14 @@ export default function VetrinaKmZero({
 }: VetrinaKmZeroProps) {
   if (!isOpen) return null;
 
-  const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [selectedVideoProduct, setSelectedVideoProduct] = useState<any>(null);
+  const [durationTier, setDurationTier] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
+  const [calculatedPricePi, setCalculatedPricePi] = useState(0);
+  const [calculatedPriceUsdt, setCalculatedPriceUsdt] = useState(0);
 
   const [newProduct, setNewProduct] = useState({
     name: '',
@@ -85,23 +89,38 @@ export default function VetrinaKmZero({
     localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
+  // Calcolo prezzo in base al paese, durata e sconto Pi (50% se accettato)
+  useEffect(() => {
+    const pricing = getCountryAdPricingByType('IT', 'INTERNAL_LISTING_AD', durationTier, 0.2);
+    let pricePi = pricing.currentPricePi;
+    let priceUsdt = pricing.currentPriceUsdt;
+    if (acceptsPi) {
+      pricePi = Math.max(0.1, Math.round(pricePi * 0.5 * 10) / 10); // Sconto 50% per pagamenti in Pi
+      priceUsdt = Math.max(0.1, Math.round(priceUsdt * 0.5 * 100) / 100);
+    }
+    setCalculatedPricePi(pricePi);
+    setCalculatedPriceUsdt(priceUsdt);
+  }, [durationTier, acceptsPi]);
+
   const handlePayAndPublish = (e: React.FormEvent) => {
     e.preventDefault();
-    const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
-    if (!success) {
-      toast.error("Saldo Pi insufficiente per pubblicare la locandina aziendale.");
-      return;
-    }
+    // 100% gratis, zero punti: pubblicazione libera dopo accettazione termini
     const productToAdd = {
       ...newProduct,
       id: Date.now(),
-      pricePi: parseFloat(newProduct.pricePi) || 5,
-      merchantId: currentUser?.id || "m_local"
+      pricePi: calculatedPricePi > 0 ? calculatedPricePi : parseFloat(newProduct.pricePi) || 5,
+      priceUsdt: calculatedPriceUsdt,
+      durationTier,
+      acceptsPi,
+      merchantId: currentUser?.id || "m_local",
+      publishedAt: new Date().toISOString()
     };
     setProducts([productToAdd, ...products]);
     setShowUploadForm(false);
     setIsSubscribed(true);
-    toast.success("Produzione agricola inserita nella Filiera Km 0!");
+    toast.success("Produzione agricola inserita nella Filiera Km 0!", {
+      description: `Prezzo: ${calculatedPricePi} π / ${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
+    });
   };
 
   return (
@@ -190,7 +209,23 @@ export default function VetrinaKmZero({
                   onChange={e => setNewProduct({...newProduct, pricePi: e.target.value})}
                   className="p-2.5 rounded-xl text-sm bg-zinc-950 border border-zinc-700 focus:outline-none focus:border-[#00ff66]"
                 />
+                <select
+                  value={durationTier}
+                  onChange={e => setDurationTier(e.target.value)}
+                  className="p-2.5 rounded-xl text-sm bg-zinc-950 border border-zinc-700 text-white focus:outline-none focus:border-[#00ff66]"
+                >
+                  <option value="DAILY">Durata: Giornaliero</option>
+                  <option value="WEEKLY">Durata: Settimanale</option>
+                  <option value="MONTHLY">Durata: Mensile</option>
+                </select>
               </div>
+
+              {calculatedPricePi > 0 && (
+                <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800 text-xs">
+                  <span className="font-bold text-zinc-300">Prezzo calcolato ({durationTier})</span>
+                  <span className="font-black text-[#00ff66]">{calculatedPricePi} π ≈ ${calculatedPriceUsdt} USDT{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
+                </div>
+              )}
 
               <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800 text-xs">
                 <span className="font-bold text-zinc-300">Accetti pagamenti diretti in Pi Network? (Tariffa agevolata)</span>
