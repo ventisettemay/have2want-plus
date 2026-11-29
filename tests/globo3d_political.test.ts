@@ -299,9 +299,9 @@ describe('Globo 3D & Politico - Matematica, Tocco Raycast & Dissolvenza a Sfogli
 
     // 6. Emergenze e Gateway Esterno localizzato senza perdite italiane
     expect(getEmergencyServicesForCountry('XX').countryCode).toBe('GLOBAL');
-    expect(getExternalServicesForArea(0, 0, 'Null Island', 'XX')).toEqual([]);
+    expect(await getExternalServicesForArea(0, 0, 'Null Island', 'XX')).toEqual([]);
 
-    const lagosServices = getExternalServicesForArea(6.5244, 3.3792, 'Lagos', 'NG');
+    const lagosServices = await getExternalServicesForArea(6.5244, 3.3792, 'Lagos', 'NG');
     expect(lagosServices.length).toBeGreaterThan(0);
     lagosServices.forEach((svc) => {
       const serialized = JSON.stringify(svc).toLowerCase();

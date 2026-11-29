@@ -1481,17 +1481,23 @@ export default function Urbano3D({
   // Recupero servizi esterni reali (gateway esterno: supermercati, volantin, notte, locker, sanità)
   // Popola realExternalServices usato per il rendering dei pin sopra
   useEffect(() => {
-    if (!isValidCoord(effectiveLat, effectiveLng)) {
-      setRealExternalServices([]);
-      return;
-    }
-    const services = getExternalServicesForArea(
-      effectiveLat,
-      effectiveLng,
-      selectedCity,
-      currentPlace?.countryCode || ''
-    );
-    setRealExternalServices(services);
+    let active = true;
+    (async () => {
+      if (!isValidCoord(effectiveLat, effectiveLng)) {
+        setRealExternalServices([]);
+        return;
+      }
+      const services = await getExternalServicesForArea(
+        effectiveLat,
+        effectiveLng,
+        selectedCity,
+        currentPlace?.countryCode || ''
+      );
+      if (active) setRealExternalServices(services);
+    })();
+    return () => {
+      active = false;
+    };
   }, [effectiveLat, effectiveLng, selectedCity, currentPlace?.countryCode]);
 
   // 1B. RENDER SEMPRE VISIBILE DI TUTTI I COMMERCIANTI (INITIAL_PI_MERCHANTS + Firestore)
