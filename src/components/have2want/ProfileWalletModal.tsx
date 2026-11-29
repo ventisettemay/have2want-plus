@@ -247,7 +247,7 @@ export default function ProfileWalletModal({
                       {currentPiBalance} π
                     </div>
                     <div className="text-xs text-zinc-400 mt-1">
-                      Prelievo non-custodial su Pi Wallet (minimo {WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI} π) e regolamento USDT Polygon/TRC20 per gli acquisti.
+                      Prelievo non-custodial su Pi Wallet (minimo {WITHDRAWAL_CONFIG.MIN_WITHDRAWAL_PI} π).
                     </div>
                   </div>
 

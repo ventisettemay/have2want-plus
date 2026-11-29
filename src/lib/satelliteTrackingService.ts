@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 // SATELLITE REAL TRACKING SERVICE – HAVE2WANT PLUS
 // Calcolo astronomico e tracciamento orbitale REALE tramite API pubblica CelesTrak GP/OMM.
 // Regole rigorose:
@@ -151,7 +152,7 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     orbitRegime: 'LOGICAL',
     isPhysicalSpacecraft: false,
     nonPhysicalReason:
-      'Canale logico HAVE2WANT (Pubblicità Locali Pi/USDT): nessun satellite fisico associato su NORAD/CelesTrak.',
+      'Canale logico HAVE2WANT (Pubblicità Locali Pi): nessun satellite fisico associato su NORAD/CelesTrak.',
   },
   ACTIONFLOW_SAT: {
     satelliteId: 'ACTIONFLOW_SAT',

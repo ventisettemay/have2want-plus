@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 /**
  * Country Advertising Pricing Engine – HAVE2WANT PLUS
  *
@@ -6,8 +7,6 @@
  * con coefficiente di lancio Pionieri modificabile (default 0.20 = 20% del listino pieno).
  * Pagamenti supportati esclusivamente in criptovalute e crediti interni:
  *   - Pi Network (PI_SDK / PI_AD_NETWORK)
- *   - USDT Polygon (non-custodial)
- *   - USDT TRC20 (non-custodial)
  *   - Crediti Prepagati HAVE2WANT (PREPAID_CREDITS)
  * Zero pagamenti fiat / PayPal / carte tradizionali.
  */
@@ -17,8 +16,6 @@ export type AdDurationTier = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 export type CryptoPaymentMethod =
   | 'PI_SDK'
   | 'PI_AD_NETWORK'
-  | 'USDT_POLYGON'
-  | 'USDT_TRC20'
   | 'PREPAID_CREDITS';
 
 export interface AdTypeCatalogMeta {
@@ -76,20 +73,6 @@ export const CRYPTO_PAYMENT_METHODS_META: Record<
     networkBadge: 'Pi Ads Reward',
     isCryptoOnly: true,
     description: 'Compensazione tramite impressioni e crediti ecosistemici Pi Ad Network.',
-  },
-  USDT_POLYGON: {
-    id: 'USDT_POLYGON',
-    label: 'USDT (Polygon PoS)',
-    networkBadge: 'Polygon ERC-20',
-    isCryptoOnly: true,
-    description: 'Trasferimento P2P non-custodial su rete Polygon a basse commissioni.',
-  },
-  USDT_TRC20: {
-    id: 'USDT_TRC20',
-    label: 'USDT (TRON TRC20)',
-    networkBadge: 'TRON TRC20',
-    isCryptoOnly: true,
-    description: 'Regolamento non-custodial USDT su rete TRON con hash verificabile.',
   },
   PREPAID_CREDITS: {
     id: 'PREPAID_CREDITS',
@@ -265,8 +248,6 @@ export interface WeeklyPricingResult {
   adTypeLabel: string;
   listPricePi: number;
   currentPricePi: number;
-  currentPriceUsdt: number;
-  listPriceUsdt: number;
   appliedCoefficient: number;
   weeklyViews: number;
   trafficTierLabel: string;
@@ -324,15 +305,6 @@ export function getCountryAdPricingByType(
     Math.round(listPricePi * coefficient * 10) / 10
   );
 
-  const listPriceUsdt = Math.max(
-    0.5,
-    Math.round(tier.marketWeeklyUsd * 0.5 * adMeta.marketMultiplier * durMeta.factor * 100) / 100
-  );
-  const currentPriceUsdt = Math.max(
-    0.2,
-    Math.round(listPriceUsdt * coefficient * 100) / 100
-  );
-
   return {
     countryCode: tier.countryCode,
     countryName: tier.countryName,
@@ -344,16 +316,12 @@ export function getCountryAdPricingByType(
     adTypeLabel: adMeta.label,
     listPricePi,
     currentPricePi,
-    currentPriceUsdt,
-    listPriceUsdt,
     appliedCoefficient: coefficient,
     weeklyViews: views,
     trafficTierLabel,
     supportedPaymentMethods: [
       'PI_SDK',
       'PI_AD_NETWORK',
-      'USDT_POLYGON',
-      'USDT_TRC20',
       'PREPAID_CREDITS',
     ],
     isTestnet: true,

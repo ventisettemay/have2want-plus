@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo } from 'react';
 import Globo3D from './Globo3D';
 import Urbano3D from './Urbano3D';

@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
 import { Store, Megaphone, X, Calendar, Eye, Wallet, Sliders } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,7 +40,6 @@ export default function BusinessSponsorModal({
   const [durationTier, setDurationTier] = useState('WEEKLY');
   const [launchCoeff, setLaunchCoeff] = useState(() => getConfiguredLaunchCoefficient());
   const [paymentMethod, setPaymentMethod] = useState('PI_SDK');
-  const [externalCryptoTx, setExternalCryptoTx] = useState('');
   const [isPaying, setIsPaying] = useState(false);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export default function BusinessSponsorModal({
         });
         if (!paymentResult.success || !paymentResult.txId) {
           toast.error(
-            paymentResult.error || 'Pagamento Pi SDK non completato: verifica in Pi Browser o seleziona USDT/Crediti.'
+            paymentResult.error || 'Pagamento Pi SDK non completato: verifica in Pi Browser o seleziona Crediti Prepagati.'
           );
           return;
         }
@@ -121,14 +121,6 @@ export default function BusinessSponsorModal({
         resolvedTxId = `CREDITS-${Date.now()}`;
       } else if (paymentMethod === 'PI_AD_NETWORK') {
         resolvedTxId = `PI-AD-NET-${Date.now()}`;
-      } else {
-        // USDT_POLYGON or USDT_TRC20 non-custodial transaction reference
-        const cleanHash = externalCryptoTx.trim();
-        if (cleanHash.length < 10) {
-          toast.error(`Inserisci l'hash / TX ID della transazione ${selectedMethodMeta.label} per verificare la pubblicazione.`);
-          return;
-        }
-        resolvedTxId = cleanHash;
       }
 
       const effectivePi = Boolean(piAccepted);
@@ -441,7 +433,7 @@ export default function BusinessSponsorModal({
               />
             </div>
 
-            {/* Riepilogo Prezzo Reale Pi & USDT */}
+            {/* Riepilogo Prezzo Reale Pi */}
             <div className="pt-3 border-t border-zinc-900 space-y-1.5">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-1.5 text-zinc-300">
@@ -455,9 +447,6 @@ export default function BusinessSponsorModal({
                   <span className="text-base font-black text-[#00ff66] font-mono">
                     {pricing.currentPricePi} π
                   </span>
-                  <span className="text-xs font-mono font-bold text-sky-300">
-                    ({pricing.currentPriceUsdt} USDT)
-                  </span>
                 </div>
               </div>
               <div className="flex items-center justify-between text-[11px] text-zinc-400">
@@ -466,7 +455,7 @@ export default function BusinessSponsorModal({
                   <span>{pricing.trafficTierLabel}</span>
                 </span>
                 <span className="text-amber-300/90 text-[10px] font-bold">
-                  Solo Crypto & Crediti
+                  Solo Pi & Crediti
                 </span>
               </div>
             </div>
@@ -476,7 +465,7 @@ export default function BusinessSponsorModal({
           <div className="pt-3 border-t border-zinc-900 space-y-2.5">
             <div className="flex items-center gap-2 font-bold text-white text-xs">
               <Wallet className="w-4 h-4 text-[#00ff66]" />
-              <span>Metodo di Regolamento (Solo Crypto Non-Custodial o Crediti)</span>
+              <span>Metodo di Regolamento (Solo Pi o Crediti)</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {Object.values(CRYPTO_PAYMENT_METHODS_META).map((m) => (
@@ -495,21 +484,7 @@ export default function BusinessSponsorModal({
                 </button>
               ))}
             </div>
-            {(paymentMethod === 'USDT_POLYGON' || paymentMethod === 'USDT_TRC20') && (
-              <div className="space-y-1 pt-1">
-                <label className="text-[10px] font-bold text-sky-300 block">
-                  Hash transazione {selectedMethodMeta.label} ({pricing.currentPriceUsdt} USDT)
-                </label>
-                <input
-                  type="text"
-                  value={externalCryptoTx}
-                  onChange={(e) => setExternalCryptoTx(e.target.value)}
-                  placeholder="Incolla TX Hash non-custodial su Polygon / TRC20..."
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-sky-500/40 font-mono text-[11px] text-white focus:outline-none focus:border-sky-400"
-                />
-              </div>
-            )}
-          </div>
+            </div>
 
           <div className="pt-2 flex items-center justify-end gap-3 border-t border-zinc-900">
             <button
@@ -528,8 +503,6 @@ export default function BusinessSponsorModal({
               <span>
                 {isPaying
                   ? 'Verifica pagamento...'
-                  : paymentMethod === 'USDT_POLYGON' || paymentMethod === 'USDT_TRC20'
-                  ? `Pubblica con ${pricing.currentPriceUsdt} USDT`
                   : `Pubblica (${pricing.currentPricePi} π)`}
               </span>
             </button>

@@ -571,7 +571,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     {
       key: 'ESTERNI' as SectionKey,
       title: '📦 PRODOTTI FISICI MONDO & WALLET',
-      subtitle: 'Catalogo prodotti reali con spedizione a casa & commissioni crypto USDT su wallet privato.',
+      subtitle: 'Catalogo prodotti reali con spedizione a casa & pagamenti in Pi Network.',
       count: 18,
       icon: Globe,
     },

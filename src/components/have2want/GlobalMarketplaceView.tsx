@@ -8,12 +8,10 @@ import {
   ShieldCheck,
   Truck,
   Repeat,
-  Wallet,
   CheckCircle2,
   X,
   SlidersHorizontal,
   Star,
-  Settings,
   Briefcase,
   Handshake,
   MapPin,
@@ -22,11 +20,7 @@ import {
 import { toast } from 'sonner';
 import {
   GlobalProduct,
-  searchGlobalProducts,
-  getPartnerWalletConfig,
-  savePartnerWalletConfig,
-  buildMonetizedProductUrl,
-  PartnerWalletConfig
+  searchGlobalProducts
 } from '@/lib/globalProductsCatalog';
 import { HaveWantListing, PioneerUser, RealCategoryKey, RealSubcategoryKey } from '@/types';
 import { calculateRealPiEquivalent, getCachedPiRealPrice } from '@/lib/piRealPriceService';
@@ -46,11 +40,6 @@ export function GlobalMarketplaceView({
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [internalTab, setInternalTab] = useState<'PRODOTTI' | 'BARATTO' | 'LAVORO' | 'PUNTI_SICURI'>('PRODOTTI');
   const [proximityPreference, setProximityPreference] = useState<'NEAR_YOU' | 'COMMUNITY' | 'EVERYWHERE'>('EVERYWHERE');
-  const [walletConfig, setWalletConfig] = useState<PartnerWalletConfig>(getPartnerWalletConfig());
-  const [showWalletModal, setShowWalletModal] = useState(false);
-  const [tempWalletAddress, setTempWalletAddress] = useState(walletConfig.payoutWalletAddress);
-  const [tempPartnerId, setTempPartnerId] = useState(walletConfig.partnerTrackingId);
-
   const categories = [
     { id: 'ALL', label: 'Tutti i Prodotti', icon: '🌐' },
     { id: 'tecnologia', label: 'Tech & Smartphone', icon: '📱' },
@@ -64,22 +53,6 @@ export function GlobalMarketplaceView({
   const products = useMemo(() => {
     return searchGlobalProducts(searchQuery, selectedCategory);
   }, [searchQuery, selectedCategory]);
-
-  const handleSaveWalletConfig = (e: React.FormEvent) => {
-    e.preventDefault();
-    const updated: PartnerWalletConfig = {
-      ...walletConfig,
-      payoutWalletAddress: tempWalletAddress.trim() || walletConfig.payoutWalletAddress,
-      partnerTrackingId: tempPartnerId.trim() || walletConfig.partnerTrackingId,
-    };
-    savePartnerWalletConfig(updated);
-    setWalletConfig(updated);
-    setShowWalletModal(false);
-    toast.success('✅ Configurazione Wallet e Codice Partner salvata con successo!', {
-      description: `Indirizzo accredito commissioni: ${updated.payoutWalletAddress.slice(0, 14)}...`,
-      duration: 3500,
-    });
-  };
 
   const handleCreateWantFromProduct = (product: GlobalProduct) => {
     // Map category loosely to real category key
@@ -165,18 +138,6 @@ export function GlobalMarketplaceView({
           </div>
         </div>
 
-        {/* Pulsante Impostazioni Wallet Partner Crypto */}
-        <button
-          onClick={() => setShowWalletModal(true)}
-          className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-850 border border-zinc-700 hover:border-amber-400 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95"
-          title="Imposta il tuo indirizzo wallet USDT per ricevere le commissioni degli ordini"
-        >
-          <Wallet className="w-4 h-4 text-amber-400" />
-          <span className="truncate max-w-[200px]">
-            Wallet: {walletConfig.payoutWalletAddress.slice(0, 8)}...{walletConfig.payoutWalletAddress.slice(-4)}
-          </span>
-          <Settings className="w-3.5 h-3.5 text-zinc-400" />
-        </button>
       </div>
 
       {/* Area Ricerca e Filtri per Categoria */}
@@ -314,7 +275,7 @@ export function GlobalMarketplaceView({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
             {products.map((item) => {
-              const buyUrl = buildMonetizedProductUrl(item, walletConfig);
+              const buyUrl = item.rawUrl;
               const piEquiv = calculateRealPiEquivalent(item.priceEur, 'EUR');
 
               return (
@@ -410,7 +371,7 @@ export function GlobalMarketplaceView({
                         <ExternalLink className="w-3 h-3" />
                       </a>
                       <span className="text-[9px] text-zinc-500 text-center block">
-                        Link affiliato tracciato · ID {walletConfig.partnerTrackingId.slice(0, 16)}{walletConfig.partnerTrackingId.length > 16 ? '…' : ''}
+                        Link affiliato tracciato · ID have2want_global
                       </span>
 
                       {/* Pulsante 2: Trattenimento su Have2Want (Pubblica WANT per Baratto o Pi Coin) */}
@@ -432,82 +393,6 @@ export function GlobalMarketplaceView({
         )}
       </div>
 
-      {/* MODALE DI CONFIGURAZIONE WALLET PARTNER & PAYOUT CRYPTO */}
-      {showWalletModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden p-6 text-white space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-900 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-400 flex items-center justify-center">
-                  <Wallet className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-white">Configurazione Payout Crypto</h3>
-                  <p className="text-[11px] text-zinc-400">Accredito delle commissioni generate dalle vendite</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowWalletModal(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveWalletConfig} className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="font-bold text-zinc-200 block text-[11px]">
-                  Indirizzo Pubblico Wallet Ricezione (USDT / TRC20 o Polygon)
-                </label>
-                <input
-                  type="text"
-                  value={tempWalletAddress}
-                  onChange={(e) => setTempWalletAddress(e.target.value)}
-                  placeholder="Es. TFrw8xP2qM3Zk1B5vE8nH7yJ4cL9wD6sA1..."
-                  className="w-full p-2.5 rounded-xl bg-black border border-zinc-800 text-white font-mono text-xs focus:border-amber-400 focus:outline-none"
-                  required
-                />
-                <p className="text-[10px] text-zinc-400">
-                  Inserisci l'indirizzo pubblico del tuo Trust Wallet, TronLink o wallet non-custodial.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-bold text-zinc-200 block text-[11px]">
-                  Codice Partner Affiliate / Tracking Tag
-                </label>
-                <input
-                  type="text"
-                  value={tempPartnerId}
-                  onChange={(e) => setTempPartnerId(e.target.value)}
-                  placeholder="have2want_global"
-                  className="w-full p-2.5 rounded-xl bg-black border border-zinc-800 text-white font-mono text-xs focus:border-amber-400 focus:outline-none"
-                  required
-                />
-                <p className="text-[10px] text-zinc-400">
-                  Il codice univoco associato ai link per tracciare le commissioni dei marketplace.
-                </p>
-              </div>
-
-              <div className="pt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowWalletModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold"
-                >
-                  Annulla
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black"
-                >
-                  Salva Configurazione
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

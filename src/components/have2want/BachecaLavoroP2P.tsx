@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
-import { calculateRealPiEquivalent } from '@/lib/piRealPriceService';
 import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
 
 export default function BachecaLavoroP2P({ currentUser }) {
@@ -11,24 +10,20 @@ export default function BachecaLavoroP2P({ currentUser }) {
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [durationTier, setDurationTier] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
   const [calculatedPricePi, setCalculatedPricePi] = useState(0);
-  const [calculatedPriceUsdt, setCalculatedPriceUsdt] = useState(0);
 
   const [newAnnuncio, setNewAnnuncio] = useState({ titolo: '', azienda: '', descrizione: '', tipo: 'LAVORO_DIRETTO', location: '', compenso: '' });
   const [annunci, setAnnunci] = useState([
     { id: 1, titolo: "Raccolta e Manodopera Stagionale", azienda: "Azienda Agricola Diretta", descrizione: "Supporto raccolta. Possibile scambio manodopera con ceste di prodotti artigianali.", tipo: "SCAMBIO_MERCE_LAVORO", location: "Lentini", compenso: "Baratto Merce", merchantId: "m_job1" }
   ]);
 
-  // Calcolo prezzo in base al paese, durata e sconto Pi (50% se accettato)
-  // Conversione Pi al cambio reale H24 via piRealPriceService
+  // Calcolo prezzo in Pi in base al paese, durata e sconto Pi (50% se accettato)
   useEffect(() => {
     const pricing = getCountryAdPricingByType(currentUser?.countryCode || currentUser?.country || 'GLOBAL', 'INTERNAL_LISTING_AD', durationTier, 0.2);
-    let priceFiat = pricing.currentPriceUsdt;
+    let costPi = pricing.currentPricePi;
     if (acceptsPi) {
-      priceFiat = Math.max(0.1, Math.round(priceFiat * 0.5 * 100) / 100);
+      costPi = Math.max(0.1, Math.round(costPi * 0.5 * 100) / 100);
     }
-    const piEquivalent = calculateRealPiEquivalent(priceFiat, 'USD');
-    setCalculatedPricePi(piEquivalent.piAmount);
-    setCalculatedPriceUsdt(priceFiat);
+    setCalculatedPricePi(costPi);
   }, [durationTier, acceptsPi]);
 
   useEffect(() => {
@@ -50,10 +45,10 @@ export default function BachecaLavoroP2P({ currentUser }) {
       });
       return;
     }
-    setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job", durationTier, acceptsPi, pricePi: costPi, priceUsdt: calculatedPriceUsdt, publishedAt: new Date().toISOString() }, ...annunci]);
+    setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job", durationTier, acceptsPi, pricePi: costPi, publishedAt: new Date().toISOString() }, ...annunci]);
     setShowUploadForm(false);
     toast.success("Locandina Lavoro pubblicata con successo!", {
-      description: `Pagato ${costPi} π / $${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
+      description: `Pagato ${costPi} π (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
     });
   };
 
@@ -101,7 +96,7 @@ export default function BachecaLavoroP2P({ currentUser }) {
           {calculatedPricePi > 0 && (
             <div className="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
               <span className="font-bold text-slate-300">Prezzo calcolato ({durationTier})</span>
-              <span className="font-black text-emerald-400">{calculatedPricePi} π ≈ ${calculatedPriceUsdt} USDT{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
+              <span className="font-black text-emerald-400">{calculatedPricePi} π{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
             </div>
           )}
 

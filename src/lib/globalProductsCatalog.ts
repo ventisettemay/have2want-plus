@@ -1,3 +1,4 @@
+// Aggiornato il: 2026-11-29
 // ============================================================================
 // HAVE2WANT - MOTORE CATALOGO PRODOTTI FISICI GLOBALI & MONETIZZAZIONE CRYPTO
 // ============================================================================
@@ -25,36 +26,21 @@ export interface GlobalProduct {
 }
 
 export interface PartnerWalletConfig {
-  payoutWalletAddress: string; // Indirizzo pubblico USDT TRC20 / Polygon
   partnerTrackingId: string;   // Codice partner affiliate (es. Admitad / EPN)
   piPublicWallet: string;       // Public Key Pi Network
-  network: 'USDT_TRC20' | 'USDT_POLYGON' | 'PI_NETWORK';
   lastUpdated?: string;
 }
 
-const STORAGE_KEY = 'h2w_partner_wallet_config';
-
 export function getPartnerWalletConfig(): PartnerWalletConfig {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      return JSON.parse(saved);
-    }
-  } catch (e) {
-    console.warn('Errore lettura config wallet partner:', e);
-  }
   return {
-    payoutWalletAddress: 'TFrw8xP2qM3Zk1B5vE8nH7yJ4cL9wD6sA1', // Indirizzo TRC20 configurabile
     partnerTrackingId: 'have2want_global',
     piPublicWallet: 'GD4HAVE2WANTPIWALLETCOMMISSIONSOFFICIALKEY',
-    network: 'USDT_TRC20',
   };
 }
 
 export function savePartnerWalletConfig(config: PartnerWalletConfig): void {
   try {
     config.lastUpdated = new Date().toISOString();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
   } catch (e) {
     console.error('Errore salvataggio config wallet partner:', e);
   }
@@ -65,10 +51,10 @@ export function buildMonetizedProductUrl(product: GlobalProduct, config?: Partne
   const tag = currentConfig.partnerTrackingId || 'have2want_global';
 
   if (product.store === 'eBay Partner Network') {
-    return `${product.rawUrl}&campid=${encodeURIComponent(tag)}&customid=${encodeURIComponent(currentConfig.payoutWalletAddress.slice(0, 10))}`;
+    return `${product.rawUrl}&campid=${encodeURIComponent(tag)}`;
   }
   if (product.store === 'AliExpress Global') {
-    return `${product.rawUrl}&sub_id=${encodeURIComponent(tag)}&wallet=${encodeURIComponent(currentConfig.payoutWalletAddress.slice(0, 8))}`;
+    return `${product.rawUrl}&sub_id=${encodeURIComponent(tag)}`;
   }
   return product.rawUrl;
 }

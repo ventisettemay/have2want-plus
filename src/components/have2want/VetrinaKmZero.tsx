@@ -33,7 +33,6 @@ export default function VetrinaKmZero({
   const [selectedVideoProduct, setSelectedVideoProduct] = useState<any>(null);
   const [durationTier, setDurationTier] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
   const [calculatedPricePi, setCalculatedPricePi] = useState(0);
-  const [calculatedPriceUsdt, setCalculatedPriceUsdt] = useState(0);
 
   const [newProduct, setNewProduct] = useState({
     name: '',
@@ -90,17 +89,14 @@ export default function VetrinaKmZero({
     localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
-  // Calcolo prezzo in base al paese, durata e sconto Pi (50% se accettato)
-  // Conversione Pi al cambio reale H24 via piRealPriceService
+  // Calcolo prezzo in Pi in base al paese, durata e sconto Pi (50% se accettato)
   useEffect(() => {
     const pricing = getCountryAdPricingByType(currentUser?.countryCode || currentUser?.country || 'GLOBAL', 'INTERNAL_LISTING_AD', durationTier, 0.2);
-    let priceFiat = pricing.currentPriceUsdt; // valore reale di mercato in valuta locale
+    let costPi = pricing.currentPricePi;
     if (acceptsPi) {
-      priceFiat = Math.max(0.1, Math.round(priceFiat * 0.5 * 100) / 100); // Sconto 50% per pagamenti in Pi
+      costPi = Math.max(0.1, Math.round(costPi * 0.5 * 100) / 100); // Sconto 50% per pagamenti in Pi
     }
-    const piEquivalent = calculateRealPiEquivalent(priceFiat, 'USD');
-    setCalculatedPricePi(piEquivalent.piAmount);
-    setCalculatedPriceUsdt(priceFiat);
+    setCalculatedPricePi(costPi);
   }, [durationTier, acceptsPi]);
 
   const handlePayAndPublish = async (e: React.FormEvent) => {
@@ -122,7 +118,6 @@ export default function VetrinaKmZero({
       ...newProduct,
       id: Date.now(),
       pricePi: costPi,
-      priceUsdt: calculatedPriceUsdt,
       durationTier,
       acceptsPi,
       merchantId: currentUser?.id || "m_local",
@@ -132,7 +127,7 @@ export default function VetrinaKmZero({
     setShowUploadForm(false);
     setIsSubscribed(true);
     toast.success("Locandina pubblicata con successo!", {
-      description: `Pagato ${costPi} π / $${calculatedPriceUsdt} USDT (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
+      description: `Pagato ${costPi} π (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
     });
   };
 
@@ -236,7 +231,7 @@ export default function VetrinaKmZero({
               {calculatedPricePi > 0 && (
                 <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800 text-xs">
                   <span className="font-bold text-zinc-300">Prezzo calcolato ({durationTier})</span>
-                  <span className="font-black text-[#00ff66]">{calculatedPricePi} π ≈ ${calculatedPriceUsdt} USDT{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
+                  <span className="font-black text-[#00ff66]">{calculatedPricePi} π{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
                 </div>
               )}
 
