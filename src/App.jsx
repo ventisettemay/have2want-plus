@@ -238,21 +238,21 @@ function Have2WantPlusMain() {
 
   const PAGE_ORDER = [
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
-    { id: 'defiance', label: 'Defiance Pulse · Video & Creator', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
-    { id: 'pubblicita', label: 'Pubblicità & Creazioni', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
+    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
-    { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'left' },
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
-    { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
-    { id: 'specialita', label: 'Specialità & Prodotti del Mondo', icon: Package, color: '#f59e0b', channel: 'SPECIALITA', branch: 'right' },
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
-    { id: 'market_esterni', label: 'Market Esterni', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
-    { id: 'actionflow', label: 'ActionFlow Hub · Giochi & Guadagno', icon: Gamepad2, color: '#8b5cf6', channel: 'ACTIONFLOW', branch: 'right' },
+    { id: 'market_esterni', label: 'Marketplace Territorio & Card', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
+    { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
+    { id: 'specialita', label: 'Prodotti del Mondo & Specialità', icon: Package, color: '#f59e0b', channel: 'SPECIALITA', branch: 'right' },
+    { id: 'actionflow', label: 'ActionFlow Hub', icon: Gamepad2, color: '#8b5cf6', channel: 'ACTIONFLOW', branch: 'right' },
+    { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'right' },
   ];
 
-  const HOME_INDEX = 5;
+  const HOME_INDEX = 4;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
-  const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Meteo, 2=Mappa
+  const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Mappa, 2=Meteo
   const [targetCoords, setTargetCoords] = useState(null);
   const scrollContainerRef = useRef(null);
 
@@ -336,15 +336,15 @@ function Have2WantPlusMain() {
       toast.info('Nessuna zona salvata nel profilo');
       return;
     }
-    // Naviga a Marketplace (indice 8) e imposta filtro prossimità
-    navigateToPage(8);
+    // Naviga a Marketplace (indice 5) e imposta filtro prossimità
+    navigateToPage(5);
     toast.info(`📍 Apertura annunci per: ${savedCity}`);
   };
 
   // Sincronizza canale satellite con il livello verticale
   useEffect(() => {
-    if (verticalLevel === 1) setActiveSatelliteChannel('WEATHER');
-    else if (verticalLevel === 2) setActiveSatelliteChannel('MAP');
+    if (verticalLevel === 1) setActiveSatelliteChannel('MAP');
+    else if (verticalLevel === 2) setActiveSatelliteChannel('WEATHER');
     else setActiveSatelliteChannel(null);
   }, [verticalLevel]);
 
@@ -1282,13 +1282,13 @@ function Have2WantPlusMain() {
       case 1: return <DefiancePage />;
       case 2: return <PubblicitaPage />;
       case 3: return <SoccorsoPage />;
-      case 4: return <ProfiloPage />;
-      case 5: return <HomePage />;
-      case 6: return <Km0Page />;
-      case 7: return <SpecialitaPage />;
-      case 8: return <MarketplacePage />;
-      case 9: return <MarketEsterniPage />;
-      case 10: return <ActionFlowPage />;
+      case 4: return <HomePage />;
+      case 5: return <MarketplacePage />;
+      case 6: return <MarketEsterniPage />;
+      case 7: return <Km0Page />;
+      case 8: return <SpecialitaPage />;
+      case 9: return <ActionFlowPage />;
+      case 10: return <ProfiloPage />;
       default: return null;
     }
   };
@@ -1335,8 +1335,8 @@ function Have2WantPlusMain() {
       {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
       {verticalLevel > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col">
-          {verticalLevel >= 1 && <MeteoPage />}
-          {verticalLevel >= 2 && <MappaPage />}
+          {verticalLevel >= 1 && <MappaPage />}
+          {verticalLevel >= 2 && <MeteoPage />}
         </div>
       )}
 
@@ -1375,62 +1375,43 @@ function Have2WantPlusMain() {
             </button>
           )}
 
-          {/* Linguetta alta Home -> Meteo */}
+          {/* Linguetta alta Home -> Mappa (scende dal centro) */}
           {currentPageIndex === HOME_INDEX && (
             <button
               onClick={goVerticalUp}
               className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
               style={{
-                background: `linear-gradient(to bottom, #38bdf810, #38bdf830)`,
-                borderBottom: `2px solid #38bdf8`,
-                color: '#38bdf8',
+                background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
+                borderBottom: `2px solid #06b6d4`,
+                color: '#06b6d4',
               }}
-              title="Su: Meteo"
+              title="Giù: Mappa"
             >
-              <ArrowUp className="w-4 h-4" /> Meteo
+              <ArrowDown className="w-4 h-4" /> Mappa
             </button>
           )}
         </>
       )}
 
-      {/* Linguette verticali - Meteo (level 1) */}
+      {/* Linguette verticali - Mappa (level 1) */}
       {verticalLevel === 1 && (
         <>
-          {/* Linguetta alta Meteo -> Mappa */}
+          {/* Linguetta alta Mappa -> Home (risale al centro) */}
           <button
-            onClick={goVerticalUp}
+            onClick={goVerticalDown}
             className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
             style={{
-              background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
-              borderBottom: `2px solid #06b6d4`,
-              color: '#06b6d4',
-            }}
-            title="Su: Mappa"
-          >
-            <ArrowUp className="w-4 h-4" /> Mappa
-          </button>
-          {/* Linguetta bassa Meteo -> Home */}
-          <button
-            onClick={goVerticalDown}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to top, #00ff6610, #00ff6630)`,
-              borderTop: `2px solid #00ff66`,
+              background: `linear-gradient(to bottom, #00ff6610, #00ff6630)`,
+              borderBottom: `2px solid #00ff66`,
               color: '#00ff66',
             }}
-            title="Giù: Home"
+            title="Su: Home"
           >
-            <ArrowDown className="w-4 h-4" /> Home
+            <ArrowUp className="w-4 h-4" /> Home
           </button>
-        </>
-      )}
-
-      {/* Linguette verticali - Mappa (level 2) */}
-      {verticalLevel === 2 && (
-        <>
-          {/* Linguetta bassa Mappa -> Meteo */}
+          {/* Linguetta bassa Mappa -> Meteo (scende al livello 2) */}
           <button
-            onClick={goVerticalDown}
+            onClick={goVerticalUp}
             className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
             style={{
               background: `linear-gradient(to top, #38bdf810, #38bdf830)`,
@@ -1440,6 +1421,25 @@ function Have2WantPlusMain() {
             title="Giù: Meteo"
           >
             <ArrowDown className="w-4 h-4" /> Meteo
+          </button>
+        </>
+      )}
+
+      {/* Linguette verticali - Meteo (level 2) */}
+      {verticalLevel === 2 && (
+        <>
+          {/* Linguetta bassa Meteo -> Mappa (risale al livello 1) */}
+          <button
+            onClick={goVerticalDown}
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            style={{
+              background: `linear-gradient(to top, #06b6d410, #06b6d430)`,
+              borderTop: `2px solid #06b6d4`,
+              color: '#06b6d4',
+            }}
+            title="Su: Mappa"
+          >
+            <ArrowUp className="w-4 h-4" /> Mappa
           </button>
         </>
       )}
