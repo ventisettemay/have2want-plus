@@ -1223,16 +1223,16 @@ function Have2WantPlusMain() {
   const nextLabel = nextPage ? nextPage.label : null;
 
   return (
-    <div className="w-full h-full max-h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
+    <div className="w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
-        className="flex flex-row flex-1 w-full overflow-x-auto no-scrollbar touch-pan-x"
+        className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x"
       >
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
-            className="w-screen min-w-[100vw] snap-start shrink-0 flex flex-col"
+            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col"
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
