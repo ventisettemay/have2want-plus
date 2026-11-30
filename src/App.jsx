@@ -237,10 +237,10 @@ function Have2WantPlusMain() {
   const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
 
   const PAGE_ORDER = [
-    { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
-    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
-    { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
     { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
+    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
+    { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
     { id: 'market_esterni', label: 'Marketplace Territorio & Card', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
@@ -1266,10 +1266,10 @@ function Have2WantPlusMain() {
 
   const renderPage = (index) => {
     switch (index) {
-      case 0: return ChatPage();
-      case 1: return DefiancePage();
-      case 2: return SoccorsoPage();
-      case 3: return PubblicitaPage();
+      case 0: return PubblicitaPage();
+      case 1: return SoccorsoPage();
+      case 2: return DefiancePage();
+      case 3: return ChatPage();
       case 4: return HomePage();
       case 5: return MarketplacePage();
       case 6: return MarketEsterniPage();
