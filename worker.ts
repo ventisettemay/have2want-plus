@@ -37,6 +37,7 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   VITE_PI_SANDBOX?: string;
   ALLOWED_ORIGINS?: string;
   DB?: D1DatabaseLike;
+  ASSETS?: { fetch: (req: Request) => Promise<Response> };
 }
 
 // Rate limiting per Cloudflare Worker (usando Durable Objects o cache edge)
@@ -1747,6 +1748,11 @@ export async function handleWorkerRequest(
   // 9. GET / POST /api/testnet/query (parità edge senza FS locale)
   if ((method === 'GET' || method === 'POST') && pathname === '/api/testnet/query') {
     return jsonResponse({ success: true, data: [], runtime: 'cloudflare-worker' }, 200, NO_CACHE_HEADERS);
+  }
+
+  // Serve static assets for non-API routes (SPA fallback)
+  if (!pathname.startsWith('/api/') && env.ASSETS) {
+    return env.ASSETS.fetch(request);
   }
 
   return jsonResponse({ error: 'Not Found' }, 404);

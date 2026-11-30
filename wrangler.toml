@@ -8,6 +8,11 @@ VITE_PI_SANDBOX = "false"
 # Opzionale in produzione per restringere CORS sulle API /api/pi/* (es. "https://urbano3d.pages.dev,https://sandbox.minepi.com")
 ALLOWED_ORIGINS = ""
 
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
 # NON inserire mai segreti qui dentro (PI_API_KEY, PI_WALLET_SEED, FIREBASE_SERVICE_ACCOUNT_JSON).
 # Configura i segreti dal terminale con:
 #   npx wrangler secret put PI_API_KEY
