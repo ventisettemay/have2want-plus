@@ -163,5 +163,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mx3gub89-d56e13f3",
+    "timestamp": 1796055113818,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
