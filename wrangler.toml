@@ -1,6 +1,6 @@
 name = "have2want-plus"
+main = "worker.ts"
 compatibility_date = "2024-11-01"
-pages_build_output_dir = "dist"
 
 [vars]
 # Impostare "true" solo in Pi Sandbox / Testnet; "false" per Mainnet
@@ -20,4 +20,3 @@ ALLOWED_ORIGINS = ""
 # binding = "DB"
 # database_name = "urbano3d-idempotency"
 # database_id = "<YOUR_D1_DATABASE_ID>"
-
