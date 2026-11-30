@@ -301,6 +301,8 @@ function Have2WantPlusMain() {
     return bestDist < 800 ? best : null;
   }, []);
 
+  const [selectedCountry, setSelectedCountry] = useState(null);
+
   useEffect(() => {
     if (!targetCoords || resolvingCoords) return;
     setResolvingCoords(true);
@@ -559,7 +561,6 @@ function Have2WantPlusMain() {
     toast.success(`🚗 Nuova trasferta ${trip.originCity} ➔ ${trip.destinationCity} pubblicata con successo!`);
   };
 
-  const [selectedCountry, setSelectedCountry] = useState(null);
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [countrySelectCount, setCountrySelectCount] = useState(0);
 
