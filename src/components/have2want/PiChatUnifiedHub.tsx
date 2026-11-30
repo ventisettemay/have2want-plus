@@ -34,9 +34,9 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
 
   // Sottoscrizione in tempo reale ai messaggi chat su Firestore (stanza roomId)
   useEffect(() => {
-    const unsubscribe = subscribeToChatMessages(roomId, setCloudMessages);
+    const unsubscribe = subscribeToChatMessages(listingId, setCloudMessages);
     return () => unsubscribe();
-  }, [roomId]);
+  }, [listingId]);
 
   // Carica ICE servers dinamici (STUN Google + TURN Metered/OpenRelay) all'avvio
   const loadIceServers = useCallback(async () => {

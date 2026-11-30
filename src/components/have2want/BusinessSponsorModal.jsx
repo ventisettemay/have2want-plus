@@ -35,7 +35,7 @@ export default function BusinessSponsorModal({
   const [hours, setHours] = useState('Lun-Sab: 09:00 - 19:30');
   const [piAccepted, setPiAccepted] = useState(true);
   const [hasAd, setHasAd] = useState(true);
-  const [creativeFormat, setCreativeFormat] = useState<'locandina' | 'banner' | 'video_promo'>('locandina');
+  const [creativeFormat, setCreativeFormat] = useState('locandina');
   const [creativeMediaUrl, setCreativeMediaUrl] = useState('');
 
   const [adType, setAdType] = useState('EXTERNAL_GLOBE_PIN');

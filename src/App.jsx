@@ -617,6 +617,10 @@ function Have2WantPlusMain() {
   const handleOpenPiHub = () => setOpenPiHubCount((prev) => prev + 1);
   const handleOpenAdModal = () => setOpenAdModalCount((prev) => prev + 1);
   const handleOpenVoiceChat = () => setOpenVoiceChatCount((prev) => prev + 1);
+  const [isFullscreenMap, setIsFullscreenMap] = useState(false);
+  const handleToggleFullscreen = () => setIsFullscreenMap((prev) => !prev);
+  const handleOpenVoiceChatForStore = () => setOpenVoiceChatCount((prev) => prev + 1);
+  const [selectedExternalPlace, setSelectedExternalPlace] = useState(null);
 
   const handleToggleDiscreetMode = () => {
     const nextState = !isDiscreetMode;
