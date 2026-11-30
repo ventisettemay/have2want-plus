@@ -239,8 +239,8 @@ function Have2WantPlusMain() {
   const PAGE_ORDER = [
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
     { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
-    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
+    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
     { id: 'market_esterni', label: 'Marketplace Territorio & Card', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
@@ -886,20 +886,6 @@ function Have2WantPlusMain() {
             currentUserId={user?.id}
           />
           <div className="pt-4 border-t border-zinc-800">
-            <GlobalSearchBar
-              shops={shops}
-              listings={listings}
-              onFlyToTarget={handleFlyToTarget}
-            />
-          </div>
-          <div className="pt-4 border-t border-zinc-800">
-            <RotatingCategoryBar
-              activeKey={activeCategoryKey}
-              onSelect={handleCategorySelect}
-              listingsCounts={listingsCountsByCategory}
-            />
-          </div>
-          <div className="pt-4 border-t border-zinc-800">
             <BusinessSponsorModal
               isOpen={true}
               onClose={() => {}}
@@ -1280,17 +1266,17 @@ function Have2WantPlusMain() {
 
   const renderPage = (index) => {
     switch (index) {
-      case 0: return <ChatPage />;
-      case 1: return <DefiancePage />;
-      case 2: return <PubblicitaPage />;
-      case 3: return <SoccorsoPage />;
-      case 4: return <HomePage />;
-      case 5: return <MarketplacePage />;
-      case 6: return <MarketEsterniPage />;
-      case 7: return <Km0Page />;
-      case 8: return <SpecialitaPage />;
-      case 9: return <ActionFlowPage />;
-      case 10: return <ProfiloPage />;
+      case 0: return ChatPage();
+      case 1: return DefiancePage();
+      case 2: return SoccorsoPage();
+      case 3: return PubblicitaPage();
+      case 4: return HomePage();
+      case 5: return MarketplacePage();
+      case 6: return MarketEsterniPage();
+      case 7: return Km0Page();
+      case 8: return SpecialitaPage();
+      case 9: return ActionFlowPage();
+      case 10: return ProfiloPage();
       default: return null;
     }
   };
@@ -1337,8 +1323,8 @@ function Have2WantPlusMain() {
       {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
       {verticalLevel > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col">
-          {verticalLevel >= 1 && <MappaPage />}
-          {verticalLevel >= 2 && <MeteoPage />}
+          {verticalLevel >= 1 && MappaPage()}
+          {verticalLevel >= 2 && MeteoPage()}
         </div>
       )}
 
