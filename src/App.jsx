@@ -979,6 +979,26 @@ function Have2WantPlusMain() {
               onClose={() => {}}
             />
           </div>
+          <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              onClick={() => setShowGuides(true)}
+              className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
+            </button>
+            <button
+              onClick={() => setShowDriveExport(true)}
+              className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
+            </button>
+            <button
+              onClick={() => setShowAuthorshipModal(true)}
+              className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            >
+              <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
+            </button>
+          </div>
 
         </div>
       </div>
