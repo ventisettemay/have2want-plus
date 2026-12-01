@@ -2150,13 +2150,6 @@ export default function Globo3D({
     };
     flyToSatelliteRef.current = flyToSatellite;
 
-    // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
-    useEffect(() => {
-      if (focusedSatelliteId && flyToSatelliteRef.current) {
-        flyToSatelliteRef.current(focusedSatelliteId, false);
-      }
-    }, [focusedSatelliteId, focusSatelliteTrigger]);
-
     // Zoom manuale incrementale controllato (avvicina/allontana senza MAI resettare o applicare fallback su Roma)
     const zoomInManual = () => {
       if (!camera || !controls) return;
@@ -2763,6 +2756,13 @@ export default function Globo3D({
       }
     };
   }, []); // Dipendenze vuote: la scena Three.js e OrbitControls restano stabili senza MAI resettare la vista durante lo zoom
+
+  // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
+  useEffect(() => {
+    if (focusedSatelliteId && flyToSatelliteRef.current) {
+      flyToSatelliteRef.current(focusedSatelliteId, false);
+    }
+  }, [focusedSatelliteId, focusSatelliteTrigger]);
 
   // Sincronizzazione reattiva dei marker e dei cartellini flottanti sul globo 3D
   useEffect(() => {
