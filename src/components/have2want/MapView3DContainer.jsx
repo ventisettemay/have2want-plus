@@ -809,6 +809,7 @@ export default function MapView3DContainer({
             focusedSatelliteId={focusedSatelliteId}
             focusSatelliteTrigger={focusSatelliteTrigger}
             disableWeatherLayer={true}
+            hideGlobeDock={true}
             onZoomModeChange={setZoomMode}
             onEnterUrban3D={handleExploreUrban3D}
             isGeoMode={globeSubMode === 'GEO'}

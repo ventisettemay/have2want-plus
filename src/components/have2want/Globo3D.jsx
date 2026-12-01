@@ -177,6 +177,7 @@ export default function Globo3D({
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
   disableWeatherLayer = false,
+  hideGlobeDock = false,
 }) {
   const containerRef = useRef(null);
   const onSelectSponsorRef = useRef(onSelectSponsor);
@@ -2973,6 +2974,7 @@ export default function Globo3D({
 
 
       {/* DOCK VERTICALE ESSENZIALE (IN ALTO A DESTRA, NERO/BIANCO/NEON SENZA CORNICI APPESANTITE) */}
+      {!hideGlobeDock && (
       <div className="absolute top-4 right-3 sm:right-4 z-20 pointer-events-auto flex flex-col items-center gap-1.5 bg-black/90 p-1.5 rounded-xl border border-zinc-900 shadow-xl">
         {/* Toggle Espandi Schermo Intero / Allarga Cartina */}
         {onToggleFullscreen && (
@@ -3043,6 +3045,7 @@ export default function Globo3D({
           <SlidersHorizontal className="w-3.5 h-3.5" />
         </button>
       </div>
+      )}
 
       {/* PANNELLO STRUMENTI COMPATTO (si apre sotto il dock destro) */}
       {isGlobeToolsOpen && (

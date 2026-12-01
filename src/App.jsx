@@ -12,6 +12,7 @@ import { HomeFeedView } from '@/components/HomeFeedView';
 import { ClassicEssentialView } from '@/components/have2want/ClassicEssentialView';
 import { CreateListingModal } from '@/components/CreateListingModal';
 import { CertifiedMeetingPointsModal } from '@/components/CertifiedMeetingPointsModal';
+import ListingDetailModal from '@/components/have2want/ListingDetailModal';
 import { DiscreetAIAssistant } from '@/components/DiscreetAIAssistant';
 import { ConoscenzeMestieriArchive as SalvavatuttoArchive } from '@/components/SalvavatuttoArchive';
 import { DriveExporter } from '@/components/DriveExporter';
@@ -151,7 +152,7 @@ Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
 // ============================================================================
 
 const MeteoPage = ({ selectedCountry, targetCoords }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-sky-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -189,7 +190,7 @@ const MeteoPage = ({ selectedCountry, targetCoords }) => (
 );
 
 const ChatPage = ({ currentUser }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -214,7 +215,7 @@ const ChatPage = ({ currentUser }) => (
 );
 
 const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -260,7 +261,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
 );
 
 const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activeCategoryKey, handleCategorySelect, listingsCountsByCategory, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -310,7 +311,7 @@ const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activ
 );
 
 const SoccorsoPage = ({ selectedCountry }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -335,7 +336,7 @@ const SoccorsoPage = ({ selectedCountry }) => (
 );
 
 const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -422,7 +423,7 @@ const HomePage = ({
   setFocusSatelliteTrigger,
   setShowCreateModal,
 }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     {/* Header minimale - solo logo */}
     <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
       <div className="max-w-5xl mx-auto flex items-center justify-between">
@@ -443,7 +444,7 @@ const HomePage = ({
       </div>
     </div>
     {/* Globo a schermo pieno */}
-    <div className="h-[100dvh] min-h-[100dvh] w-full relative">
+    <div className="flex-1 min-h-0 w-full relative">
       <MapView3DContainer
         listings={listings}
         currentProfile={currentUser}
@@ -492,8 +493,19 @@ const MappaPage = ({
   sponsoredBusinesses,
   creatorPromos,
   goVerticalDown,
-}) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+}) => {
+  const [pendingRoute, setPendingRoute] = React.useState(null);
+  React.useEffect(() => {
+    try {
+      const pending = sessionStorage.getItem('pendingRoute');
+      if (pending) {
+        setPendingRoute(JSON.parse(pending));
+        sessionStorage.removeItem('pendingRoute');
+      }
+    } catch {}
+  }, []);
+  return (
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -546,10 +558,11 @@ const MappaPage = ({
       />
     </div>
   </div>
-);
+  );
+};
 
 const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -578,7 +591,7 @@ const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetM
 );
 
 const SpecialitaPage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -607,7 +620,7 @@ const SpecialitaPage = ({ listings, currentUser, activeFilter, searchQuery, isDi
 );
 
 const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
       <div className="max-w-5xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3 mb-4">
@@ -658,7 +671,7 @@ const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isD
 );
 
 const MarketEsterniPage = ({ currentUser }) => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -681,7 +694,7 @@ const MarketEsterniPage = ({ currentUser }) => (
 );
 
 const ActionFlowPage = () => (
-  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -706,11 +719,13 @@ const ActionFlowPage = () => (
 
 // ============================================================================
 // PageShell: barra superiore con doppia via d'uscita (indietro di un livello + Globo/Home)
+// Barra in alto (h-9) e contenuto che parte esattamente sotto: nessuna sovrapposizione
+// con i pulsanti di navigazione verticale (↓ Mappa / ↑ Home) che stanno in basso.
 // ============================================================================
 const PageShell = ({ onBack, onHome, children, active = true }) => (
-  <div className="w-full h-full flex flex-col">
+  <div className="relative w-full h-full flex flex-col bg-black">
     {active && (
-    <div className="fixed top-0 left-0 right-0 z-[70] flex items-center gap-2 px-3 py-1.5 bg-black/80 backdrop-blur border-b border-zinc-900">
+    <div className="absolute top-0 left-0 right-0 z-[70] h-9 flex items-center gap-2 px-3 bg-black/85 backdrop-blur border-b border-zinc-900">
       <button
         onClick={onBack}
         className="px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 cursor-pointer transition-colors"
@@ -727,7 +742,7 @@ const PageShell = ({ onBack, onHome, children, active = true }) => (
       </button>
     </div>
     )}
-    <div className="flex-1 min-h-0 flex flex-col pt-8">{children}</div>
+    <div className="flex-1 min-h-0 flex flex-col pt-9">{children}</div>
   </div>
 );
 
@@ -785,6 +800,7 @@ function Have2WantPlusMain() {
   }, [listings]);
 
   const [selectedHandshakeListing, setSelectedHandshakeListing] = useState(null);
+  const [selectedListingForDetail, setSelectedListingForDetail] = useState(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAIAssistant, setShowAIAssistant] = useState(false);
@@ -1219,8 +1235,41 @@ function Have2WantPlusMain() {
 
   const handleBuildingSelect = (listing) => {
     setSelectedHandshakeListing(listing);
+    setSelectedListingForDetail(listing);
     toast.info('📍 Annuncio selezionato sulla mappa', {
       description: `${listing?.title || 'Annuncio'} • ${listing?.author?.name || 'Venditore'}`,
+    });
+  };
+
+  const handleNavigateToMap = (listing, profile) => {
+    if (!listing) return;
+    const isHandshakeConfirmed = listing.handshake_confirmed || listing.handshakeConfirmed || false;
+    const targetLat = listing.lat;
+    const targetLng = listing.lng;
+    if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng)) {
+      toast.error('Coordinate non disponibili per questo annuncio.');
+      return;
+    }
+    setTargetCoords({
+      lat: targetLat,
+      lng: targetLng,
+      countryName: listing.city || '',
+      countryCode: listing.countryCode || 'GLOBAL',
+    });
+    setVerticalLevel(1);
+    setCurrentPageIndex(HOME_INDEX);
+    try {
+      sessionStorage.setItem('pendingRoute', JSON.stringify({
+        destLat: targetLat,
+        destLng: targetLng,
+        destName: listing.title,
+        profile: profile || 'driving',
+        destCity: listing.city,
+        isCentroid: !isHandshakeConfirmed,
+      }));
+    } catch {}
+    toast.info(profile === 'walking' ? '🚶 Apertura percorso a piedi' : '🚗 Apertura percorso in auto', {
+      description: isHandshakeConfirmed ? 'Coordinate esatte autorizzate (Stretta di Mano confermata)' : 'Posizione approssimata (centroide ~2.5km - Privacy attiva)',
     });
   };
 
@@ -1410,7 +1459,7 @@ function Have2WantPlusMain() {
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
-            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col p-2"
+            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black"
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
@@ -1428,35 +1477,90 @@ function Have2WantPlusMain() {
         />
       )}
 
+      {selectedListingForDetail && (
+        <ListingDetailModal
+          isOpen={!!selectedListingForDetail}
+          listing={{
+            id: selectedListingForDetail.id,
+            title: selectedListingForDetail.title,
+            description: selectedListingForDetail.description,
+            category: selectedListingForDetail.category || 'Generale',
+            price: selectedListingForDetail.price,
+            currency: '€',
+            imageUrl: selectedListingForDetail.imageUrl,
+            images: selectedListingForDetail.images || [],
+            city: selectedListingForDetail.city || selectedListingForDetail.author?.city || 'Territorio Locale',
+            region: selectedListingForDetail.region,
+            country: selectedListingForDetail.countryCode,
+            authorName: selectedListingForDetail.author?.name,
+            authorUsername: selectedListingForDetail.author?.username,
+            originType: selectedListingForDetail.originType,
+            piPrice: selectedListingForDetail.piPrice,
+            wantsInExchange: selectedListingForDetail.wantsInExchange,
+            lat: selectedListingForDetail.lat,
+            lng: selectedListingForDetail.lng,
+            exact_lat: selectedListingForDetail.exact_lat,
+            exact_lng: selectedListingForDetail.exact_lng,
+            countryCode: selectedListingForDetail.countryCode,
+            handshake_confirmed: selectedListingForDetail.handshake_confirmed,
+          }}
+          handshakeConfirmed={selectedListingForDetail.handshake_confirmed || selectedListingForDetail.handshakeConfirmed || false}
+          onClose={() => setSelectedListingForDetail(null)}
+          onProposeBarter={() => {
+            if (selectedListingForDetail) {
+              setSelectedHandshakeListing(selectedListingForDetail);
+            }
+            setSelectedListingForDetail(null);
+          }}
+          onContactSeller={() => {
+            if (selectedListingForDetail) {
+              setOpenVoiceChatCount((c) => c + 1);
+            }
+            setSelectedListingForDetail(null);
+          }}
+          onNavigateToMap={handleNavigateToMap}
+        />
+      )}
+
       {/* Colonna verticale sopra la Home: 1° livello Mappa, 2° livello Meteo */}
       {verticalLevel > 0 && (
-        <div className="absolute inset-0 z-40 flex flex-col">
-          {verticalLevel >= 1 && PageShell({
-            onBack: goVerticalDown,
-            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
-            active: true,
-            children: MappaPage({
-              targetCoords,
-              selectedCountry,
-              handleBuildingSelect,
-              isFullscreenMap,
-              handleToggleFullscreen,
-              activeSatelliteChannel,
-              handleOpenVoiceChatForStore,
-              setSelectedExternalPlace,
-              activeFilter,
-              listings,
-              sponsoredBusinesses,
-              creatorPromos,
-              goVerticalDown,
-            }),
-          })}
-          {verticalLevel >= 2 && PageShell({
-            onBack: goVerticalDown,
-            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
-            active: true,
-            children: MeteoPage({ selectedCountry, targetCoords }),
-          })}
+        <div className="absolute inset-0 z-40">
+          {verticalLevel >= 1 && (
+            <div className="absolute inset-0">
+              {PageShell({
+                onBack: goVerticalDown,
+                onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                active: true,
+                children: (
+                  <MappaPage
+                    targetCoords={targetCoords}
+                    selectedCountry={selectedCountry}
+                    handleBuildingSelect={handleBuildingSelect}
+                    isFullscreenMap={isFullscreenMap}
+                    handleToggleFullscreen={handleToggleFullscreen}
+                    activeSatelliteChannel={activeSatelliteChannel}
+                    handleOpenVoiceChatForStore={handleOpenVoiceChatForStore}
+                    setSelectedExternalPlace={setSelectedExternalPlace}
+                    activeFilter={activeFilter}
+                    listings={listings}
+                    sponsoredBusinesses={sponsoredBusinesses}
+                    creatorPromos={creatorPromos}
+                    goVerticalDown={goVerticalDown}
+                  />
+                ),
+              })}
+            </div>
+          )}
+          {verticalLevel >= 2 && (
+            <div className="absolute inset-0">
+              {PageShell({
+                onBack: goVerticalDown,
+                onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                active: true,
+                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} />,
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1495,11 +1599,11 @@ function Have2WantPlusMain() {
             </button>
           )}
 
-          {/* Linguetta alta Home -> Mappa (scende dal centro) */}
+          {/* Linguetta alta Home -> Mappa (scende dal centro, sotto l'header Home) */}
           {currentPageIndex === HOME_INDEX && (
             <button
               onClick={goVerticalUp}
-              className="fixed top-12 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+              className="fixed top-16 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
               style={{
                 background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
                 borderBottom: `2px solid #06b6d4`,
@@ -1513,16 +1617,16 @@ function Have2WantPlusMain() {
         </>
       )}
 
-      {/* Linguette verticali - Mappa (level 1) */}
+      {/* Linguette verticali - Mappa (level 1): entrambe in basso, nessuna overlap con la barra PageShell */}
       {verticalLevel === 1 && (
-        <>
-          {/* Linguetta alta Mappa -> Home (risale al centro) */}
+        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex items-end gap-1">
+          {/* Linguetta bassa Mappa -> Home (risale al livello 0) */}
           <button
             onClick={goVerticalDown}
-            className="fixed top-10 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            className="h-7 w-24 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
             style={{
-              background: `linear-gradient(to bottom, #00ff6610, #00ff6630)`,
-              borderBottom: `2px solid #00ff66`,
+              background: `linear-gradient(to top, #00ff6610, #00ff6630)`,
+              borderTop: `2px solid #00ff66`,
               color: '#00ff66',
             }}
             title="Su: Home"
@@ -1532,7 +1636,7 @@ function Have2WantPlusMain() {
           {/* Linguetta bassa Mappa -> Meteo (scende al livello 2) */}
           <button
             onClick={goVerticalUp}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            className="h-7 w-24 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
             style={{
               background: `linear-gradient(to top, #38bdf810, #38bdf830)`,
               borderTop: `2px solid #38bdf8`,
@@ -1542,16 +1646,16 @@ function Have2WantPlusMain() {
           >
             <ArrowDown className="w-4 h-4" /> Meteo
           </button>
-        </>
+        </div>
       )}
 
-      {/* Linguette verticali - Meteo (level 2) */}
+      {/* Linguette verticali - Meteo (level 2): in basso, nessuna overlap con la barra PageShell */}
       {verticalLevel === 2 && (
-        <>
+        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex items-end gap-1">
           {/* Linguetta bassa Meteo -> Mappa (risale al livello 1) */}
           <button
             onClick={goVerticalDown}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            className="h-7 w-24 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
             style={{
               background: `linear-gradient(to top, #06b6d410, #06b6d430)`,
               borderTop: `2px solid #06b6d4`,
@@ -1561,7 +1665,7 @@ function Have2WantPlusMain() {
           >
             <ArrowUp className="w-4 h-4" /> Mappa
           </button>
-        </>
+        </div>
       )}
 
       {/* Modali recuperati da aistudio_repo - collegati nel T-layout */}

@@ -64,7 +64,7 @@ interface CreateListingModalProps {
   defaultCategory?: RealCategoryKey;
 }
 
-export const CreateListingModal: React.FC<CreateListingModalProps> = ({
+const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
   isOpen,
   onClose,
   onAddListing,
@@ -827,4 +827,28 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     </div>
   );
 };
+
+// ============================================================================
+// Wrapper con Guida Interattiva (Principiante / Esperto) — self-contained.
+// La Guida Interattiva è fornita dal componente condiviso ListingGuidePanel
+// (Principiante/Esperto, "? Come si fa?", controlli, anteprima, bozze,
+// conferma backend) così da essere riutilizzata anche da CreativeStudio,
+// BusinessSponsorModal e VideoCreator.
+// ============================================================================
+import ListingGuidePanel from "./have2want/ListingGuidePanel";
+
+export function CreateListingModal(props: CreateListingModalProps) {
+  return (
+    <>
+      <CreateListingModalInner {...props} />
+      <ListingGuidePanel
+        alwaysOpen={props.isOpen}
+        title="Guida Creazione Annuncio"
+        previewTitle="Il tuo annuncio"
+        previewSubtitle="Cosa Hai → Cosa Cerchi"
+      />
+    </>
+  );
+}
+
 export default CreateListingModal;

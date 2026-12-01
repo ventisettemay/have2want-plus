@@ -28,6 +28,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { resolveApiUrl } from '@/lib/apiConfig';
+import ListingGuidePanel from './ListingGuidePanel';
 
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
@@ -662,6 +663,11 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
           </div>
         </div>
       </div>
+      <ListingGuidePanel
+        title="Guida Video"
+        previewTitle={projectName}
+        previewSubtitle="Video Creator • MediaRecorder"
+      />
     </div>
   );
 };

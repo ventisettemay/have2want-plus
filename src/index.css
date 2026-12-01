@@ -10,3 +10,43 @@ html, body, #root {
   background-color: #000000;
   color: #ffffff;
 }
+
+/* Vero testo verticale per linguette laterali (nessuna parola tagliata) */
+.writing-mode-vertical-rl {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+.text-orientation-mixed {
+  text-orientation: mixed;
+}
+
+/* Simboli meteo animati (Sole / Pioggia / Neve) */
+@keyframes h2w-sun-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes h2w-rain-fall {
+  0% { transform: translateY(-2px); opacity: 0.6; }
+  50% { transform: translateY(2px); opacity: 1; }
+  100% { transform: translateY(-2px); opacity: 0.6; }
+}
+@keyframes h2w-snow-fall {
+  0% { transform: translateY(-2px) rotate(0deg); opacity: 0.7; }
+  50% { transform: translateY(2px) rotate(180deg); opacity: 1; }
+  100% { transform: translateY(-2px) rotate(360deg); opacity: 0.7; }
+}
+.anim-sun {
+  animation: h2w-sun-spin 6s linear infinite;
+  display: inline-block;
+}
+.anim-rain {
+  animation: h2w-rain-fall 1.2s ease-in-out infinite;
+  display: inline-block;
+}
+.anim-snow {
+  animation: h2w-snow-fall 2.4s ease-in-out infinite;
+  display: inline-block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-sun, .anim-rain, .anim-snow { animation: none; }
+}

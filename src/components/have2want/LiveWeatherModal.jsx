@@ -9,6 +9,7 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
   const [isLoading, setIsLoading] = useState(!initialWeather);
   const [loadError, setLoadError] = useState(null);
   const [activeTab, setActiveTab] = useState('CURRENT');
+  const [activityFilter, setActivityFilter] = useState('ALL');
 
   const targetPlace = place || (country ? { name: country.capital || country.name, countryName: country.name, lat: country.lat, lng: country.lng, timezone: country.timezone || 'UTC' } : { name: 'Territorio non selezionato', countryName: 'Mondo', lat: null, lng: null, timezone: 'UTC' });
 
@@ -37,12 +38,38 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
   const localTime = getLocalTimeString(targetPlace?.timezone || 'Europe/Rome');
   const radarIframeSrc = 'https://www.rainviewer.com/map.html?loc=' + targetPlace.lat + ',' + targetPlace.lng + ',8&oFa=0&oC=1&oU=0&oCS=1&oF=0&oAP=1&c=1&o=83&lm=1&layer=radar&sm=1&sn=1';
 
+  // Cartina del Paese selezionato (OpenStreetMap embed centrato sulla coordinata)
+  const mapBBox = hasValidTargetCoords
+    ? [targetPlace.lng - 6, targetPlace.lat - 4, targetPlace.lng + 6, targetPlace.lat + 4].join(',')
+    : '8,42,18,48';
+  const countryMapSrc = 'https://www.openstreetmap.org/export/embed.html?bbox=' + mapBBox + '&layer=mapnik&marker=' + (hasValidTargetCoords ? targetPlace.lat + ',' + targetPlace.lng : '12.5,41.9');
+
+  // Profilo attività: Sciatore / Pescatore / Escursionista / Tutte le località
+  const activityFilters = [
+    { id: 'ALL', label: 'Tutte le località', icon: '🌍' },
+    { id: 'SKIER', label: 'Sciatore', icon: '⛷️' },
+    { id: 'FISHER', label: 'Pescatore', icon: '🎣' },
+    { id: 'HIKER', label: 'Escursionista', icon: '🥾' },
+  ];
+  const activityAdvice = {
+    ALL: 'Vista completa: condizioni attuali, mari, venti e neve per il territorio selezionato.',
+    SKIER: 'Zona sciistica: controlla neve caduta, temperatura e vento in quota. Neve ideale con -2/-8°C e vento debole.',
+    FISHER: 'Attività di pesca: onde, periodo e vento in mare aperto. Mare calmo sotto 0.5 m e vento < 15 km/h sono favorevoli.',
+    HIKER: 'Escursionismo: pioggia, vento e visibilità. Evita uscite con temporali o vento forte oltre 30 km/h.',
+  };
+
+  const cat = weather?.condition?.category || cond.category || '';
+  const isSnowNow = cat === 'snow' || (weather?.snowfall || 0) > 0;
+  const isRainNow = ['rain', 'drizzle', 'showers'].includes(cat) || (weather?.precipitation || 0) > 0;
+  const isStormNow = cat === 'thunderstorm';
+  const animSymbolClass = isSnowNow ? 'anim-snow' : isRainNow || isStormNow ? 'anim-rain' : 'anim-sun';
+
   return (
     <div className={inline ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black-85 backdrop-blur-md animate-in fade-in duration-200'}>
       <div className={`relative w-full ${inline ? 'max-w-full' : 'max-w-2xl'} bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-white ${!inline ? 'max-h-[90vh] overflow-y-auto' : ''}`}>
         <div className="flex items-start justify-between border-b border-zinc-800-80 pb-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-sky-500-20 border border-sky-400-40 flex items-center justify-center text-2xl shadow-inner shadow-sky-500-20 overflow-hidden">{typeof cond.icon === 'string' && cond.icon.length > 1 ? '🌤️' : cond.icon || '🌤️'}</div>
+            <div className="w-11 h-11 rounded-2xl bg-sky-500-20 border border-sky-400-40 flex items-center justify-center text-2xl shadow-inner shadow-sky-500-20 overflow-hidden"><span className={animSymbolClass + ' inline-block'}>{typeof cond.icon === 'string' && cond.icon.length > 1 ? '🌤️' : cond.icon || '🌤️'}</span></div>
             <div className="min-w-0">
               <div className="flex items-center gap-2"><span className="text-xs font-black tracking-widest uppercase text-sky-400">TELEMETRIA METEOROLOGICA MONDIALE</span><span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500-20 text-emerald-400 border border-emerald-500-30">REALE</span></div>
               <h3 className="text-xl font-black text-white flex items-center gap-2"><span className="min-w-0 truncate">{targetPlace?.name}</span><span className="text-xs font-normal text-zinc-400 shrink-0">({targetPlace?.countryName})</span></h3>
@@ -57,6 +84,87 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
           <button type="button" onClick={() => setActiveTab('CURRENT')} className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'CURRENT' ? 'bg-sky-500 text-black font-black shadow-lg shadow-sky-500-30' : 'text-zinc-400 hover:text-white'}`}><Activity className="w-3.5 h-3.5" /><span>Condizioni & 24h</span></button>
           <button type="button" onClick={() => setActiveTab('14DAYS')} className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === '14DAYS' ? 'bg-sky-500 text-black font-black shadow-lg shadow-sky-500-30' : 'text-zinc-400 hover:text-white'}`}><Calendar className="w-3.5 h-3.5" /><span>Previsioni 14 Giorni</span></button>
           <button type="button" onClick={() => setActiveTab('RADAR')} className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'RADAR' ? 'bg-emerald-400 text-black font-black shadow-lg shadow-emerald-400-30' : 'text-zinc-400 hover:text-white'}`}><Radio className="w-3.5 h-3.5" /><span>Radar Precipitazioni</span></button>
+        </div>
+        {/* Filtri profilo attività: Tutte le località / Sciatore / Pescatore / Escursionista */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          {activityFilters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setActivityFilter(f.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap border-2 transition-all cursor-pointer ${
+                activityFilter === f.id
+                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-lg shadow-amber-500/20'
+                  : 'bg-zinc-900 text-zinc-400 hover:text-white border-zinc-700'
+              }`}
+            >
+              <span>{f.icon}</span><span>{f.label}</span>
+            </button>
+          ))}
+        </div>
+        {activityFilter !== 'ALL' && (
+          <div className="p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/30 text-[11px] text-amber-200">
+            {activityAdvice[activityFilter]}
+          </div>
+        )}
+        {/* Cartina del Paese + sezioni Mari / Venti / Neve (sempre visibili, placeholder senza rete) */}
+        <div className="flex flex-col gap-3">
+          <div className="p-3.5 rounded-2xl bg-zinc-900-60 border border-zinc-800 flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-lg anim-sun inline-block">🌍</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-zinc-300">Cartina del Territorio</span>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500-20 text-sky-300 border border-sky-400-30 truncate max-w-[50%]">{targetPlace?.countryName}</span>
+            </div>
+            <div className="relative w-full h-56 rounded-xl overflow-hidden border border-zinc-800 bg-slate-950 flex items-center justify-center">
+              <iframe src={countryMapSrc} title={'Cartina ' + (targetPlace?.countryName || 'Territorio')} className="w-full h-full border-none" loading="lazy" />
+              <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/70 backdrop-blur text-[11px] font-black text-white pointer-events-none">
+                <span className="anim-sun inline-block">{isSnowNow ? '❄️' : isStormNow ? '⛈️' : isRainNow ? '🌧️' : (weather?.isDay ? '☀️' : '🌙')}</span>
+                <span>{weather?.temperature ?? '--'}°C</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+              <span className="flex items-center gap-1"><span className="anim-sun">☀️</span> Sole</span>
+              <span className="flex items-center gap-1"><span className="anim-rain">🌧️</span> Pioggia</span>
+              <span className="flex items-center gap-1"><span className="anim-snow">❄️</span> Neve</span>
+              <span className="flex items-center gap-1"><span className="anim-rain">⛈️</span> Temporale</span>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-sky-950-30 border border-sky-500-30 flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2"><Waves className="w-4 h-4 text-cyan-400" /><span className="text-[11px] font-black uppercase tracking-wider text-cyan-300">Mari &amp; Onde (Meteo Marino)</span></div>
+              {marineWeather?.seaState?.badge && (<span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-500-20 text-cyan-300 border border-cyan-400-30">{marineWeather.seaState.badge}</span>)}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Altezza Onde</div><div className="font-black text-white text-sm">{marineWeather?.waveHeight ?? '--'} <span className="text-[10px] font-normal text-zinc-400">m</span></div></div>
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Stato Mare</div><div className="font-bold text-cyan-300 text-xs truncate">{marineWeather?.seaState?.label || 'N/D'}</div></div>
+            </div>
+          </div>
+
+          <div className={`p-3.5 rounded-2xl border flex flex-col gap-2 ${activityFilter === 'HIKER' || activityFilter === 'FISHER' ? 'bg-sky-950-40 border-sky-500-50' : 'bg-zinc-900-60 border-zinc-800'}`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2"><Wind className="w-4 h-4 text-sky-400" /><span className="text-[11px] font-black uppercase tracking-wider text-sky-300">Venti</span></div>
+              <span className="text-[10px] text-zinc-400 font-mono">Open-Meteo · 10 m</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Velocità</div><div className="font-black text-white text-sm">{weather?.windSpeed ?? '--'} <span className="text-[10px] font-normal text-zinc-400">km/h</span></div></div>
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Direzione</div><div className="font-bold text-sky-300 text-xs truncate">{weather?.windDirection || 'N/D'}</div></div>
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Raffica max 24h</div><div className="font-black text-white text-sm">{weather?.dailyForecast?.[0]?.maxWind ?? '--'} <span className="text-[10px] font-normal text-zinc-400">km/h</span></div></div>
+            </div>
+          </div>
+
+          <div className={`p-3.5 rounded-2xl border flex flex-col gap-2 ${activityFilter === 'SKIER' ? 'bg-sky-950-40 border-sky-300-50' : 'bg-zinc-900-60 border-zinc-800'}`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2"><CloudSnow className="w-4 h-4 text-sky-300" /><span className="text-[11px] font-black uppercase tracking-wider text-sky-200">Neve</span></div>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${isSnowNow ? 'bg-sky-400-20 text-sky-200 border-sky-300-40 animate-pulse' : 'bg-zinc-800 text-zinc-400 border-zinc-700'}`}>{isSnowNow ? 'NEVE IN CORSO' : 'Nessuna neve'}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Neve caduta (ora)</div><div className="font-black text-white text-sm">{weather?.snowfall ?? 0} <span className="text-[10px] font-normal text-zinc-400">cm</span></div></div>
+              <div className="p-2 rounded-xl bg-zinc-950-80 border border-zinc-800"><div className="text-[10px] text-zinc-400">Quota neve / Temp.</div><div className="font-black text-white text-sm">{weather?.temperature ?? '--'}°C <span className="text-[10px] font-normal text-zinc-400">al suolo</span></div></div>
+            </div>
+          </div>
         </div>
         {isLoading ? (<div className="py-12 flex flex-col items-center justify-center gap-3 text-center"><RefreshCw className="w-8 h-8 text-sky-400 animate-spin" /><p className="text-xs text-zinc-300 font-mono">Connessione ai modelli ECMWF & NOAA per {targetPlace?.name}...</p></div>) : loadError ? (<div className="p-4 rounded-xl bg-red-950-40 border border-red-800 text-red-200 text-center flex flex-col gap-2"><p className="text-xs">{loadError}</p><button onClick={loadLiveWeather} className="self-center px-3 py-1 rounded bg-red-900 hover:bg-red-800 text-xs font-bold text-white cursor-pointer">Riprova connessione</button></div>) : weather ? (
           <>

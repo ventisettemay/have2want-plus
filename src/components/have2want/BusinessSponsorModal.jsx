@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { getWeeklyAdvertisingPrice } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
+import ListingGuidePanel from './ListingGuidePanel';
 
 export default function BusinessSponsorModal({
   isOpen = false,
@@ -349,6 +350,11 @@ export default function BusinessSponsorModal({
           </div>
         </form>
       </div>
+      <ListingGuidePanel
+        title="Guida Vetrina"
+        previewTitle={name || 'La tua vetrina'}
+        previewSubtitle={category}
+      />
     </div>
   );
 }
