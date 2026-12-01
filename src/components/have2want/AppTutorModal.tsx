@@ -61,7 +61,7 @@ const TUTOR_STEPS = [
       '2. Reciprocità Umana: Non solo compravendita, ma baratto, carpooling e tempo condiviso.',
       '3. Zero Banche & Pi Network: Scambi P2P a costo zero valorizzati con Pi Coin (π).',
       '4. Guide Pratiche & Fai-da-Te: Consigli per riparare, riusare e non sprecare.',
-      '5. Geoprivacy & Stretta di Mano: Casa protetta (raggio ~2.5km) e incontro sicuro con PIN.'
+      '5. Geoprivacy & Conferma & Scambio: Casa protetta (raggio ~2.5km) e incontro sicuro con PIN.'
     ],
     actionLabel: 'Scopri il Globo 3D',
     actionCode: 'explore'
@@ -137,15 +137,15 @@ const TUTOR_STEPS = [
   {
     id: 'stretta_mano',
     stepNumber: 7,
-    title: 'Stretta di Mano & Punti Certificati',
+    title: 'Conferma & Scambio & Punti Certificati',
     subtitle: 'Concludi l\'Accordo in Totale Sicurezza',
     icon: Handshake,
     badgeColor: 'bg-zinc-950 text-[#00ff66] border-zinc-800',
     description:
-      'Quando trovi l\'oggetto o il servizio che ti interessa, premi "Stretta di Mano". Si aprirà una schermata trasparente per siglare l\'intesa reciproca e concordare lo scambio.',
+      'Quando trovi l\'oggetto o il servizio che ti interessa, premi "Conferma & Scambio". Si aprirà una schermata trasparente per siglare l\'intesa reciproca e concordare lo scambio.',
     tips: [
       'Consulta i "Punti Sicuri": luoghi pubblici certificati (piazze, stazioni, municipi) dove incontrarsi senza rischi.',
-      'Firma la Stretta di Mano Digitale per confermare l\'onorabilità e il rispetto dell\'accordo.',
+      'Firma la Conferma & Scambio Digitale per confermare l\'onorabilità e il rispetto dell\'accordo.',
       'Puoi assegnare un punteggio e recensire l\'esperienza per rafforzare la fiducia nella comunità.'
     ],
     actionLabel: 'Vedi Punti Sicuri',
@@ -263,7 +263,7 @@ export default function AppTutorModal({ isOpen, onClose, onActionTrigger }: AppT
                     : step.id === 'itinerari_carpool'
                     ? 'Itinerari'
                     : step.id === 'stretta_mano'
-                    ? 'Stretta di Mano'
+                    ? 'Conferma & Scambio'
                     : 'Privacy'}
                 </span>
               </button>
@@ -329,7 +329,7 @@ export default function AppTutorModal({ isOpen, onClose, onActionTrigger }: AppT
               <div className="p-3 rounded-2xl bg-black border-2 border-amber-500/40 text-left space-y-1 shadow-md">
                 <div className="flex items-center gap-1.5 text-xs font-black text-amber-400">
                   <span className="text-base">🤝</span>
-                  <span>3. STRETTA DI MANO</span>
+                  <span>3. Conferma & Scambio</span>
                 </div>
                 <p className="text-[11px] text-zinc-300 leading-snug">
                   Vi incontrate dal vivo, confermate con il PIN sicuro e scambiate a zero spese o con Pi Coin (π).
@@ -376,7 +376,7 @@ export default function AppTutorModal({ isOpen, onClose, onActionTrigger }: AppT
               <div className="p-2.5 rounded-xl bg-black border border-rose-500/50 flex items-start gap-2 sm:col-span-2">
                 <span className="text-xl shrink-0">🛡️</span>
                 <div>
-                  <h5 className="text-xs font-black text-rose-400">5. GEOPRIVACY & STRETTA DI MANO SICURA</h5>
+                  <h5 className="text-xs font-black text-rose-400">5. GEOPRIVACY & Conferma & Scambio SICURA</h5>
                   <p className="text-[11px] text-zinc-300">Zero indirizzi privati online (~2.5km sfocato). Incontro in luoghi pubblici con PIN a 4 cifre.</p>
                 </div>
               </div>

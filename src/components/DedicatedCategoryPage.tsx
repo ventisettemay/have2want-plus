@@ -421,7 +421,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
                       {item.title}
                     </h3>
 
-                    {/* AUTORE & AZIONE STRETTA DI MANO */}
+                    {/* AUTORE & AZIONE Conferma & Scambio */}
                     <div className="pt-2 border-t border-zinc-900 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         {item.author?.avatar && (

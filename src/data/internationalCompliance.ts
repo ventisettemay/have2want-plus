@@ -39,7 +39,7 @@ export const INTERNATIONAL_COMPLIANCE_COUNTRIES: CountryComplianceLaw[] = [
       noFiatRule: "È tassativamente escluso l'uso di Euro, valute legali statali o conti correnti bancari sul circuito; non vi è alcun deposito o trattenuta di denaro ai sensi dell'art. 1766 c.c.",
       geoPrivacyRule: "I dati geografici sono anonimizzati sul centroide del comune (~2.5 km di sfocatura geometrica) a tutela dell'incolumità personale e del domicilio privato (Art. 14 Costituzione e GDPR).",
       adRewardCommercialRule: "La visione dei video pubblicitari nell'Ad-Reward Hub è volontaria e genera crediti d'inserzione; le evidenze per palazzi 3D sono saldate unicamente in Pi tramite Pi SDK esterno.",
-      p2pHandshakeRule: "La Stretta di Mano P2P con doppio PIN a 4 cifre attesta la conclusione materiale dell'accordo; ogni supporto solidale non sostituisce pareri medici o prescrizioni cliniche (D.M. Sanità)."
+      p2pHandshakeRule: "La Conferma & Scambio P2P con doppio PIN a 4 cifre attesta la conclusione materiale dell'accordo; ogni supporto solidale non sostituisce pareri medici o prescrizioni cliniche (D.M. Sanità)."
     }
   },
   {

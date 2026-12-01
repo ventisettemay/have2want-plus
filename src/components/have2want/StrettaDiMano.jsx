@@ -52,19 +52,19 @@ export default function StrettaDiMano({
             handshake_timestamp: new Date().toISOString(),
           });
           if (!updated) {
-            toast.error('Impossibile completare la stretta di mano su Firestore. Verifica l\'autenticazione Pi/Firebase.');
+            toast.error('Impossibile completare la Conferma & Scambio su Firestore. Verifica l\'autenticazione Pi/Firebase.');
             return;
           }
         } else {
           if (!currentUid) {
-            toast.error('Accedi prima con Pi Network per avviare la stretta di mano a due parti.');
+            toast.error('Accedi prima con Pi Network per avviare la Conferma & Scambio a due parti.');
             return;
           }
           const propRes = await submitHandshakeProposalToCloud(listing.id, {
             listingId: listing.id,
             ownerUid: listing.ownerUid,
             buyerUsername: requesterName,
-            note: 'Proposta stretta di mano inviata dal ritirante',
+            note: 'Proposta Conferma & Scambio inviata dal ritirante',
             status: 'pending',
           });
           if (!propRes.ok) {
@@ -85,12 +85,12 @@ export default function StrettaDiMano({
 
       const rewardRes = awardPoints(
         'REAL_EXCHANGE_CONCLUDED',
-        `Stretta di mano conclusa: "${listing?.title || 'Scambio locale'}"`
+        `Conferma & Scambio conclusa: "${listing?.title || 'Scambio locale'}"`
       );
 
       setIsConfirmed(true);
 
-      toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Stretta di Mano registrata!', {
+      toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Conferma & Scambio registrata!', {
         description: rewardRes.success
           ? `Grazie! +${rewardRes.pointsEarned} punti comunitari accreditati sul saldo unificato.`
           : 'Operazione registrata su Have2Want.',

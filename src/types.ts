@@ -345,7 +345,7 @@ export interface CertifiedMeetingPoint {
   description: string;
 }
 
-// Digital Handshake (La Stretta di Mano Digitale)
+// Digital Handshake (La Conferma & Scambio Digitale)
 export interface DigitalHandshakeSession {
   id: string;
   listingId: string;

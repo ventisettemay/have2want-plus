@@ -100,7 +100,7 @@ export default function AutoTutorPill({
         tag: 'BACHECA CERCO',
         icon: '🔵',
         title: 'Desideri & Necessità',
-        text: 'Stai vedendo chi cerca oggetti o aiuti. Se possiedi ciò che chiedono, proponi una Stretta di Mano.',
+        text: 'Stai vedendo chi cerca oggetti o aiuti. Se possiedi ciò che chiedono, proponi una Conferma & Scambio.',
       });
       return;
     }

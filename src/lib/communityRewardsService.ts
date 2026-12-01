@@ -392,7 +392,7 @@ export function awardPoints(
     COMMUNITY_SHARING: 'Condivisione con la community locale',
     REAL_LISTING_BASIC: 'Pubblicazione nuovo annuncio reale P2P',
     REAL_LISTING_VERIFIED: 'Pubblicazione annuncio reale verificato con foto e geo',
-    REAL_EXCHANGE_CONCLUDED: 'Stretta di mano e scambio reale completato',
+    REAL_EXCHANGE_CONCLUDED: 'Conferma & Scambio e scambio reale completato',
   };
 
   const newTx: RewardTransaction = {
