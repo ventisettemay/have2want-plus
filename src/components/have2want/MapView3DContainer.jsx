@@ -1094,7 +1094,7 @@ export default function MapView3DContainer({
       {/* 5. FOOTER NON INVASIVO: Barra comandi ultra-compatta e richiudibile con un click */}
       <footer
         id="main-app-footer"
-        className="relative z-20 mt-auto bg-black border-t border-zinc-900 text-white flex flex-col pointer-events-auto shrink-0 transition-all duration-200"
+        className={`relative z-20 mt-auto bg-black border-t border-zinc-900 text-white flex flex-col pointer-events-auto shrink-0 transition-all duration-200 ${viewMode === 'GLOBO' ? 'hidden' : ''}`}
       >
         {/* Barra di controllo visibilità / Toggle minimale */}
         <div className="flex items-center justify-between px-3 py-1 bg-black text-[11px] text-zinc-400 border-b border-zinc-950 select-none">
