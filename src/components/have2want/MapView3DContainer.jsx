@@ -315,6 +315,8 @@ export default function MapView3DContainer({
   activeSatelliteChannel = null,
   onActiveSatelliteChannelChange = null,
   hideNavControls = false,
+  focusedSatelliteId = null,
+  focusSatelliteTrigger = 0,
 }) {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -532,6 +534,7 @@ export default function MapView3DContainer({
 
   // Stato compattamento barra comandi inferiore (per lasciare il globo visibile al 100%)
   const [isBottomBarCollapsed, setIsBottomBarCollapsed] = useState(true);
+  const [globeControlsOpen, setGlobeControlsOpen] = useState(false);
   const [showCreativeStudio, setShowCreativeStudio] = useState(false);
   const [showVideoCreator, setShowVideoCreator] = useState(false);
   const [creativeExportResult, setCreativeExportResult] = useState(null);
@@ -803,6 +806,8 @@ export default function MapView3DContainer({
             selectedCountryId={selectedCountryId || selectedCountry?.id || identifiedZone?.id}
             resetWorldTrigger={resetWorldTrigger + internalResetTrigger}
             focusItalyTrigger={focusItalyTrigger}
+            focusedSatelliteId={focusedSatelliteId}
+            focusSatelliteTrigger={focusSatelliteTrigger}
             onZoomModeChange={setZoomMode}
             onEnterUrban3D={handleExploreUrban3D}
             isGeoMode={globeSubMode === 'GEO'}
@@ -1093,10 +1098,10 @@ export default function MapView3DContainer({
       )}
 
       {/* 5. FOOTER NON INVASIVO: Barra comandi ultra-compatta e richiudibile con un click */}
-      {!hideNavControls && (
+      {!hideNavControls && viewMode !== 'GLOBO' && (
       <footer
         id="main-app-footer"
-        className={`relative z-20 mt-auto bg-black border-t border-zinc-900 text-white flex flex-col pointer-events-auto shrink-0 transition-all duration-200 ${viewMode === 'GLOBO' ? 'hidden' : ''}`}
+        className="relative z-20 mt-auto bg-black border-t border-zinc-900 text-white flex flex-col pointer-events-auto shrink-0 transition-all duration-200"
       >
         {/* Barra di controllo visibilità / Toggle minimale */}
         <div className="flex items-center justify-between px-3 py-1 bg-black text-[11px] text-zinc-400 border-b border-zinc-950 select-none">
@@ -1265,6 +1270,55 @@ export default function MapView3DContainer({
           </div>
         )}
       </footer>
+      )}
+
+      {/* Pannello controlli globo: linguetta apribile/richiudibile (solo in modalità GLOBO) */}
+      {viewMode === 'GLOBO' && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5">
+          <button
+            onClick={() => setGlobeControlsOpen((o) => !o)}
+            className="px-3 py-1 rounded-full bg-black/80 backdrop-blur border border-zinc-700 text-[10px] font-black text-zinc-300 hover:text-white cursor-pointer flex items-center gap-1"
+            title={globeControlsOpen ? 'Riduci controlli globo' : 'Mostra controlli globo'}
+          >
+            ⚙ Controlli {globeControlsOpen ? '▲' : '▼'}
+          </button>
+          {globeControlsOpen && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/85 backdrop-blur border border-zinc-800 shadow-xl">
+              <button
+                onClick={handleResetToWorld}
+                className="px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer"
+                title="Reset telecamera: Torna alla vista macro del Mondo intero"
+              >🌍 MONDO</button>
+              <button
+                onClick={handleSelectGlobe3D}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 cursor-pointer ${lodLevel === 'GLOBO' && globeSubMode === '3D' ? 'bg-[#00ff66] text-black' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}`}
+                title="Globo 3D Fotografico"
+              >🌐 3D</button>
+              <button
+                onClick={handleSelectGlobeGeo}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 cursor-pointer ${lodLevel === 'GLOBO' && globeSubMode === 'GEO' ? 'bg-[#00ff66] text-black' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}`}
+                title="Globo Geopolitico"
+              >🗺️ GEO</button>
+              <button
+                onClick={() => { handleExploreUrban3D(selectedCountry || identifiedZone); toast.info('Modalità Urbano 3D attiva'); }}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 cursor-pointer ${lodLevel === 'URBANO_3D' ? 'bg-[#00ff66] text-black' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}`}
+                title="Urbano 3D"
+              >🏙️ URBANO</button>
+              <button
+                onClick={handleToggleFullscreen}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 cursor-pointer border ${isFullscreenMap ? 'bg-[#00ff66] text-black border-[#00ff66]' : 'bg-zinc-900 text-white border-zinc-700'}`}
+                title={isFullscreenMap ? 'Riduci cartina' : 'Allarga cartina a tutto schermo'}
+              >{isFullscreenMap ? 'RIDUCI' : 'ALLARGA'}</button>
+              {onOpenTutor && (
+                <button
+                  onClick={onOpenTutor}
+                  className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
+                  title="Apri Tutor"
+                >🎓 TUTOR</button>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/* MODALI PI NETWORK HUB, INSERZIONISTI & CHAT VOCALE */}

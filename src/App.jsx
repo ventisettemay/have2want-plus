@@ -471,6 +471,8 @@ const HomePage = ({
         onOpenTutor={() => setShowTutorModal(true)}
         activeSatelliteChannel={activeSatelliteChannel}
         onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+        focusedSatelliteId={focusedSatelliteId}
+        focusSatelliteTrigger={focusSatelliteTrigger}
       />
     </div>
   </div>
@@ -699,6 +701,33 @@ const ActionFlowPage = () => (
         onClose={() => {}}
       />
     </div>
+  </div>
+);
+
+// ============================================================================
+// PageShell: barra superiore con doppia via d'uscita (indietro di un livello + Globo/Home)
+// ============================================================================
+const PageShell = ({ onBack, onHome, children, active = true }) => (
+  <div className="w-full h-full flex flex-col">
+    {active && (
+    <div className="fixed top-0 left-0 right-0 z-[70] flex items-center gap-2 px-3 py-1.5 bg-black/80 backdrop-blur border-b border-zinc-900">
+      <button
+        onClick={onBack}
+        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 cursor-pointer transition-colors"
+        title="Torna indietro di un livello"
+      >
+        ← Indietro
+      </button>
+      <button
+        onClick={onHome}
+        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#00ff66]/10 hover:bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/40 cursor-pointer transition-colors"
+        title="Torna subito al Globo / Home"
+      >
+        ← Globo / Home
+      </button>
+    </div>
+    )}
+    <div className="flex-1 min-h-0 flex flex-col pt-8">{children}</div>
   </div>
 );
 
@@ -1241,43 +1270,24 @@ function Have2WantPlusMain() {
     selectedHandshakeListing
   );
 
-  const PageNavigationArrow = ({ currentIndex, targetIndex, direction, onNavigate }) => {
-    if (targetIndex < 0 || targetIndex >= PAGE_ORDER.length) return null;
-    const currentPage = PAGE_ORDER[currentIndex];
-    const targetPage = PAGE_ORDER[targetIndex];
-    const color = CHANNEL_TO_COLOR[targetPage.channel] || targetPage.color || '#00ff66';
-    
-    return (
-      <button
-        onClick={() => onNavigate(targetIndex)}
-        className={`fixed bottom-4 ${direction === 'left' ? 'left-4' : 'right-4'} z-40 
-          px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95
-          flex items-center gap-3 shadow-xl shadow-black/50
-          bg-gradient-to-${direction === 'left' ? 'l' : 'r'} 
-          from-[${color}]20 to-[${color}]40
-          border-2 border-[${color}]
-          text-[${color}]
-        `}
-        title={`Vai a: ${targetPage.label}`}
-      >
-        {direction === 'left' ? (
-          <>
-            <ArrowLeft className="w-6 h-6 stroke-[3]" />
-            <span className="hidden sm:inline">{targetPage.label}</span>
-          </>
-        ) : (
-          <>
-            <span className="hidden sm:inline">{targetPage.label}</span>
-            <ArrowRight className="w-6 h-6 stroke-[3]" />
-          </>
-        )}
-      </button>
-    );
-  };
-
   const renderPage = (index) => {
+    const goHome = () => {
+      setCurrentPageIndex(HOME_INDEX);
+      setVerticalLevel(0);
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth;
+      }
+    };
+    const goBack = () => {
+      if (index < HOME_INDEX) navigateToPage(index + 1);
+      else if (index > HOME_INDEX) navigateToPage(index - 1);
+    };
+    const shell = (node) => (
+      <PageShell onBack={goBack} onHome={goHome} active={index === currentPageIndex}>{node}</PageShell>
+    );
+
     switch (index) {
-      case 0: return PubblicitaPage({
+      case 0: return shell(PubblicitaPage({
         currentUser: user,
         shops,
         listings,
@@ -1288,14 +1298,14 @@ function Have2WantPlusMain() {
         selectedCountry,
         publishShopToCloud,
         setSponsoredBusinesses,
-      });
-      case 1: return SoccorsoPage({ selectedCountry });
-      case 2: return DefiancePage({
+      }));
+      case 1: return shell(SoccorsoPage({ selectedCountry }));
+      case 2: return shell(DefiancePage({
         currentUser: user,
         publishCreatorPromoToCloud,
         setCreatorPromos,
-      });
-      case 3: return ChatPage({ currentUser: user });
+      }));
+      case 3: return shell(ChatPage({ currentUser: user }));
       case 4: return HomePage({
         listings,
         currentUser: user,
@@ -1328,7 +1338,7 @@ function Have2WantPlusMain() {
         setFocusSatelliteTrigger,
         setShowCreateModal,
       });
-      case 5: return MarketplacePage({
+      case 5: return shell(MarketplacePage({
         listings,
         currentUser: user,
         activeFilter,
@@ -1341,26 +1351,26 @@ function Have2WantPlusMain() {
         setViewMode,
         proximityPreference,
         setProximityPreference,
-      });
-      case 6: return MarketEsterniPage({ currentUser: user });
-      case 7: return Km0Page({
+      }));
+      case 6: return shell(MarketEsterniPage({ currentUser: user }));
+      case 7: return shell(Km0Page({
         listings,
         currentUser: user,
         activeFilter,
         searchQuery,
         isDiscreetMode,
         handleToggleDiscreetMode,
-      });
-      case 8: return SpecialitaPage({
+      }));
+      case 8: return shell(SpecialitaPage({
         listings,
         currentUser: user,
         activeFilter,
         searchQuery,
         isDiscreetMode,
         handleToggleDiscreetMode,
-      });
-      case 9: return ActionFlowPage();
-      case 10: return ProfiloPage({
+      }));
+      case 9: return shell(ActionFlowPage());
+      case 10: return shell(ProfiloPage({
         currentUser: user,
         savedCity,
         onSaveCity,
@@ -1369,7 +1379,7 @@ function Have2WantPlusMain() {
         setShowGuides,
         setShowDriveExport,
         setShowAuthorshipModal,
-      });
+      }));
       default: return null;
     }
   };
@@ -1413,25 +1423,35 @@ function Have2WantPlusMain() {
         />
       )}
 
-      {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
+      {/* Colonna verticale sopra la Home: 1° livello Mappa, 2° livello Meteo */}
       {verticalLevel > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col">
-          {verticalLevel >= 1 && MappaPage({
-            targetCoords,
-            selectedCountry,
-            handleBuildingSelect,
-            isFullscreenMap,
-            handleToggleFullscreen,
-            activeSatelliteChannel,
-            handleOpenVoiceChatForStore,
-            setSelectedExternalPlace,
-            activeFilter,
-            listings,
-            sponsoredBusinesses,
-            creatorPromos,
-            goVerticalDown,
+          {verticalLevel >= 1 && PageShell({
+            onBack: goVerticalDown,
+            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth; },
+            active: true,
+            children: MappaPage({
+              targetCoords,
+              selectedCountry,
+              handleBuildingSelect,
+              isFullscreenMap,
+              handleToggleFullscreen,
+              activeSatelliteChannel,
+              handleOpenVoiceChatForStore,
+              setSelectedExternalPlace,
+              activeFilter,
+              listings,
+              sponsoredBusinesses,
+              creatorPromos,
+              goVerticalDown,
+            }),
           })}
-          {verticalLevel >= 2 && MeteoPage({ selectedCountry, targetCoords })}
+          {verticalLevel >= 2 && PageShell({
+            onBack: goVerticalDown,
+            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth; },
+            active: true,
+            children: MeteoPage({ selectedCountry, targetCoords }),
+          })}
         </div>
       )}
 
@@ -1474,7 +1494,7 @@ function Have2WantPlusMain() {
           {currentPageIndex === HOME_INDEX && (
             <button
               onClick={goVerticalUp}
-              className="fixed top-2 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+              className="fixed top-12 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
               style={{
                 background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
                 borderBottom: `2px solid #06b6d4`,
@@ -1494,7 +1514,7 @@ function Have2WantPlusMain() {
           {/* Linguetta alta Mappa -> Home (risale al centro) */}
           <button
             onClick={goVerticalDown}
-            className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
+            className="fixed top-10 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
             style={{
               background: `linear-gradient(to bottom, #00ff6610, #00ff6630)`,
               borderBottom: `2px solid #00ff66`,
