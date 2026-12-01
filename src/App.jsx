@@ -64,6 +64,8 @@ import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
 import { AffiliateMarket } from '@/components/have2want/AffiliateMarket';
 import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
 import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { AutoHideTabs } from '@/components/ui/AutoHideTabs';
 
 export {
   calculateMunicipalityCentroid,
@@ -473,30 +475,14 @@ const HomePage = ({
   focusSatelliteTrigger,
   setFocusSatelliteTrigger,
   setShowCreateModal,
+  globeAction,
 }) => (
   <div className="w-full h-full flex flex-col bg-black">
-    {/* Header minimale - solo logo */}
-    <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
-      <div className="max-w-5xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800">
-            <Globe className="w-5 h-5 text-[#00ff66]" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-white">HAVE2WANT <span className="text-[#00ff66]">PLUS</span></h1>
-            <p className="text-xs text-zinc-400">Mappa Solidale: Cosa Hai → Cosa Cerchi</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowCreateModal(true)} className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-1.5">
-            <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-          </button>
-        </div>
-      </div>
-    </div>
-    {/* Globo a schermo pieno */}
+    {/* Globo a schermo pieno edge-to-edge (nessun header) */}
     <div className="flex-1 min-h-0 w-full relative">
       <MapView3DContainer
+        hideOverlayBars={true}
+        globeAction={globeAction}
         listings={listings}
         currentProfile={currentUser}
         filter={activeFilter}
@@ -797,32 +783,11 @@ const ActionFlowPage = () => (
 );
 
 // ============================================================================
-// PageShell: barra superiore con doppia via d'uscita (indietro di un livello + Globo/Home)
-// Barra in alto (h-9) e contenuto che parte esattamente sotto: nessuna sovrapposizione
-// con i pulsanti di navigazione verticale (↓ Mappa / ↑ Home) che stanno in basso.
+// PageShell: contenitore pagina a schermo pieno (nessuna barra fissa).
+// La navigazione (Indietro / Home / Esci) è demandata al FloatingMenu globale.
 // ============================================================================
 const PageShell = ({ onBack, onHome, children, active = true }) => (
-  <div className="relative w-full h-full flex flex-col bg-black">
-    {active && (
-    <div className="absolute top-0 left-0 right-0 z-[70] h-9 flex items-center gap-2 px-3 bg-black/85 backdrop-blur border-b border-zinc-900">
-      <button
-        onClick={onBack}
-        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 cursor-pointer transition-colors"
-        title="Torna indietro di un livello"
-      >
-        ← Indietro
-      </button>
-      <button
-        onClick={onHome}
-        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#00ff66]/10 hover:bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/40 cursor-pointer transition-colors"
-        title="Torna subito al Globo / Home"
-      >
-        ← Globo / Home
-      </button>
-    </div>
-    )}
-    <div className="flex-1 min-h-0 flex flex-col pt-9">{children}</div>
-  </div>
+  <div className="relative w-full h-full flex flex-col bg-black">{children}</div>
 );
 
 function Have2WantPlusMain() {
@@ -941,6 +906,13 @@ function Have2WantPlusMain() {
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Mappa, 2=Meteo
   const [targetCoords, setTargetCoords] = useState(null);
+  // Azione comando per il Globo (eseguita da MapView3DContainer)
+  const [globeAction, setGlobeAction] = useState(null);
+  const globeActionSeq = useRef(0);
+  const dispatchGlobeAction = (id) => {
+    globeActionSeq.current += 1;
+    setGlobeAction({ id, seq: globeActionSeq.current });
+  };
   const scrollContainerRef = useRef(null);
 
   const navigateToPage = (index) => {
@@ -1475,6 +1447,7 @@ function Have2WantPlusMain() {
         focusSatelliteTrigger,
         setFocusSatelliteTrigger,
         setShowCreateModal,
+        globeAction,
       });
       case 5: return shell(MarketplacePage({
         listings,
@@ -1648,109 +1621,50 @@ function Have2WantPlusMain() {
         </div>
       )}
 
-      {/* Linguette bordo (edge tabs) - solo orizzontale (verticalLevel 0) */}
-      {verticalLevel === 0 && (
-        <>
-          {/* Linguetta sinistra - pagina precedente */}
-          {hasPrev && (
-            <button
-              onClick={() => navigateToPage(prevIndex)}
-              className="fixed left-0 top-1/2 -translate-y-1/2 z-50 w-10 h-32 rounded-r-xl font-black text-[9px] cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex flex-col items-center justify-center gap-1 writing-mode-vertical-rl text-orientation-mixed whitespace-nowrap"
-              style={{
-                background: `linear-gradient(to right, ${prevColor}10, ${prevColor}30)`,
-                borderRight: `2px solid ${prevColor}`,
-                color: prevColor,
-              }}
-              title={`Vai a: ${prevLabel}`}
-            >
-              {prevLabel}
-            </button>
-          )}
-
-          {/* Linguetta destra - pagina successiva */}
-          {hasNext && (
-            <button
-              onClick={() => navigateToPage(nextIndex)}
-              className="fixed right-0 top-1/2 -translate-y-1/2 z-50 w-10 h-32 rounded-l-xl font-black text-[9px] cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex flex-col items-center justify-center gap-1 writing-mode-vertical-rl text-orientation-mixed whitespace-nowrap"
-              style={{
-                background: `linear-gradient(to left, ${nextColor}10, ${nextColor}30)`,
-                borderLeft: `2px solid ${nextColor}`,
-                color: nextColor,
-              }}
-              title={`Vai a: ${nextLabel}`}
-            >
-              {nextLabel}
-            </button>
-          )}
-
-          {/* Linguetta alta Home -> Mappa (scende dal centro, sotto l'header Home) */}
-          {currentPageIndex === HOME_INDEX && (
-            <button
-              onClick={goVerticalUp}
-              className="fixed top-16 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-              style={{
-                background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
-                borderBottom: `2px solid #06b6d4`,
-                color: '#06b6d4',
-              }}
-              title="Giù: Mappa"
-            >
-              <ArrowDown className="w-4 h-4" /> Mappa
-            </button>
-          )}
-        </>
-      )}
-
-      {/* Linguette verticali - Mappa (level 1): entrambe in basso, nessuna overlap con la barra PageShell */}
-      {verticalLevel === 1 && (
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex items-end gap-1">
-          {/* Linguetta bassa Mappa -> Home (risale al livello 0) */}
-          <button
-            onClick={goVerticalDown}
-            className="h-7 w-24 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to top, #00ff6610, #00ff6630)`,
-              borderTop: `2px solid #00ff66`,
-              color: '#00ff66',
-            }}
-            title="Su: Home"
-          >
-            <ArrowUp className="w-4 h-4" /> Home
-          </button>
-          {/* Linguetta bassa Mappa -> Meteo (scende al livello 2) */}
-          <button
-            onClick={goVerticalUp}
-            className="h-7 w-24 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to top, #38bdf810, #38bdf830)`,
-              borderTop: `2px solid #38bdf8`,
-              color: '#38bdf8',
-            }}
-            title="Giù: Meteo"
-          >
-            <ArrowDown className="w-4 h-4" /> Meteo
-          </button>
-        </div>
-      )}
-
-      {/* Linguette verticali - Meteo (level 2): in basso, nessuna overlap con la barra PageShell */}
-      {verticalLevel === 2 && (
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex items-end gap-1">
-          {/* Linguetta bassa Meteo -> Mappa (risale al livello 1) */}
-          <button
-            onClick={goVerticalDown}
-            className="h-7 w-24 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to top, #06b6d410, #06b6d430)`,
-              borderTop: `2px solid #06b6d4`,
-              color: '#06b6d4',
-            }}
-            title="Su: Mappa"
-          >
-            <ArrowUp className="w-4 h-4" /> Mappa
-          </button>
-        </div>
-      )}
+      {/* Navigazione unificata: linguette auto-hide + menu flottante + X auto-hide */}
+      {(() => {
+        const isHome = currentPageIndex === HOME_INDEX;
+        const goHomeGlobal = () => {
+          setCurrentPageIndex(HOME_INDEX);
+          setVerticalLevel(0);
+          if (scrollContainerRef.current) {
+            const c = scrollContainerRef.current;
+            const ch = c.children[HOME_INDEX];
+            c.scrollLeft = ch ? ch.offsetLeft : HOME_INDEX * c.clientWidth;
+          }
+        };
+        const goBackGlobal = () => {
+          if (currentPageIndex < HOME_INDEX) navigateToPage(currentPageIndex + 1);
+          else if (currentPageIndex > HOME_INDEX) navigateToPage(currentPageIndex - 1);
+          else setVerticalLevel((v) => Math.max(0, v - 1));
+        };
+        const menuActions = [
+          { id: 'publish', label: 'Pubblica', icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },
+          { id: 'back', label: 'Indietro', icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
+          { id: 'home', label: 'Globo / Home', icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
+          { id: 'mappa', label: 'Mappa', icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
+          { id: 'meteo', label: 'Meteo', icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
+          { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
+        ];
+        if (isHome) {
+          menuActions.push(
+            { id: 'mondo', label: 'MONDO', icon: <Globe2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('MONDO') },
+            { id: '3d', label: '3D', icon: <Building2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('3D') },
+            { id: 'geo', label: 'GEO', icon: <Map className="w-5 h-5" />, onClick: () => dispatchGlobeAction('GEO') },
+            { id: 'urbano', label: 'URBANO', icon: <Building2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('URBANO') },
+            { id: 'allarga', label: 'ALLARGA', icon: <SlidersHorizontal className="w-5 h-5" />, onClick: () => dispatchGlobeAction('FULLSCREEN') },
+          );
+        }
+        const leftTab = hasPrev && prevPage ? { id: 'left', label: prevLabel, color: prevColor || '#00ff66', icon: React.createElement(prevPage.icon, { className: 'w-5 h-5' }), onClick: () => navigateToPage(prevIndex) } : null;
+        const rightTab = hasNext && nextPage ? { id: 'right', label: nextLabel, color: nextColor || '#00ff66', icon: React.createElement(nextPage.icon, { className: 'w-5 h-5' }), onClick: () => navigateToPage(nextIndex) } : null;
+        const topTab = isHome ? { id: 'top', label: 'Mappa', color: '#06b6d4', icon: <Map className="w-5 h-5" />, onClick: () => setVerticalLevel(1) } : null;
+        return (
+          <>
+            <AutoHideTabs left={leftTab} right={rightTab} top={topTab} enabled={verticalLevel === 0} />
+            <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={true} />
+          </>
+        );
+      })()}
 
       {/* Modali recuperati da aistudio_repo - collegati nel T-layout */}
       {showAIAssistant && (

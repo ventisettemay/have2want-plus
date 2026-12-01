@@ -317,6 +317,8 @@ export default function MapView3DContainer({
   hideNavControls = false,
   focusedSatelliteId = null,
   focusSatelliteTrigger = 0,
+  hideOverlayBars = false,
+  globeAction = null,
 }) {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -685,6 +687,34 @@ export default function MapView3DContainer({
     }
   };
 
+  // Comandi vista inviati dal FloatingMenu globale
+  useEffect(() => {
+    if (!globeAction || typeof globeAction.seq !== 'number') return;
+    switch (globeAction.id) {
+      case 'MONDO':
+        setLodLevel('GLOBO');
+        setGlobeSubMode('3D');
+        break;
+      case '3D':
+        setLodLevel('GLOBO');
+        setGlobeSubMode('3D');
+        break;
+      case 'GEO':
+        setLodLevel('GLOBO');
+        setGlobeSubMode('GEO');
+        break;
+      case 'URBANO':
+        handleExploreUrban3D();
+        break;
+      case 'FULLSCREEN':
+        handleToggleFullscreen();
+        break;
+      default:
+        break;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [globeAction?.seq]);
+
   return (
     <div
       className={
@@ -694,7 +724,7 @@ export default function MapView3DContainer({
       }
     >
       {/* PULSANTE FLUTTUANTE RIDUCI QUANDO LA CARTINA È ALLARGATA A TUTTO SCHERMO (solo vista Globo) */}
-      {isFullscreenMap && lodLevel === 'GLOBO' && (
+      {!hideOverlayBars && isFullscreenMap && lodLevel === 'GLOBO' && (
         <div className="absolute top-3.5 left-3.5 z-30 pointer-events-auto flex items-center gap-2 bg-black/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-zinc-700 shadow-2xl">
           <button
             id="btn-exit-fullscreen"
@@ -717,7 +747,7 @@ export default function MapView3DContainer({
         {/* Nessun banner invasivo sopra il globo */}
 
         {/* BARRA SUPERIORE IN URBANO 3D CON TASTO RITORNO, RIDUCI (SE FULLSCREEN) E SCROLL REGIONI */}
-        {lodLevel === 'URBANO_3D' && (
+        {!hideOverlayBars && lodLevel === 'URBANO_3D' && (
           <div className="absolute top-2.5 left-2.5 right-10 z-20 pointer-events-auto flex items-center gap-1.5 bg-black/85 backdrop-blur-md p-1 rounded-2xl border border-zinc-800 shadow-2xl">
             {isFullscreenMap && (
               <button
