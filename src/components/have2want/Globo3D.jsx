@@ -195,6 +195,13 @@ export default function Globo3D({
   const [territoryTab, setTerritoryTab] = useState('ITALIA');
   const flyToSatelliteRef = useRef(null);
 
+  // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
+  useEffect(() => {
+    if (focusedSatelliteId && flyToSatelliteRef.current) {
+      flyToSatelliteRef.current(focusedSatelliteId, false);
+    }
+  }, [focusedSatelliteId, focusSatelliteTrigger]);
+
   // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
   const [isMacroZoom, setIsMacroZoom] = useState(true);
   const isMacroRef = useRef(true);
