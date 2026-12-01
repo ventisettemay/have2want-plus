@@ -829,7 +829,7 @@ function Have2WantPlusMain() {
           </div>
         </div>
       </div>
-      <div className="flex-1 w-full h-full relative min-h-[500px]">
+      <div className="relative w-full" style={{ height: 'calc(100vh - 64px)', minHeight: '500px' }}>
         <MapView3DContainer
           listings={listings}
           currentProfile={user}
