@@ -345,7 +345,7 @@ export function searchGlobalProducts(query?: string, category?: string): GlobalP
   if (category && category !== 'ALL') {
     results = results.filter((p) => p.category === category);
   }
-  if (query && query.trim()) {
+  if (query && query?.trim()) {
     const q = query.toLowerCase().trim();
     results = results.filter(
       (p) =>

@@ -216,7 +216,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newDescription.trim()) {
+    if (!newTitle?.trim() || !newDescription?.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
       return;
     }
@@ -224,7 +224,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     // === COSTO IN PUNTI ===
     // Semplice (scritto a mano) = 2 punti | Con aiuto AI (voce) = 4 punti
     const cost = hasUsedVoiceAI ? 4 : 2;
-    const spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle.trim()}"`);
+    const spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle?.trim()}"`);
     if (!spend.success) {
       toast.error(`Ti servono ${cost} punti per pubblicare.`, {
         description: `Saldo attuale: ${spend.newBalance} punti. Guarda un video nell'Hub Ricompense per guadagnarli.`,
@@ -232,12 +232,12 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
       return;
     }
 
-    const normCity = newCity.trim().toLowerCase();
+    const normCity = newCity?.trim().toLowerCase();
     let cityCoord: { lat: number; lng: number } | null = CITY_COORDINATES[normCity] || null;
     let resolvedCountryCode: string | undefined;
 
     if (!cityCoord && normCity) {
-      const matchedCountry = findCountryByNameOrCode(newCity.trim());
+      const matchedCountry = findCountryByNameOrCode(newCity?.trim());
       if (matchedCountry && isValidCoord(matchedCountry.lat, matchedCountry.lng)) {
         cityCoord = { lat: matchedCountry.lat, lng: matchedCountry.lng };
         resolvedCountryCode = matchedCountry.code;
@@ -265,27 +265,27 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     const newListing: HaveWantListing = {
       id: `list-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       intent: newIntent,
-      title: newTitle.trim(),
-      description: newDescription.trim(),
+      title: newTitle?.trim(),
+      description: newDescription?.trim(),
       category: newCategory,
       subcategory: newSubcategory,
       piPrice: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(newPiPrice) : 0,
       price: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(localFiatPrice) : 0,
       currency: selectedCurrency,
-      concreteExchange: newIntent !== "VENDO" && newDesiredExchange.trim() ? {
+      concreteExchange: newIntent !== "VENDO" && newDesiredExchange?.trim() ? {
         offer: {
-          item: newTitle.trim(),
+          item: newTitle?.trim(),
           quantity: 1,
           unit: "pezzi",
           condition: "usato_ottimo"
         },
         wanted: {
-          item: newDesiredExchange.trim(),
+          item: newDesiredExchange?.trim(),
           quantity: 1,
           unit: "pezzi"
         },
         territorialScope: "citta_area",
-        itemOrServiceAccepted: newDesiredExchange.trim()
+        itemOrServiceAccepted: newDesiredExchange?.trim()
       } : undefined,
       author: {
         name: currentUser.name || "Pioniere Solidale",
@@ -293,16 +293,16 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         avatar: currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
         reputation: currentUser.reputation || 5.0,
         isPioneerVerified: true,
-        city: newCity.trim(),
-        province: newProvince.trim().toUpperCase()
+        city: newCity?.trim(),
+        province: newProvince?.trim().toUpperCase()
       },
       ...(cityCoord && isValidCoord(cityCoord.lat, cityCoord.lng)
         ? { lat: cityCoord.lat + fuzzyOffsetLat, lng: cityCoord.lng + fuzzyOffsetLng }
         : {}),
       ...(resolvedCountryCode ? { countryCode: resolvedCountryCode } : {}),
-      locationArea: `${newCity.trim()} (${newProvince.trim().toUpperCase()})`,
+      locationArea: `${newCity?.trim()} (${newProvince?.trim().toUpperCase()})`,
       isFuzzyLocation: true,
-      imageUrl: newImageUrl.trim() || (
+      imageUrl: newImageUrl?.trim() || (
         newCategory === "libri_scuola_cultura"
           ? "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&auto=format&fit=crop&q=80"
           : newCategory === "auto_moto_veicoli"
@@ -321,18 +321,18 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
     // Premio per pubblicazione di un annuncio reale (solo annunci non demo)
     if (!isDemoListing) {
-      awardPoints('REAL_LISTING_BASIC', `Pubblicazione annuncio: "${newTitle.trim()}"`);
+      awardPoints('REAL_LISTING_BASIC', `Pubblicazione annuncio: "${newTitle?.trim()}"`);
     }
 
     // Sincronizzazione con il Flat DB / Backend API REST Testnet
     publishProductApi({
-      product_name: newTitle.trim(),
+      product_name: newTitle?.trim(),
       specs_anno: "2024",
       user_lat: cityCoord.lat + fuzzyOffsetLat,
       user_lng: cityCoord.lng + fuzzyOffsetLng,
       is_18_plus: false,
       imageFile: selectedFile,
-      imageUrl: newImageUrl.trim() || undefined
+      imageUrl: newImageUrl?.trim() || undefined
     }).catch((err) => {
       console.warn("Testnet sync notification:", err);
     });

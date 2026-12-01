@@ -118,7 +118,7 @@ export function getCountryForListing(
     }
 
     // Cerca nazione / capitale nell'atlante
-    const tokens = norm.split(/[,/()|-]+/).map((t) => t.trim()).filter(Boolean);
+    const tokens = norm.split(/[,/()|-]+/).map((t) => t?.trim()).filter(Boolean);
     for (const tok of [norm, ...tokens]) {
       const resolved = findCountryByNameOrCode(tok);
       if (resolved) {

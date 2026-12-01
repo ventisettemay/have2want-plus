@@ -69,8 +69,8 @@ export function GlobalMarketplaceView({
     e.preventDefault();
     const updated: PartnerWalletConfig = {
       ...walletConfig,
-      payoutWalletAddress: tempWalletAddress.trim() || walletConfig.payoutWalletAddress,
-      partnerTrackingId: tempPartnerId.trim() || walletConfig.partnerTrackingId,
+      payoutWalletAddress: tempWalletAddress?.trim() || walletConfig.payoutWalletAddress,
+      partnerTrackingId: tempPartnerId?.trim() || walletConfig.partnerTrackingId,
     };
     savePartnerWalletConfig(updated);
     setWalletConfig(updated);

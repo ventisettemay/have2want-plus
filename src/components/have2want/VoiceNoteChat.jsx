@@ -102,14 +102,14 @@ export default function VoiceNoteChat({
   };
 
   const sendRecordedNote = () => {
-    if (!recordedAudioUrl && recordDuration === 0 && !textInput.trim()) return;
+    if (!recordedAudioUrl && recordDuration === 0 && !textInput?.trim()) return;
 
     const newMsg = {
       id: `msg-${Date.now()}`,
       sender: 'user',
       type: recordedAudioUrl ? 'voice' : 'text',
       durationText: recordedAudioUrl ? `0:${recordDuration.toString().padStart(2, '0')}` : null,
-      text: textInput.trim() || 'Nota vocale inviata',
+      text: textInput?.trim() || 'Nota vocale inviata',
       timestamp: 'Ora',
     };
 
@@ -323,7 +323,7 @@ export default function VoiceNoteChat({
               >
                 <Mic className="w-4 h-4" />
               </button>
-              {textInput.trim() && (
+              {textInput?.trim() && (
                 <button
                   onClick={sendRecordedNote}
                   className="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer transition-all"

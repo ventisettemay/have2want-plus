@@ -76,7 +76,7 @@ export function getMarketplaceOrder(orderId: string): MarketplaceOrder | null {
 }
 
 export function createMarketplaceOrder(input: MarketplaceOrderInput): MarketplaceOrder {
-  if (!input.listingId || !input.listingTitle.trim()) {
+  if (!input.listingId || !input.listingTitle?.trim()) {
     throw new Error('Annuncio non valido.');
   }
   if (!Number.isFinite(input.pricePi) || input.pricePi <= 0) {
@@ -96,7 +96,7 @@ export function createMarketplaceOrder(input: MarketplaceOrderInput): Marketplac
 
   const order: MarketplaceOrder = {
     ...input,
-    listingTitle: input.listingTitle.trim(),
+    listingTitle: input.listingTitle?.trim(),
     sellerName: input.sellerName || 'Pioniere',
     sellerUsername: input.sellerUsername || '',
     id: `h2w_ord_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -167,11 +167,11 @@ export function confirmOrderPickupWithQr(orderId: string, qrCode: string): Marke
 
   const order = orders[index];
   if (order.status !== 'paid') return null;
-  if (!qrCode || qrCode.trim().length < 4) return null;
+  if (!qrCode || qrCode?.trim().length < 4) return null;
 
   const updated: MarketplaceOrder = {
     ...order,
-    qrPickupCode: qrCode.trim(),
+    qrPickupCode: qrCode?.trim(),
     qrPickupValidated: true,
     pickupConfirmedAt: new Date().toISOString(),
     pickupConfirmedBy: order.buyerUsername,

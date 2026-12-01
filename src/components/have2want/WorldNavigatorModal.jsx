@@ -94,7 +94,7 @@ export default function WorldNavigatorModal({
 
   // Debounced search per qualsiasi luogo nel mondo (città, paese, comune, stato, regione)
   useEffect(() => {
-    if (!searchQuery || searchQuery.trim().length < 2) {
+    if (!searchQuery || searchQuery?.trim().length < 2) {
       setSearchResults([]);
       setIsSearching(false);
       return;
@@ -436,13 +436,13 @@ export default function WorldNavigatorModal({
           {/* TAB 1: RISULTATI DI RICERCA */}
           {activeTab === 'SEARCH' && (
             <div className="space-y-3">
-              {searchQuery.trim().length >= 2 && searchResults.length === 0 && !isSearching && (
+              {searchQuery?.trim().length >= 2 && searchResults.length === 0 && !isSearching && (
                 <div className="py-12 text-center text-slate-400 text-xs">
                   Nessun luogo trovato per "{searchQuery}". Prova con un'altra città, stato o comune.
                 </div>
               )}
 
-              {searchQuery.trim().length < 2 && (
+              {searchQuery?.trim().length < 2 && (
                 <div className="py-8 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
                   <Compass className="w-8 h-8 text-emerald-400/60 animate-pulse" />
                   <p className="font-bold text-slate-300 text-sm">Digita qualsiasi nome di località</p>

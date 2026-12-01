@@ -12,7 +12,7 @@ export function ExternalListings({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!query.trim() || country === 'ALL') {
+    if (!query?.trim() || country === 'ALL') {
       setList([]);
       return;
     }

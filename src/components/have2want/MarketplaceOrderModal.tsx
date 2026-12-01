@@ -73,7 +73,7 @@ export default function MarketplaceOrderModal({
     }
 
     if (mode === 'gift') {
-      const cleanRecipient = recipientUsername.trim().replace(/^@/, '');
+      const cleanRecipient = recipientUsername?.trim().replace(/^@/, '');
       if (!cleanRecipient) {
         setError('Inserisci lo username del Pioneer destinatario del regalo.');
         return;
@@ -94,20 +94,20 @@ export default function MarketplaceOrderModal({
         sellerUsername: listing.sellerUsername || '',
         pricePi,
         buyerUsername,
-        recipientUsername: mode === 'gift' ? recipientUsername.trim().replace(/^@/, '') : undefined,
-        giftMessage: mode === 'gift' ? giftMessage.trim() || undefined : undefined,
+        recipientUsername: mode === 'gift' ? recipientUsername?.trim().replace(/^@/, '') : undefined,
+        giftMessage: mode === 'gift' ? giftMessage?.trim() || undefined : undefined,
       });
 
       const payment = await executePiSdkPayment({
         amount: pricePi,
         memo: mode === 'gift'
-          ? `Regalo HAVE2WANT: ${listing.title} per @${recipientUsername.trim().replace(/^@/, '')}`
+          ? `Regalo HAVE2WANT: ${listing.title} per @${recipientUsername?.trim().replace(/^@/, '')}`
           : `Acquisto HAVE2WANT: ${listing.title}`,
         metadata: {
           orderId: order.id,
           listingId: listing.id,
           type: mode === 'gift' ? 'gift' : 'purchase',
-          recipientUsername: mode === 'gift' ? recipientUsername.trim().replace(/^@/, '') : null,
+          recipientUsername: mode === 'gift' ? recipientUsername?.trim().replace(/^@/, '') : null,
         },
       });
 
@@ -115,7 +115,7 @@ export default function MarketplaceOrderModal({
         const confirmed = confirmMarketplaceOrderPayment(order.id, payment.txId);
         toast.success(
           mode === 'gift'
-            ? `🎁 Regalo confermato per @${recipientUsername.trim().replace(/^@/, '')}`
+            ? `🎁 Regalo confermato per @${recipientUsername?.trim().replace(/^@/, '')}`
             : '✅ Ordine confermato',
           { description: `Pagamento Pi registrato: ${payment.txId.slice(0, 18)}...` }
         );

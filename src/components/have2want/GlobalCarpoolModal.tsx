@@ -46,28 +46,28 @@ export default function GlobalCarpoolModal({
 
   const handlePublishTrip = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!origin.trim() || !destination.trim()) {
+    if (!origin?.trim() || !destination?.trim()) {
       toast.error('Inserisci almeno la città di partenza e di destinazione!');
       return;
     }
 
     const intermediateArray = stops
       .split(',')
-      .map((s) => s.trim())
+      .map((s) => s?.trim())
       .filter(Boolean);
 
     const newTrip: CarpoolTrip = {
       id: `trip-${Date.now()}`,
       driverName: 'Tu (Pioneer)',
       driverRating: 5.0,
-      originCity: origin.trim(),
-      destinationCity: destination.trim(),
+      originCity: origin?.trim(),
+      destinationCity: destination?.trim(),
       intermediateStops: intermediateArray,
       departureDate: date || 'Prossimamente',
       departureTime: time || '10:00',
       availableSeats: Number(seats) || 2,
       vehicleModel: 'Auto Personale',
-      notes: notes.trim() || 'Viaggio condiviso tra privati in libertà.',
+      notes: notes?.trim() || 'Viaggio condiviso tra privati in libertà.',
       contactType: 'chat_diretta',
       suggestedPiContribution: 'Accordo libero tra utenti'
     };

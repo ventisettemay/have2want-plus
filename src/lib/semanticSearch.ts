@@ -224,7 +224,7 @@ export function semanticSearch(
   guides: any[],
   options: { topK?: number; minScore?: number } = {}
 ): SemanticSearchResult[] {
-  if (!query.trim() || guides.length === 0) return [];
+  if (!query?.trim() || guides.length === 0) return [];
   
   const { topK = 10, minScore = 0.1 } = options;
   
@@ -272,7 +272,7 @@ export function hybridSearch(
   guides: any[],
   options: { topK?: number } = {}
 ): SemanticSearchResult[] {
-  if (!query.trim()) return guides.slice(0, options.topK || 10).map(g => ({
+  if (!query?.trim()) return guides.slice(0, options.topK || 10).map(g => ({
     id: g.id,
     score: 1,
     title: g.title,

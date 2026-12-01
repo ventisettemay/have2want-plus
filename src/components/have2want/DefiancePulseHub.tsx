@@ -132,7 +132,7 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     const resolvedUrl = resolveCreatorMediaSource(mediaUrl, localFile);
-    if (!creatorName.trim() || !title.trim() || !resolvedUrl) {
+    if (!creatorName?.trim() || !title?.trim() || !resolvedUrl) {
       toast.error('Compila nome creator, titolo e fornisci un media (URL o file locale)');
       return;
     }
@@ -141,9 +141,9 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
     try {
       const newItem: CreatorPromoItem = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        creatorName: creatorName.trim(),
+        creatorName: creatorName?.trim(),
         format,
-        title: title.trim(),
+        title: title?.trim(),
         mediaUrl: resolvedUrl,
         placement,
         pinCoords:

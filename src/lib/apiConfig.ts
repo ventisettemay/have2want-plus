@@ -18,7 +18,7 @@ export function getApiBaseUrl(overrideBase?: string): string {
         })();
 
   if (typeof candidate === 'string') {
-    const trimmed = candidate.trim().replace(/\/+$/, '');
+    const trimmed = candidate?.trim().replace(/\/+$/, '');
     if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
       return trimmed;
     }

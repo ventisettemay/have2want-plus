@@ -197,7 +197,7 @@ function normalizeRad(angle: number): number {
 
 export function parseCelesTrakEpochMs(epochStr: string): number | null {
   if (!epochStr || typeof epochStr !== 'string') return null;
-  const trimmed = epochStr.trim();
+  const trimmed = epochStr?.trim();
   const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`;
   const ms = Date.parse(normalized);
   return Number.isFinite(ms) ? ms : null;
@@ -231,7 +231,7 @@ function isValidOmmRecord(raw: any): raw is CelesTrakOmmRecord {
 }
 
 function toSgp4OmmJson(omm: CelesTrakOmmRecord): OMMJsonObject {
-  const epochTrimmed = omm.EPOCH.trim().replace(/Z$/i, '');
+  const epochTrimmed = omm.EPOCH?.trim().replace(/Z$/i, '');
   return {
     OBJECT_NAME: omm.OBJECT_NAME,
     OBJECT_ID: omm.OBJECT_ID || '2000-001A',

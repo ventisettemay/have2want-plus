@@ -99,7 +99,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
       }
 
       // Filtro per ricerca testuale
-      if (searchQuery.trim()) {
+      if (searchQuery?.trim()) {
         const q = searchQuery.toLowerCase();
         const text = `${item.title || ''} ${item.description || ''} ${item.city || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
         if (!text.includes(q)) return false;

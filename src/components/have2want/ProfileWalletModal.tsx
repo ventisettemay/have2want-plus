@@ -64,7 +64,7 @@ export default function ProfileWalletModal({
 
   const handleSaveCitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = cityInput.trim();
+    const cleaned = cityInput?.trim();
     onSaveCity(cleaned);
     toast.success(
       cleaned
