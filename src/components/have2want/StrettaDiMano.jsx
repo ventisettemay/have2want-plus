@@ -34,7 +34,7 @@ export default function StrettaDiMano({
 
   const handleConfirmExchange = async () => {
     if (expectedPin) {
-      if (pinInput.trim() !== expectedPin) {
+      if (pinInput?.trim() !== expectedPin) {
         toast.error('Codice PIN obbligatorio errato o mancante. Richiedi il codice esatto all\'altra parte.');
         setShowOptionalPin(true);
         return;

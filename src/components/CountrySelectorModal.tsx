@@ -43,7 +43,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
       if (activeContinent !== 'ALL' && country.continent !== activeContinent) {
         return false;
       }
-      if (searchQuery.trim()) {
+      if (searchQuery?.trim()) {
         const q = norm(searchQuery);
         const matchesName = norm(country.name).includes(q);
         const matchesNative = norm(country.nativeName).includes(q);

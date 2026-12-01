@@ -34,7 +34,7 @@ export function resolveCreatorMediaSource(rawUrl: string, localFile?: File | nul
   if (localFile && FREE_SERVICES_CONFIG.allowLocalObjectUrl) {
     return URL.createObjectURL(localFile);
   }
-  return rawUrl.trim();
+  return rawUrl?.trim();
 }
 
 /**

@@ -262,7 +262,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
     imgPayload?: { dataUrl: string; name: string; file?: File } | null
   ) => {
     const currentImg = imgPayload !== undefined ? imgPayload : attachedImageRef.current;
-    const text = rawText.trim();
+    const text = rawText?.trim();
     if (!text && !currentImg) return;
 
     const userDisplayText = text || (currentImg ? `[Foto: ${currentImg.name}]` : "");
@@ -387,7 +387,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
   const handleAsk = (e: React.FormEvent) => {
     e.preventDefault();
-    const text = inputQuery.trim();
+    const text = inputQuery?.trim();
     if (!text && !attachedImage) return;
     sendToBackendAndClassify(text, userCoords.lat, userCoords.lng, attachedImage);
   };

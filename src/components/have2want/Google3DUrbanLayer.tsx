@@ -27,7 +27,7 @@ declare global {
 export function getConfiguredGoogleMapsKey(): string {
   try {
     const raw = (import.meta as any)?.env?.VITE_GOOGLE_MAPS_API_KEY;
-    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    const trimmed = typeof raw === 'string' ? raw?.trim() : '';
     if (!trimmed || trimmed === 'MY_GOOGLE_MAPS_API_KEY' || trimmed === 'PLACEHOLDER') return '';
     return trimmed;
   } catch {

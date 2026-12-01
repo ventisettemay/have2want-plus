@@ -44,7 +44,7 @@ export default function BusinessSponsorModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !description.trim()) {
+    if (!name?.trim() || !description?.trim()) {
       toast.error('Compila almeno il nome dell\'attività e una breve descrizione!');
       return;
     }
@@ -68,10 +68,10 @@ export default function BusinessSponsorModal({
     try {
       const paymentResult = await executePiSdkPayment({
         amount: pricing.currentPricePi,
-        memo: `HAVE2WANT Vetrina 3D 7gg: ${name.trim()}`,
+        memo: `HAVE2WANT Vetrina 3D 7gg: ${name?.trim()}`,
         metadata: {
           type: 'shop_sponsorship_7d',
-          businessName: name.trim(),
+          businessName: name?.trim(),
           countryCode,
           pricePi: pricing.currentPricePi,
         },
@@ -86,12 +86,12 @@ export default function BusinessSponsorModal({
       }
 
       const effectivePi = Boolean(piAccepted);
-      const effectiveAd = Boolean(hasAd || promo.trim().length > 0);
-      const effectivePromo = effectiveAd ? (promo.trim() || 'Volantino promozionale attivo in vetrina') : '';
+      const effectiveAd = Boolean(hasAd || promo?.trim().length > 0);
+      const effectivePromo = effectiveAd ? (promo?.trim() || 'Volantino promozionale attivo in vetrina') : '';
 
       const newBiz = {
         id: `biz-${Date.now()}`,
-        name: name.trim(),
+        name: name?.trim(),
         category,
         categoryLabel: category === 'ospitalita' ? 'Hotel, B&B & Ospitalità' : category === 'ristorazione' ? 'Ristorazione & Bar' : category === 'tecnologia' ? 'Informatica & Rigenerazione' : category === 'bio_agricoltura' ? 'Prodotti Bio & KM0' : 'Artigianato & Servizi',
         badge: effectivePi && effectiveAd ? 'Gold Verified' : effectivePi ? 'Pi Merchant' : 'Gold Verified',
@@ -102,7 +102,7 @@ export default function BusinessSponsorModal({
         lng: baseLng + (Math.random() - 0.5) * 0.004,
         rating: 5.0,
         reviewCount: 1,
-        description: description.trim(),
+        description: description?.trim(),
         promo: effectivePromo,
         adHeadline: effectiveAd ? effectivePromo : undefined,
         piAccepted: effectivePi,
@@ -116,8 +116,8 @@ export default function BusinessSponsorModal({
         piPaymentId: paymentResult.paymentId || paymentResult.txId,
         txId: paymentResult.txId,
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        phone: phone.trim(),
-        website: website.trim() || 'https://pinetwork.com',
+        phone: phone?.trim(),
+        website: website?.trim() || 'https://pinetwork.com',
         hours,
         voiceIntro: `Ciao! Benvenuti da ${name}. Scopri le nostre offerte in risalto sulla mappa 3D!`
       };

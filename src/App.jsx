@@ -294,7 +294,7 @@ function Have2WantPlusMain() {
         return catKey === selectedCategory;
       });
     }
-    if (searchQuery.trim()) {
+    if (searchQuery?.trim()) {
       const q = searchQuery.toLowerCase();
       pool = pool.filter((item) => {
         const title = (item.title || '').toLowerCase();

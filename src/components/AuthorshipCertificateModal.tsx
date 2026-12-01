@@ -101,7 +101,7 @@ export const AuthorshipCertificateModal: React.FC<AuthorshipCertificateModalProp
   // Funzione di calcolo SHA-256 in memoria volatile tramite Web Cryptography API (mai salvato su disco o rete)
   const computeSha256 = async (str: string): Promise<string> => {
     try {
-      const buffer = new TextEncoder().encode(str.trim().toLowerCase());
+      const buffer = new TextEncoder().encode(str?.trim().toLowerCase());
       const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
       return Array.from(new Uint8Array(hashBuffer))
         .map(b => b.toString(16).padStart(2, '0'))
@@ -132,9 +132,9 @@ export const AuthorshipCertificateModal: React.FC<AuthorshipCertificateModalProp
     // Recupera l'intero testo immesso (o dai 3 campi o dalla casella singola)
     let fullInput = "";
     if (useFullPhrase) {
-      fullInput = fullPhraseInput.trim();
+      fullInput = fullPhraseInput?.trim();
     } else {
-      if (!ownerNickInput.trim() || !friendNameInput.trim() || !friendBirthInput.trim()) {
+      if (!ownerNickInput?.trim() || !friendNameInput?.trim() || !friendBirthInput?.trim()) {
         toast.error("Compila tutti e 3 i requisiti segreti per la convalida!");
         return;
       }
@@ -221,7 +221,7 @@ export const AuthorshipCertificateModal: React.FC<AuthorshipCertificateModalProp
 
   // Verifica Codici Notarili Pubblici
   const handleVerifyPublicCode = () => {
-    const cleanUpper = verifyInput.trim().toUpperCase();
+    const cleanUpper = verifyInput?.trim().toUpperCase();
     if (
       cleanUpper === AUTHORSHIP_DATA.genesisIdentityWord ||
       cleanUpper === AUTHORSHIP_DATA.masterOwnershipKey ||

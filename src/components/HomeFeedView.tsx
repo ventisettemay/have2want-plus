@@ -371,7 +371,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       }
 
       // 4. Search query
-      if (searchQuery.trim()) {
+      if (searchQuery?.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesTitle = (listing.title || "").toLowerCase().includes(query);
         const matchesDesc = (listing.description || "").toLowerCase().includes(query);
@@ -386,7 +386,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newDescription.trim()) return;
+    if (!newTitle?.trim() || !newDescription?.trim()) return;
 
     const defaultImages: Record<string, string> = {
       casa_fai_da_te: "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?w=600&auto=format&fit=crop&q=80",
@@ -398,7 +398,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       rete_specialisti_supporto: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80",
     };
 
-    const trimmedCity = newCity.trim();
+    const trimmedCity = newCity?.trim();
     const normCity = trimmedCity.toLowerCase();
     let resolvedLat: number | undefined;
     let resolvedLng: number | undefined;
@@ -436,22 +436,22 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     const created: HaveWantListing = {
       id: `listing-${Date.now()}`,
       intent: newIntent,
-      title: newTitle.trim(),
-      description: newDescription.trim(),
+      title: newTitle?.trim(),
+      description: newDescription?.trim(),
       category: newCategory,
       subcategory: newSubcategory,
       piPrice: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(newPiPrice) : 0,
       price: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(localFiatPrice) : 0,
       currency: selectedCurrency,
-      concreteExchange: newIntent !== "VENDO" && newDesiredExchange.trim() ? {
+      concreteExchange: newIntent !== "VENDO" && newDesiredExchange?.trim() ? {
         offer: {
-          item: newTitle.trim(),
+          item: newTitle?.trim(),
           quantity: 1,
           unit: "pezzi",
           condition: "usato_ottimo",
         },
         wanted: {
-          item: newDesiredExchange.trim(),
+          item: newDesiredExchange?.trim(),
           quantity: 1,
           unit: "pezzi",
         },
@@ -470,7 +470,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       ...(resolvedCountryCode ? { countryCode: resolvedCountryCode } : {}),
       locationArea: newProvince ? `${newCity || "Territorio"} (${newProvince})` : (newCity || "Territorio"),
       isFuzzyLocation: true,
-      imageUrl: newImageUrl.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,
+      imageUrl: newImageUrl?.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,
       createdAt: "Pochi istanti fa",
       tags: [newCategory, newIntent, newCity],
       status: "active",
@@ -487,7 +487,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   };
 
   const handleSendQuickMessage = () => {
-    if (!quickContactListing || !contactMessage.trim()) return;
+    if (!quickContactListing || !contactMessage?.trim()) return;
     setMessageSentToast(true);
     setTimeout(() => {
       setMessageSentToast(false);
@@ -665,7 +665,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       <main className="flex-1 w-full px-4 sm:px-8 py-6 max-w-none">
 
         {/* CASO A: NESSUNA SEZIONE SELEZIONATA E NESSUNA RICERCA ATTIVA -> 3 SCHEDE CHIAVE CHIARE E INTUITIVE */}
-        {selectedSection === null && !searchQuery.trim() ? (
+        {selectedSection === null && !searchQuery?.trim() ? (
           <div className="w-full space-y-8 animate-in fade-in duration-200 max-w-6xl mx-auto">
             
             <div className="space-y-1 text-center sm:text-left">

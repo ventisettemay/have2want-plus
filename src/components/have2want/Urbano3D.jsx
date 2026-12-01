@@ -287,7 +287,7 @@ export default function Urbano3D({
 
   // Ricerca immediata di vie, città, piazze o commercianti direttamente dalla barra in Urbano 3D
   useEffect(() => {
-    const clean = placeSearchQuery.trim();
+    const clean = placeSearchQuery?.trim();
     if (clean.length < 2) {
       setPlaceSearchResults([]);
       setIsSearchingPlace(false);

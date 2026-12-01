@@ -38,7 +38,7 @@ export default function CraftMemoryModal({
     const matchesCategory =
       selectedCategory === 'ALL' || g.category === selectedCategory;
     const matchesSearch =
-      !searchQuery.trim() ||
+      !searchQuery?.trim() ||
       g.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       g.categoryLabel.toLowerCase().includes(searchQuery.toLowerCase()) ||
       g.sayingOrWisdom.toLowerCase().includes(searchQuery.toLowerCase());

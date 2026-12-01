@@ -2557,11 +2557,11 @@ export function handleCountrySelection(
   atlasData: Record<string, { lat: number; lng: number; zoom?: number }> = WORLD_ATLAS_LOOKUP
 ) {
   const rawName = String(countryName || '');
-  const normalizedKey = rawName.trim().toLowerCase();
+  const normalizedKey = rawName?.trim().toLowerCase();
   const normalizedDeaccented = normalizeAtlasKey(rawName);
 
   const countryEntry =
-    Object.entries(atlasData).find(([key]) => key.trim().toLowerCase() === normalizedKey) ||
+    Object.entries(atlasData).find(([key]) => key?.trim().toLowerCase() === normalizedKey) ||
     Object.entries(atlasData).find(([key]) => normalizeAtlasKey(key) === normalizedDeaccented);
 
   if (countryEntry && countryEntry[1]) {
@@ -2621,7 +2621,7 @@ export interface WorldPlaceResult {
 
 // 2. MOTORE DI RICERCA UNIVERSALE: Cerca QUALSIASI città, paese, regione, stato nel mondo
 export async function searchAnyWorldPlace(query: string): Promise<WorldPlaceResult[]> {
-  const cleanQ = query.trim();
+  const cleanQ = query?.trim();
   if (!cleanQ || cleanQ.length < 2) return [];
 
   const results: WorldPlaceResult[] = [];

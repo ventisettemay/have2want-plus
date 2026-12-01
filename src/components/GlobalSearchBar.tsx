@@ -132,7 +132,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const cleanQuery = searchTerm.trim().toLowerCase();
+  const cleanQuery = searchTerm?.trim().toLowerCase();
 
   // Polymorphic Match Calculations
   // 1. Nations Match (Macro LOD)

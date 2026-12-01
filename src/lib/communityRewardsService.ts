@@ -587,7 +587,7 @@ export async function executePiWithdrawal(
     };
   }
 
-  if (!walletAddress || walletAddress.trim().length < 6) {
+  if (!walletAddress || walletAddress?.trim().length < 6) {
     return {
       success: false,
       error: 'Inserisci un indirizzo Pi Wallet o Username Pioneer valido.',
@@ -615,7 +615,7 @@ export async function executePiWithdrawal(
         headers,
         body: JSON.stringify({
           requestedPi,
-          walletAddress: walletAddress.trim(),
+          walletAddress: walletAddress?.trim(),
           pioneerUsername: pioneerUsername || state.pioneerUsername,
           uid,
           idempotencyKey,
