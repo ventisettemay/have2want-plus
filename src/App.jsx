@@ -811,7 +811,7 @@ function Have2WantPlusMain() {
 
   const HomePage = () => (
     <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
+      <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm z-20">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800">
@@ -831,6 +831,7 @@ function Have2WantPlusMain() {
       </div>
       <div className="relative w-full" style={{ height: 'calc(100vh - 64px)', minHeight: '500px' }}>
         <MapView3DContainer
+          hideNavControls={true}
           listings={listings}
           currentProfile={user}
           filter={activeFilter}
