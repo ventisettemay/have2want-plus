@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getCachedPiRealPrice } from '@/lib/piRealPriceService';
+import { applyGeoPrivacy } from '@/lib/geoPrivacy';
 
 export interface ListingDetailItem {
   id: string;
@@ -109,7 +110,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   // Privacy-blind coordinate logic: centroid before handshake, exact after handshake confirmation
   const getAuthorizedCoordinates = () => {
     if (!listing) return { lat: 0, lng: 0, isCentroid: true };
-    
+
     // If handshake confirmed, use exact coordinates (handshakeConfirmed comes from parent)
     if (handshakeConfirmed && listing.lat && listing.lng) {
       return { 
@@ -118,63 +119,10 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
         isCentroid: false 
       };
     }
-    
-    // Before handshake: use centroid (~2.5km) for privacy
-    const cityName = listing.city || listing.region || 'Territorio';
-    const rawLat = listing.lat || listing.exact_lat || 0;
-    const rawLng = listing.lng || listing.exact_lng || 0;
-    
-    if (rawLat && rawLng) {
-      // Use deterministic centroid calculation (same as geoPrivacy)
-      const normalized = (listing.city || '').trim().toLowerCase();
-      const KNOWN_CENTROIDS: Record<string, {lat: number, lng: number}> = {
-        'roma': { lat: 41.8931, lng: 12.4828 },
-        'milano': { lat: 45.4642, lng: 9.1900 },
-        'torino': { lat: 45.0703, lng: 7.6869 },
-        'asti': { lat: 44.9008, lng: 8.2065 },
-        'napoli': { lat: 40.8518, lng: 14.2681 },
-        'firenze': { lat: 43.7696, lng: 11.2558 },
-        'bologna': { lat: 44.4949, lng: 11.3426 },
-        'genova': { lat: 44.4056, lng: 8.9463 },
-        'palermo': { lat: 38.1157, lng: 13.3615 },
-        'bari': { lat: 41.1171, lng: 16.8719 },
-        'catania': { lat: 37.5079, lng: 15.0830 },
-        'venezia': { lat: 45.4408, lng: 12.3155 },
-        'verona': { lat: 45.4384, lng: 10.9916 },
-        'cagliari': { lat: 39.2238, lng: 9.1217 },
-        'trieste': { lat: 45.6495, lng: 13.7768 },
-        'madrid': { lat: 40.4168, lng: -3.7038 },
-        'barcelona': { lat: 41.3851, lng: 2.1734 },
-        'paris': { lat: 48.8566, lng: 2.3522 },
-        'berlin': { lat: 52.5200, lng: 13.4050 },
-        'london': { lat: 51.5074, lng: -0.1278 },
-        'new york': { lat: 40.7128, lng: -74.0060 },
-        'tokyo': { lat: 35.6762, lng: 139.6503 },
-      };
-      
-      let centroidLat = listing.lat || 0;
-      let centroidLng = listing.lng || 0;
-      
-      if (KNOWN_CENTROIDS[normalized]) {
-        centroidLat = KNOWN_CENTROIDS[normalized].lat;
-        centroidLng = KNOWN_CENTROIDS[normalized].lng;
-      } else if (listing.lat && listing.lng) {
-        // Deterministic offset for privacy (~2.5km)
-        let hash = 0;
-        for (let i = 0; i < normalized.length; i++) {
-          hash = (hash << 5) - hash + normalized.charCodeAt(i);
-          hash |= 0;
-        }
-        const offsetLat = ((Math.abs(hash) % 100) / 1000) - 0.05;
-        const offsetLng = (((Math.abs(hash >> 3)) % 100) / 1000) - 0.05;
-        centroidLat = Number((Math.round((listing.lat + offsetLat) * 100) / 100).toFixed(4));
-        centroidLng = Number((Math.round((listing.lng + offsetLng) * 100) / 100).toFixed(4));
-      }
-      
-      return { lat: centroidLat, lng: centroidLng, isCentroid: true };
-    }
-    
-    return { lat: 0, lng: 0, isCentroid: true };
+
+    // Coordinate non confermate: usa applyGeoPrivacy(listing, true) (centroide protetto)
+    const masked = applyGeoPrivacy(listing, true);
+    return { lat: masked.lat, lng: masked.lng, isCentroid: true };
   };
 
   const authorizedCoords = getAuthorizedCoordinates();
@@ -182,8 +130,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const handleNavigateToMap = (profile: 'driving' | 'walking') => {
     if (!onNavigateToMap || !listing) return;
     onClose();
-    // Pass the authorized coordinates and profile to parent for navigation
-    onNavigateToMap(listing, profile);
+    // Passa l'annuncio con le coordinate autorizzate (centroide se non confermate)
+    onNavigateToMap({ ...listing, lat: authorizedCoords.lat, lng: authorizedCoords.lng }, profile);
   };
 
   return (

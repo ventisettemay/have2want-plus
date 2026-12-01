@@ -534,6 +534,7 @@ const MappaPage = ({
   sponsoredBusinesses,
   creatorPromos,
   goVerticalDown,
+  onLocationChange,
 }) => {
   const [pendingRoute, setPendingRoute] = React.useState(null);
   React.useEffect(() => {
@@ -585,8 +586,10 @@ const MappaPage = ({
         } : null}
         onLocationChange={(place) => {
           if (place && isValidCoord(place.lat, place.lng)) {
+            if (onLocationChange) onLocationChange(place);
           }}
         }
+        pendingRoute={pendingRoute}
         filter={activeFilter}
         filteredListings={listings}
         onSelectListing={handleBuildingSelect}
@@ -970,6 +973,19 @@ function Have2WantPlusMain() {
       setSelectedCountry(country);
     }
   }, [targetCoords, resolvingCoords, resolveCountryFromCoords, selectedCountry]);
+
+  // Aggiorna targetCoords + selectedCountry dalla selezione punto sulla Mappa 3D
+  const handleMapLocationChange = (place) => {
+    if (!place || !isValidCoord(place.lat, place.lng)) return;
+    setTargetCoords({
+      lat: place.lat,
+      lng: place.lng,
+      countryName: place.countryName || place.name || '',
+      countryCode: place.countryCode || 'GLOBAL',
+    });
+    const country = resolveCountryFromCoords(place.lat, place.lng);
+    if (country) setSelectedCountry(country);
+  };
 
   const onSaveCity = (city) => {
     const cleaned = city.trim();
@@ -1627,6 +1643,7 @@ function Have2WantPlusMain() {
                     sponsoredBusinesses={sponsoredBusinesses}
                     creatorPromos={creatorPromos}
                     goVerticalDown={goVerticalDown}
+                    onLocationChange={handleMapLocationChange}
                   />
                 ),
               })}
@@ -1720,7 +1737,7 @@ function Have2WantPlusMain() {
           onSelectMeetingPoint={(point) => {
             if (point && isValidCoord(point.lat, point.lng)) {
               setTargetCoords({ lat: point.lat, lng: point.lng, countryName: point.city, countryCode: point.countryCode || 'GLOBAL' });
-              setVerticalLevel(2);
+              setVerticalLevel(1);
               const country = resolveCountryFromCoords(point.lat, point.lng);
               if (country) setSelectedCountry(country);
               toast.success(`Punto d'incontro impostato: ${point.label || point.city}`);

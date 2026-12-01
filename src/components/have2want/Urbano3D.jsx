@@ -199,6 +199,7 @@ export default function Urbano3D({
   isFullscreen = false,
   onToggleFullscreen = null,
   activeChannel = null,
+  pendingRoute = null,
 }) {
   const initialPlaceCoords = getInitialTargetCoords(placeData);
   const effectiveLat =
@@ -1829,6 +1830,18 @@ export default function Urbano3D({
     }
     return null;
   };
+
+  // Avvia la rotta quando pendingRoute viene fornito (letto da MappaPage / sessionStorage)
+  useEffect(() => {
+    if (!pendingRoute) return;
+    const { destLat, destLng, destName, profile } = pendingRoute || {};
+    if (!isValidCoord(destLat, destLng)) return;
+    const timer = setTimeout(() => {
+      handleCalculateRoute(destLat, destLng, destName || 'Destinazione', profile || 'driving');
+    }, 700);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingRoute]);
 
   const stopTurnByTurnNavigation = () => {
     if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation?.clearWatch) {
