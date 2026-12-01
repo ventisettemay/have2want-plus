@@ -149,6 +149,578 @@ Specifiche Moduli di Sicurezza e Privacy:
 - Visibility Manager: Filtro moderazione integrato + preferenze di vicinanza (Near You / Community / Everywhere).
 - Stretta di Mano: Accordo sicuro e riservato con protocollo crittografico, PIN e conferma dal vivo.`;
 
+// ============================================================================
+// COMPONENTI PAGINA A LIVELLO SUPERIORE (spostati fuori da Have2WantPlusMain)
+// Corpi identici all'originale, solo aggiunta di props esatte per stabilità React.
+// ============================================================================
+
+const MeteoPage = ({ selectedCountry, targetCoords }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-sky-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300">
+            <CloudSun className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Meteo Live</h1>
+            <p className="text-sm text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌤️ Previsioni 14 giorni</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌧️ Radar precipitazioni</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌊 Meteo marino</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">⚠️ Allerte</span>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 py-6">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
+          <h3 className="text-lg font-black text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
+          <p className="text-zinc-400">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
+        </div>
+        <LiveWeatherModal
+          inline
+          place={
+            selectedCountry
+              ? {
+                  name: selectedCountry.name,
+                  countryName: selectedCountry.name,
+                  lat: selectedCountry.lat,
+                  lng: selectedCountry.lng,
+                  timezone: selectedCountry.timezone || 'UTC',
+                }
+              : targetCoords
+                ? {
+                    name: 'Posizione selezionata',
+                    countryName: targetCoords.countryName || targetCoords.countryCode || 'Mondo',
+                    lat: targetCoords.lat,
+                    lng: targetCoords.lng,
+                    timezone: 'UTC',
+                  }
+                : null
+          }
+          country={selectedCountry || (targetCoords ? { code: targetCoords.countryCode || 'GLOBAL', name: targetCoords.countryName || 'Mondo', lat: targetCoords.lat, lng: targetCoords.lng } : null)}
+          weatherEffectsEnabled={true}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+const ChatPage = ({ currentUser }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <MessageSquare className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Chat & Videochat</h1>
+            <p className="text-sm text-emerald-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <PiChatUnifiedHub
+        currentUserId={currentUser?.id || 'current_user'}
+        isOpen={true}
+        onClose={() => {}}
+      />
+    </div>
+  </div>
+);
+
+const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-300">
+            <Film className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Defiance Pulse</h1>
+            <p className="text-sm text-rose-400/80">Video, musica e creazione video AI</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <DefiancePulseHub
+          isOpen={true}
+          onClose={() => {}}
+          currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
+          onPublishPromo={async (item) => {
+            const ok = await publishCreatorPromoToCloud({
+              creatorName: item.creatorName,
+              format: item.format,
+              title: item.title,
+              mediaUrl: item.mediaUrl,
+              placement: item.placement,
+              pinCoords: item.pinCoords,
+            });
+            if (ok) {
+              setCreatorPromos((prev) => [item, ...prev]);
+            }
+          }}
+        />
+        <div className="pt-4 border-t border-zinc-800">
+          <VideoCreator
+            isOpen={true}
+            onClose={() => {}}
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activeCategoryKey, handleCategorySelect, listingsCountsByCategory, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            <Megaphone className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Pubblicità & Creazioni</h1>
+            <p className="text-sm text-amber-400/80">Vetrine sponsorizzate, H2W Ads, Pi Ads, AI Creator</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <CreativeStudio
+          isOpen={true}
+          onClose={() => {}}
+          currentUserId={currentUser?.id}
+        />
+        <div className="pt-4 border-t border-zinc-800">
+          <BusinessSponsorModal
+            isOpen={true}
+            onClose={() => {}}
+            onAddSponsoredBusiness={(newBiz) => {
+              publishShopToCloud(newBiz).then((ok) => {
+                if (ok) {
+                  setSponsoredBusinesses((prev) => [...prev, newBiz]);
+                  toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
+                    description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
+                  });
+                }
+              });
+            }}
+            currentLocation={{
+              lat: selectedCountry?.lat || 0,
+              lng: selectedCountry?.lng || 0,
+              city: selectedCountry?.name || '',
+              region: selectedCountry?.name || '',
+              countryCode: selectedCountry?.code || ''
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const SoccorsoPage = ({ selectedCountry }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Soccorso</h1>
+            <p className="text-sm text-red-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <WorldEmergencyModal
+        isOpen={true}
+        onClose={() => {}}
+        defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
+      />
+    </div>
+  </div>
+);
+
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <Wallet className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Profilo & Wallet</h1>
+            <p className="text-sm text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <ProfileWalletModal
+          isOpen={true}
+          onClose={() => {}}
+          savedCity={savedCity}
+          onSaveCity={onSaveCity}
+          onOpenPiVerification={onOpenPiVerification}
+          onOpenZoneListings={onOpenZoneListings}
+        />
+        <div className="pt-4 border-t border-zinc-800">
+          <PioneerRewardsHubModal
+            isOpen={true}
+            onClose={() => {}}
+          />
+        </div>
+        <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button
+            onClick={() => setShowGuides(true)}
+            className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
+          </button>
+          <button
+            onClick={() => setShowDriveExport(true)}
+            className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
+          </button>
+          <button
+            onClick={() => setShowAuthorshipModal(true)}
+            className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+);
+
+const HomePage = ({
+  listings,
+  currentUser,
+  activeFilter,
+  searchQuery,
+  viewMode,
+  setViewMode,
+  resetWorldCount,
+  handleResetToWorld,
+  focusItalyCount,
+  selectedCountry,
+  setSelectedCountry,
+  countrySelectCount,
+  openPiHubCount,
+  openAdModalCount,
+  openVoiceChatCount,
+  isDiscreetMode,
+  handleToggleDiscreetMode,
+  proximityPreference,
+  setProximityPreference,
+  handleTriggerHandshake,
+  handleBuildingSelect,
+  handleOpenAdHub,
+  setShowTutorModal,
+  activeSatelliteChannel,
+  setActiveSatelliteChannel,
+  setShowCreateModal,
+}) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    {/* Header minimale - solo logo */}
+    <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
+      <div className="max-w-5xl mx-auto flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800">
+            <Globe className="w-5 h-5 text-[#00ff66]" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black text-white">HAVE2WANT <span className="text-[#00ff66]">PLUS</span></h1>
+            <p className="text-xs text-zinc-400">Mappa Solidale: Cosa Hai → Cosa Cerchi</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowCreateModal(true)} className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-1.5">
+            <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
+          </button>
+        </div>
+      </div>
+    </div>
+    {/* Globo a schermo pieno */}
+    <div className="flex-1 w-full h-full relative">
+      <MapView3DContainer
+        listings={listings}
+        currentProfile={currentUser}
+        filter={activeFilter}
+        searchQuery={searchQuery}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+        resetWorldTrigger={resetWorldCount}
+        onResetToWorld={handleResetToWorld}
+        focusItalyTrigger={focusItalyCount}
+        selectedCountryId={selectedCountry?.id || null}
+        countrySelectTrigger={countrySelectCount}
+        onSelectCountry={setSelectedCountry}
+        openPiHubTrigger={openPiHubCount}
+        openAdModalTrigger={openAdModalCount}
+        openVoiceChatTrigger={openVoiceChatCount}
+        isDiscreetMode={isDiscreetMode}
+        onToggleDiscreetMode={handleToggleDiscreetMode}
+        proximityPreference={proximityPreference}
+        onProximityPreferenceChange={setProximityPreference}
+        onTriggerHandshake={handleTriggerHandshake}
+        onSelectListing={handleBuildingSelect}
+        onOpenAdHub={handleOpenAdHub}
+        onOpenTutor={() => setShowTutorModal(true)}
+        activeSatelliteChannel={activeSatelliteChannel}
+        onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+      />
+    </div>
+  </div>
+);
+
+const MappaPage = ({
+  targetCoords,
+  selectedCountry,
+  handleBuildingSelect,
+  isFullscreenMap,
+  handleToggleFullscreen,
+  activeSatelliteChannel,
+  handleOpenVoiceChatForStore,
+  setSelectedExternalPlace,
+  activeFilter,
+  listings,
+  sponsoredBusinesses,
+  creatorPromos,
+  goVerticalDown,
+}) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
+            <Map className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Mappa 3D</h1>
+            <p className="text-sm text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <Urbano3D
+        centroLat={targetCoords?.lat ?? selectedCountry?.lat}
+        centroLng={targetCoords?.lng ?? selectedCountry?.lng}
+        lat={targetCoords?.lat ?? selectedCountry?.lat}
+        lng={targetCoords?.lng ?? selectedCountry?.lng}
+        onBazarSelect={handleBuildingSelect}
+        countryName={selectedCountry?.name || 'Territorio'}
+        isFullscreen={isFullscreenMap}
+        onToggleFullscreen={handleToggleFullscreen}
+        activeChannel={activeSatelliteChannel}
+        placeData={selectedCountry ? {
+          name: selectedCountry.capital || selectedCountry.name,
+          displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+          countryName: selectedCountry.name,
+          countryCode: selectedCountry.code || 'GLOBO',
+          flag: selectedCountry.flag,
+          language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+          currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+          lat: selectedCountry.lat,
+          lng: selectedCountry.lng,
+          timezone: selectedCountry.timezone,
+        } : null}
+        onLocationChange={(place) => {
+          if (place && isValidCoord(place.lat, place.lng)) {
+          }}
+        }
+        filter={activeFilter}
+        filteredListings={listings}
+        onSelectListing={handleBuildingSelect}
+        selectedListing={null}
+        onBackToGlobe={() => { goVerticalDown(); }}
+        sponsoredBusinesses={sponsoredBusinesses}
+        creatorPromos={creatorPromos}
+        onOpenVoiceChat={handleOpenVoiceChatForStore}
+        onSelectExternalPlace={setSelectedExternalPlace}
+      />
+    </div>
+  </div>
+);
+
+const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <TreePine className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Km 0</h1>
+            <p className="text-sm text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <VetrinaKmZero
+        listings={listings}
+        currentProfile={currentUser}
+        filter={activeFilter}
+        searchQuery={searchQuery}
+        onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+        isDiscreetMode={isDiscreetMode}
+        onToggleDiscreetMode={handleToggleDiscreetMode}
+      />
+    </div>
+  </div>
+);
+
+const SpecialitaPage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            <Package className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Specialità & Prodotti del Mondo</h1>
+            <p className="text-sm text-amber-400/80">Agricoltura, macelleria, ittico ed eccellenze tipiche globali</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <GlobalMarketplaceView
+        listings={listings}
+        currentProfile={currentUser}
+        filter={activeFilter}
+        searchQuery={searchQuery}
+        onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+        isDiscreetMode={isDiscreetMode}
+        onToggleDiscreetMode={handleToggleDiscreetMode}
+      />
+    </div>
+  </div>
+);
+
+const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto flex items-center justify-between">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-400/40 text-purple-300">
+            <ShoppingBag className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Marketplace Interno</h1>
+            <p className="text-sm text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
+            <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
+          </button>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <div className="flex flex-wrap gap-2 mb-4">
+          {['NEAR_YOU', 'COMMUNITY', 'EVERYWHERE'].map((pref) => (
+            <button
+              key={pref}
+              onClick={() => setProximityPreference(pref)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                proximityPreference === pref
+                  ? 'bg-[#00ff66] text-black font-black'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
+              }`}
+            >
+              <span>{pref === 'NEAR_YOU' ? '📍 ≤25km' : pref === 'COMMUNITY' ? '🏘️ ≤80km' : '🌍 Mondo'}</span>
+            </button>
+          ))}
+        </div>
+        <GlobalMarketplaceView
+          listings={listings}
+          currentProfile={currentUser}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+const MarketEsterniPage = ({ currentUser }) => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-orange-500/20 border border-orange-400/40 text-orange-300">
+            <ExternalLink className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
+            <p className="text-sm text-orange-400/80">Amazon, eBay, AliExpress, commissioni crypto</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <ExternalListings
+        currentProfile={currentUser}
+      />
+    </div>
+  </div>
+);
+
+const ActionFlowPage = () => (
+  <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-violet-300">
+            <Gamepad2 className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow Hub</h1>
+            <p className="text-sm text-violet-400/80">Giochi, guadagno, portal app esterne (fino a 3)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <ActionFlowHubModal
+        isOpen={true}
+        onClose={() => {}}
+      />
+    </div>
+  </div>
+);
+
 function Have2WantPlusMain() {
   const { user, updateUser } = useAuth();
 
@@ -279,9 +851,6 @@ function Have2WantPlusMain() {
     setVerticalLevel((prev) => Math.max(prev - 1, 0));
   };
 
-  // Sincronizzazione T-layout: quando si naviga sulla Mappa (livello 2),
-  // risolve il paese dalle coordinate e aggiorna selectedCountry così il Meteo (livello 1)
-  // e il Globo (livello 0) restano allineati su qualsiasi luogo nel mondo.
   const [resolvingCoords, setResolvingCoords] = useState(false);
 
   const resolveCountryFromCoords = useCallback((lat, lng) => {
@@ -297,7 +866,6 @@ function Have2WantPlusMain() {
         }
       }
     }
-    // Soglia generosa: entro 800 km dal centroide paese
     return bestDist < 800 ? best : null;
   }, []);
 
@@ -313,7 +881,6 @@ function Have2WantPlusMain() {
     }
   }, [targetCoords, resolvingCoords, resolveCountryFromCoords, selectedCountry]);
 
-  // Profilo & Wallet: savedCity management
   const onSaveCity = (city) => {
     const cleaned = city.trim();
     setSavedCity(cleaned);
@@ -327,30 +894,25 @@ function Have2WantPlusMain() {
     );
   };
 
-  // Apri verifica Pioneer Pi
   const onOpenPiVerification = () => {
     setShowPiVerification(true);
   };
 
-  // Apri annunci della zona salvata (naviga a Marketplace con filtro città)
   const onOpenZoneListings = () => {
     if (!savedCity) {
       toast.info('Nessuna zona salvata nel profilo');
       return;
     }
-    // Naviga a Marketplace (indice 5) e imposta filtro prossimità
     navigateToPage(5);
     toast.info(`📍 Apertura annunci per: ${savedCity}`);
   };
 
-  // Sincronizza canale satellite con il livello verticale
   useEffect(() => {
     if (verticalLevel === 1) setActiveSatelliteChannel('MAP');
     else if (verticalLevel === 2) setActiveSatelliteChannel('WEATHER');
     else setActiveSatelliteChannel(null);
   }, [verticalLevel]);
 
-  // Mount ottimizzato: corrente + adiacenti + Home (Globo) sempre montati
   const shouldMountPage = (index) =>
     index === currentPageIndex ||
     index === currentPageIndex - 1 ||
@@ -369,15 +931,12 @@ function Have2WantPlusMain() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentPageIndex]);
 
-  // Apertura obbligatoria al CENTRO sulla HOME (Globo 3D, indice 6)
-  // Posiziona scrollLeft immediatamente sulla pagina centrale.
   useEffect(() => {
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth;
     }
   }, []);
 
-  // Edge-only horizontal scroll su Home: drag ruota Globo, cambio pagina solo da striscia bordo (~28px)
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -392,10 +951,9 @@ function Have2WantPlusMain() {
       touchStartX = touch.clientX;
       startScrollLeft = container.scrollLeft;
       const containerWidth = container.clientWidth;
-      const edgeThreshold = 28; // px dal bordo
+      const edgeThreshold = 28;
       isEdgeDrag = touchStartX <= edgeThreshold || touchStartX >= containerWidth - edgeThreshold;
       if (!isEdgeDrag) {
-        // Non siamo sul bordo: impediamo lo scroll orizzontale nativo per far ruotare il Globo
         container.style.scrollSnapType = 'none';
         container.style.overflowX = 'hidden';
       }
@@ -404,14 +962,12 @@ function Have2WantPlusMain() {
     const handleTouchMove = (e) => {
       if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
       if (!isEdgeDrag) return;
-      // Siamo sul bordo: permettiamo lo scroll nativo
       container.style.scrollSnapType = 'x mandatory';
       container.style.overflowX = 'auto';
     };
 
     const handleTouchEnd = () => {
       if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
-      // Ripristina
       container.style.scrollSnapType = 'x mandatory';
       container.style.overflowX = 'auto';
       isEdgeDrag = false;
@@ -733,550 +1289,97 @@ function Have2WantPlusMain() {
     );
   };
 
-  const MeteoPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-sky-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300">
-              <CloudSun className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Meteo Live</h1>
-              <p className="text-sm text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌤️ Previsioni 14 giorni</span>
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌧️ Radar precipitazioni</span>
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌊 Meteo marino</span>
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">⚠️ Allerte</span>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
-            <p className="text-zinc-400">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
-          </div>
-          <LiveWeatherModal
-            inline
-            place={
-              selectedCountry
-                ? {
-                    name: selectedCountry.name,
-                    countryName: selectedCountry.name,
-                    lat: selectedCountry.lat,
-                    lng: selectedCountry.lng,
-                    timezone: selectedCountry.timezone || 'UTC',
-                  }
-                : targetCoords
-                  ? {
-                      name: 'Posizione selezionata',
-                      countryName: targetCoords.countryName || targetCoords.countryCode || 'Mondo',
-                      lat: targetCoords.lat,
-                      lng: targetCoords.lng,
-                      timezone: 'UTC',
-                    }
-                  : null
-            }
-            country={selectedCountry || (targetCoords ? { code: targetCoords.countryCode || 'GLOBAL', name: targetCoords.countryName || 'Mondo', lat: targetCoords.lat, lng: targetCoords.lng } : null)}
-            weatherEffectsEnabled={true}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  const ChatPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <MessageSquare className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Chat & Videochat</h1>
-              <p className="text-sm text-emerald-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <PiChatUnifiedHub
-          currentUserId={user?.id || 'current_user'}
-          isOpen={true}
-          onClose={() => {}}
-        />
-      </div>
-    </div>
-  );
-
-  const DefiancePage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-300">
-              <Film className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Defiance Pulse</h1>
-              <p className="text-sm text-rose-400/80">Video, musica e creazione video AI</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <DefiancePulseHub
-            isOpen={true}
-            onClose={() => {}}
-            currentUser={{ id: user?.id || 'current_user', name: user?.name }}
-            onPublishPromo={async (item) => {
-              const ok = await publishCreatorPromoToCloud({
-                creatorName: item.creatorName,
-                format: item.format,
-                title: item.title,
-                mediaUrl: item.mediaUrl,
-                placement: item.placement,
-                pinCoords: item.pinCoords,
-              });
-              if (ok) {
-                setCreatorPromos((prev) => [item, ...prev]);
-                toast.success('Promozione creator pubblicata su cloud Firestore');
-              } else {
-                toast.warn('Promozione creata localmente (cloud non disponibile).');
-              }
-            }}
-          />
-          <div className="pt-4 border-t border-zinc-800">
-            <VideoCreator
-              isOpen={true}
-              onClose={() => {}}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const PubblicitaPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
-              <Megaphone className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Pubblicità & Creazioni</h1>
-              <p className="text-sm text-amber-400/80">Vetrine sponsorizzate, H2W Ads, Pi Ads, AI Creator</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <CreativeStudio
-            isOpen={true}
-            onClose={() => {}}
-            currentUserId={user?.id}
-          />
-          <div className="pt-4 border-t border-zinc-800">
-            <BusinessSponsorModal
-              isOpen={true}
-              onClose={() => {}}
-              onAddSponsoredBusiness={(newBiz) => {
-                publishShopToCloud(newBiz).then((ok) => {
-                  if (ok) {
-                    setSponsoredBusinesses((prev) => [...prev, newBiz]);
-                    toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
-                      description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
-                    });
-                  }
-                });
-              }}
-              currentLocation={{
-                lat: selectedCountry?.lat || 0,
-                lng: selectedCountry?.lng || 0,
-                city: selectedCountry?.name || '',
-                region: selectedCountry?.name || '',
-                countryCode: selectedCountry?.code || ''
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const SoccorsoPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300">
-              <AlertTriangle className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Soccorso</h1>
-              <p className="text-sm text-red-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <WorldEmergencyModal
-          isOpen={true}
-          onClose={() => {}}
-          defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
-        />
-      </div>
-    </div>
-  );
-
-  const ProfiloPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <Wallet className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Profilo & Wallet</h1>
-              <p className="text-sm text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <ProfileWalletModal
-            isOpen={true}
-            onClose={() => {}}
-            savedCity={savedCity}
-            onSaveCity={onSaveCity}
-            onOpenPiVerification={onOpenPiVerification}
-            onOpenZoneListings={onOpenZoneListings}
-          />
-          <div className="pt-4 border-t border-zinc-800">
-            <PioneerRewardsHubModal
-              isOpen={true}
-              onClose={() => {}}
-            />
-          </div>
-          <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button
-              onClick={() => setShowGuides(true)}
-              className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
-            >
-              <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
-            </button>
-            <button
-              onClick={() => setShowDriveExport(true)}
-              className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
-            >
-              <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
-            </button>
-            <button
-              onClick={() => setShowAuthorshipModal(true)}
-              className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
-            >
-              <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
-            </button>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  );
-
-  const HomePage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      {/* Header minimale - solo logo */}
-      <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800">
-              <Globe className="w-5 h-5 text-[#00ff66]" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black text-white">HAVE2WANT <span className="text-[#00ff66]">PLUS</span></h1>
-              <p className="text-xs text-zinc-400">Mappa Solidale: Cosa Hai → Cosa Cerchi</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setShowCreateModal(true)} className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-1.5">
-              <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-            </button>
-          </div>
-        </div>
-      </div>
-      {/* Globo a schermo pieno */}
-      <div className="flex-1 w-full h-full relative">
-        <MapView3DContainer
-          listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          resetWorldTrigger={resetWorldCount}
-          onResetToWorld={handleResetToWorld}
-          focusItalyTrigger={focusItalyCount}
-          selectedCountryId={selectedCountry?.id || null}
-          countrySelectTrigger={countrySelectCount}
-          onSelectCountry={setSelectedCountry}
-          openPiHubTrigger={openPiHubCount}
-          openAdModalTrigger={openAdModalCount}
-          openVoiceChatTrigger={openVoiceChatCount}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-          proximityPreference={proximityPreference}
-          onProximityPreferenceChange={setProximityPreference}
-          onTriggerHandshake={handleTriggerHandshake}
-          onSelectListing={handleBuildingSelect}
-          onOpenAdHub={handleOpenAdHub}
-          onOpenTutor={() => setShowTutorModal(true)}
-          activeSatelliteChannel={activeSatelliteChannel}
-          onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-        />
-      </div>
-
-    </div>
-  );
-
-  const MappaPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
-              <Map className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Mappa 3D</h1>
-              <p className="text-sm text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <Urbano3D
-          centroLat={targetCoords?.lat ?? selectedCountry?.lat}
-          centroLng={targetCoords?.lng ?? selectedCountry?.lng}
-          lat={targetCoords?.lat ?? selectedCountry?.lat}
-          lng={targetCoords?.lng ?? selectedCountry?.lng}
-          onBazarSelect={handleBuildingSelect}
-          countryName={selectedCountry?.name || 'Territorio'}
-          isFullscreen={isFullscreenMap}
-          onToggleFullscreen={handleToggleFullscreen}
-          activeChannel={activeSatelliteChannel}
-          placeData={selectedCountry ? {
-            name: selectedCountry.capital || selectedCountry.name,
-            displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
-            countryName: selectedCountry.name,
-            countryCode: selectedCountry.code || 'GLOBO',
-            flag: selectedCountry.flag,
-            language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
-            currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
-            lat: selectedCountry.lat,
-            lng: selectedCountry.lng,
-            timezone: selectedCountry.timezone,
-          } : null}
-          onLocationChange={(place) => {
-            if (place && isValidCoord(place.lat, place.lng)) {
-              setTargetCoords({ lat: place.lat, lng: place.lng });
-            }
-          }}
-          filter={activeFilter}
-          filteredListings={listings}
-          onSelectListing={handleBuildingSelect}
-          selectedListing={null}
-          onBackToGlobe={() => { goVerticalDown(); }}
-          sponsoredBusinesses={sponsoredBusinesses}
-          creatorPromos={creatorPromos}
-          onOpenVoiceChat={handleOpenVoiceChatForStore}
-          onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
-        />
-      </div>
-    </div>
-  );
-
-  const Km0Page = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <TreePine className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Km 0</h1>
-              <p className="text-sm text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <VetrinaKmZero
-          listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-        />
-      </div>
-    </div>
-  );
-
-  const SpecialitaPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
-              <Package className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Specialità & Prodotti del Mondo</h1>
-              <p className="text-sm text-amber-400/80">Agricoltura, macelleria, ittico ed eccellenze tipiche globali</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <GlobalMarketplaceView
-          listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-        />
-      </div>
-    </div>
-  );
-
-  const MarketplacePage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-400/40 text-purple-300">
-              <ShoppingBag className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Marketplace Interno</h1>
-              <p className="text-sm text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
-              <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="flex flex-wrap gap-2 mb-4">
-            {['NEAR_YOU', 'COMMUNITY', 'EVERYWHERE'].map((pref) => (
-              <button
-                key={pref}
-                onClick={() => setProximityPreference(pref)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  proximityPreference === pref
-                    ? 'bg-[#00ff66] text-black font-black'
-                    : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
-                }`}
-              >
-                <span>{pref === 'NEAR_YOU' ? '📍 ≤25km' : pref === 'COMMUNITY' ? '🏘️ ≤80km' : '🌍 Mondo'}</span>
-              </button>
-            ))}
-          </div>
-          <GlobalMarketplaceView
-            listings={listings}
-            currentProfile={user}
-            filter={activeFilter}
-            searchQuery={searchQuery}
-            onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-            isDiscreetMode={isDiscreetMode}
-            onToggleDiscreetMode={handleToggleDiscreetMode}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  const MarketEsterniPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-orange-500/20 border border-orange-400/40 text-orange-300">
-              <ExternalLink className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
-              <p className="text-sm text-orange-400/80">Amazon, eBay, AliExpress, commissioni crypto</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <ExternalListings
-          currentProfile={user}
-        />
-      </div>
-    </div>
-  );
-
-  const ActionFlowPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-violet-300">
-              <Gamepad2 className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow Hub</h1>
-              <p className="text-sm text-violet-400/80">Giochi, guadagno, portal app esterne (fino a 3)</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <ActionFlowHubModal
-          isOpen={true}
-          onClose={() => {}}
-        />
-      </div>
-    </div>
-  );
-
   const renderPage = (index) => {
     switch (index) {
-      case 0: return PubblicitaPage();
-      case 1: return SoccorsoPage();
-      case 2: return DefiancePage();
-      case 3: return ChatPage();
-      case 4: return HomePage();
-      case 5: return MarketplacePage();
-      case 6: return MarketEsterniPage();
-      case 7: return Km0Page();
-      case 8: return SpecialitaPage();
+      case 0: return PubblicitaPage({
+        currentUser: user,
+        shops,
+        listings,
+        handleFlyToTarget,
+        activeCategoryKey,
+        handleCategorySelect,
+        listingsCountsByCategory,
+        selectedCountry,
+        publishShopToCloud,
+        setSponsoredBusinesses,
+      });
+      case 1: return SoccorsoPage({ selectedCountry });
+      case 2: return DefiancePage({
+        currentUser: user,
+        publishCreatorPromoToCloud,
+        setCreatorPromos,
+      });
+      case 3: return ChatPage({ currentUser: user });
+      case 4: return HomePage({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        viewMode,
+        setViewMode,
+        resetWorldCount,
+        handleResetToWorld,
+        focusItalyCount,
+        selectedCountry,
+        setSelectedCountry,
+        countrySelectCount,
+        openPiHubCount,
+        openAdModalCount,
+        openVoiceChatCount,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+        proximityPreference,
+        setProximityPreference,
+        handleTriggerHandshake,
+        handleBuildingSelect,
+        handleOpenAdHub,
+        setShowTutorModal,
+        activeSatelliteChannel,
+        setActiveSatelliteChannel,
+        setShowCreateModal,
+      });
+      case 5: return MarketplacePage({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+        selectedCategory,
+        setSelectedCategory,
+        viewMode,
+        setViewMode,
+        proximityPreference,
+        setProximityPreference,
+      });
+      case 6: return MarketEsterniPage({ currentUser: user });
+      case 7: return Km0Page({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+      });
+      case 8: return SpecialitaPage({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+      });
       case 9: return ActionFlowPage();
-      case 10: return ProfiloPage();
+      case 10: return ProfiloPage({
+        currentUser: user,
+        savedCity,
+        onSaveCity,
+        onOpenPiVerification,
+        onOpenZoneListings,
+        setShowGuides,
+        setShowDriveExport,
+        setShowAuthorshipModal,
+      });
       default: return null;
     }
   };
@@ -1323,8 +1426,22 @@ function Have2WantPlusMain() {
       {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
       {verticalLevel > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col">
-          {verticalLevel >= 1 && MappaPage()}
-          {verticalLevel >= 2 && MeteoPage()}
+          {verticalLevel >= 1 && MappaPage({
+            targetCoords,
+            selectedCountry,
+            handleBuildingSelect,
+            isFullscreenMap,
+            handleToggleFullscreen,
+            activeSatelliteChannel,
+            handleOpenVoiceChatForStore,
+            setSelectedExternalPlace,
+            activeFilter,
+            listings,
+            sponsoredBusinesses,
+            creatorPromos,
+            goVerticalDown,
+          })}
+          {verticalLevel >= 2 && MeteoPage({ selectedCountry, targetCoords })}
         </div>
       )}
 
