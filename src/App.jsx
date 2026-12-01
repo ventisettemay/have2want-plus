@@ -453,7 +453,9 @@ const HomePage = ({
   listings,
   currentUser,
   activeFilter,
+  setActiveFilter,
   searchQuery,
+  setSearchQuery,
   viewMode,
   setViewMode,
   resetWorldCount,
@@ -1319,8 +1321,10 @@ function Have2WantPlusMain() {
   const handleNavigateToMap = (listing, profile) => {
     if (!listing) return;
     const isHandshakeConfirmed = listing.handshake_confirmed || listing.handshakeConfirmed || false;
-    const targetLat = listing.lat;
-    const targetLng = listing.lng;
+    // Coordinate: applyGeoPrivacy(listing, !isHandshakeConfirmed) → centroide protetto se non confermato
+    const masked = applyGeoPrivacy(listing, !isHandshakeConfirmed);
+    const targetLat = masked.lat;
+    const targetLng = masked.lng;
     if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng)) {
       toast.error('Coordinate non disponibili per questo annuncio.');
       return;
@@ -1460,7 +1464,9 @@ function Have2WantPlusMain() {
         listings,
         currentUser: user,
         activeFilter,
+        setActiveFilter,
         searchQuery,
+        setSearchQuery,
         viewMode,
         setViewMode,
         resetWorldCount,

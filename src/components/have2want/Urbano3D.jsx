@@ -234,6 +234,7 @@ export default function Urbano3D({
   const orbitIntervalRef = useRef(null);
   const userHasAdjustedZoomRef = useRef(false);
   const userHasPannedRef = useRef(false);
+  const consumedPendingRouteRef = useRef(null);
 
   const [selectedSponsor, setSelectedSponsor] = useState(null);
   const [selectedMerchantModal, setSelectedMerchantModal] = useState(null);
@@ -641,24 +642,12 @@ export default function Urbano3D({
             type: 'raster',
             tiles: esriSatelliteTiles,
             tileSize: 256,
-            maxzoom: 16,
-            attribution: '© Esri, Maxar',
-          },
-          'roads-overlay': {
-            type: 'raster',
-            tiles: esriRoadsTiles,
-            tileSize: 256,
-            maxzoom: 16,
+            maxzoom: 19,
+            attribution: 'Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
           },
           'openmaptiles': {
             type: 'vector',
             url: 'https://tiles.openfreemap.org/planet',
-          },
-          'places-overlay': {
-            type: 'raster',
-            tiles: esriPlacesTiles,
-            tileSize: 256,
-            maxzoom: 16,
           },
           'terrain-dem': {
             type: 'raster-dem',
@@ -697,12 +686,6 @@ export default function Urbano3D({
             maxzoom: 19,
             attribution: '© OpenStreetMap contributors',
           },
-          'night-labels': {
-            type: 'raster',
-            tiles: esriDarkLabelsTiles,
-            tileSize: 256,
-            maxzoom: 19,
-          },
           'openmaptiles': {
             type: 'vector',
             url: 'https://tiles.openfreemap.org/planet',
@@ -732,14 +715,6 @@ export default function Urbano3D({
             source: 'satellite-base',
             minzoom: 0,
             maxzoom: 20,
-          },
-          {
-            id: 'roads-overlay-layer',
-            type: 'raster',
-            source: 'roads-overlay',
-            minzoom: 4,
-            maxzoom: 20,
-            paint: { 'raster-opacity': 0.75 },
           },
           {
             id: '3d-buildings',
@@ -774,14 +749,6 @@ export default function Urbano3D({
               'fill-extrusion-opacity': 0.88,
               'fill-extrusion-vertical-gradient': true,
             },
-          },
-          {
-            id: 'places-overlay-layer',
-            type: 'raster',
-            source: 'places-overlay',
-            minzoom: 2,
-            maxzoom: 20,
-            paint: { 'raster-opacity': 0.95 },
           },
         ]
       : isVector3D
@@ -869,14 +836,6 @@ export default function Urbano3D({
               'fill-extrusion-opacity': 0.92,
               'fill-extrusion-vertical-gradient': true,
             },
-          },
-          {
-            id: 'night-labels-layer',
-            type: 'raster',
-            source: 'night-labels',
-            minzoom: 1,
-            maxzoom: 20,
-            paint: { 'raster-opacity': 0.95 },
           },
         ];
 
@@ -1832,13 +1791,18 @@ export default function Urbano3D({
     return null;
   };
 
-  // Avvia la rotta quando pendingRoute viene fornito (letto da MappaPage / sessionStorage)
+  // Avvia la navigazione turn-by-turn quando arriva pendingRoute (una sola volta)
   useEffect(() => {
     if (!pendingRoute) return;
+    if (consumedPendingRouteRef.current === pendingRoute) return;
     const { destLat, destLng, destName, profile } = pendingRoute || {};
     if (!isValidCoord(destLat, destLng)) return;
+    consumedPendingRouteRef.current = pendingRoute;
     const timer = setTimeout(() => {
-      handleCalculateRoute(destLat, destLng, destName || 'Destinazione', profile || 'driving');
+      startTurnByTurnNavigation(
+        { lat: destLat, lng: destLng, name: destName || 'Destinazione' },
+        profile || 'driving'
+      );
     }, 700);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

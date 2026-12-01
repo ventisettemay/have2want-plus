@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Cloudflare Worker autonomo per Urbano3D / HAVE2WANT PLUS
 // Gestisce le API /api/* senza esporre secret al frontend e mantenendo i contratti identici a server.ts
 

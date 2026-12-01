@@ -1,7 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { submitHandshakeProposalToCloud, updateListingInCloud } from '@/lib/firestoreService';
-import { awardPoints } from '@/lib/communityRewardsService';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,17 +82,10 @@ export default function StrettaDiMano({
         }
       }
 
-      const rewardRes = awardPoints(
-        'REAL_EXCHANGE_CONCLUDED',
-        `Conferma & Scambio conclusa: "${listing?.title || 'Scambio locale'}"`
-      );
-
       setIsConfirmed(true);
 
       toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Conferma & Scambio registrata!', {
-        description: rewardRes.success
-          ? `Grazie! +${rewardRes.pointsEarned} punti comunitari accreditati sul saldo unificato.`
-          : 'Operazione registrata su Have2Want.',
+        description: 'Operazione registrata su Have2Want.',
         duration: 4000,
       });
 

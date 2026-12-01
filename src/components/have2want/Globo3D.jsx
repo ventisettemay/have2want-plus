@@ -2751,7 +2751,7 @@ export default function Globo3D({
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
       // Aggiorna la vista globale proporzionale su orientamento o ridimensionamento
       const port = width < height;

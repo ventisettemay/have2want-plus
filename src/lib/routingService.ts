@@ -33,6 +33,8 @@ export interface RealRouteResult {
   alternativeRoutes?: RealRouteResult[];
   recalculatedAt?: string;
   recalculationReason?: 'traffic' | 'deviation' | 'user_request' | 'road_closure';
+  /** true quando il percorso è una stima geodetica (OSRM non raggiungibile) */
+  isEstimatedFallback?: boolean;
 }
 
 export interface TrafficIncident {
@@ -128,7 +130,11 @@ export async function calculateRealRoute(
   }
 
   try {
-    const url = `https://router.project-osrm.org/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true`;
+    const envBase = (import.meta as any)?.env?.VITE_OSRM_BASE_URL;
+    const osrmBase = (typeof envBase === 'string' && envBase.trim())
+      ? envBase.trim().replace(/\/+$/, '')
+      : 'https://router.project-osrm.org';
+    const url = `${osrmBase}/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true`;
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
 
@@ -209,6 +215,7 @@ export async function calculateRealRoute(
       calculatedAt: new Date().toISOString(),
       trafficLevel: 'free',
       trafficDelayMinutes: 0,
+      isEstimatedFallback: true,
     };
   }
 }
@@ -221,43 +228,12 @@ export async function getTrafficForRoute(
   coordinates: [number, number][],
   profile: RoutingProfile = 'driving'
 ): Promise<{ trafficLevel: RealRouteResult['trafficLevel']; incidents: TrafficIncident[]; delayMinutes: number }> {
-  // NOTE: OSRM non ha endpoint traffico. Questa funzione simula traffico basato su orario/percorso.
-  // Per traffico reale gratuito: TomTom Traffic API (2.500 req/giorno free), Mapbox Traffic (100.000 req/mese free), HERE Traffic (250.000 req/mese free)
-  
-  const hour = new Date().getHours();
-  let trafficLevel: RealRouteResult['trafficLevel'] = 'free';
-  let delayMinutes = 0;
+  // NOTE: OSRM non ha endpoint traffico. Nessuna simulazione casuale:
+  // restituiamo sempre traffico libero e 0 ritardi (dato onesto).
   const incidents: TrafficIncident[] = [];
-  
-  // Simulazione oraria: ora di punta = traffico moderato/forte
-  const isMorningRush = hour >= 7 && hour <= 9;
-  const isEveningRush = hour >= 17 && hour <= 19;
-  const isNight = hour >= 22 || hour <= 5;
-  
-  if (isNight) {
-    trafficLevel = 'free';
-    delayMinutes = 0;
-  } else if (isMorningRush || isEveningRush) {
-    trafficLevel = Math.random() > 0.5 ? 'moderate' : 'heavy';
-    delayMinutes = trafficLevel === 'heavy' ? Math.floor(Math.random() * 15) + 10 : Math.floor(Math.random() * 8) + 3;
-    
-    // Aggiunge incidenti simulati in ora di punta
-    if (trafficLevel === 'heavy' && coordinates.length > 2) {
-      const midIdx = Math.floor(coordinates.length / 2);
-      incidents.push({
-        type: 'congestion',
-        severity: 'high',
-        location: coordinates[midIdx],
-        description: 'Rallentamento per traffico intenso',
-        delayMinutes: delayMinutes,
-        startTime: new Date().toISOString(),
-      });
-    }
-  } else {
-    trafficLevel = 'free';
-    delayMinutes = 0;
-  }
-  
+  const trafficLevel: RealRouteResult['trafficLevel'] = 'free';
+  const delayMinutes = 0;
+
   return { trafficLevel, incidents, delayMinutes };
 }
 

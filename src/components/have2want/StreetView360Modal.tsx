@@ -49,6 +49,12 @@ export default function StreetView360Modal({
 
   const hasValidCoords = typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng);
 
+  // Google Street View (vista principale se configurata) — fallback Panoramax gratuito
+  const googleMapsKey = (import.meta as any)?.env?.VITE_GOOGLE_MAPS_API_KEY;
+  const googleStreetViewUrl = (googleMapsKey && hasValidCoords)
+    ? `https://www.google.com/maps/embed/v1/streetview?location=${lat},${lng}&heading=${heading}&pitch=0&fov=90&key=${googleMapsKey}`
+    : null;
+
   useEffect(() => {
     if (!isOpen || !hasValidCoords) {
       setPanoramaxLoading(false);
@@ -260,8 +266,16 @@ export default function StreetView360Modal({
           </div>
         ) : (
           <>
-            {/* Panoramax Real 360 Photo Iframe / Loading / Empty State */}
-            {panoramaxLoading ? (
+            {/* Google Street View (principale se configurata) / Panoramax (fallback gratuito) */}
+            {googleStreetViewUrl ? (
+              <iframe
+                src={googleStreetViewUrl}
+                title="Google Street View 360"
+                className="w-full h-full border-none"
+                allow="geolocation; accelerometer; gyroscope"
+                allowFullScreen
+              />
+            ) : panoramaxLoading ? (
               <div className="w-full h-full relative flex items-center justify-center bg-black">
                 <div className="text-center px-4">
                   <div className="inline-block w-9 h-9 border-4 border-[#00ff66] border-t-transparent rounded-full animate-spin mb-3" />

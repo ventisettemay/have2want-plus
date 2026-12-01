@@ -31,7 +31,6 @@ import {
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
 import { publishProductApi } from "../lib/testnetEngine";
-import { spendPoints, awardPoints, getPioneerRewardsState } from "../lib/communityRewardsService";
 import { publishListingToCloud } from "../lib/firestoreService";
 import {
   getCachedPiMarketData,
@@ -223,17 +222,6 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
       return;
     }
 
-    // === COSTO IN PUNTI (scalato SOLO dopo conferma positiva del salvataggio) ===
-    // Semplice (scritto a mano) = 2 punti | Con aiuto AI (voce) = 4 punti
-    const cost = hasUsedVoiceAI ? 4 : 2;
-    const currentBalance = getPioneerRewardsState()?.pointsBalance ?? 0;
-    if (currentBalance < cost) {
-      toast.error(`Ti servono ${cost} punti per pubblicare.`, {
-        description: `Saldo attuale: ${currentBalance} punti. Guarda un video nell'Hub Ricompense per guadagnarli.`,
-      });
-      return;
-    }
-
     const normCity = newCity?.trim().toLowerCase();
     let cityCoord: { lat: number; lng: number } | null = CITY_COORDINATES[normCity] || null;
     let resolvedCountryCode: string | undefined;
@@ -352,20 +340,13 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 
     const persisted = cloudSaved || testnetSaved;
 
-    // Scala i punti SOLO dopo la conferma positiva del salvataggio
-    let spend = { success: false, newBalance: currentBalance } as { success: boolean; newBalance: number };
     if (persisted) {
-      spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle?.trim()}"`);
-      // Premio per pubblicazione di un annuncio reale (solo annunci non demo)
-      if (!isDemoListing) {
-        awardPoints('REAL_LISTING_BASIC', `Pubblicazione annuncio: "${newTitle?.trim()}"`);
-      }
       toast.success("🎉 Annuncio Pubblicato!", {
-        description: `Spesi ${cost} punti. Saldo rimasto: ${spend.newBalance} punti.`,
+        description: "Il tuo annuncio è ora online.",
       });
     } else {
       toast.warning("Annuncio aggiunto in locale", {
-        description: "Salvataggio cloud non confermato: nessun punto scalato.",
+        description: "Salvataggio cloud non confermato.",
       });
     }
 
