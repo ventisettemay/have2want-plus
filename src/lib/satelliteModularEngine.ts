@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SATELLITE MODULAR ENGINE – HAVE2WANT PLUS
 // Registro centrale e centro di controllo degli 11 satelliti ufficiali.
 // Gestisce l'attivazione/disattivazione autonoma (ON/OFF), le orbite, i preset

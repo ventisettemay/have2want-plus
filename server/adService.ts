@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Logica business per il sistema pubblicitario HAVE2WANT PLUS — Punti 4-8.
 // Coordina campagne, creatività, feed, certificazione impressioni e presign upload.
 // Usa adStore (persistenza), adLedger (contabilità), idempotencyStore (idempotenza).

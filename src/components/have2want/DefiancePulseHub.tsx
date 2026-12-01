@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { X, Music, Video, Megaphone, Sparkles, MapPin, Upload, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';

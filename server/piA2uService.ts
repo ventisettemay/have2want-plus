@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Orchestratore e signer Ed25519/XDR ufficiale per il ciclo App-to-User (A2U) Pi Platform API v2.
 // Implementa tutte le 5 fasi reali richieste da Pi Network in Mainnet/Testnet:
 //  1. Verifica identità utente: GET /v2/me (Authorization: Bearer <accessToken>)

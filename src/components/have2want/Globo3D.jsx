@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';

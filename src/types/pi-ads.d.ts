@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // Pi Ads SDK Type Definitions for Have2Want Plus
 // Official Pi Network Ads SDK integration types
 

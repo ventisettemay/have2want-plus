@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT - MOTORE CATALOGO PRODOTTI FISICI GLOBALI & MONETIZZAZIONE CRYPTO
 // ============================================================================

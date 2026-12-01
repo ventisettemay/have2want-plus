@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * Client centralizzato per il signaling WebRTC.
  * Riutilizza gli endpoint backend esistenti (/api/calls, /api/calls/:callId/signal).

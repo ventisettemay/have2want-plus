@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Building2, CheckCircle2 } from 'lucide-react';
 

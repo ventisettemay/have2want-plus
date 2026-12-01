@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // MODULO GEOGRAFICO (Data)
 // Database mondiale completo derivato da worldAtlas (~197 Stati Sovrani e Territori)
 // Nessun fallback silenzioso su Italia/Roma.

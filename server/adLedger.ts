@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Motore contabile per il sistema pubblicitario HAVE2WANT PLUS — Punti 7-8.
 // Implementa addebiti campagne, accrediti reward, commissioni piattaforma,
 // rimborsi, storni, riconciliazione saldi e massimali giornalieri.

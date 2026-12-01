@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // Global type augmentations for Have2Want Plus
 // These types are declared in a .d.ts file to avoid JSX/TS parsing issues in .jsx files
 

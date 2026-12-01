@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // WORLD ATLAS & LOCALIZATION ENGINE
 // Database globale completo con ~197 Stati Sovrani e Territori del mondo,
 // Regioni, Città, Lingue ufficiali, Valute locali e quotazione Pi Network reale (CoinMarketCap).

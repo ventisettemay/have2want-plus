@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * communityRewardsService.ts
  * Fonte unica di verità (Single Source of Truth) per:

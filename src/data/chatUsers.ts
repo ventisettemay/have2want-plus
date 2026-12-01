@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // CANALE CHAT – UTENTI ATTIVI DELLA COMUNITÀ HAVE2WANT PLUS
 // Rispetta la privacy degli utenti: coordinate posizionate su centroidi approssimati a 2.5 km
 // Simboli ufficiali: 👨 Uomo e 👩 Donna

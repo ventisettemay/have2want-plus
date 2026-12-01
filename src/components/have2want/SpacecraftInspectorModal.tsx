@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SPACECRAFT INSPECTOR & PANNELLO CONTROLLO SATELLITI – HAVE2WANT PLUS
 // Permette all'utente di ispezionare visivamente gli 8 veicoli spaziali in 3D,
 // accendere/spegnere ciascun satellite (ON/OFF), attivare i 7 preset concordati

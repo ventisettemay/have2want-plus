@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 import { resolveApiUrl } from './apiConfig';
 import { isValidCoord } from './worldAtlas';
 

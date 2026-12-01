@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Provider Registry pubblicitario (Punti 3, 11, 14).
 // Layer parallelo e retrocompatibile con AdCreative 1.0: non modifica le rotte esistenti
 // (/api/campaigns, /api/feed/ads, /api/impressions/certify, /api/uploads/presign, /execute).

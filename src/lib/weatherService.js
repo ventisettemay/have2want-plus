@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio Meteo Mondiale Professionale in Tempo Reale con Open-Meteo & RainViewer
 // - Copertura al 100% dell'intero pianeta senza limiti o chiavi private
 // - Modelli meteorologici ufficiali: ECMWF (Centro Europeo) e NOAA GFS (Stati Uniti)

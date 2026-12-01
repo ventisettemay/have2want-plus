@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // rainViewerGlobeLayer.ts
 // Proiezione reale dei frame RainViewer (Doppler Radar + Satellite IR) da Web Mercator a sfera equirettangolare 3D
 

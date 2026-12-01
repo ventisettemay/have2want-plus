@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useH2W } from '@/lib/h2wContext';

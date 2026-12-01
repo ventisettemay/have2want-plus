@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // The 3 Rigid Real Action Switches for P2P Board (No Abstract / Deprecated Modes)
 export type InteractionIntent = "VENDO" | "BARATTO_SCAMBIO" | "ACQUISTO_CERCO";
 

@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // SATELLITI CONFERMATI – ALLINEAMENTO CON have2want-aistudio
 // Elenco canonico degli 11 satelliti ufficiali usato per la barra rotante LED.
 // Colori e NORAD IDs tracciabili via CelesTrak (satelliteModularEngine.ts).

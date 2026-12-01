@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // chatApi.ts — Client chat reale (Firestore via Worker/server /api/chats).
 // Usa buildApiUrl + Bearer token Pi (getCurrentPiAccessToken) e decodifica i

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Modulo sicurezza per il sistema pubblicitario HAVE2WANT PLUS (Punto 12).
 // Implementa:
 //  - Verifica autenticazione server-side (Pi Network Bearer token o Firebase ID token)

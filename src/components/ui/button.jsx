@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 
 export function Button({ className = '', children, disabled, onClick, type = 'button', ...props }) {

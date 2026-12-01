@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { Component } from 'react';
 
 export class ErrorBoundary extends Component {

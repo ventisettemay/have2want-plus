@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   getPioneerRewardsState,

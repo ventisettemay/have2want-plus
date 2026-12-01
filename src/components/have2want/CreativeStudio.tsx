@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Creative Studio — Editor banner e creatività HTML5 Canvas (Punto 1).
 // Esportazione PNG/JPEG/WebP via canvas.toDataURL e html2canvas per cattura anteprima.
 // Salvataggio progetti e libreria media sulle rotte reali /api/ads/creative/*.

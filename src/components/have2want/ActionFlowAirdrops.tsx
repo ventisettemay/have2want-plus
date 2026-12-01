@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // ActionFlowAirdrops — Airdrop esterni CERTI e CERTIFICATI.
 // - Solo campagne ufficiali verificate (allowlist domini).

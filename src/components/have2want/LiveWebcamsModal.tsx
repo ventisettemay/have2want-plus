@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 import React, { useEffect, useState, useCallback } from 'react';
 import { Camera, X, RefreshCw, ExternalLink, AlertCircle, MapPin } from 'lucide-react';
 import { fetchNearbyLiveWebcams, type LiveWebcamItem } from '@/lib/webcamService';

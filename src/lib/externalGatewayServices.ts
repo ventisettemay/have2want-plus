@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Modulo Gateway Collegamenti Esterni & Servizi Reali nel Mondo
 // ZERO archiviazione di dati pesanti terzi: solo routing verso fonti ufficiali dirette
 // Gratuito, leggero, senza API a pagamento.

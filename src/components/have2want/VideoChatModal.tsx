@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Video, Mic, MicOff, Settings, Minimize, Maximize2, Volume2, VolumeX, Users, MoreHorizontal, Monitor, PhoneOff } from "lucide-react";

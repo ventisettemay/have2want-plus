@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // AutoHideTabs — Linguette laterali/superiori a scomparsa.
 // A riposo: sottile tacca sul bordo (area touch >= 44x44, z-50).

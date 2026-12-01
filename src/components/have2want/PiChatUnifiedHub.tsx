@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useCallback } from 'react';
 import { MessageCircle, Video, X, Mic, Settings } from 'lucide-react';
 import VoiceNoteChat from './VoiceNoteChat';

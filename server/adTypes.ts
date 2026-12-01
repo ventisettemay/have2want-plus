@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Tipi per il sistema pubblicitario HAVE2WANT PLUS — Punti 4–8 implementati.
 // Stack: Express + Firestore + idempotencyStore + walletSync (nessuna nuova dipendenza).
 // Collegamenti: countryAdvertisingPricing.ts (prezzi), merchantPinClassifier.ts (categoria pin),

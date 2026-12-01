@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Play, Volume2, VolumeX, Expand, ChevronDown, ChevronUp } from 'lucide-react';
 import { publishSyncMessage, subscribeSyncMessage } from '@/lib/freeServicesConfig';

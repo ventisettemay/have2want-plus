@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Archivio Etico della Memoria Storica & Saper Fare Artigiano
 // Esclusivamente soluzioni pratiche: come cambiare una lampadina, riparare tubi,
 // vecchi mestieri, detti e saggezza popolare tramandata.

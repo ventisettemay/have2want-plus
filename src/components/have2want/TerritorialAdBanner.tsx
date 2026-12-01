@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 import { Megaphone, PlayCircle, Sparkles, ExternalLink, Award } from 'lucide-react';
 import { awardPoints, pointsToPi, REWARDS_CONFIG } from '@/lib/communityRewardsService';

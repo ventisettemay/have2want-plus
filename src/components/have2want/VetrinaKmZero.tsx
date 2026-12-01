@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import { useH2W } from '../../lib/h2wContext';
 import VideoChatModal from './VideoChatModal';

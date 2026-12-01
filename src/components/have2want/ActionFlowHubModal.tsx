@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 import { X, Zap, Target, Award, Rocket, ExternalLink } from 'lucide-react';
 

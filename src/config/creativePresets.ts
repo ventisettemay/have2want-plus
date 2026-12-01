@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // creativePresets.ts — Modelli visivi predefiniti selezionabili con un tocco
 // Usati da VideoCreator, CreativeStudio e BusinessSponsorModal.

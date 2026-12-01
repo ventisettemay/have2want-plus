@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';

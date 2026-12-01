@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Store per progetti creativi e libreria media (Punto 1 — Creative Studio).
 // Persistenza su file JSON locale, stesso pattern di adStore/adOrders.
 // Nessuna nuova dipendenza esterna.

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * FREE SERVICES CONFIG – HAVE2WANT PLUS
  * Centralizza i provider gratuiti di appoggio (STUN/TURN, host creator, archivio opzionale)

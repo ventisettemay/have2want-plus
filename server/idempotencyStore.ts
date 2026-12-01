@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Persistenza condivisa e atomica per chiavi di idempotenza, pagamenti completati e txid usati.
 // Compatibile con l'architettura a costo zero:
 //  1) Cloudflare D1 free-tier SQLite (`env.DB`) -> atomico su tutto il network Cloudflare

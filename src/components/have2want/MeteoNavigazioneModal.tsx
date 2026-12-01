@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import { X, MapPin, Navigation, Truck, Footprints, Car, Maximize2, Minimize2, Compass, CloudSun, Wind, Droplets, Thermometer, ShieldCheck, RefreshCw, Clock } from 'lucide-react';
 import { toast } from 'sonner';

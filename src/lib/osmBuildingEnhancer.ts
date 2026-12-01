@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // OSM ARCHITECTURAL BUILDING & TERRAIN ENHANCER – HAVE2WANT PLUS
 // Sostituisce le scatole piatte monocolore con:
 // 1. Terreno Orografico Reale AWS Mapzen Terrarium DEM (maxzoom 15, CORS-enabled, gratuito)

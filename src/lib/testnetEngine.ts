@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * TESTNET ENGINE - HAVE2WANT
  * Modulo consolidato per la gestione del Flat DB, calcolo geospaziale Haversine,

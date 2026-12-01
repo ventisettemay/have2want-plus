@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // ============================================================================
 // HAVE2WANT PLUS - SERVIZIO CENTRALIZZATO DEI CAMBI VALUTARI REALI (FOREX)
 // ============================================================================

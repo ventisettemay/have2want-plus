@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // MODULO GERARCHIA TERRITORIALE UNIVERSALE
 // Struttura a 5 livelli: Mondo -> Stato (Nazione) -> Regione/Stato Federale -> Provincia/Distretto -> Comune/Città
 // Supporta TUTTI gli Stati del mondo con fallback su Geocoding Nominatim Live per qualsiasi comune

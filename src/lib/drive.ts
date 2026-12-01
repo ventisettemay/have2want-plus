@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Google Drive API integration helper using Google Identity Services (GIS) token client
 // Scopes: https://www.googleapis.com/auth/drive.file
 

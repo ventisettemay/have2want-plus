@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // channelTracking.ts — Tracciamento multicanale (?ch=tg1,tg2,wa1,wa2,wechat)
 // - Salva automaticamente il canale di arrivo.

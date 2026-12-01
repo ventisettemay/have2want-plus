@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Video Creator — Editor video browser-based (Punto 2).
 // Basato su HTML5 <video> + Canvas + MediaRecorder + WebAudio API (native del browser).
 // Importazione clip/immagini, timeline, taglio/unione, testi/sottotitoli, transizioni,

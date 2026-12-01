@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Quadro normativo internazionale e leggi nazionali per conformità globale HAVE2WANT PLUS
 // Copre privacy, esonero responsabilità intermediari, divieto fiat, copyright e regolamentazione P2P
 

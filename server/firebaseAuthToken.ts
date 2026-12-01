@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Utilità cross-runtime (Cloudflare Workers + Node.js) basata esclusivamente su Web Crypto
 // per generare Firebase Custom Tokens (autenticazione Pi Network -> Firebase Auth)
 // e Google OAuth2 Access Tokens (accesso server-side a Firestore REST API).

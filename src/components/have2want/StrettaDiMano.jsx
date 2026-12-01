@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { submitHandshakeProposalToCloud, updateListingInCloud } from '@/lib/firestoreService';
 import { awardPoints } from '@/lib/communityRewardsService';

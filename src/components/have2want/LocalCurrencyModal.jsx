@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { Coins, Volume2, Globe, Clock, ArrowRightLeft, Check, Sparkles, X } from 'lucide-react';
 import { formatLocalPrice, getLocalTimeString } from '@/lib/worldAtlas';

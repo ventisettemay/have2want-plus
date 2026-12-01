@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * Helper centrale per la risoluzione degli endpoint backend API (/api/*).
  * - Se VITE_API_BASE_URL non è impostato (sviluppo locale con server.ts o dominio unico Pages + Workers Routes),

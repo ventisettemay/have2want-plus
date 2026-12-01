@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // Fuzzy Geocoding and Location Centroid Helper
 // Implements Privacy-by-Design:
 // - If full street and number are provided AND user authorized precise mode, returns exact coordinates.

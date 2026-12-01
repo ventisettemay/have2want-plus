@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 export interface ExternalMarketplace {
   id: string;
   name: string;

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Persistenza entità pubblicitarie su file JSON locale (fallback quando Firestore non è configurato).
 // Stesso pattern di idempotencyStore e testnetFlatDb. Nessuna nuova dipendenza.
 

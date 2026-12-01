@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Check } from 'lucide-react';
 import { REAL_CATEGORIES_MATRIX, CATEGORY_FALLBACK_IMAGE } from '../categories';

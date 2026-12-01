@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from "react";
 import { Archive, ArrowRight, Sparkles, Brain, Shield, BookOpen } from "lucide-react";
 

@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 import React from "react";
 import { LedIndicatorPro } from "../ui/LedIndicatorPro";
 

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Sincronizzazione atomica e sicura del saldo Punti / Wallet su Firestore via Google Service Account REST API
 // Usata sia dal server Express (server.ts) che dal Cloudflare Worker (worker.ts)
 // Garantisce che nessun client possa falsificare i propri punti e nessuna doppia transazione venga accreditata/addebitata.

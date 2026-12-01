@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SATELLITE REAL TRACKING SERVICE – HAVE2WANT PLUS
 // Calcolo astronomico e tracciamento orbitale REALE tramite API pubblica CelesTrak GP/OMM.
 // Regole rigorose:

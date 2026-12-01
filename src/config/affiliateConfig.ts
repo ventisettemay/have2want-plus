@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // affiliateConfig.ts — Catalogo affiliati / Gift Card / eSIM / Hardware Wallet
 // - Geo-localizzato: ogni offerta ha una lista di Paesi utilizzabili.

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // FloatingMenu — Unico pulsante flottante discreto + pannello azioni pollice.
 // Include la "X" di uscita rapida (auto-hide) e si chiude toccando fuori.

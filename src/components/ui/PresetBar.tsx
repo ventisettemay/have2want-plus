@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // PresetBar — Barra di modelli visivi predefiniti selezionabili con un tocco.
 // Riutilizzata da VideoCreator, CreativeStudio, BusinessSponsorModal.

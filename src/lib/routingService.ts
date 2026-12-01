@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio di Routing Stradale Reale con OSRM (Open Source Routing Machine) & OpenStreetMap
 // Calcolo percorsi reali A-B per Auto, Pedoni e Biciclette con indicazioni svolta per svolta e tracciato GeoJSON
 // Include: ricalcolo percorso, traffico simulato (OSRM non ha traffico live gratuito), profili multipli

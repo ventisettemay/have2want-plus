@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // AffiliateMarket — MarketEsterni geo-localizzato, ordinato per commissione.
 // Doppio canale: 'pi' (solo conformi Pi, gift card in Pi senza link crypto)

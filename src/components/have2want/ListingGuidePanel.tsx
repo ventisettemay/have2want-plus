@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // ListingGuidePanel — Guida Interattiva per la creazione di annunci/contenuti
 // Pulsante flottante + pannello: Principiante / Esperto, "? Come si fa?",

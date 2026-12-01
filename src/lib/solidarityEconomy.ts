@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT PLUS - SOLIDARITY ECONOMY MODULE
 // Eco-fee, Pro-Tools, Badge di qualità, Donazioni "Pasto Sospeso"

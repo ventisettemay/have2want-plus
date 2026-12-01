@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // Servizio di Ricerca Semantica Locale per Salvavatutto & Guide
 // Usa Transformers.js (ONNX Runtime Web) per embedding client-side
 // Nessuna dipendenza server, tutto locale nel browser - Privacy by Design

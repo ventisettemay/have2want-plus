@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * TURN Service per HAVE2WANT PLUS
  * Gestisce credenziali TURN temporanee con rotazione automatica via Metered.ca + fallback OpenRelay

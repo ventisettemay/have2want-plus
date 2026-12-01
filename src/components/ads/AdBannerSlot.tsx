@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // AdBannerSlot.tsx — Spazi banner non invasivi collegati ai circuiti reali
 // - Pi Ads: window.Pi.Ads (rewarded / interstitial) quando disponibile.

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from 'react';
 import { X, MapPin, Maximize2, Minimize2, Wifi, WifiOff, RefreshCw, Eye, Video, WifiSync, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';

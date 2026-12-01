@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 /**
  * countryPortalsRadar.ts
  * Mappa globale e radar delle abitudini di ricerca e piattaforme di scambio

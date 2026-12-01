@@ -1,3 +1,4 @@
+// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 export interface ActionFlowAppSlot {
   slotId: 'slot_1' | 'slot_2' | 'slot_3';
   name: string;

@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio di integrazione e ponte per Pi Network SDK 2.0 (Autenticazione e Pagamenti)
 // Compatibile con Pi Browser nativo (window.Pi), backend Express (/api/pi/*) e Cloudflare Workers
 

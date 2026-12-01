@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // BUILDER 3D DEGLI 11 VEICOLI SPAZIALI UFFICIALI – HAVE2WANT PLUS
 // Ciascun modello rappresenta un satellite reale NASA/NOAA tracciato via CelesTrak
 // con geometrie metalliche PBR ad alta fedeltà, pannelli solari fotovoltaici, parabole,
