@@ -176,6 +176,7 @@ export default function Globo3D({
   activeChannel = null,
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
+  disableWeatherLayer = false,
 }) {
   const containerRef = useRef(null);
   const onSelectSponsorRef = useRef(onSelectSponsor);
@@ -781,6 +782,9 @@ export default function Globo3D({
 
     // Shader PBR fotorealistico Terra Giorno/Notte con riflettanza oceanica orbitale naturale (zero griglie sintetiche)
     const initialGeo = Boolean(isGeoMode);
+    const isHomeView = disableWeatherLayer;
+
+    // Shader PBR fotorealistico Terra Giorno/Notte con riflettanza oceanica orbitale naturale (zero griglie sintetiche)
     const earthShaderDef = {
       uniforms: {
         uDayTexture: { value: earthTexture },
@@ -791,7 +795,7 @@ export default function Globo3D({
         uCameraWorldPos: { value: camera.position.clone() },
         uOpacity: { value: initialGeo ? 0.0 : 1.0 },
         uTime: { value: 0.0 },
-        uWeatherActive: { value: initialGeo ? 0.0 : 1.0 },
+        uWeatherActive: { value: (initialGeo || isHomeView) ? 0.0 : 1.0 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -1134,15 +1138,21 @@ export default function Globo3D({
       }
     };
     refreshRealRadarOverlayRef.current = refreshRealRadarOverlay;
-    const radarInitTimeout = setTimeout(refreshRealRadarOverlay, 600);
-    const radarRefreshInterval = setInterval(refreshRealRadarOverlay, 5 * 60 * 1000);
+
+    // In Home view, skip radar initialization completely
+    let radarInitTimeout = null;
+    let radarRefreshInterval = null;
+    if (!isHomeView) {
+      radarInitTimeout = setTimeout(refreshRealRadarOverlay, 600);
+      radarRefreshInterval = setInterval(refreshRealRadarOverlay, 5 * 60 * 1000);
+    }
 
     // Gruppo badge meteo live (☀️ Sole, ☁️ Nubi, 🌧️ Pioggia, ❄️ Neve, ⛈️ Temporale) + flussi vento e particelle 3D
     const weatherMarkersGroup = new THREE.Group();
     weatherMarkersGroupRef.current = weatherMarkersGroup;
     const windStreamGroup = new THREE.Group();
     const precipParticlesGroup = new THREE.Group();
-    if (initialGeo) {
+    if (initialGeo || isHomeView) {
       weatherMarkersGroup.visible = false;
       windStreamGroup.visible = false;
       precipParticlesGroup.visible = false;
@@ -1197,7 +1207,19 @@ export default function Globo3D({
       cyanRimLight.intensity = 0.15;
       setIsPoliticalRevealed(true);
     }
+
+    // In Home view, disable weather/cloud layers completely
+    if (isHomeView) {
+      weatherEnabled = false;
+      cloudsMesh.visible = false;
+      staticCloudsMesh.visible = false;
+      weatherMarkersGroup.visible = false;
+      windStreamGroup.visible = false;
+      precipParticlesGroup.visible = false;
+    }
+
     const isPoliticalActiveRef = { current: initialGeo };
+    const userManuallyToggledGeoRef = { current: false };
 
     // Crossfade fluido a 600ms ease-in-out cubic tra i due mesh
     let crossfadeAnimationId = null;
@@ -1205,6 +1227,10 @@ export default function Globo3D({
       const nextActive = typeof forceValue === 'boolean' 
         ? forceValue 
         : !isPoliticalActiveRef.current;
+      // Mark as manually toggled when user explicitly calls this
+      if (typeof forceValue === 'boolean') {
+        userManuallyToggledGeoRef.current = true;
+      }
       isPoliticalActiveRef.current = nextActive;
       setIsPoliticalRevealed(nextActive);
 
@@ -2545,6 +2571,40 @@ export default function Globo3D({
         if (onZoomModeChange) {
           onZoomModeChange(isMacro ? 'MACRO' : 'URBANO');
         }
+      }
+
+      // Automatic 3D ↔ GEO transition with hysteresis (only in Home view, not in Meteo/Map)
+      // Hysteresis: two thresholds to prevent flickering at boundary
+      const GEO_ENTRY_DIST = 180; // Zoom in closer than this → switch to GEO
+      const GEO_EXIT_DIST = 220;  // Zoom out farther than this → switch to 3D
+
+      // Only auto-transition if user hasn't manually toggled the mode
+      if (!isHomeView && !isFlying && !crossfadeAnimationId && !userManuallyToggledGeoRef.current) {
+        const shouldBeGeo = currentCameraDist < GEO_ENTRY_DIST;
+        const shouldBe3D = currentCameraDist > GEO_EXIT_DIST;
+
+        if (shouldBeGeo && !isPoliticalActiveRef.current) {
+          // Auto-transition to GEO (political) view
+          isPoliticalActiveRef.current = true;
+          setIsPoliticalRevealed(true);
+          // Trigger crossfade animation
+          if (togglePoliticalRevealRef.current) {
+            togglePoliticalRevealRef.current(true);
+          }
+        } else if (shouldBe3D && isPoliticalActiveRef.current) {
+          // Auto-transition back to 3D view
+          isPoliticalActiveRef.current = false;
+          setIsPoliticalRevealed(false);
+          if (togglePoliticalRevealRef.current) {
+            togglePoliticalRevealRef.current(false);
+          }
+        }
+      }
+
+      // Reset manual toggle flag when user zooms significantly away from transition zone
+      // This allows auto-transition to re-enable after user moves away from manual selection
+      if (userManuallyToggledGeoRef.current && (currentCameraDist < GEO_ENTRY_DIST - 50 || currentCameraDist > GEO_EXIT_DIST + 50)) {
+        userManuallyToggledGeoRef.current = false;
       }
 
       // Calcolo astronomico della posizione reale del Sole basata sull'ora UTC corrente e declinazione solare

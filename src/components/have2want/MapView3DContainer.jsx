@@ -808,6 +808,7 @@ export default function MapView3DContainer({
             focusItalyTrigger={focusItalyTrigger}
             focusedSatelliteId={focusedSatelliteId}
             focusSatelliteTrigger={focusSatelliteTrigger}
+            disableWeatherLayer={true}
             onZoomModeChange={setZoomMode}
             onEnterUrban3D={handleExploreUrban3D}
             isGeoMode={globeSubMode === 'GEO'}
