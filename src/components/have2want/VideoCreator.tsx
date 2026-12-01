@@ -29,6 +29,8 @@ import {
 } from 'lucide-react';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import ListingGuidePanel from './ListingGuidePanel';
+import { PresetBar } from '@/components/ui/PresetBar';
+import { VisualPreset } from '@/config/creativePresets';
 
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
@@ -99,6 +101,13 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const [clips, setClips] = useState<Clip[]>([]);
   const [texts, setTexts] = useState<TextOverlay[]>([]);
   const [projectName, setProjectName] = useState<string>('Progetto video');
+  const [activePreset, setActivePreset] = useState<string | null>(null);
+  const applyPreset = (p: VisualPreset) => {
+    setActivePreset(p.id);
+    if (p.format && ['16:9', '9:16', '1:1', '4:3'].includes(p.format)) {
+      setFormat(p.format as VideoFormat);
+    }
+  };
   const [isRendering, setIsRendering] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
@@ -472,6 +481,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
           {/* Sidebar */}
           <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
             <div className="space-y-4">
+              <PresetBar category="video" activeId={activePreset} onSelect={applyPreset} />
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
                 <input

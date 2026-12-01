@@ -60,6 +60,10 @@ import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
 import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, saveGuideToCloud } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
+import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
+import { AffiliateMarket } from '@/components/have2want/AffiliateMarket';
+import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
+import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
 
 export {
   calculateMunicipalityCentroid,
@@ -216,10 +220,10 @@ const ChatPage = ({ currentUser }) => (
 
 const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
   <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-rose-950/60 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-300">
+          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-300">
             <Film className="w-7 h-7" />
           </div>
           <div>
@@ -229,8 +233,32 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
         </div>
       </div>
     </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto space-y-4">
+        {/* Vetrina video da visionare */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-rose-300">
+            <Video className="w-3.5 h-3.5" /> Vetrina Video
+          </div>
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            {[
+              { t: 'Ecosistema Pi', d: '0:30', img: 'https://images.unsplash.com/photo-1516245834790-cd03d72c3722?w=400&auto=format&fit=crop&q=60' },
+              { t: 'Km 0 in azione', d: '0:45', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=60' },
+              { t: 'Storie di scambio', d: '1:10', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&auto=format&fit=crop&q=60' },
+              { t: 'Creatività AI', d: '0:20', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=400&auto=format&fit=crop&q=60' },
+            ].map((v) => (
+              <div key={v.t} className="relative shrink-0 w-40 h-24 rounded-2xl overflow-hidden border border-zinc-800">
+                <img src={v.img} alt="" loading="lazy" className="w-full h-full object-cover opacity-70" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-white">{v.d}</span>
+                <div className="absolute bottom-1.5 left-2 right-2 text-[11px] font-black text-white truncate">{v.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <AdBannerSlot placement="defiance-feed" variant="leaderboard" />
+
         <DefiancePulseHub
           isOpen={true}
           onClose={() => {}}
@@ -262,10 +290,10 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
 
 const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activeCategoryKey, handleCategorySelect, listingsCountsByCategory, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
   <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-amber-950/60 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-300">
             <Megaphone className="w-7 h-7" />
           </div>
           <div>
@@ -275,8 +303,31 @@ const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activ
         </div>
       </div>
     </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto space-y-4">
+        {/* Galleria promo VIP */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-amber-300">
+            <Sparkles className="w-3.5 h-3.5" /> Promo VIP
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { t: 'Vetrina Top', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=300&auto=format&fit=crop&q=60' },
+              { t: 'Sponsor Pi', img: 'https://images.unsplash.com/photo-1516245834790-cd03d72c3722?w=300&auto=format&fit=crop&q=60' },
+              { t: 'Km 0 VIP', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&auto=format&fit=crop&q=60' },
+              { t: 'Evento Live', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=300&auto=format&fit=crop&q=60' },
+            ].map((p) => (
+              <div key={p.t} className="relative h-20 rounded-2xl overflow-hidden border border-zinc-800">
+                <img src={p.img} alt="" loading="lazy" className="w-full h-full object-cover opacity-70" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                <div className="absolute bottom-1.5 left-2 text-[11px] font-black text-white truncate">{p.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
+
         <CreativeStudio
           isOpen={true}
           onClose={() => {}}
@@ -670,49 +721,77 @@ const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isD
   </div>
 );
 
-const MarketEsterniPage = ({ currentUser }) => (
-  <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-orange-500/20 border border-orange-400/40 text-orange-300">
-            <ExternalLink className="w-7 h-7" />
+const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
+  const [channel, setChannel] = React.useState(() => (isPiBrowser() ? 'pi' : 'external'));
+  const countryCode = selectedCountry?.code || 'GLOBAL';
+  const subId = getSubId();
+  return (
+    <div className="w-full h-full flex flex-col bg-black">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-orange-950/60 to-transparent">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-3 rounded-2xl bg-orange-500/20 text-orange-300">
+              <ExternalLink className="w-7 h-7" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
+              <p className="text-sm text-orange-400/80">Partner, Gift Card, eSIM, Wallet · ordinati per commissione</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
-            <p className="text-sm text-orange-400/80">Amazon, eBay, AliExpress, commissioni crypto</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setChannel('pi')}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'pi' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}
+            >
+              π Canale Pi
+            </button>
+            <button
+              onClick={() => setChannel('external')}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'external' ? 'bg-orange-500/20 text-orange-300 border-orange-500/50' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}
+            >
+              🌐 Canale Esterno
+            </button>
+            <button
+              onClick={() => openInPiBrowser()}
+              className="px-3 py-1.5 rounded-full text-xs font-bold border border-sky-500/40 text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 cursor-pointer"
+              title="Apri in Pi Browser"
+            >
+              π Apri in Pi
+            </button>
+            <span className="px-2 py-1 rounded-full text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800">
+              {countryCode} · {channelLabel(getArrivalChannel())}
+            </span>
           </div>
         </div>
       </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+        <div className="max-w-5xl mx-auto">
+          <AffiliateMarket countryCode={countryCode} channel={channel} subId={subId} />
+        </div>
+      </div>
     </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <ExternalListings
-        currentProfile={currentUser}
-      />
-    </div>
-  </div>
-);
+  );
+};
 
 const ActionFlowPage = () => (
   <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-violet-950/60 to-transparent">
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-violet-300">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-violet-500/20 text-violet-300">
             <Gamepad2 className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow Hub</h1>
-            <p className="text-sm text-violet-400/80">Giochi, guadagno, portal app esterne (fino a 3)</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow · Airdrop</h1>
+            <p className="text-sm text-violet-400/80">Solo campagne ufficiali verificate · blocco link non certificati</p>
           </div>
         </div>
       </div>
     </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <ActionFlowHubModal
-        isOpen={true}
-        onClose={() => {}}
-      />
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto">
+        <ActionFlowAirdrops />
+      </div>
     </div>
   </div>
 );
@@ -788,6 +867,11 @@ function Have2WantPlusMain() {
       }
     });
     return () => unsubscribe();
+  }, []);
+
+  // Tracciamento multicanale: salva il canale di arrivo (?ch=tg1,tg2,wa1,wa2,wechat)
+  useEffect(() => {
+    captureArrivalChannel();
   }, []);
 
   const listingsCountsByCategory = useMemo(() => {
@@ -1406,7 +1490,7 @@ function Have2WantPlusMain() {
         proximityPreference,
         setProximityPreference,
       }));
-      case 6: return shell(MarketEsterniPage({ currentUser: user }));
+      case 6: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} />);
       case 7: return shell(Km0Page({
         listings,
         currentUser: user,
@@ -1450,7 +1534,7 @@ function Have2WantPlusMain() {
   const nextLabel = nextPage ? nextPage.label : null;
 
   return (
-    <div className="w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
+    <div className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}

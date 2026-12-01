@@ -22,6 +22,8 @@ import {
 import { resolveApiUrl } from '@/lib/apiConfig';
 import html2canvas from 'html2canvas';
 import ListingGuidePanel from './ListingGuidePanel';
+import { PresetBar } from '@/components/ui/PresetBar';
+import { VisualPreset } from '@/config/creativePresets';
 
 export type CreativeFormat = '300x250' | '728x90' | '320x50' | '1080x1080' | '1200x628' | 'custom';
 
@@ -78,6 +80,15 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   const previewRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [projectName, setProjectName] = useState<string>('Progetto creativo');
+  const [activePreset, setActivePreset] = useState<string | null>(null);
+  const applyPreset = (p: VisualPreset) => {
+    setActivePreset(p.id);
+    setBgColor(p.palette.bg);
+    setTextColor(p.palette.color);
+    setAccentColor(p.palette.accent);
+    if (p.cta) setCta(p.cta);
+    if (p.format) setFormat(p.format as CreativeFormat);
+  };
   const [projects, setProjects] = useState<Array<{ id: string; name: string; updatedAt: number }>>([]);
 
   const dimensions = format === 'custom' ? { w: customWidth, h: customHeight } : FORMAT_DIMENSIONS[format];
@@ -419,6 +430,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
           {/* Sidebar controlli */}
           <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
             <div className="space-y-4">
+              <PresetBar category="creative" activeId={activePreset} onSelect={applyPreset} />
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
                 <input

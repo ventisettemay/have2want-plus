@@ -836,8 +836,76 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 // BusinessSponsorModal e VideoCreator.
 // ============================================================================
 import ListingGuidePanel from "./have2want/ListingGuidePanel";
+import { AdBannerSlot, useRewardedAd } from "./ads/AdBannerSlot";
 
-export function CreateListingModal(props: CreateListingModalProps) {
+// Regola creatore:
+// - Utente (costo 0): sblocca ogni passaggio (1..6) guardando 1 pubblicità +
+//   1 pubblicità finale per pubblicare.
+// - Commerciante: pacchetto a pagamento con pubblicazione VIP (nessun ad).
+function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
+  const unlockedAd = useRewardedAd("creator-step-unlock");
+  const finalAd = useRewardedAd("creator-final-publish");
+  const [unlocked, setUnlocked] = useState(false);
+  const [published, setPublished] = useState(false);
+
+  if (isMerchant) {
+    return (
+      <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-amber-500/40 bg-gradient-to-br from-amber-950/90 to-zinc-950/95 p-3 shadow-2xl">
+        <div className="flex items-center gap-1.5 mb-1">
+          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-amber-300 border border-amber-500/40">VIP</span>
+          <span className="text-[10px] text-amber-200/80 uppercase tracking-wider">Commerciante</span>
+        </div>
+        <div className="text-xs font-black text-white">Pacchetto a pagamento</div>
+        <p className="text-[10px] text-amber-100/80 mt-0.5">Pubblicazione VIP senza pubblicità, tutti i passaggi (1..6) sbloccati.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-black text-white">Accesso Creatore · Gratis</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${unlocked ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-zinc-800 text-zinc-400 border-zinc-700'}`}>
+            {unlocked ? 'Passaggi 1..6 ✓' : 'Bloccato'}
+          </span>
+        </div>
+        {!unlocked ? (
+          <>
+            <p className="text-[10px] text-zinc-300">Guarda 1 annuncio per sbloccare tutti i passaggi (1..6).</p>
+            <button
+              onClick={async () => { const ok = await unlockedAd.show(); if (ok) setUnlocked(true); }}
+              disabled={unlockedAd.loading}
+              className="w-full px-2 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold cursor-pointer disabled:opacity-60"
+            >
+              {unlockedAd.loading ? 'Caricamento...' : '▶ Guarda 1 annuncio'}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="text-[10px] text-emerald-200">Tutti i passaggi sbloccati. Manca l'annuncio finale per pubblicare.</p>
+            {!published ? (
+              <button
+                onClick={async () => { const ok = await finalAd.show(); if (ok) setPublished(true); }}
+                disabled={finalAd.loading}
+                className="w-full px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[10px] font-bold cursor-pointer disabled:opacity-60"
+              >
+                {finalAd.loading ? 'Caricamento...' : '▶ Annuncio finale per pubblicare'}
+              </button>
+            ) : (
+              <div className="text-[10px] font-bold text-emerald-300">✓ Pubblicazione pronta · completa il form</div>
+            )}
+          </>
+        )}
+      </div>
+      <AdBannerSlot placement="creator-access" variant="inline" className="fixed bottom-4 left-4 z-[60] w-72 max-w-[calc(100vw-2rem)]" />
+      {unlockedAd.overlay}
+      {finalAd.overlay}
+    </>
+  );
+}
+
+export function CreateListingModal(props: CreateListingModalProps & { isMerchant?: boolean }) {
   return (
     <>
       <CreateListingModalInner {...props} />
@@ -847,6 +915,7 @@ export function CreateListingModal(props: CreateListingModalProps) {
         previewTitle="Il tuo annuncio"
         previewSubtitle="Cosa Hai → Cosa Cerchi"
       />
+      {props.isOpen && <CreatorAccessGate isMerchant={Boolean(props.isMerchant)} />}
     </>
   );
 }

@@ -5,6 +5,7 @@ import { getWeeklyAdvertisingPrice } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import ListingGuidePanel from './ListingGuidePanel';
+import { PresetBar } from '@/components/ui/PresetBar';
 
 export default function BusinessSponsorModal({
   isOpen = false,
@@ -14,6 +15,11 @@ export default function BusinessSponsorModal({
 }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('artigianato');
+  const [activePreset, setActivePreset] = useState(null);
+  const applyPreset = (p) => {
+    setActivePreset(p.id);
+    if (p.categoryKey) setCategory(p.categoryKey);
+  };
   const [countryCode, setCountryCode] = useState(currentLocation.countryCode || 'GLOBAL');
   const [city, setCity] = useState(currentLocation.city || '');
   const [region, setRegion] = useState(currentLocation.region || '');
@@ -162,6 +168,7 @@ export default function BusinessSponsorModal({
 
         {/* Form Sponsorizzazione */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto text-xs">
+          <PresetBar category="business" activeId={activePreset} onSelect={applyPreset} />
           <div className="space-y-1.5">
             <label className="font-bold text-white uppercase tracking-wider text-[11px]">Nome Attività / Negozio</label>
             <input
