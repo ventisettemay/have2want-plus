@@ -163,6 +163,8 @@ export default function Globo3D({
   selectedCountryId,
   resetWorldTrigger = 0,
   focusItalyTrigger = 0,
+  focusedSatelliteId = null,
+  focusSatelliteTrigger = 0,
   onZoomModeChange,
   onEnterUrban3D,
   isGeoMode = false,

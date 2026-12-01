@@ -416,6 +416,10 @@ const HomePage = ({
   setShowTutorModal,
   activeSatelliteChannel,
   setActiveSatelliteChannel,
+  focusedSatelliteId,
+  setFocusedSatelliteId,
+  focusSatelliteTrigger,
+  setFocusSatelliteTrigger,
   setShowCreateModal,
 }) => (
   <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
@@ -769,6 +773,8 @@ function Have2WantPlusMain() {
   const [showCarpoolModal, setShowCarpoolModal] = useState(false);
   const [showCraftMemoryModal, setShowCraftMemoryModal] = useState(false);
   const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
+  const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
+  const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
   const [showPiVerification, setShowPiVerification] = useState(false);
   const [savedCity, setSavedCity] = useState(user?.city || '');
   const [sponsoredBusinesses, setSponsoredBusinesses] = useState([]);
@@ -1316,6 +1322,10 @@ function Have2WantPlusMain() {
         setShowTutorModal,
         activeSatelliteChannel,
         setActiveSatelliteChannel,
+        focusedSatelliteId,
+        setFocusedSatelliteId,
+        focusSatelliteTrigger,
+        setFocusSatelliteTrigger,
         setShowCreateModal,
       });
       case 5: return MarketplacePage({
