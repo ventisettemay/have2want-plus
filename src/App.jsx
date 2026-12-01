@@ -228,7 +228,7 @@ const ChatPage = ({ currentUser }) => (
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <PiChatUnifiedHub
         currentUserId={currentUser?.id || 'current_user'}
-        isOpen={true}
+        isOpen={false}
         onClose={() => {}}
       />
     </div>
@@ -1460,7 +1460,7 @@ function Have2WantPlusMain() {
               }}
               title={`Vai a: ${prevLabel}`}
             >
-              {prevLabel.split('').join(' ')}
+              {prevLabel}
             </button>
           )}
 
@@ -1476,7 +1476,7 @@ function Have2WantPlusMain() {
               }}
               title={`Vai a: ${nextLabel}`}
             >
-              {nextLabel.split('').join(' ')}
+              {nextLabel}
             </button>
           )}
 
