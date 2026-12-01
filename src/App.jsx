@@ -852,8 +852,9 @@ function Have2WantPlusMain() {
         setActiveSatelliteChannel(page.channel);
       }
       if (scrollContainerRef.current) {
-        const pageWidth = window.innerWidth;
-        scrollContainerRef.current.scrollLeft = index * pageWidth;
+        const container = scrollContainerRef.current;
+        const child = container.children[index];
+        container.scrollLeft = child ? child.offsetLeft : index * container.clientWidth;
       }
     }
   };
@@ -948,7 +949,9 @@ function Have2WantPlusMain() {
 
   useEffect(() => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth;
+      const container = scrollContainerRef.current;
+      const child = container.children[HOME_INDEX];
+      container.scrollLeft = child ? child.offsetLeft : HOME_INDEX * container.clientWidth;
     }
   }, []);
 
@@ -1275,7 +1278,9 @@ function Have2WantPlusMain() {
       setCurrentPageIndex(HOME_INDEX);
       setVerticalLevel(0);
       if (scrollContainerRef.current) {
-        scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth;
+        const container = scrollContainerRef.current;
+        const child = container.children[HOME_INDEX];
+        container.scrollLeft = child ? child.offsetLeft : HOME_INDEX * container.clientWidth;
       }
     };
     const goBack = () => {
@@ -1428,7 +1433,7 @@ function Have2WantPlusMain() {
         <div className="absolute inset-0 z-40 flex flex-col">
           {verticalLevel >= 1 && PageShell({
             onBack: goVerticalDown,
-            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth; },
+            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
             active: true,
             children: MappaPage({
               targetCoords,
@@ -1448,7 +1453,7 @@ function Have2WantPlusMain() {
           })}
           {verticalLevel >= 2 && PageShell({
             onBack: goVerticalDown,
-            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth; },
+            onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
             active: true,
             children: MeteoPage({ selectedCountry, targetCoords }),
           })}
