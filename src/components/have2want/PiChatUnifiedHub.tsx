@@ -14,6 +14,8 @@ interface PiChatUnifiedHubProps {
   listingId?: string;
   initialVoiceIntro?: string | null;
   onSendVoiceNote?: (msg: any) => void;
+  chatId?: string;
+  participantUid?: string;
 }
 
 export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
@@ -25,6 +27,8 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
   listingId = 'pi_chat_room',
   initialVoiceIntro = null,
   onSendVoiceNote = () => {},
+  chatId,
+  participantUid,
 }) => {
   const [activeMode, setActiveMode] = useState<'CHAT_VOICE' | 'VIDEO_CALL'>('CHAT_VOICE');
   const [iceServers, setIceServers] = useState<RTCIceServer[]>(FREE_SERVICES_CONFIG.iceServers);
@@ -134,6 +138,9 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
               recipientRole={recipientRole}
               initialVoiceIntro={initialVoiceIntro}
               onSendVoiceNote={onSendVoiceNote}
+              chatId={chatId}
+              participantUid={participantUid}
+              currentUserId={currentUserId}
             />
           ) : (
             <VideoChatModal
@@ -142,6 +149,7 @@ export const PiChatUnifiedHub: React.FC<PiChatUnifiedHubProps> = ({
               listingId={listingId}
               otherUserName={recipientName}
               currentUserId={currentUserId}
+              calleeUid={participantUid}
               iceServers={iceServers}
             />
           )}

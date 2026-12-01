@@ -30,7 +30,8 @@ import {
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
 import { publishProductApi } from "../lib/testnetEngine";
-import { spendPoints, awardPoints } from "../lib/communityRewardsService";
+import { spendPoints, awardPoints, getPioneerRewardsState } from "../lib/communityRewardsService";
+import { publishListingToCloud } from "../lib/firestoreService";
 import {
   getCachedPiMarketData,
   PI_COMMUNITY_BASELINE_EUR,
@@ -214,20 +215,20 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle?.trim() || !newDescription?.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
       return;
     }
 
-    // === COSTO IN PUNTI ===
+    // === COSTO IN PUNTI (scalato SOLO dopo conferma positiva del salvataggio) ===
     // Semplice (scritto a mano) = 2 punti | Con aiuto AI (voce) = 4 punti
     const cost = hasUsedVoiceAI ? 4 : 2;
-    const spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle?.trim()}"`);
-    if (!spend.success) {
+    const currentBalance = getPioneerRewardsState()?.pointsBalance ?? 0;
+    if (currentBalance < cost) {
       toast.error(`Ti servono ${cost} punti per pubblicare.`, {
-        description: `Saldo attuale: ${spend.newBalance} punti. Guarda un video nell'Hub Ricompense per guadagnarli.`,
+        description: `Saldo attuale: ${currentBalance} punti. Guarda un video nell'Hub Ricompense per guadagnarli.`,
       });
       return;
     }
@@ -317,29 +318,55 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
       isDemo: isDemoListing
     };
 
+    // Coordinate con fallback 0 (cityCoord può essere null)
+    const coordLat = cityCoord ? cityCoord.lat + fuzzyOffsetLat : 0;
+    const coordLng = cityCoord ? cityCoord.lng + fuzzyOffsetLng : 0;
+
     onAddListing(newListing);
 
-    // Premio per pubblicazione di un annuncio reale (solo annunci non demo)
-    if (!isDemoListing) {
-      awardPoints('REAL_LISTING_BASIC', `Pubblicazione annuncio: "${newTitle?.trim()}"`);
+    // 1) Firestore = fonte canonica degli annunci (allineato a subscribeToCloudListings)
+    let cloudSaved = false;
+    try {
+      cloudSaved = await publishListingToCloud(newListing);
+    } catch (err) {
+      console.warn("Firestore publish error:", err);
     }
 
-    // Sincronizzazione con il Flat DB / Backend API REST Testnet
-    publishProductApi({
-      product_name: newTitle?.trim(),
-      specs_anno: "2024",
-      user_lat: cityCoord.lat + fuzzyOffsetLat,
-      user_lng: cityCoord.lng + fuzzyOffsetLng,
-      is_18_plus: false,
-      imageFile: selectedFile,
-      imageUrl: newImageUrl?.trim() || undefined
-    }).catch((err) => {
+    // 2) Sincronizzazione Testnet se disponibile
+    let testnetSaved = false;
+    try {
+      const tn = await publishProductApi({
+        product_name: newTitle?.trim(),
+        specs_anno: "2024",
+        user_lat: coordLat,
+        user_lng: coordLng,
+        is_18_plus: false,
+        imageFile: selectedFile,
+        imageUrl: newImageUrl?.trim() || undefined,
+      });
+      testnetSaved = tn?.status === "success" && !!tn?.product_id;
+    } catch (err) {
       console.warn("Testnet sync notification:", err);
-    });
+    }
 
-    toast.success("🎉 Annuncio Pubblicato!", {
-      description: `Spesi ${cost} punti. Saldo rimasto: ${spend.newBalance} punti.`,
-    });
+    const persisted = cloudSaved || testnetSaved;
+
+    // Scala i punti SOLO dopo la conferma positiva del salvataggio
+    let spend = { success: false, newBalance: currentBalance } as { success: boolean; newBalance: number };
+    if (persisted) {
+      spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle?.trim()}"`);
+      // Premio per pubblicazione di un annuncio reale (solo annunci non demo)
+      if (!isDemoListing) {
+        awardPoints('REAL_LISTING_BASIC', `Pubblicazione annuncio: "${newTitle?.trim()}"`);
+      }
+      toast.success("🎉 Annuncio Pubblicato!", {
+        description: `Spesi ${cost} punti. Saldo rimasto: ${spend.newBalance} punti.`,
+      });
+    } else {
+      toast.warning("Annuncio aggiunto in locale", {
+        description: "Salvataggio cloud non confermato: nessun punto scalato.",
+      });
+    }
 
     setHasUsedVoiceAI(false);
     onClose();

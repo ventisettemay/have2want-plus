@@ -41,6 +41,7 @@ export interface ListingDetailItem {
   createdAt?: string | number;
   authorName?: string;
   authorUsername?: string;
+  authorUid?: string;
   authorRating?: number;
   originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
   condition?: string;

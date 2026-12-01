@@ -57,13 +57,14 @@ import {
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, saveGuideToCloud } from '@/lib/firestoreService';
+import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
 import { AffiliateMarket } from '@/components/have2want/AffiliateMarket';
 import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
 import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
+import { createChat } from '@/lib/chatApi';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { AutoHideTabs } from '@/components/ui/AutoHideTabs';
 
@@ -195,7 +196,7 @@ const MeteoPage = ({ selectedCountry, targetCoords }) => (
   </div>
 );
 
-const ChatPage = ({ currentUser }) => (
+const ChatPage = ({ currentUser, activeChat }) => (
   <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
@@ -212,9 +213,12 @@ const ChatPage = ({ currentUser }) => (
     </div>
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <PiChatUnifiedHub
-        currentUserId={currentUser?.id || 'current_user'}
-        isOpen={false}
+        currentUserId={currentUser?.id}
+        isOpen={true}
         onClose={() => {}}
+        recipientName={activeChat?.participantName}
+        chatId={activeChat?.chatId}
+        participantUid={activeChat?.participantUid}
       />
     </div>
   </div>
@@ -850,6 +854,8 @@ function Have2WantPlusMain() {
 
   const [selectedHandshakeListing, setSelectedHandshakeListing] = useState(null);
   const [selectedListingForDetail, setSelectedListingForDetail] = useState(null);
+  // Chat attiva (T rovesciata) con UID Pi reale del venditore
+  const [activeChat, setActiveChat] = useState(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAIAssistant, setShowAIAssistant] = useState(false);
@@ -876,11 +882,7 @@ function Have2WantPlusMain() {
   const [shops, setShops] = useState([]);
   const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
 
-  // Stub per publishCreatorPromoToCloud (non esportato da firestoreService.ts)
-  const publishCreatorPromoToCloud = async (promo) => {
-    console.log('[PUBLISH CREATOR PROMO] Stub:', promo);
-    return false;
-  };
+  // publishCreatorPromoToCloud è fornito da firestoreService.ts (Firestore reale)
 
   // Stub per upvoteGuideInCloud (non esportato da firestoreService.ts)
   const upvoteGuideInCloud = async (guideId, userId) => {
@@ -1337,6 +1339,27 @@ function Have2WantPlusMain() {
     });
   };
 
+  // Apre la pagina Chat della T rovesciata con l'UID Pi reale del venditore
+  const handleContactSeller = async (listing) => {
+    const uid = listing?.authorUid || listing?.author?.uid;
+    if (!uid) {
+      toast.error('UID Pi del venditore non disponibile.');
+      return;
+    }
+    const res = await createChat(uid, listing?.id);
+    if (res.success && res.chatId) {
+      setActiveChat({
+        chatId: res.chatId,
+        participantUid: uid,
+        participantName: listing?.authorName || 'Venditore',
+      });
+      navigateToPage(3); // pagina Chat (T rovesciata)
+      toast.success('💬 Chat aperta con il venditore');
+    } else {
+      toast.error('Impossibile aprire la chat', { description: res.error || 'Riprova.' });
+    }
+  };
+
   const handleFlyToTarget = (target) => {
     toast.info(`🎯 Volo verso: ${target.name || target.query}`, {
       description: `${target.type} • ${target.description || ''}`,
@@ -1415,7 +1438,7 @@ function Have2WantPlusMain() {
         publishCreatorPromoToCloud,
         setCreatorPromos,
       }));
-      case 3: return shell(ChatPage({ currentUser: user }));
+      case 3: return shell(ChatPage({ currentUser: user, activeChat }));
       case 4: return HomePage({
         listings,
         currentUser: user,
@@ -1551,6 +1574,7 @@ function Have2WantPlusMain() {
             country: selectedListingForDetail.countryCode,
             authorName: selectedListingForDetail.author?.name,
             authorUsername: selectedListingForDetail.author?.username,
+            authorUid: selectedListingForDetail.author?.uid || selectedListingForDetail.authorUid,
             originType: selectedListingForDetail.originType,
             piPrice: selectedListingForDetail.piPrice,
             wantsInExchange: selectedListingForDetail.wantsInExchange,
@@ -1571,7 +1595,7 @@ function Have2WantPlusMain() {
           }}
           onContactSeller={() => {
             if (selectedListingForDetail) {
-              setOpenVoiceChatCount((c) => c + 1);
+              handleContactSeller(selectedListingForDetail);
             }
             setSelectedListingForDetail(null);
           }}

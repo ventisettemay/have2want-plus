@@ -127,7 +127,7 @@ export function getCurrentPiAccessToken(): string | null {
   return null;
 }
 
-function setCurrentPiAccessToken(token: string | null) {
+export function setCurrentPiAccessToken(token: string | null) {
   currentPiAccessToken = token;
   if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
     if (token) {
@@ -190,14 +190,9 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
       const authResult = await window.Pi.authenticate(
         ['username', 'payments'],
         (incompletePayment) => {
+          // Log informativo: l'approvazione incompleta viene gestita dal backend
+          // tramite i callback di pagamento. Nessuna chiamata fetch diretta qui.
           console.log('Pagamento incompleto da completare:', incompletePayment);
-          if (incompletePayment?.identifier && typeof fetch === 'function') {
-            fetch(buildApiUrl('/api/pi/approve'), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ paymentId: incompletePayment.identifier }),
-            }).catch(() => {});
-          }
         }
       );
 

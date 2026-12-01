@@ -4,6 +4,7 @@
  */
 import { buildApiUrl } from './apiConfig';
 import { getDynamicIceServers } from './turnService';
+import { getCurrentPiAccessToken, setCurrentPiAccessToken } from './piSdkService';
 
 export type SignalType = 'offer' | 'answer' | 'ice-candidate';
 
@@ -155,28 +156,22 @@ export async function updateCallStatus(
 }
 
 /**
- * Helper per ottenere il token Pi dal contesto corrente.
- * Priorità: 1) localStorage (persistito), 2) h2wContext (se disponibile).
+ * Helper per ottenere il token Pi dalla sessione unificata (piSdkService).
  */
 export function getPiAccessToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('pi_access_token') || null;
+  return getCurrentPiAccessToken();
 }
 
 /**
- * Imposta il token Pi nel localStorage.
+ * Imposta il token Pi nella sessione unificata (piSdkService).
  */
 export function setPiAccessToken(token: string): void {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('pi_access_token', token);
-  }
+  setCurrentPiAccessToken(token);
 }
 
 /**
- * Rimuove il token Pi dal localStorage.
+ * Rimuove il token Pi dalla sessione unificata.
  */
 export function clearPiAccessToken(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('pi_access_token');
-  }
+  setCurrentPiAccessToken(null);
 }

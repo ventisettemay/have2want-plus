@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  addDoc,
   updateDoc,
   onSnapshot,
   query,
@@ -19,6 +20,7 @@ const SHOPS_COLLECTION = 'shops';
 const WALLETS_COLLECTION = 'wallets';
 const GUIDES_COLLECTION = 'guides';
 const ABUSE_REPORTS_COLLECTION = 'abuse_reports';
+const CREATOR_PROMOS_COLLECTION = 'creator_promos';
 
 const knownExistingCloudWallets = new Set<string>();
 
@@ -187,6 +189,31 @@ export async function publishShopToCloud(shop: Record<string, any>): Promise<boo
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+/**
+ * Pubblica una promo creator (Defiance Pulse) su Firestore.
+ */
+export async function publishCreatorPromoToCloud(promo: Record<string, any>): Promise<boolean> {
+  if (!promo || !promo.title) return false;
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) {
+    console.warn('[Firestore] Utente non autenticato: promo creator salvata solo in locale.');
+    return false;
+  }
+  try {
+    await addDoc(collection(db, CREATOR_PROMOS_COLLECTION), {
+      ...promo,
+      ownerUid: authenticatedUid,
+      cloudSynced: true,
+      createdAt: new Date().toISOString(),
+      serverTimestamp: serverTimestamp(),
+    });
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, CREATOR_PROMOS_COLLECTION, { silentReturn: true });
     return false;
   }
 }

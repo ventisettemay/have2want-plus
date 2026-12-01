@@ -4,6 +4,8 @@
  * caching immagini, categorizzazione automatica (>10 prodotti) e Intent Classification 18+ compliant.
  */
 
+import { buildApiUrl } from './apiConfig';
+
 export interface TechnicalSpecs {
   anno?: string;
   chilometraggio?: string;
@@ -319,17 +321,20 @@ export async function queryTestnetApi(
   userLng: number
 ): Promise<ProcessedProduct[]> {
   try {
-    const res = await fetch("/api/testnet/query", {
+    const res = await fetch(buildApiUrl('/api/testnet/query'), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        query_text: queryText,
+        q: queryText,
         user_lat: userLat,
         user_lng: userLng,
       }),
     });
     if (res.ok) {
-      return await res.json();
+      const payload = await res.json().catch(() => null);
+      // Accetta sia un array diretto sia payload?.data
+      if (Array.isArray(payload)) return payload as ProcessedProduct[];
+      if (payload && Array.isArray(payload.data)) return payload.data as ProcessedProduct[];
     }
   } catch (e) {
     // Flask backend offline o in dev statico -> usa engine locale
@@ -357,14 +362,19 @@ export async function publishProductApi(data: {
     if (data.imageFile) {
       formData.append("image", data.imageFile);
     }
+    if (data.imageUrl) {
+      formData.append("image_url", data.imageUrl);
+    }
 
-    const res = await fetch("/api/testnet/publish", {
+    const res = await fetch(buildApiUrl('/api/testnet/publish'), {
       method: "POST",
       body: formData,
     });
     if (res.ok) {
-      const json = await res.json();
-      return json;
+      const json = await res.json().catch(() => null);
+      if (json && json.success !== false && json.product_id) {
+        return json;
+      }
     }
   } catch (e) {
     // Fallback locale
