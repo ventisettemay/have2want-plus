@@ -1,4 +1,3 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
 import {
   Smartphone,
@@ -27,7 +26,7 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
   const { login } = useAuth();
   const [isPiBrowser, setIsPiBrowser] = useState(false);
   const [sdkReady, setSdkReady] = useState(false);
-  const [authUser, setAuthUser] = useState<{ uid: string; username: string; isSimulated?: boolean } | null>(null);
+  const [authUser, setAuthUser] = useState<{ uid: string; username: string } | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -65,7 +64,7 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
     try {
       const res = await authenticateWithPiPortal();
       if (res.success && res.user) {
-        setAuthUser({ ...res.user, isSimulated: Boolean(res.isSimulated) });
+        setAuthUser(res.user);
         login({
           id: res.user.uid,
           uid: res.firebaseUid || res.user.uid,
@@ -74,11 +73,7 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
           accessToken: res.accessToken,
           verified_pioneer: !res.isSimulated,
         });
-        toast.success(
-          res.isSimulated
-            ? `Sessione Web Preview avviata: ${res.user.username}`
-            : `Autenticazione Pi SDK verificata: ${res.user.username}`
-        );
+        toast.success(`Autenticazione Pi riuscita: ${res.user.username}`);
       } else {
         toast.error(res.error || 'Autenticazione fallita');
       }
@@ -282,11 +277,9 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-zinc-800 bg-zinc-900/60 flex items-center justify-between gap-2">
+        <div className="p-4 border-t border-zinc-800 bg-zinc-900/60 flex items-center justify-between">
           <span className="text-[11px] text-zinc-400">
-            {isPiBrowser && sdkReady
-              ? 'Sessione nativa Pi Browser attiva con validation-key e Firebase pronti.'
-              : 'Web Preview attiva: apri in Pi Browser per transazioni e firma reale su Pi Network.'}
+            Tutto è pronto. Se in <code className="text-amber-300">develop.pi</code> hai completato i campi, l'app è verificata!
           </span>
           <button
             onClick={onClose}

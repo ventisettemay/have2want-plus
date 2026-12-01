@@ -1,17 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { X, Music, Video, Megaphone, Sparkles, MapPin, Upload, Trash2, Play, Film, Image } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Music, Video, Megaphone, Sparkles, MapPin, Upload, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveCreatorMediaSource, FREE_SERVICES_CONFIG } from '@/lib/freeServicesConfig';
-import {
-  getCountryAdPricingByType,
-  CRYPTO_PAYMENT_METHODS_META,
-} from '@/lib/countryAdvertisingPricing';
-import { executePiSdkPayment } from '@/lib/piSdkService';
-import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
-import {
-  publishCreatorPromoToCloud,
-  subscribeToCloudCreatorPromos,
-} from '@/lib/firestoreService';
 
 export type CreatorFormat = 'MUSIC' | 'VIDEO' | 'PROMO';
 
@@ -137,44 +127,9 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
   const [lat, setLat] = useState('44.3845');
   const [lng, setLng] = useState('7.5427');
   const [items, setItems] = useState<CreatorPromoItem[]>(() => [...AI_DEMO_CONTENT]);
-  const [cloudPromos, setCloudPromos] = useState<CreatorPromoItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPaying, setIsPaying] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'PI_SDK' | 'PI_AD_NETWORK' | 'PREPAID_CREDITS'>('PI_SDK');
 
-  // Prezzo promozione creator (CREATOR_PROMO da countryAdvertisingPricing)
-  const creatorPricing = getCountryAdPricingByType('GLOBAL', 'CREATOR_PROMO', 'WEEKLY', 0.2);
-
-  // Sottoscrizione in tempo reale alle promo creator su Firestore
-  useEffect(() => {
-    const unsubscribe = subscribeToCloudCreatorPromos((promos) => {
-      const mapped: CreatorPromoItem[] = promos.map((p: any) => ({
-        id: p.id,
-        creatorName: p.creatorName,
-        format: p.format,
-        title: p.title,
-        mediaUrl: p.mediaUrl,
-        placement: p.placement,
-        pinCoords: p.pinCoords,
-        createdAt: new Date(p.createdAt || 0).getTime(),
-        isAiGenerated: p.isAiGenerated,
-      }));
-      setCloudPromos(mapped);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // Unisci contenuti demo AI + upload locali + cloud
-  const allPromos = useMemo(() => {
-    const merged = new Map<string, CreatorPromoItem>();
-    cloudPromos.forEach((p) => merged.set(p.id, p));
-    items.forEach((p) => {
-      if (!p.isAiGenerated) merged.set(p.id, p);
-    });
-    return Array.from(merged.values()).sort((a, b) => b.createdAt - a.createdAt);
-  }, [items, cloudPromos]);
-
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     const resolvedUrl = resolveCreatorMediaSource(mediaUrl, localFile);
     if (!creatorName.trim() || !title.trim() || !resolvedUrl) {
@@ -183,40 +138,7 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
     }
 
     setIsSubmitting(true);
-    setIsPaying(true);
     try {
-      // --- Pagamento Pi per la promozione creator (CREATOR_PROMO) ---
-      let resolvedTxId = '';
-      if (paymentMethod === 'PI_SDK') {
-        const paymentResult = await executePiSdkPayment({
-          amount: creatorPricing.currentPricePi,
-          memo: `HAVE2WANT Creator Pulse (${format}) ${title.trim()}`,
-          metadata: {
-            type: 'CREATOR_PROMO',
-            format,
-            placement,
-            pricePi: creatorPricing.currentPricePi,
-          },
-          requireLivePiBrowser: true,
-        });
-        if (!paymentResult.success || !paymentResult.txId) {
-          toast.error(
-            paymentResult.error || 'Pagamento Pi SDK non completato: seleziona Crediti Prepagati.'
-          );
-          return;
-        }
-        resolvedTxId = paymentResult.txId;
-      } else if (paymentMethod === 'PREPAID_CREDITS') {
-        const spent = spendMerchantPiBalance(creatorPricing.currentPricePi);
-        if (!spent) {
-          toast.error(`Saldo Crediti Prepagati insufficiente (servono ${creatorPricing.currentPricePi} π).`);
-          return;
-        }
-        resolvedTxId = `CREDITS-${Date.now()}`;
-      } else if (paymentMethod === 'PI_AD_NETWORK') {
-        resolvedTxId = `PI-AD-NET-${Date.now()}`;
-      }
-
       const newItem: CreatorPromoItem = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         creatorName: creatorName.trim(),
@@ -229,40 +151,19 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
             ? { lat: Number(lat) || 0, lng: Number(lng) || 0 }
             : undefined,
         createdAt: Date.now(),
-        isAiGenerated: false,
       };
 
-      // Salvataggio reale su Firestore
-      const cloudOk = await publishCreatorPromoToCloud({
-        creatorName: newItem.creatorName,
-        format: newItem.format,
-        title: newItem.title,
-        mediaUrl: newItem.mediaUrl,
-        placement: newItem.placement,
-        pinCoords: newItem.pinCoords,
-        pricePi: creatorPricing.currentPricePi,
-        paymentMethod,
-        txId: resolvedTxId,
+      setItems((prev) => [newItem, ...prev]);
+      onPublishPromo?.(newItem);
+      toast.success('Autopromozione pubblicata!', {
+        description: `${FORMAT_LABELS[format]} "${title}" → ${PLACEMENT_LABELS[placement]}`,
       });
-
-      if (cloudOk) {
-        setItems((prev) => [newItem, ...prev]);
-        onPublishPromo?.(newItem);
-        toast.success('Autopromozione pubblicata su cloud!', {
-          description: `${FORMAT_LABELS[format]} "${title}" → ${PLACEMENT_LABELS[placement]} (${creatorPricing.currentPricePi} π)`,
-        });
-      } else {
-        toast.warn('Promozione creata localmente (cloud non disponibile).', {
-          description: 'Ripubblica quando sei online per sincronizzare su Firestore.',
-        });
-      }
 
       setTitle('');
       setMediaUrl('');
       setLocalFile(null);
     } finally {
       setIsSubmitting(false);
-      setIsPaying(false);
     }
   };
 
@@ -434,21 +335,13 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
             >
               Chiudi
             </button>
-            <div className="flex-1 text-right text-[10px] text-zinc-400">
-              <div className="font-mono text-[#00ff66]">{creatorPricing.currentPricePi} π</div>
-              <div className="text-zinc-500">Costo promozione creator (CREATOR_PROMO)</div>
-            </div>
             <button
               type="submit"
-              disabled={isSubmitting || isPaying}
+              disabled={isSubmitting}
               className="px-5 py-2 rounded-xl bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-400 hover:to-purple-400 text-white text-xs font-black flex items-center gap-2 cursor-pointer active:scale-95 transition-colors shadow-sm disabled:opacity-50"
             >
               <Sparkles className="w-4 h-4" />
-              <span>
-                {isPaying
-                  ? 'Verifica pagamento...'
-                  : `Pubblica (${creatorPricing.currentPricePi} π)`}
-              </span>
+              <span>{isSubmitting ? 'Pubblicazione...' : 'Pubblica Autopromozione'}</span>
             </button>
           </div>
         </form>
@@ -501,15 +394,15 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
           </div>
         )}
 
-        {/* Lista autopromozioni creator (locali + cloud Firestore) */}
-        {allPromos.filter((item) => !item.isAiGenerated).length > 0 && (
+        {/* Lista autopromozioni create in questa sessione (upload manuale creator, NON AI generato) */}
+        {items.length > AI_DEMO_CONTENT.length && (
           <div className="p-4 border-t border-zinc-800 bg-black/30 max-h-64 overflow-y-auto">
             <h3 className="text-xs font-black text-violet-300 uppercase tracking-wider mb-3 flex items-center gap-1.5">
               <Upload className="w-3.5 h-3.5" />
-              Autopromozioni Creator (Cloud + Locale)
+              Autopromozioni Creator (Upload Manuale)
             </h3>
             <div className="space-y-2">
-              {allPromos.filter((item) => !item.isAiGenerated).map((item) => {
+              {items.filter((item) => !item.isAiGenerated).map((item) => {
                 const ItemFormatIcon = FORMAT_ICONS[item.format];
                 return (
                   <div

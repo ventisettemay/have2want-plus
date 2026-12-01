@@ -1,10 +1,11 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import {
   getPioneerRewardsState,
   subscribeRewardsState,
+  awardPoints,
   setAdStreamEnabledPreference,
+  pointsToPi,
 } from '@/lib/communityRewardsService';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -38,23 +39,26 @@ export default function AdRewardHub() {
     });
   };
 
+  const currentPoints = rewardsState?.pointsBalance ?? 0;
+  const currentPi = pointsToPi(currentPoints);
+
   return (
     <div className="flex flex-col gap-4 p-5 sm:p-6 bg-[#0f172a] text-slate-100 rounded-2xl border border-slate-700/80 shadow-2xl w-full max-w-md mx-auto">
       {/* Intestazione */}
-          <div className="flex justify-between items-center bg-[#1e293b] p-4 rounded-xl border border-slate-700">
+      <div className="flex justify-between items-center bg-[#1e293b] p-4 rounded-xl border border-slate-700">
         <div>
           <div className="flex items-center gap-1.5 text-emerald-400 font-black text-sm uppercase tracking-wider">
             <Zap className="w-4 h-4 fill-emerald-400" />
             <span>HUB PUBBLICITÀ & INSERZIONI</span>
           </div>
           <p className="text-[11px] text-slate-300 mt-0.5">
-            Saldo Pi e preferenze inserzioni sul tuo account Pioneer
+            Punti unificati salvati sul tuo account Pioneer
           </p>
         </div>
         <div className="text-right">
-          <span className="text-2xl font-black text-emerald-400">{rewardsState?.merchantPiBalance ?? 0}</span>
+          <span className="text-2xl font-black text-emerald-400">{rewardsState?.pointsBalance ?? 0}</span>
           <p className="text-[9px] text-slate-400 uppercase tracking-wider font-bold">
-            Pi (π)
+            Punti ({currentPi} π)
           </p>
         </div>
       </div>
@@ -63,9 +67,9 @@ export default function AdRewardHub() {
       <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-emerald-200">
         <Info className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-semibold text-emerald-300">Inserzioni gratuite con credito Pi</p>
+          <p className="font-semibold text-emerald-300">Inserzioni gratuite con i punti</p>
           <p className="text-[11px] text-emerald-200/80 leading-relaxed">
-            La pubblicazione di annunci è gratuita per tutti gli utenti. Il credito Pi del tuo profilo è sincronizzato su Firestore e usabile per i prelievi verso il Pi Wallet esterno (minimo 0.50 π).
+            Ogni pubblicazione semplice costa 2 punti (4 punti con dettatura AI). I tuoi punti sono sincronizzati in tempo reale su Firestore e convertibili in Pi Network (1000 punti = 1.0 π).
           </p>
         </div>
       </div>

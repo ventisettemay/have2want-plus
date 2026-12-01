@@ -1,4 +1,3 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import {
@@ -193,7 +192,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
         lat: l.lat,
         lng: l.lng,
         lod: "product" as const,
-        description: `Annuncio (${l.intent}): ${l.locationArea} • ${l.concreteExchange ? l.concreteExchange.offer.item : l.category}`,
+        description: `Annuncio (${l.mode}): ${l.locationArea} • ${l.concreteExchange ? l.concreteExchange.offer.item : l.category}`,
         matchedListing: l,
       })),
     ...shops

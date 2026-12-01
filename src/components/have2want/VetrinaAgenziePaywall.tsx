@@ -1,53 +1,25 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
-import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
+import { useH2W } from '@/lib/h2wContext';
 
 export default function VetrinaAgenziePaywall({ currentUser }) {
+  const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
   const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
-  const [durationTier, setDurationTier] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
-  const [calculatedPricePi, setCalculatedPricePi] = useState(0);
-
   const [newLocandina, setNewLocandina] = useState({ titolo: '', agenzia: '', descrizione: '', location: '', tariffaPeriodo: 'DAILY' });
   const [locandine, setLocandine] = useState([]);
 
-  // Calcolo prezzo in Pi in base al paese, durata e sconto Pi (50% se accettato)
-  useEffect(() => {
-    const pricing = getCountryAdPricingByType(currentUser?.countryCode || currentUser?.country || 'GLOBAL', 'INTERNAL_LISTING_AD', durationTier, 0.2);
-    let costPi = pricing.currentPricePi;
-    if (acceptsPi) {
-      costPi = Math.max(0.1, Math.round(costPi * 0.5 * 100) / 100);
-    }
-    setCalculatedPricePi(costPi);
-  }, [durationTier, acceptsPi]);
-
-  useEffect(() => {
-    localStorage.setItem('h2w_share_location', String(shareLocation));
-  }, [shareLocation]);
-
-  const handlePayAndPublish = async (e) => {
+  const handlePayAndPublish = (e) => {
     e.preventDefault();
-    if (!newLocandina.titolo.trim() || !newLocandina.location.trim()) {
-      toast.error("Compila titolo e località");
+    const success = deductMerchantSubscription(acceptsPi ? `${newLocandina.tariffaPeriodo}_SCONTO` : newLocandina.tariffaPeriodo);
+    if (!success) {
+      toast.error("Saldo insufficiente sul tuo conto Pi per l'abbonamento.");
       return;
     }
-    const costPi = calculatedPricePi > 0 ? calculatedPricePi : 5;
-    // Addebito prezzo calcolato dall'esercente/agenzia (zero punti, pagamento in Pi)
-    const payment = spendMerchantPiBalance(costPi, `Vetrina Agenzie ${newLocandina.titolo} (${durationTier})`);
-    if (!payment.success) {
-      toast.error("Saldo Pi insufficiente per pubblicare la locandina.", {
-        description: `Servono ${costPi} π. Saldo disponibile: ${payment.newBalance ?? 0} π.`,
-      });
-      return;
-    }
-    setLocandine([{ ...newLocandina, id: Date.now(), durationTier, acceptsPi, pricePi: costPi, publishedAt: new Date().toISOString() }, ...locandine]);
+    setLocandine([{ ...newLocandina, id: Date.now() }, ...locandine]);
     setShowUploadForm(false);
-    toast.success("Locandina Agenzia pubblicata con successo!", {
-      description: `Pagato ${costPi} π (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
-    });
+    toast.success("Abbonamento commerciale Agenzia saldato con successo!");
   };
 
   return (
@@ -74,29 +46,11 @@ export default function VetrinaAgenziePaywall({ currentUser }) {
             <input type="text" placeholder="Titolo Annuncio Lavoro" required value={newLocandina.titolo} onChange={e => setNewLocandina({...newLocandina, titolo: e.target.value})} className="p-2 rounded-xl text-sm" />
             <input type="text" placeholder="Nome Agenzia Interinale" required value={newLocandina.agenzia} onChange={e => setNewLocandina({...newLocandina, agenzia: e.target.value})} className="p-2 rounded-xl text-sm" />
             <input type="text" placeholder="Ufficio / Città di selezione" required value={newLocandina.location} onChange={e => setNewLocandina({...newLocandina, location: e.target.value})} className="p-2 rounded-xl text-sm" />
-            <select
-              value={durationTier}
-              onChange={e => setDurationTier(e.target.value)}
-              className="p-2 rounded-xl text-sm"
-            >
-              <option value="DAILY">Abbonamento Giornaliero</option>
-              <option value="WEEKLY">Abbonamento Settimanale</option>
-              <option value="MONTHLY">Abbonamento Mensile</option>
+            <select value={newLocandina.tariffaPeriodo} onChange={e => setNewLocandina({...newLocandina, tariffaPeriodo: e.target.value})} className="p-2 rounded-xl text-sm">
+              <option value="DAILY">Abbonamento Giornaliero (20π o 10π)</option>
             </select>
           </div>
-
-          {calculatedPricePi > 0 && (
-            <div className="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
-              <span className="font-bold text-zinc-300">Prezzo calcolato ({durationTier})</span>
-              <span className="font-black text-rose-400">{calculatedPricePi} π{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
-            </div>
-          )}
-
-          <label className="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl cursor-pointer">
-            <span className="text-xs font-bold text-slate-300">🤝 Accetti Pi Coin? (Sconto 50% Tariffa)</span>
-            <input type="checkbox" checked={acceptsPi} onChange={(e) => setAcceptsPi(e.target.checked)} className="bg-emerald-500" />
-          </label>
-          <button type="submit" className="bg-rose-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase">Paga {calculatedPricePi} π e Pubblica</button>
+          <button type="submit" className="bg-rose-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase">PAGA E PUBBLICA</button>
         </form>
       )}
 

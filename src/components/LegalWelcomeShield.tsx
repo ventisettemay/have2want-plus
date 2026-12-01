@@ -1,4 +1,3 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -258,7 +257,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
           </div>
 
           {/* Navigazione a Schede Tematiche */}
-          <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 bg-slate-950 border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-1 px-4 py-2 bg-slate-950 border-b border-slate-800 overflow-x-auto shrink-0 scrollbar-none">
             <button
               onClick={() => setActiveTab("intro")}
               className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
@@ -352,7 +351,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {/* TAB 1: COSA FA L'APP E COME FUNZIONANO LE COSE ALL'INTERNO */}
             {activeTab === "intro" && (
               <div className="space-y-4">
-                <div className="pb-3 border-b border-emerald-500/20 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-900/80 border border-emerald-500/30 space-y-2">
                   <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-emerald-400" />
                     <span>HAVE2WANT PLUS — Il Motore del Valore Circolare Umano</span>
@@ -413,7 +412,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {/* TAB 2: ZERO VALUTA FIAT • SOLO PI NETWORK & BARATTO ETICO */}
             {activeTab === "no_fiat" && (
               <div className="space-y-4">
-                <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-amber-950/20 border-2 border-amber-500/40 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-xl border border-amber-500/40">
                       π
@@ -467,7 +466,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {/* TAB 3: COME GUARDARE LA PUBBLICITÀ & GUADAGNARE CREDITI */}
             {activeTab === "ads_credits" && (
               <div className="space-y-4">
-                <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/40 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center font-bold border border-cyan-500/40">
                       <Tv className="w-5 h-5" />
@@ -522,7 +521,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {/* TAB 4: COME INTERAGIRE: NOTE VOCALI P2P & STRETTA DI MANO */}
             {activeTab === "p2p_voice" && (
               <div className="space-y-4">
-                <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-teal-950/20 border border-teal-500/40 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold border border-teal-500/40">
                       <Mic className="w-5 h-5" />
@@ -576,7 +575,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {/* TAB 5: EVIDENZE COMMERCIALI & PALAZZI 3D IN PI COIN */}
             {activeTab === "commercial_pi" && (
               <div className="space-y-4">
-                <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-purple-950/20 border border-purple-500/40 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center font-bold border border-purple-500/40">
                       <Building2 className="w-5 h-5" />
@@ -631,7 +630,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {/* TAB 6: AUTENTICAZIONE PORTALE PI & FUNZIONI DI PAGAMENTO PI SDK */}
             {activeTab === "pi_sdk" && (
               <div className="space-y-4">
-                <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-yellow-950/20 border border-yellow-500/40 space-y-3">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-yellow-500/20 text-yellow-300 flex items-center justify-center font-black text-xl border border-yellow-500/40">
@@ -687,7 +686,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-white text-xs">2. Pagamento Pi SDK</span>
                         {lastPaymentTx && (
-                          <span className="text-[10px] font-mono text-cyan-300 bg-cyan-950/60 px-1.5 py-0.5 rounded break-all">
+                          <span className="text-[10px] font-mono text-cyan-300 bg-cyan-950/60 px-1.5 py-0.5 rounded truncate max-w-[120px]">
                             {lastPaymentTx}
                           </span>
                         )}
@@ -724,7 +723,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             {activeTab === "legal_compliance" && (
               <div className="space-y-4">
                 {/* Selettore Nazione per Quadro Giuridico Nazionale e Internazionale */}
-                <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-[#090f24] border border-emerald-500/40 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Globe2 className="w-5 h-5 text-emerald-400" />

@@ -416,162 +416,30 @@ export const SAMPLE_REAL_WORLD_GATEWAY_PLACES: ExternalPlaceService[] = [
   },
 ];
 
-// Query helper verso l'Overpass API di OpenStreetMap (gratuita, nessuna API key richiesta)
-// Restiede array di elementi OSM con coordinate e tag reali
-async function fetchOverpassPlaces(
-  lat: number,
-  lng: number,
-  overpassQuery: string,
-  limit = 15
-): Promise<Array<{ lat: number; lng: number; name: string; address: string; tags: Record<string, string> }>> {
-  if (!isValidCoord(lat, lng)) return [];
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: overpassQuery }),
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
-    if (!res.ok) return [];
-    const json = await res.json();
-    const elements = Array.isArray(json.elements) ? json.elements : [];
-    return elements
-      .filter((el: any) => el.type === 'node' && typeof el.lat === 'number' && typeof el.lon === 'number')
-      .slice(0, limit)
-      .map((el: any) => ({
-        lat: el.lat,
-        lng: el.lon,
-        name: el.tags?.name || el.tags?.operator || 'Luogo senza nome',
-        address: [
-          el.tags?.['addr:housenumber'],
-          el.tags?.['addr:street'],
-          el.tags?.['addr:city'],
-        ].filter(Boolean).join(', ') || 'Indirizzo non disponibile',
-        tags: el.tags || {},
-      }));
-  } catch {
-    return [];
-  }
-}
-
-// Costruttore query Overpass per categoria di interesse
-function overpassQueryForCategory(
-  lat: number,
-  lng: number,
-  category: ExternalPlaceService['category'],
-  radius = 1500
-): string {
-  const filters: Record<string, string> = {
-    supermarket_flyer: 'node["shop"="supermarket"](around:RADIUS,LAT,LNG); node["shop"="convenience"](around:RADIUS,LAT,LNG); node["shop"="greengrocer"](around:RADIUS,LAT,LNG);',
-    nightlife: 'node["amenity"="nightclub"](around:RADIUS,LAT,LNG); node["amenity"="bar"](around:RADIUS,LAT,LNG); node["amenity"="pub"](around:RADIUS,LAT,LNG);',
-    event_fair: 'node["place"="square"](around:RADIUS,LAT,LNG); node["amenity"="marketplace"](around:RADIUS,LAT,LNG);',
-    pro_ethical: 'node["amenity"="pharmacy"](around:RADIUS,LAT,LNG); node["amenity"="hospital"](around:RADIUS,LAT,LNG); node["amenity"="clinic"](around:RADIUS,LAT,LNG);',
-    locker: '', // nessun tag OSM standard affidabile per locker -> si mantiene il fallback template
-  };
-  const filter = filters[category] || '';
-  if (!filter) return '';
-  return `[out:json][timeout:25]; (${filter.replace(/RADIUS/g, String(radius)).replace(/LAT/g, String(lat)).replace(/LNG/g, String(lng))}); out center tags ${Math.max(radius / 50, 20)};`;
-}
-
-// Mappa categoria OSM -> modello dell'app
-function mapOsmToService(
-  item: { lat: number; lng: number; name: string; address: string; tags: Record<string, string> },
-  category: ExternalPlaceService['category'],
-  cityName: string,
-  countryCode: string,
-  qCity: string
-): ExternalPlaceService {
-  const categoryLabelMap: Record<string, string> = {
-    supermarket_flyer: 'Mercati & Offerte Locali',
-    nightlife: 'Discoteca & Musica Live',
-    event_fair: 'Fiera di Paese & Tradizione',
-    locker: 'Punto di Ritiro & Spedizioni',
-    pro_ethical: 'Servizi Essenziali di Comunità',
-  };
-  const badgeMap: Record<string, string> = {
-    supermarket_flyer: 'Dati Reali OpenStreetMap',
-    nightlife: 'Dati Reali OpenStreetMap',
-    event_fair: 'Dati Reali OpenStreetMap',
-    locker: 'Dati Reali OpenStreetMap',
-    pro_ethical: 'Dati Reali OpenStreetMap',
-  };
-  const iconMap: Record<string, string> = {
-    supermarket_flyer: '🛒',
-    nightlife: '🎉',
-    event_fair: '🎪',
-    locker: '📦',
-    pro_ethical: '⚕️',
-  };
-  const labelCity = cityName || 'Area Locale';
-  const safeCode = (countryCode || 'GLOBAL').toUpperCase();
-  return {
-    id: `osm-${category}-${safeCode}-${item.lat.toFixed(5)}-${item.lng.toFixed(5)}`,
-    name: item.name,
-    category,
-    categoryLabel: categoryLabelMap[category] || 'Servizio Locale',
-    badge: badgeMap[category],
-    lat: item.lat,
-    lng: item.lng,
-    address: item.address || `${labelCity} (${item.lat.toFixed(3)}, ${item.lng.toFixed(3)})`,
-    city: labelCity,
-    countryCode: safeCode,
-    externalLink: `https://www.openstreetmap.org/#map=17/${item.lat}/${item.lng}`,
-    externalLinkText: 'Apri su OpenStreetMap',
-    navigationUrl: getDirectTurnByTurnUrl(item.lat, item.lng, item.name),
-    description: `Punto reale rilevato su OpenStreetMap vicino a ${labelCity}.`,
-    promo: 'Dati territoriali reali da OpenStreetMap, senza API a pagamento.',
-    hours: 'Orari locali',
-  };
-}
-
-// Funzione Gateway: restituisce servizi localizzati per l'area reale visualizzata.
-// Usa l'Overpass API di OpenStreetMap per dati reali quando disponibili; fallback ai template solo in caso di errore.
-export async function getExternalServicesForArea(
+// Funzione Gateway: restituisce servizi localizzati per l'area reale visualizzata (MAI dati di Roma/Milano fuori Italia)
+export function getExternalServicesForArea(
   lat: number,
   lng: number,
   cityName = '',
   countryCode = ''
-): Promise<ExternalPlaceService[]> {
+): ExternalPlaceService[] {
   if (!isValidCoord(lat, lng)) return [];
+
+  const cityLower = (cityName || '').toLowerCase();
+  const isNearRome = Math.abs(lat - 41.8902) < 0.25 && Math.abs(lng - 12.4922) < 0.25;
+  const isNearMilan = Math.abs(lat - 45.4642) < 0.25 && Math.abs(lng - 9.1900) < 0.25;
+
+  if (cityLower.includes('roma') || isNearRome) {
+    return SAMPLE_REAL_WORLD_GATEWAY_PLACES.filter((p) => p.city === 'Roma');
+  }
+  if (cityLower.includes('milan') || isNearMilan) {
+    return SAMPLE_REAL_WORLD_GATEWAY_PLACES.filter((p) => p.city === 'Milano');
+  }
 
   const labelCity = (cityName || 'Area Locale').trim();
   const safeCode = (countryCode || 'GLOBAL').toUpperCase();
   const qCity = encodeURIComponent(labelCity);
 
-  const categories: ExternalPlaceService['category'][] = [
-    'supermarket_flyer',
-    'nightlife',
-    'event_fair',
-    'pro_ethical',
-  ];
-
-  const results: ExternalPlaceService[] = [];
-
-  // Tentativo dati reali via Overpass API per ogni categoria (in parallelo)
-  await Promise.allSettled(
-    categories.map(async (category) => {
-      const query = overpassQueryForCategory(lat, lng, category);
-      if (!query) return;
-      try {
-        const places = await fetchOverpassPlaces(lat, lng, query);
-        for (const item of places) {
-          results.push(mapOsmToService(item, category, labelCity, safeCode, qCity));
-        }
-      } catch {
-        // ignora errori di singola categoria, prosegue con le altre
-      }
-    })
-  );
-
-  // Se Overpass ha restituito dati reali, li usiamo direttamente
-  if (results.length > 0) {
-    return results;
-  }
-
-  // Fallback: template generici (comportamento precedente) quando Overpass non è disponibile
   const templates: Array<Omit<ExternalPlaceService, 'lat' | 'lng' | 'navigationUrl'>> = [
     {
       id: `gw-market-${safeCode}`,

@@ -1,55 +1,27 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
-import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
+import { useH2W } from '../../lib/h2wContext';
 
 export default function BachecaLavoroP2P({ currentUser }) {
+  const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
   const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
-  const [durationTier, setDurationTier] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
-  const [calculatedPricePi, setCalculatedPricePi] = useState(0);
-
   const [newAnnuncio, setNewAnnuncio] = useState({ titolo: '', azienda: '', descrizione: '', tipo: 'LAVORO_DIRETTO', location: '', compenso: '' });
   const [annunci, setAnnunci] = useState([
     { id: 1, titolo: "Raccolta e Manodopera Stagionale", azienda: "Azienda Agricola Diretta", descrizione: "Supporto raccolta. Possibile scambio manodopera con ceste di prodotti artigianali.", tipo: "SCAMBIO_MERCE_LAVORO", location: "Lentini", compenso: "Baratto Merce", merchantId: "m_job1" }
   ]);
 
-  // Calcolo prezzo in Pi in base al paese, durata e sconto Pi (50% se accettato)
-  useEffect(() => {
-    const pricing = getCountryAdPricingByType(currentUser?.countryCode || currentUser?.country || 'GLOBAL', 'INTERNAL_LISTING_AD', durationTier, 0.2);
-    let costPi = pricing.currentPricePi;
-    if (acceptsPi) {
-      costPi = Math.max(0.1, Math.round(costPi * 0.5 * 100) / 100);
-    }
-    setCalculatedPricePi(costPi);
-  }, [durationTier, acceptsPi]);
-
-  useEffect(() => {
-    localStorage.setItem('h2w_share_location', String(shareLocation));
-  }, [shareLocation]);
-
-  const handlePayAndPublish = async (e) => {
+  const handlePayAndPublish = (e) => {
     e.preventDefault();
-    if (!newAnnuncio.titolo.trim() || !newAnnuncio.location.trim()) {
-      toast.error("Compila titolo e località");
+    const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
+    if (!success) {
+      toast.error("Saldo Pi insufficiente sul tuo conto.");
       return;
     }
-    const costPi = calculatedPricePi > 0 ? calculatedPricePi : 5;
-    // Addebito prezzo calcolato dall'esercente (zero punti, pagamento in Pi)
-    const payment = spendMerchantPiBalance(costPi, `Bacheca Lavoro ${newAnnuncio.titolo} (${durationTier})`);
-    if (!payment.success) {
-      toast.error("Saldo Pi insufficiente per pubblicare l'annuncio.", {
-        description: `Servono ${costPi} π. Saldo disponibile: ${payment.newBalance ?? 0} π.`,
-      });
-      return;
-    }
-    setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job", durationTier, acceptsPi, pricePi: costPi, publishedAt: new Date().toISOString() }, ...annunci]);
+    setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job" }, ...annunci]);
     setShowUploadForm(false);
-    toast.success("Locandina Lavoro pubblicata con successo!", {
-      description: `Pagato ${costPi} π (${durationTier})${acceptsPi ? ' • Sconto 50% Pi applicato' : ''}`,
-    });
+    toast.success("Abbonamento saldato e Locandina Lavoro pubblicata con successo!");
   };
 
   return (
@@ -81,32 +53,15 @@ export default function BachecaLavoroP2P({ currentUser }) {
               <option value="LAVORO_DIRETTO">👷 Impiego Aziendale Diretto</option>
               <option value="SCAMBIO_MERCE_LAVORO">🔄 Scambio Merce per Lavoro (Baratto)</option>
             </select>
-            <select
-              value={durationTier}
-              onChange={e => setDurationTier(e.target.value)}
-              className="p-2 rounded-xl text-sm col-span-2"
-            >
-              <option value="DAILY">Durata: Giornaliero</option>
-              <option value="WEEKLY">Durata: Settimanale</option>
-              <option value="MONTHLY">Durata: Mensile</option>
-            </select>
           </div>
           <textarea placeholder="Descrizione mansione, ore richieste o merci offerte in cambio..." value={newAnnuncio.descrizione} onChange={e => setNewAnnuncio({...newAnnuncio, descrizione: e.target.value})} className="p-2 rounded-xl text-sm w-full h-16" />
-
-          {calculatedPricePi > 0 && (
-            <div className="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
-              <span className="font-bold text-slate-300">Prezzo calcolato ({durationTier})</span>
-              <span className="font-black text-emerald-400">{calculatedPricePi} π{acceptsPi ? ' • Sconto 50% Pi' : ''}</span>
-            </div>
-          )}
-
           <label className="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl cursor-pointer">
             <span className="text-xs font-bold text-slate-300">🤝 Accetti Pi Coin? (Sconto 50% Tariffa)</span>
             <input type="checkbox" checked={acceptsPi} onChange={(e) => setAcceptsPi(e.target.checked)} className="bg-emerald-500" />
           </label>
           <div className="flex justify-end gap-2 text-xs font-bold">
             <button type="button" onClick={() => setShowUploadForm(false)} className="bg-slate-700 px-4 py-2 rounded-xl">Annulla</button>
-            <button type="submit" className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl uppercase">Paga {calculatedPricePi} π e Pubblica</button>
+            <button type="submit" className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl uppercase">Salda ed Inserisci (20π/10π)</button>
           </div>
         </form>
       )}
@@ -124,7 +79,7 @@ export default function BachecaLavoroP2P({ currentUser }) {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <button onClick={() => toast.info("🤝 Candidatura inviata: contatto protetto avviato")} className="bg-indigo-500 text-white font-black text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-indigo-600 transition-colors">Candidati</button>
+              <button onClick={() => toast.info("🤝 Candidatura inviata: contatto protetto avviato (0.25 π)")} className="bg-indigo-500 text-white font-black text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-indigo-600 transition-colors">Candidati (0.25π)</button>
             </div>
           </div>
         ))}

@@ -7,14 +7,14 @@ import { WORLD_COUNTRIES, findNearestCountry, findCountryByNameOrCode, isValidCo
 import { createPoliticalGlobeTexture } from '@/lib/politicalGlobeTexture';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
-import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun, Satellite, AlertTriangle, Radio, SlidersHorizontal } from 'lucide-react';
+import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { INITIAL_SATELLITES_CATALOG, satelliteEngine, CHANNEL_TO_COLOR, resolveChannelColor } from '@/lib/satelliteModularEngine';
 import { buildEngineeredSpacecraft, createSharedAerospaceMaterials } from '@/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
-import { collectRainViewerTimelineFrames, composeRainViewerGlobeCanvas, composeRainViewerFrameCanvas } from '@/lib/rainViewerGlobeLayer';
+import { collectRainViewerTimelineFrames, composeRainViewerGlobeCanvas } from '@/lib/rainViewerGlobeLayer';
 import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weatherService';
-import { satelliteTelemetryStore, computeInstantaneousOrbitTrack, altitudeKmToGlobeRadius, formatCoordLat, formatCoordLng } from '@/lib/satelliteTrackingService';
+import { satelliteTelemetryStore, computeInstantaneousOrbitTrack, altitudeKmToGlobeRadius } from '@/lib/satelliteTrackingService';
 
 // Database unificato ad altissima copertura per il raycasting su qualsiasi territorio del pianeta
 const ALL_COUNTRIES_DATA = (() => {
@@ -169,10 +169,6 @@ export default function Globo3D({
   isFullscreen = false,
   onToggleFullscreen = null,
   onOpenSatellite = null,
-  onInspectSatellite = null,
-  onSelectSatellite = null,
-  focusedSatelliteId = null,
-  focusSatelliteTrigger = 0,
   sponsoredBusinesses = SPONSORED_BUSINESSES,
   onSelectSponsor = null,
   activeChannel = null,
@@ -232,10 +228,6 @@ export default function Globo3D({
   onEnterUrban3DRef.current = onEnterUrban3D;
   const onOpenSatelliteRef = useRef(onOpenSatellite);
   onOpenSatelliteRef.current = onOpenSatellite;
-  const onInspectSatelliteRef = useRef(onInspectSatellite);
-  onInspectSatelliteRef.current = onInspectSatellite;
-  const onSelectSatelliteRef = useRef(onSelectSatellite);
-  onSelectSatelliteRef.current = onSelectSatellite;
 
   // Ref to hold the fly-to reset function to be called from triggers or buttons
   const flyToResetRef = useRef(null);
@@ -2757,13 +2749,6 @@ export default function Globo3D({
     };
   }, []); // Dipendenze vuote: la scena Three.js e OrbitControls restano stabili senza MAI resettare la vista durante lo zoom
 
-  // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
-  useEffect(() => {
-    if (focusedSatelliteId && flyToSatelliteRef.current) {
-      flyToSatelliteRef.current(focusedSatelliteId, false);
-    }
-  }, [focusedSatelliteId, focusSatelliteTrigger]);
-
   // Sincronizzazione reattiva dei marker e dei cartellini flottanti sul globo 3D
   useEffect(() => {
     const allowedIds = new Set((listings || []).map((item) => item.id));
@@ -3170,111 +3155,6 @@ export default function Globo3D({
                 }}
                 className="p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer transition-colors"
                 title="Chiudi avviso"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PANNELLO TELEMETRIA SATELLITARE (quando un satellite è selezionato) */}
-      {selectedSatelliteId && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-in fade-in slide-in-from-top-3 duration-300">
-          <div className="w-full sm:max-w-[340px] px-4 py-2.5 rounded-xl bg-black border border-zinc-800 shadow-2xl flex flex-col sm:flex-row items-center gap-3 text-white">
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className="text-xl">{selectedSatelliteId}</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              {satelliteTelemetryMap[selectedSatelliteId] && satelliteTelemetryMap[selectedSatelliteId].status === 'live' ? (
-                <div className="grid grid-cols-3 gap-2 text-[10px] font-mono bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5">
-                  <div>
-                    <div className="text-zinc-500 uppercase">Lat / Lng Reali</div>
-                    <div className="text-[#00ff66] font-black mt-0.5">
-                      {formatCoordLat(satelliteTelemetryMap[selectedSatelliteId].lat)}
-                    </div>
-                    <div className="text-[#00ff66] font-black">
-                      {formatCoordLng(satelliteTelemetryMap[selectedSatelliteId].lng)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-zinc-500 uppercase">Quota & Vel.</div>
-                    <div className="text-sky-300 font-black mt-0.5">
-                      {satelliteTelemetryMap[selectedSatelliteId].altitudeKm !== null ? `${satelliteTelemetryMap[selectedSatelliteId].altitudeKm.toFixed(1)} km` : 'N/D'}
-                    </div>
-                    <div className="text-white font-bold">
-                      {satelliteTelemetryMap[selectedSatelliteId].velocityKms !== null ? `${satelliteTelemetryMap[selectedSatelliteId].velocityKms.toFixed(2)} km/s` : 'N/D'}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-zinc-500 uppercase">Fonte & Propagatore</div>
-                    <div className="text-emerald-300 font-bold mt-0.5 truncate">
-                      {satelliteTelemetryMap[selectedSatelliteId].propagationModel || 'SGP4/SDP4'}
-                    </div>
-                    <div className="text-zinc-400">
-                      CelesTrak GP •{' '}
-                      {satelliteTelemetryMap[selectedSatelliteId].computedAtIso
-                        ? new Date(satelliteTelemetryMap[selectedSatelliteId].computedAtIso).toLocaleTimeString('it-IT')
-                        : 'Live'}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-start gap-2 text-[11px] text-zinc-300">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-white">
-                      Dati orbitali reali non disponibili
-                    </div>
-                    <p className="text-[10px] text-zinc-400 mt-0.5">
-                      Seleziona un satellite con telemetria attiva per vedere posizione e quota in tempo reale.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {satelliteTelemetryMap[selectedSatelliteId]?.status === 'live' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (flyToSatelliteRef.current) {
-                      flyToSatelliteRef.current(selectedSatelliteId, false);
-                    }
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-zinc-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-[#00ff66]" />
-                  <span>Centra</span>
-                </button>
-              )}
-              {onInspectSatelliteRef.current && (
-                <button
-                  type="button"
-                  onClick={() => onInspectSatelliteRef.current(selectedSatelliteId)}
-                  className="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-200 flex items-center gap-1 cursor-pointer"
-                >
-                  <Satellite className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Ispezione & Flotta</span>
-                </button>
-              )}
-              {onOpenSatelliteRef.current && (
-                <button
-                  type="button"
-                  onClick={() => onOpenSatelliteRef.current(selectedSatelliteId)}
-                  className="flex-1 px-3 py-1.5 rounded-xl text-[11px] font-black text-black flex items-center justify-center gap-1 cursor-pointer"
-                  style={{ backgroundColor: '#00ff66' }}
-                >
-                  <span>Apri Canale</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedSatelliteId(null)}
-                className="p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer transition-colors"
-                title="Chiudi telemetria satellite"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

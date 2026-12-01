@@ -1,4 +1,3 @@
-// Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Check } from 'lucide-react';
 import { REAL_CATEGORIES_MATRIX, CATEGORY_FALLBACK_IMAGE } from '../categories';
@@ -20,7 +19,6 @@ interface RotatingCategoryBarProps {
   onSelect: (item: RotatingBarItem) => void;
   listingsCounts?: Record<string, number>;
   onOpenWeather?: () => void;
-  onOpenCraftKnowledge?: () => void;
   className?: string;
 }
 
@@ -115,16 +113,6 @@ export const ROTATING_BAR_ITEMS: RotatingBarItem[] = [
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
     type: 'channel',
   },
-  {
-    id: 'conoscenze_mestieri',
-    key: 'CONOSCENZE_MESTIERI',
-    title: 'Conoscenze & Mestieri',
-    subtitle: 'Archivio Salvavatutto, saperi artigiani e guide pratiche di riparazione',
-    realImage: CATEGORY_FALLBACK_IMAGE,
-    badge: 'MEMORIA & GUIDE',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    type: 'channel',
-  },
 ];
 
 export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
@@ -132,7 +120,6 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
   onSelect,
   listingsCounts = {},
   onOpenWeather,
-  onOpenCraftKnowledge,
   className = '',
 }) => {
   const [rotationIndex, setRotationIndex] = useState(0);
@@ -270,13 +257,11 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
                     setRotationIndex(index);
                     if (item.id === 'meteo_live' && onOpenWeather) {
                       onOpenWeather();
-                    } else if (item.key === 'CONOSCENZE_MESTIERI' && onOpenCraftKnowledge) {
-                      onOpenCraftKnowledge();
                     } else {
                       onSelect(item);
                     }
                   }}
-                  className={`relative shrink-0 w-[250px] sm:w-[270px] min-h-[84px] h-auto rounded-2xl overflow-hidden border-2 transition-all duration-300 cursor-pointer group shadow-lg ${
+                  className={`relative shrink-0 w-[240px] sm:w-[260px] h-[72px] rounded-2xl overflow-hidden border-2 transition-all duration-300 cursor-pointer group shadow-lg ${
                     isActive || isCentered
                       ? 'border-[#00ff66] scale-105 shadow-[0_0_20px_rgba(0,255,102,0.35)] ring-2 ring-[#00ff66]/30 z-10'
                       : 'border-zinc-800 hover:border-zinc-600 opacity-75 hover:opacity-100 scale-95'
@@ -310,10 +295,10 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
                     </div>
 
                     <div>
-                      <h4 className="text-xs sm:text-sm font-black text-white group-hover:text-[#00ff66] transition-colors break-words leading-tight drop-shadow-md">
+                      <h4 className="text-xs sm:text-sm font-black text-white group-hover:text-[#00ff66] transition-colors truncate drop-shadow-md">
                         {item.title}
                       </h4>
-                      <p className="text-[10px] text-zinc-300 break-words leading-snug drop-shadow-sm font-medium">
+                      <p className="text-[10px] text-zinc-300 truncate drop-shadow-sm font-medium">
                         {item.subtitle}
                       </p>
                     </div>
@@ -338,7 +323,6 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
                 setRotationIndex(idx);
                 const item = ROTATING_BAR_ITEMS[idx];
                 if (item.id === 'meteo_live' && onOpenWeather) onOpenWeather();
-                else if (item.key === 'CONOSCENZE_MESTIERI' && onOpenCraftKnowledge) onOpenCraftKnowledge();
                 else onSelect(item);
               }}
               className={`h-1.5 rounded-full transition-all cursor-pointer ${

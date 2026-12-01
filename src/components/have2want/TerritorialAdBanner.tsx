@@ -1,7 +1,6 @@
-// Aggiornato il: 2026-11-29
 import React from 'react';
 import { Megaphone, PlayCircle, Sparkles, ExternalLink, Award } from 'lucide-react';
-
+import { awardPoints, pointsToPi, REWARDS_CONFIG } from '@/lib/communityRewardsService';
 import { toast } from 'sonner';
 
 interface TerritorialAdBannerProps {
@@ -13,6 +12,15 @@ export const TerritorialAdBanner: React.FC<TerritorialAdBannerProps> = ({
   onOpenRewardsHub,
   variant = 'feed_inline'
 }) => {
+  const handleClaimBannerReward = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const result = awardPoints('BANNER_CLICK');
+    if (result.success) {
+      toast.success('🎁 Punti comunitari accreditati!', {
+        description: `+${result.pointsEarned} Punti (~${pointsToPi(result.pointsEarned)} π). Visualizza il tuo saldo nell'Hub Pi.`,
+      });
+    }
+  };
 
   if (variant === 'top_strip') {
     return (
@@ -22,7 +30,7 @@ export const TerritorialAdBanner: React.FC<TerritorialAdBannerProps> = ({
             Sponsor
           </span>
           <span className="truncate text-[11px]">
-            Sostieni la rete HAVE2WANT: annunci reali sul territorio, credito Pi convertibile (Min. 0.50 π)!
+            Sostieni la rete HAVE2WANT: accumula punti con annunci reali e convertili in <strong>π</strong> (Min. 0.50 π)!
           </span>
         </div>
         <button
@@ -57,14 +65,23 @@ export const TerritorialAdBanner: React.FC<TerritorialAdBannerProps> = ({
         <div className="space-y-0.5">
           <h4 className="text-xs font-black text-white flex items-center gap-1.5">
             <Megaphone className="w-3.5 h-3.5 text-amber-400" />
-            <span>Supporta l'Ecosistema P2P</span>
+            <span>Supporta l'Ecosistema P2P e Guadagna Pi</span>
           </h4>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
-            Gli annunci reali sul territorio sostengono la rete HAVE2WANT. Il credito Pi è convertibile sul tuo <strong>Pi Wallet esterno</strong>. Fee blockchain: -0.01 π.
+            I punti generati dalle tue azioni e dagli annunci reali sul territorio sono convertibili sul tuo <strong>Pi Wallet esterno</strong>. Fee blockchain: -0.01 π.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={handleClaimBannerReward}
+            className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+            title="Sostieni lo spazio sponsor"
+          >
+            <PlayCircle className="w-3.5 h-3.5 text-amber-400" />
+            <span>Interagisci (+{REWARDS_CONFIG.EARN_RATES.BANNER_CLICK} Pts)</span>
+          </button>
+
           <button
             onClick={onOpenRewardsHub}
             className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-zinc-950 font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-amber-500/20"
