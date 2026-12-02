@@ -1,17 +1,32 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 import { X, Zap, Target, Award, Rocket, ExternalLink } from 'lucide-react';
+import { useRewardedAd } from '@/components/ads/AdBannerSlot';
+import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
+import { toast } from 'sonner';
 
 interface ActionFlowHubModalProps {
   isOpen?: boolean;
   onClose?: () => void;
+  sponsoredBusinesses?: SponsoredBusiness[];
+  userCoords?: { lat: number; lng: number } | null;
 }
 
 export const ActionFlowHubModal: React.FC<ActionFlowHubModalProps> = ({
   isOpen = true,
   onClose = () => {},
+  sponsoredBusinesses = [],
+  userCoords = null,
 }) => {
   if (!isOpen) return null;
+
+  // Rewarded Ad per avvio missione (azione semplice: 1 spot)
+  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
+    placement: 'actionflow_mission',
+    sponsoredBusinesses,
+    userCoords,
+    proximityKm: 50,
+  });
 
   const missions = [
     { id: 'mission_1', title: 'Esplora il Territorio', desc: 'Visita 3 luoghi diversi sulla mappa 3D', reward: '50 Punti', icon: Target },
@@ -27,8 +42,9 @@ export const ActionFlowHubModal: React.FC<ActionFlowHubModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-slate-950 border border-violet-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white">
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="relative w-full max-w-3xl max-h-[90vh] bg-slate-950 border border-violet-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-violet-950/70 via-slate-900/90 to-purple-900/40 border-b border-violet-500/30 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -75,8 +91,19 @@ export const ActionFlowHubModal: React.FC<ActionFlowHubModalProps> = ({
                         </span>
                       </div>
                     </div>
-                    <button className="mt-3 w-full py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 text-xs font-bold border border-violet-500/40 transition-colors">
-                      Avvia Missione
+                    <button
+                      className="mt-3 w-full py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 text-xs font-bold border border-violet-500/40 transition-colors disabled:opacity-50"
+                      disabled={rewardedAdLoading}
+                      onClick={async () => {
+                        const rewarded = await showRewardedAd();
+                        if (rewarded) {
+                          toast.success(`Missione "${mission.title}" avviata!`, { description: `Ricompensa: ${mission.reward}` });
+                        } else {
+                          toast.info('Missione annullata: spot non completato');
+                        }
+                      }}
+                    >
+                      {rewardedAdLoading ? 'Caricamento...' : 'Avvia Missione'}
                     </button>
                   </div>
                 );
@@ -123,6 +150,8 @@ export const ActionFlowHubModal: React.FC<ActionFlowHubModalProps> = ({
         </div>
       </div>
     </div>
+    {rewardedAdOverlay}
+    </>
   );
 };
 

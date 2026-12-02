@@ -1655,13 +1655,15 @@ function Have2WantPlusMain() {
         ))}
       </div>
 
-      {/* CreateListingModal - pubblicazione annuncio con 2 annunci pubblicitari */}
+      {/* CreateListingModal - pubblicazione annuncio con 2 spot rewarded */}
       {showCreateModal && (
         <CreateListingModal
           isOpen={showCreateModal}
           onClose={() => setShowCreateModal(false)}
           onAddListing={handleAddListing}
           currentUser={pioneerUser}
+          sponsoredBusinesses={sponsoredBusinesses}
+          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
         />
       )}
 

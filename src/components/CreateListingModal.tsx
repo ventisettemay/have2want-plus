@@ -39,6 +39,8 @@ import {
   PI_COMMUNITY_BASELINE_USD
 } from "../lib/piRealPriceService";
 import { findCountryByNameOrCode, isValidCoord, WORLD_COUNTRIES } from "../lib/worldAtlas";
+import { useRewardedAd } from "../components/ads/AdBannerSlot";
+import type { SponsoredBusiness } from "../components/ads/AdBannerSlot";
 
 // Coordinates dictionary for major Italian cities and default centroid
 const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
@@ -64,6 +66,8 @@ interface CreateListingModalProps {
   currentUser: PioneerUser;
   defaultIntent?: InteractionIntent;
   defaultCategory?: RealCategoryKey;
+  sponsoredBusinesses?: SponsoredBusiness[];
+  userCoords?: { lat: number; lng: number } | null;
 }
 
 const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
@@ -72,8 +76,17 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
   onAddListing,
   currentUser,
   defaultIntent = "BARATTO_SCAMBIO",
-  defaultCategory = "casa_fai_da_te"
+  defaultCategory = "casa_fai_da_te",
+  sponsoredBusinesses = [],
+  userCoords = null,
 }) => {
+  // Rewarded Ad per pubblicazione annuncio (azione complessa: 2 spot)
+  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
+    placement: 'create_listing',
+    sponsoredBusinesses,
+    userCoords,
+    proximityKm: 50,
+  });
   const [newTitle, setNewTitle] = useState("");
   const [newIntent, setNewIntent] = useState<InteractionIntent>(defaultIntent);
   const [newCategory, setNewCategory] = useState<RealCategoryKey>(defaultCategory);
@@ -220,6 +233,20 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
     e.preventDefault();
     if (!newTitle?.trim() || !newDescription?.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
+      return;
+    }
+
+    // Pubblicazione annuncio — Azione complessa: 2 spot rewarded
+    // Spot 1: prima della creazione
+    const rewarded1 = await showRewardedAd();
+    if (!rewarded1) {
+      toast.info("Pubblicazione annullata: primo spot non completato");
+      return;
+    }
+    // Spot 2: prima del salvataggio cloud/testnet
+    const rewarded2 = await showRewardedAd();
+    if (!rewarded2) {
+      toast.info("Pubblicazione annullata: secondo spot non completato");
       return;
     }
 
@@ -911,6 +938,7 @@ function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
       <AdBannerSlot placement="creator-access" variant="inline" className="fixed bottom-4 left-4 z-[60] w-72 max-w-[calc(100vw-2rem)]" />
       {unlockedAd.overlay}
       {finalAd.overlay}
+      {rewardedAdOverlay}
     </>
   );
 }
