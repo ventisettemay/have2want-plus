@@ -31,8 +31,8 @@ export const AutoHideTabs: React.FC<AutoHideTabsProps> = ({ left, right, top, en
   useEffect(() => {
     if (!expanded) return;
     const close = () => setExpanded(null);
-    window.addEventListener('pointerdown', close, { passive: true });
-    return () => window.removeEventListener('pointerdown', close);
+    window.addEventListener('click', close, { passive: true });
+    return () => window.removeEventListener('click', close);
   }, [expanded]);
 
   useEffect(() => {
