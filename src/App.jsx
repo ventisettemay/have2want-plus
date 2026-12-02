@@ -1633,7 +1633,7 @@ function Have2WantPlusMain() {
             <div className="absolute inset-0">
               {PageShell({
                 onBack: goVerticalDown,
-                onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
                 active: true,
                 children: (
                   <MappaPage
@@ -1660,7 +1660,7 @@ function Have2WantPlusMain() {
             <div className="absolute inset-0">
               {PageShell({
                 onBack: goVerticalDown,
-                onHome: () => { setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
                 active: true,
                 children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} />,
               })}
@@ -1673,8 +1673,10 @@ function Have2WantPlusMain() {
       {(() => {
         const isHome = currentPageIndex === HOME_INDEX;
         const goHomeGlobal = () => {
+          setActiveSatelliteChannel(null);
           setCurrentPageIndex(HOME_INDEX);
           setVerticalLevel(0);
+          setShowCreateModal(false);
           if (scrollContainerRef.current) {
             const c = scrollContainerRef.current;
             const ch = c.children[HOME_INDEX];
@@ -1684,7 +1686,10 @@ function Have2WantPlusMain() {
         const goBackGlobal = () => {
           if (currentPageIndex < HOME_INDEX) navigateToPage(currentPageIndex + 1);
           else if (currentPageIndex > HOME_INDEX) navigateToPage(currentPageIndex - 1);
-          else setVerticalLevel((v) => Math.max(0, v - 1));
+          else {
+            setActiveSatelliteChannel(null);
+            setVerticalLevel((v) => Math.max(0, v - 1));
+          }
         };
         const menuActions = [
           { id: 'publish', label: 'Pubblica', icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },

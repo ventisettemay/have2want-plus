@@ -53,11 +53,11 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, onExit, ena
 
   return (
     <>
-      {/* X di uscita rapida auto-hide (48x48, z-50) */}
+      {/* X di uscita rapida auto-hide (48x48, z-78 sopra ogni contenuto) */}
       <button
         onClick={onExit}
         aria-label="Esci"
-        className={`fixed top-3 right-3 z-[76] w-12 h-12 rounded-full flex items-center justify-center bg-red-500/90 hover:bg-red-500 text-white shadow-2xl border border-red-400/50 transition-all duration-300 cursor-pointer ${
+        className={`fixed top-3 right-3 z-[10002] w-12 h-12 rounded-full flex items-center justify-center bg-red-500/90 hover:bg-red-500 text-white shadow-2xl border border-red-400/50 transition-all duration-300 cursor-pointer pointer-events-auto ${
           exitVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'
         }`}
         title="Esci / Torna alla Home"
@@ -68,14 +68,14 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, onExit, ena
       {/* Overlay per chiusura touch-fuori */}
       {open && (
         <div
-          className="fixed inset-0 z-[74] bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm"
           onClick={() => setOpen(false)}
         />
       )}
 
       {/* Pannello azioni (bottom sheet pollice) */}
       {open && (
-        <div className="fixed inset-x-0 bottom-0 z-[75] bg-zinc-950/95 backdrop-blur border-t border-zinc-800 rounded-t-3xl p-4 pb-6 animate-in slide-in-from-bottom duration-200">
+        <div className="fixed inset-x-0 bottom-0 z-[10001] bg-zinc-950/95 backdrop-blur border-t border-zinc-800 rounded-t-3xl p-4 pb-6 animate-in slide-in-from-bottom duration-200">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-black uppercase tracking-wider text-zinc-400">Menu</span>
@@ -111,11 +111,11 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, onExit, ena
         </div>
       )}
 
-      {/* Bottone flottante discreto semitrasparente */}
+      {/* Bottone flottante discreto semitrasparente (sempre visibile, z-78, pointer-events attivi) */}
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Apri menu"
-        className={`fixed bottom-4 right-4 z-[76] w-14 h-14 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 backdrop-blur border border-white/20 text-white shadow-2xl transition-all cursor-pointer ${
+        className={`fixed bottom-4 right-4 z-[10002] w-14 h-14 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 backdrop-blur border border-white/20 text-white shadow-2xl transition-all cursor-pointer pointer-events-auto ${
           open ? 'opacity-0 pointer-events-none' : 'opacity-80'
         }`}
         title="Menu azioni"
