@@ -197,7 +197,7 @@ const MeteoPage = ({ selectedCountry, targetCoords }) => (
   </div>
 );
 
-const ChatPage = ({ currentUser, activeChat }) => (
+const ChatPage = ({ currentUser, activeChat, active = false }) => (
   <div className="w-full h-full flex flex-col bg-black">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
@@ -215,7 +215,7 @@ const ChatPage = ({ currentUser, activeChat }) => (
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <PiChatUnifiedHub
         currentUserId={currentUser?.id}
-        isOpen={true}
+        isOpen={active}
         onClose={() => {}}
         recipientName={activeChat?.participantName}
         chatId={activeChat?.chatId}
@@ -1497,7 +1497,7 @@ function Have2WantPlusMain() {
         publishCreatorPromoToCloud,
         setCreatorPromos,
       }));
-      case 3: return shell(ChatPage({ currentUser: user, activeChat }));
+      case 3: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
       case 4: return HomePage({
         listings,
         currentUser: user,
@@ -1708,7 +1708,7 @@ function Have2WantPlusMain() {
       )}
 
       {/* Indicatore di pagina a pallini (molto più intuitivo delle linguette laterali) */}
-      {verticalLevel === 0 && (
+      {verticalLevel === 0 && !hasActiveModal && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-zinc-800/50">
           {PAGE_ORDER.map((page, index) => (
             <button
@@ -1770,7 +1770,7 @@ function Have2WantPlusMain() {
         const topTab = isHome ? { id: 'top', label: 'Mappa', color: '#06b6d4', icon: <Map className="w-5 h-5" />, onClick: () => setVerticalLevel(1) } : null;
         return (
           <>
-            <AutoHideTabs left={leftTab} right={rightTab} top={topTab} enabled={verticalLevel === 0} />
+            <AutoHideTabs left={leftTab} right={rightTab} top={topTab} enabled={verticalLevel === 0 && !hasActiveModal} />
             <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={true} />
           </>
         );
