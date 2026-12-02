@@ -67,6 +67,7 @@ import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
 import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
 import { createChat } from '@/lib/chatApi';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { ThemeProvider, useTheme } from '@/lib/ThemeContext';
 
 
 export {
@@ -115,6 +116,8 @@ import {
   ArrowDown,
   CloudSun,
   CloudRain,
+  Sun,
+  Moon,
   MessageSquare,
   Video,
   Film,
@@ -266,7 +269,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
 
         <DefiancePulseHub
           isOpen={true}
-          onClose={() => {}}
+          onClose={() => navigateToPage(HOME_INDEX)}
           currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
           onPublishPromo={async (item) => {
             const ok = await publishCreatorPromoToCloud({
@@ -285,7 +288,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
         <div className="pt-4">
           <VideoCreator
             isOpen={true}
-            onClose={() => {}}
+            onClose={() => navigateToPage(HOME_INDEX)}
           />
         </div>
       </div>
@@ -314,13 +317,13 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
 
         <CreativeStudio
           isOpen={true}
-          onClose={() => {}}
+          onClose={() => navigateToPage(HOME_INDEX)}
           currentUserId={currentUser?.id}
         />
         <div className="pt-4">
           <BusinessSponsorModal
             isOpen={true}
-            onClose={() => {}}
+            onClose={() => navigateToPage(HOME_INDEX)}
             onAddSponsoredBusiness={(newBiz) => {
               publishShopToCloud(newBiz).then((ok) => {
                 if (ok) {
@@ -390,7 +393,7 @@ const SoccorsoPage = ({ selectedCountry }) => (
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <WorldEmergencyModal
         isOpen={true}
-        onClose={() => {}}
+        onClose={() => navigateToPage(HOME_INDEX)}
         defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
       />
     </div>
@@ -416,7 +419,7 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
       <div className="max-w-5xl mx-auto space-y-6">
         <ProfileWalletModal
           isOpen={true}
-          onClose={() => {}}
+          onClose={() => navigateToPage(HOME_INDEX)}
           savedCity={savedCity}
           onSaveCity={onSaveCity}
           onOpenPiVerification={onOpenPiVerification}
@@ -425,7 +428,7 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
         <div className="pt-4">
           <PioneerRewardsHubModal
             isOpen={true}
-            onClose={() => {}}
+            onClose={() => navigateToPage(HOME_INDEX)}
           />
         </div>
         <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -901,6 +904,18 @@ function Have2WantPlusMain() {
   };
   const scrollContainerRef = useRef(null);
 
+  // Touch swipe state (funziona su tutte le pagine)
+  const [touchStart, setTouchStart] = useState(null);
+  const [isSwiping, setIsSwiping] = useState(false);
+  const swipeThreshold = 50;
+
+  // Auto-hide controls state
+  const [showControls, setShowControls] = useState(true);
+  const controlHideTimerRef = useRef(null);
+
+  // Theme context
+  const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
+
   const navigateToPage = (index) => {
     if (index >= 0 && index < PAGE_ORDER.length) {
       setCurrentPageIndex(index);
@@ -1064,54 +1079,120 @@ function Have2WantPlusMain() {
     };
   }, [currentPageIndex]);
 
+  // Touch swipe handler - funziona su TUTTE le pagine (orizzontale + verticale)
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    let touchStartX = 0;
-    let isEdgeDrag = false;
-    let startScrollLeft = 0;
-
     const handleTouchStart = (e) => {
-      if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
       const touch = e.touches[0];
-      touchStartX = touch.clientX;
-      startScrollLeft = container.scrollLeft;
-      const containerWidth = container.clientWidth;
-      const edgeThreshold = 28;
-      isEdgeDrag = touchStartX <= edgeThreshold || touchStartX >= containerWidth - edgeThreshold;
-      if (!isEdgeDrag) {
-        container.style.scrollSnapType = 'none';
-        container.style.overflowX = 'hidden';
-      }
+      setTouchStart({ x: touch.clientX, y: touch.clientY });
+      setIsSwiping(false);
+      // Mostra i controlli al tocco
+      setShowControls(true);
+      resetControlHideTimer();
     };
 
     const handleTouchMove = (e) => {
-      if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
-      if (!isEdgeDrag) return;
-      container.style.scrollSnapType = 'x mandatory';
-      container.style.overflowX = 'auto';
+      if (!touchStart) return;
+      const touch = e.touches[0];
+      const deltaX = touch.clientX - touchStart.x;
+      const deltaY = touch.clientY - touchStart.y;
+      const absDeltaX = Math.abs(deltaX);
+      const absDeltaY = Math.abs(deltaY);
+
+      // Determina se è swipe orizzontale o verticale
+      if (absDeltaX > swipeThreshold || absDeltaY > swipeThreshold) {
+        setIsSwiping(true);
+      }
+
+      // Su Home (verticalLevel === 0): permetto swipe orizzontale tra pagine
+      // e swipe verticale SU per andare a Mappa/Meteo
+      if (verticalLevel === 0 && currentPageIndex === HOME_INDEX) {
+        // Non bloccare lo scroll nativo - lasciamo che il container scrolli orizzontalmente
+        // Lo swipe verticale sarà gestito da goVerticalUp/goVerticalDown
+      }
     };
 
-    const handleTouchEnd = () => {
-      if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
-      container.style.scrollSnapType = 'x mandatory';
-      container.style.overflowX = 'auto';
-      isEdgeDrag = false;
+    const handleTouchEnd = (e) => {
+      if (!touchStart) return;
+      const touch = e.changedTouches[0];
+      const deltaX = touch.clientX - touchStart.x;
+      const deltaY = touch.clientY - touchStart.y;
+      const absDeltaX = Math.abs(deltaX);
+      const absDeltaY = Math.abs(deltaY);
+
+      // Swipe orizzontale: cambia pagina
+      if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY) {
+        if (deltaX < 0) {
+          // Swipe sinistra -> pagina successiva (indice +1)
+          const nextIndex = currentPageIndex + 1;
+          if (nextIndex < PAGE_ORDER.length) {
+            navigateToPage(nextIndex);
+          }
+        } else {
+          // Swipe destra -> pagina precedente (indice -1)
+          const prevIndex = currentPageIndex - 1;
+          if (prevIndex >= 0) {
+            navigateToPage(prevIndex);
+          }
+        }
+      }
+      // Swipe verticale su Home: va a Mappa (su) o torna da Mappa/Meteo (giù)
+      else if (absDeltaY > swipeThreshold && absDeltaY > absDeltaX) {
+        if (verticalLevel === 0 && currentPageIndex === HOME_INDEX && deltaY < 0) {
+          // Swipe SU su Home -> Mappa 3D (L1)
+          goVerticalUp();
+        } else if (verticalLevel > 0 && deltaY > 0) {
+          // Swipe GIÙ su Mappa/Meteo -> torna a Home
+          goVerticalDown();
+        }
+      }
+
+      setTouchStart(null);
+      setIsSwiping(false);
+      // Nascondi controlli dopo 3s di inattività
+      resetControlHideTimer();
     };
 
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchmove', handleTouchMove, { passive: false });
-    container.addEventListener('touchend', handleTouchEnd);
+    container.addEventListener('touchmove', handleTouchMove, { passive: true });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     return () => {
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchmove', handleTouchMove);
       container.removeEventListener('touchend', handleTouchEnd);
-      container.style.scrollSnapType = 'x mandatory';
-      container.style.overflowX = 'auto';
     };
-  }, [currentPageIndex, verticalLevel]);
+  }, [currentPageIndex, verticalLevel, touchStart]);
+
+  // Auto-hide controls timer
+  const resetControlHideTimer = useCallback(() => {
+    if (controlHideTimerRef.current) {
+      clearTimeout(controlHideTimerRef.current);
+    }
+    setShowControls(true);
+    controlHideTimerRef.current = setTimeout(() => {
+      setShowControls(false);
+    }, 3000);
+  }, []);
+
+  // Mostra controlli su interazione mouse/tastiera
+  useEffect(() => {
+    const handleUserInteraction = () => {
+      setShowControls(true);
+      resetControlHideTimer();
+    };
+    window.addEventListener('mousemove', handleUserInteraction, { passive: true });
+    window.addEventListener('keydown', handleUserInteraction, { passive: true });
+    window.addEventListener('click', handleUserInteraction, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', handleUserInteraction);
+      window.removeEventListener('keydown', handleUserInteraction);
+      window.removeEventListener('click', handleUserInteraction);
+      if (controlHideTimerRef.current) clearTimeout(controlHideTimerRef.current);
+    };
+  }, [resetControlHideTimer]);
 
   const pioneerUser = {
     name: user?.name || 'Utente Have2Want',
@@ -1696,6 +1777,7 @@ function Have2WantPlusMain() {
           { id: 'mappa', label: 'Mappa', icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
           { id: 'meteo', label: 'Meteo', icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
           { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
+          { id: 'theme', label: resolvedTheme === 'dark' ? 'Chiaro' : 'Scuro', icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
         ];
         if (isHome) {
           menuActions.push(
@@ -1711,7 +1793,9 @@ function Have2WantPlusMain() {
         const topTab = isHome ? { id: 'top', label: 'Mappa', color: '#06b6d4', icon: <Map className="w-5 h-5" />, onClick: () => setVerticalLevel(1) } : null;
         return (
           <>
-            <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={verticalLevel === 0 && !hasActiveModal} />
+            {showControls && (
+              <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={verticalLevel === 0 && !hasActiveModal} />
+            )}
           </>
         );
       })()}
@@ -1844,9 +1928,11 @@ function Have2WantPlusMain() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Toaster position="bottom-right" toastOptions={{ className: 'bg-zinc-950 border-zinc-800 text-white' }} />
-      <Have2WantPlusMain />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <Toaster position="bottom-right" toastOptions={{ className: 'bg-zinc-950 border-zinc-800 text-white' }} />
+        <Have2WantPlusMain />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
