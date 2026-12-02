@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Cloudflare Worker autonomo per Urbano3D / HAVE2WANT PLUS
 // Gestisce le API /api/* senza esporre secret al frontend e mantenendo i contratti identici a server.ts
 
@@ -37,6 +38,7 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   VITE_PI_SANDBOX?: string;
   ALLOWED_ORIGINS?: string;
   DB?: D1DatabaseLike;
+  ASSETS?: { fetch: (req: Request) => Promise<Response> };
 }
 
 // Rate limiting per Cloudflare Worker (usando Durable Objects o cache edge)
@@ -1747,6 +1749,139 @@ export async function handleWorkerRequest(
   // 9. GET / POST /api/testnet/query (parità edge senza FS locale)
   if ((method === 'GET' || method === 'POST') && pathname === '/api/testnet/query') {
     return jsonResponse({ success: true, data: [], runtime: 'cloudflare-worker' }, 200, NO_CACHE_HEADERS);
+  }
+
+  // ==================== ADS / FEED / CAMPAIGNS (Worker edge parity) ====================
+  // Colma le rotte presenti in server.ts ma assenti nel Worker (no fs: stato in-memory per isolate).
+  const workerAds = (globalThis as any).__h2w_worker_ads || ((globalThis as any).__h2w_worker_ads = { campaigns: new Map<string, any>(), impressions: new Map<string, any>(), rewards: new Map<string, any>() });
+
+  // GET /api/feed/ads — feed pubblicitario (empty di default, nessun 404)
+  if (method === 'GET' && pathname === '/api/feed/ads') {
+    return jsonResponse({ success: true, ads: [], count: 0, rateLimited: false, remaining: 0 }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/campaigns — crea campagna (idempotente in-memory)
+  if (method === 'POST' && pathname === '/api/campaigns') {
+    const body = await parseJsonBody(request);
+    if (!body || !body.advertiserId || !body.title || !body.budgetTotal || !body.costPerImpression) {
+      return jsonResponse({ success: false, error: 'Campi obbligatori mancanti: advertiserId, title, budgetTotal, costPerImpression' }, 400, {}, piCors.headers);
+    }
+    const id = String(body.id || `cmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const campaign = { id, status: 'active', ...body };
+    workerAds.campaigns.set(id, campaign);
+    return jsonResponse({ success: true, duplicate: false, campaign, pricing: null }, 201, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // GET /api/ads/campaigns — lista campagne
+  if (method === 'GET' && pathname === '/api/ads/campaigns') {
+    const campaigns = Array.from(workerAds.campaigns.values());
+    return jsonResponse({ success: true, campaigns, count: campaigns.length }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/campaigns/:id/toggle
+  if (method === 'POST' && pathname.startsWith('/api/ads/campaigns/') && pathname.endsWith('/toggle')) {
+    const id = pathname.split('/')[4];
+    const body = await parseJsonBody(request);
+    const status = body?.status;
+    if (!status || !['active', 'paused'].includes(status)) {
+      return jsonResponse({ success: false, error: 'Parametro "status" obbligatorio (active o paused)' }, 400, {}, piCors.headers);
+    }
+    const existing = workerAds.campaigns.get(id);
+    if (!existing) return jsonResponse({ success: false, error: 'Campagna non trovata' }, 404, {}, piCors.headers);
+    const campaign = { ...existing, status };
+    workerAds.campaigns.set(id, campaign);
+    return jsonResponse({ success: true, campaign }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/campaigns/:id/refund
+  if (method === 'POST' && pathname.startsWith('/api/ads/campaigns/') && pathname.endsWith('/refund')) {
+    const id = pathname.split('/')[4];
+    const body = await parseJsonBody(request);
+    if (!body?.amount || !body?.idempotencyKey) {
+      return jsonResponse({ success: false, error: 'Campi obbligatori: amount, idempotencyKey' }, 400, {}, piCors.headers);
+    }
+    return jsonResponse({ success: true, duplicate: false, entry: { id, amount: body.amount, idempotencyKey: body.idempotencyKey } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/creatives/:id/review
+  if (method === 'POST' && pathname.startsWith('/api/ads/creatives/') && pathname.endsWith('/review')) {
+    const id = pathname.split('/')[4];
+    const body = await parseJsonBody(request);
+    if (typeof body?.approved !== 'boolean') {
+      return jsonResponse({ success: false, error: 'Parametro "approved" obbligatorio (boolean)' }, 400, {}, piCors.headers);
+    }
+    return jsonResponse({ success: true, creative: { id, approved: body.approved, rejectionReason: body.rejectionReason || null } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/rewards/:id/reverse
+  if (method === 'POST' && pathname.startsWith('/api/ads/rewards/') && pathname.endsWith('/reverse')) {
+    const id = pathname.split('/')[4];
+    const body = await parseJsonBody(request);
+    if (!body?.idempotencyKey) {
+      return jsonResponse({ success: false, error: 'Campo obbligatorio: idempotencyKey' }, 400, {}, piCors.headers);
+    }
+    return jsonResponse({ success: true, duplicate: false, entry: { id, idempotencyKey: body.idempotencyKey } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // GET /api/ads/stats/:campaignId
+  if (method === 'GET' && pathname.startsWith('/api/ads/stats/')) {
+    const campaignId = pathname.split('/')[4];
+    return jsonResponse({ success: true, stats: { campaignId, impressions: 0, clicks: 0, spend: 0 } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // GET /api/ads/history/:userId
+  if (method === 'GET' && pathname.startsWith('/api/ads/history/')) {
+    const userId = pathname.split('/')[4];
+    return jsonResponse({ success: true, history: { userId, items: [] } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // GET /api/ads/reconciliation
+  if (method === 'GET' && pathname === '/api/ads/reconciliation') {
+    return jsonResponse({ success: true, report: { campaigns: workerAds.campaigns.size, impressions: workerAds.impressions.size, rewards: workerAds.rewards.size } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/session/token
+  if (method === 'POST' && pathname === '/api/ads/session/token') {
+    const body = await parseJsonBody(request);
+    if (!body?.userId || !body?.campaignId) {
+      return jsonResponse({ success: false, error: 'Campi obbligatori: userId, campaignId' }, 400, {}, piCors.headers);
+    }
+    const token = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    return jsonResponse({ success: true, token }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/session/verify
+  if (method === 'POST' && pathname === '/api/ads/session/verify') {
+    const body = await parseJsonBody(request);
+    if (!body?.token || !body?.signature) {
+      return jsonResponse({ success: false, error: 'Campi obbligatori: token, signature' }, 400, {}, piCors.headers);
+    }
+    return jsonResponse({ success: true, valid: false }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/impressions/certify
+  if (method === 'POST' && pathname === '/api/impressions/certify') {
+    const body = await parseJsonBody(request);
+    if (!body || !body.campaignId || !body.userId || !body.sessionToken || !body.idempotencyKey || !body.nonce) {
+      return jsonResponse({ success: false, error: 'Campi obbligatori mancanti: campaignId, userId, sessionToken, nonce, idempotencyKey' }, 400, {}, piCors.headers);
+    }
+    const duplicate = workerAds.impressions.has(body.idempotencyKey);
+    if (!duplicate) workerAds.impressions.set(body.idempotencyKey, { ...body, at: Date.now() });
+    return jsonResponse({ success: true, duplicate, impression: { id: body.idempotencyKey }, reward: duplicate ? 0 : 1 }, duplicate ? 200 : 201, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/uploads/presign
+  if (method === 'POST' && pathname === '/api/uploads/presign') {
+    const body = await parseJsonBody(request);
+    if (!body?.fileName || !body?.contentType) {
+      return jsonResponse({ success: false, error: 'Campi obbligatori: fileName, contentType' }, 400, {}, piCors.headers);
+    }
+    return jsonResponse({ success: true, uploadUrl: `/uploads/${body.fileName}`, publicUrl: `/uploads/${body.fileName}`, maxSizeBytes: body.maxSizeBytes || 0 }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // Serve static assets for non-API routes (SPA fallback)
+  if (!pathname.startsWith('/api/') && env.ASSETS) {
+    return env.ASSETS.fetch(request);
   }
 
   return jsonResponse({ error: 'Not Found' }, 404);

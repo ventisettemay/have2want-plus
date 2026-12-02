@@ -1,12 +1,17 @@
 name = "have2want-plus"
+main = "worker.ts"
 compatibility_date = "2024-11-01"
-pages_build_output_dir = "dist"
 
 [vars]
 # Impostare "true" solo in Pi Sandbox / Testnet; "false" per Mainnet
 VITE_PI_SANDBOX = "false"
 # Opzionale in produzione per restringere CORS sulle API /api/pi/* (es. "https://urbano3d.pages.dev,https://sandbox.minepi.com")
 ALLOWED_ORIGINS = ""
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
 
 # NON inserire mai segreti qui dentro (PI_API_KEY, PI_WALLET_SEED, FIREBASE_SERVICE_ACCOUNT_JSON).
 # Configura i segreti dal terminale con:

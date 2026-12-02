@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import * as ML from 'mapillary-js';
 import {
   Compass,
   Navigation,
@@ -47,13 +47,50 @@ export default function StreetView360Modal({
   const [panoramaxLoading, setPanoramaxLoading] = useState<boolean>(true);
   const [hasPanoramaxPhoto, setHasPanoramaxPhoto] = useState<boolean>(false);
 
-  const mapillaryContainerRef = useRef<HTMLDivElement>(null);
-  const viewerRef = useRef<ML.Viewer | null>(null);
-  const [mapillaryReady, setMapillaryReady] = useState(false);
-  const [mapillaryFailed, setMapillaryFailed] = useState(false);
-  const mapillaryToken = import.meta.env.VITE_MAPILLARY_ACCESS_TOKEN || '';
-
   const hasValidCoords = typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng);
+
+  // Mapillary (sorgente 360° principale) — Panoramax fallback gratuito (zero dipendenze Google)
+  const mapillaryToken = (import.meta as any)?.env?.VITE_MAPILLARY_ACCESS_TOKEN;
+  const [mapillaryUrl, setMapillaryUrl] = useState<string | null>(null);
+  const [mapillaryLoading, setMapillaryLoading] = useState<boolean>(true);
+  const [hasMapillaryPhoto, setHasMapillaryPhoto] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen || !hasValidCoords || !mapillaryToken) {
+      setMapillaryLoading(false);
+      setHasMapillaryPhoto(false);
+      setMapillaryUrl(null);
+      return;
+    }
+    let isMounted = true;
+    async function fetchMapillaryData() {
+      setMapillaryLoading(true);
+      setHasMapillaryPhoto(false);
+      setMapillaryUrl(null);
+      try {
+        const delta = 0.002;
+        const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
+        const res = await fetch(
+          `https://graph.mapillary.com/images?access_token=${mapillaryToken}&fields=id&bbox=${bbox}&limit=1`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const imageId = data?.data?.[0]?.id;
+          if (isMounted && imageId) {
+            setMapillaryUrl(`https://www.mapillary.com/embed?image_key=${encodeURIComponent(String(imageId))}&style=photo`);
+            setHasMapillaryPhoto(true);
+          }
+        }
+      } catch (err) {
+        console.warn('Errore fetch Mapillary:', err);
+      } finally {
+        if (isMounted) setMapillaryLoading(false);
+      }
+    }
+    fetchMapillaryData();
+    return () => { isMounted = false; };
+  }, [isOpen, hasValidCoords, mapillaryToken, lat, lng]);
 
   useEffect(() => {
     if (!isOpen || !hasValidCoords) {
@@ -96,80 +133,6 @@ export default function StreetView360Modal({
       isMounted = false;
     };
   }, [isOpen, hasValidCoords, lat, lng]);
-
-  // Inizializzazione viewer Mapillary (vista stradale 360° reale, navigabile)
-  // con fallback silenzioso a Panoramax se Mapillary non ha immagini nel punto
-  useEffect(() => {
-    if (!isOpen || !hasValidCoords || !mapillaryToken || !ML.isSupported()) {
-      setMapillaryReady(false);
-      setMapillaryFailed(false);
-      if (viewerRef.current) {
-        viewerRef.current.remove();
-        viewerRef.current = null;
-      }
-      return;
-    }
-    let cancelled = false;
-    async function initMapillary() {
-      try {
-        const delta = 0.003;
-        const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
-        const res = await fetch(
-          `https://graph.mapillary.com/images?bbox=${encodeURIComponent(bbox)}&access_token=${encodeURIComponent(mapillaryToken)}&fields=id,computed_geometry&limit=5`,
-          { headers: { Accept: 'application/json' } }
-        );
-        if (!res.ok) throw new Error('Mapillary API non disponibile');
-        const data = await res.json();
-        const images = Array.isArray(data?.data) ? data.data : [];
-        if (images.length === 0) {
-          if (!cancelled) setMapillaryFailed(true);
-          return;
-        }
-        if (!mapillaryContainerRef.current || cancelled) return;
-        const viewer = new ML.Viewer({
-          accessToken: mapillaryToken,
-          container: mapillaryContainerRef.current,
-          cameraControls: ML.CameraControls.Street,
-          component: {
-            cover: false,
-            direction: true,
-            sequence: true,
-            attribution: false,
-            bearing: false,
-            zoom: false,
-            popup: false,
-            marker: false,
-            spatial: false,
-            slider: false,
-            tag: false,
-            keyboard: true,
-            pointer: true,
-          },
-        });
-        viewerRef.current = viewer;
-        viewer.on('navigable', (e: any) => {
-          if (cancelled) return;
-          if (e.navigable) setMapillaryReady(true);
-          else setMapillaryFailed(true);
-        });
-        await viewer.moveTo(images[0].id);
-        if (!cancelled) setMapillaryReady(true);
-      } catch (err) {
-        if (!cancelled) setMapillaryFailed(true);
-        console.warn('Mapillary init failed:', err);
-      }
-    }
-    initMapillary();
-    return () => {
-      cancelled = true;
-      if (viewerRef.current) {
-        viewerRef.current.remove();
-        viewerRef.current = null;
-      }
-      setMapillaryReady(false);
-      setMapillaryFailed(false);
-    };
-  }, [isOpen, hasValidCoords, lat, lng, mapillaryToken]);
 
   useEffect(() => {
     if (!isOpen || !hasValidCoords) return;
@@ -266,7 +229,7 @@ export default function StreetView360Modal({
               </div>
               <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border bg-emerald-500/20 text-[#00ff66] border-emerald-500/40">
-                  Vista stradale 360°
+                  📷 FOTOGRAFIA 360° REALE • Panoramax Open-Source (OpenStreetMap)
                 </span>
               </div>
             </div>
@@ -340,26 +303,49 @@ export default function StreetView360Modal({
           </div>
         ) : (
           <>
-            {/* Vista stradale 360°: Mapillary con fallback silenzioso a Panoramax */}
-            {mapillaryReady ? (
-              <div ref={mapillaryContainerRef} className="w-full h-full relative bg-black" />
-            ) : mapillaryFailed && hasPanoramaxPhoto && panoramaxUrl ? (
+            {/* Mapillary 360° (principale) / Panoramax (fallback gratuito) */}
+            {mapillaryUrl ? (
+              <iframe
+                src={mapillaryUrl}
+                title="Mapillary 360 Street View"
+                className="w-full h-full border-none"
+                allow="geolocation; accelerometer; gyroscope"
+                allowFullScreen
+              />
+            ) : mapillaryLoading ? (
+              <div className="w-full h-full relative flex items-center justify-center bg-black">
+                <div className="text-center px-4">
+                  <div className="inline-block w-9 h-9 border-4 border-[#00ff66] border-t-transparent rounded-full animate-spin mb-3" />
+                  <p className="text-sm font-bold text-zinc-300">Ricerca immagini 360° Mapillary in corso...</p>
+                </div>
+              </div>
+            ) : panoramaxLoading ? (
+              <div className="w-full h-full relative flex items-center justify-center bg-black">
+                <div className="text-center px-4">
+                  <div className="inline-block w-9 h-9 border-4 border-[#00ff66] border-t-transparent rounded-full animate-spin mb-3" />
+                  <p className="text-sm font-bold text-zinc-300">Ricerca foto stradale Panoramax in corso...</p>
+                  <p className="text-xs text-zinc-500 mt-1">
+                    Coordinate: {lat.toFixed(4)}, {lng.toFixed(4)}
+                  </p>
+                </div>
+              </div>
+            ) : hasPanoramaxPhoto && panoramaxUrl ? (
               <iframe
                 src={panoramaxUrl}
-                title="Street View 360"
+                title="Panoramax 360 Real Street View"
                 className="w-full h-full border-none"
                 allow="geolocation; accelerometer; gyroscope"
                 allowFullScreen
               />
             ) : (
               <div className="w-full h-full relative flex items-center justify-center bg-black">
-                <div className="text-center max-w-md mx-4 p-6 bg-zinc-900/90 rounded-2xl border border-zinc-800 shadow-2xl">
-                  <AlertCircle className="w-12 h-12 text-zinc-400 mx-auto mb-3" />
+                <div className="text-center max-w-md mx-4 p-6 bg-zinc-900/80 rounded-2xl border border-zinc-800 shadow-2xl">
+                  <AlertCircle className="w-12 h-12 text-amber-400 mx-auto mb-3" />
                   <h3 className="text-base font-black text-white mb-1.5">
-                    Nessuna vista stradale disponibile
+                    Nessuna foto Panoramax disponibile
                   </h3>
                   <p className="text-xs text-zinc-400 mb-5 leading-relaxed">
-                    Non risultano immagini geolocalizzate in questo punto. Puoi tornare alla mappa.
+                    Non risultano scatti panoramici geolocalizzati registrati in questo tratto stradale ({lat.toFixed(4)}, {lng.toFixed(4)}). Puoi tornare alla mappa.
                   </p>
                   <button
                     type="button"
