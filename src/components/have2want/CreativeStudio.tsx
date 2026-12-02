@@ -24,7 +24,9 @@ import { resolveApiUrl } from '@/lib/apiConfig';
 import html2canvas from 'html2canvas';
 import ListingGuidePanel from './ListingGuidePanel';
 import { PresetBar } from '@/components/ui/PresetBar';
-import { VisualPreset } from '@/config/creativePresets';
+import { VisualPreset, ContentTemplate, getContentTemplate } from '@/config/creativePresets';
+import { useRewardedAd } from '@/components/ads/AdBannerSlot';
+import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
 
 export type CreativeFormat = '300x250' | '728x90' | '320x50' | '1080x1080' | '1200x628' | 'custom';
 
@@ -49,6 +51,8 @@ interface CreativeStudioProps {
   onClose: () => void;
   onExport?: (result: { format: string; width: number; height: number; dataUrl: string; mimeType: string }) => void;
   currentUserId?: string;
+  sponsoredBusinesses?: SponsoredBusiness[];
+  userCoords?: { lat: number; lng: number } | null;
 }
 
 export const CreativeStudio: React.FC<CreativeStudioProps> = ({
@@ -56,6 +60,8 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   onClose,
   onExport,
   currentUserId,
+  sponsoredBusinesses = [],
+  userCoords = null,
 }) => {
   const { user } = useAuth();
   const [format, setFormat] = useState<CreativeFormat>('300x250');
@@ -89,8 +95,46 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
     setAccentColor(p.palette.accent);
     if (p.cta) setCta(p.cta);
     if (p.format) setFormat(p.format as CreativeFormat);
+    // Se il preset visivo ha un contentTemplateId associato, caricalo
+    if (p.contentTemplateId) {
+      const tpl = getContentTemplate(p.contentTemplateId);
+      if (tpl) {
+        setSelectedContentTemplate(tpl);
+        applyContentTemplate(tpl);
+      }
+    }
+  };
+
+  const applyContentTemplate = (tpl: ContentTemplate) => {
+    if (tpl.creative) {
+      setTitle(tpl.creative.title);
+      setSubtitle(tpl.creative.subtitle);
+      setCta(tpl.creative.cta);
+      if (tpl.creative.suggestedPalette) {
+        setBgColor(tpl.creative.suggestedPalette.bg);
+        setTextColor(tpl.creative.suggestedPalette.color);
+        setAccentColor(tpl.creative.suggestedPalette.accent);
+      }
+    }
+    setSelectedContentTemplate(tpl);
+    toast.success(`Template "${tpl.label}" applicato`, { description: tpl.description });
+  };
+
+  const handleContentTemplateSelect = (tpl: ContentTemplate) => {
+    applyContentTemplate(tpl);
   };
   const [projects, setProjects] = useState<Array<{ id: string; name: string; updatedAt: number }>>([]);
+
+  // Rewarded Ad per azioni utente (non commercianti)
+  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
+    placement: 'creative_studio',
+    sponsoredBusinesses,
+    userCoords,
+    proximityKm: 50,
+  });
+
+  // Template contenuto selezionato
+  const [selectedContentTemplate, setSelectedContentTemplate] = useState<ContentTemplate | null>(null);
 
   const dimensions = format === 'custom' ? { w: customWidth, h: customHeight } : FORMAT_DIMENSIONS[format];
 
@@ -213,9 +257,15 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
     img.src = url;
   };
 
-  // Esportazione
+  // Esportazione — Azione semplice: 1 spot rewarded
   const handleExport = async (mimeType: 'image/png' | 'image/jpeg' | 'image/webp') => {
     if (!canvasRef.current) return;
+    // Mostra 1 spot rewarded prima di esportare
+    const rewarded = await showRewardedAd();
+    if (!rewarded) {
+      toast.info('Esportazione annullata: spot non completato');
+      return;
+    }
     setIsExporting(true);
     try {
       const quality = mimeType === 'image/png' ? undefined : 0.92;
@@ -431,7 +481,14 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
           {/* Sidebar controlli */}
           <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
             <div className="space-y-4">
-              <PresetBar category="creative" activeId={activePreset} onSelect={applyPreset} />
+              <PresetBar
+  category="creative"
+  activeId={activePreset}
+  onSelect={applyPreset}
+  onSelectContentTemplate={handleContentTemplateSelect}
+  showContentTemplates={true}
+  contentTagFilter="creative"
+/>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
                 <input
@@ -706,6 +763,8 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
         previewTitle={projectName}
         previewSubtitle={title}
       />
+      {/* Rewarded Ad Overlay */}
+      {rewardedAdOverlay}
     </div>
   );
 };

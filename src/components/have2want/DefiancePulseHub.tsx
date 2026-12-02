@@ -1,8 +1,12 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
-import { X, Music, Video, Megaphone, Sparkles, MapPin, Upload, Trash2 } from 'lucide-react';
+import { X, Music, Video, Megaphone, Sparkles, MapPin, Upload, Trash2, FileText, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveCreatorMediaSource, FREE_SERVICES_CONFIG } from '@/lib/freeServicesConfig';
+import { PresetBar } from '@/components/ui/PresetBar';
+import { ContentTemplate, getContentTemplate, contentTemplatesForTag } from '@/config/creativePresets';
+import { useRewardedAd } from '@/components/ads/AdBannerSlot';
+import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
 
 export type CreatorFormat = 'MUSIC' | 'VIDEO' | 'PROMO';
 
@@ -23,6 +27,8 @@ interface DefiancePulseHubProps {
   onClose?: () => void;
   onPublishPromo?: (item: CreatorPromoItem) => void;
   currentUser?: { id: string; name?: string } | null;
+  sponsoredBusinesses?: SponsoredBusiness[];
+  userCoords?: { lat: number; lng: number } | null;
 }
 
 const FORMAT_ICONS: Record<CreatorFormat, React.ComponentType<{ className?: string }>> = {
@@ -116,8 +122,21 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
   onClose = () => {},
   onPublishPromo,
   currentUser,
+  sponsoredBusinesses = [],
+  userCoords = null,
 }) => {
   if (!isOpen) return null;
+
+  // Rewarded Ad per azioni utente (non commercianti)
+  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
+    placement: 'defiance_pulse',
+    sponsoredBusinesses,
+    userCoords,
+    proximityKm: 50,
+  });
+
+  // Template contenuto selezionato
+  const [selectedContentTemplate, setSelectedContentTemplate] = useState<ContentTemplate | null>(null);
 
   const [creatorName, setCreatorName] = useState(currentUser?.name || '');
   const [format, setFormat] = useState<CreatorFormat>('MUSIC');
@@ -130,11 +149,44 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
   const [items, setItems] = useState<CreatorPromoItem[]>(() => [...AI_DEMO_CONTENT]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleCreate = (e: React.FormEvent) => {
+  const applyContentTemplate = (tpl: ContentTemplate) => {
+    if (tpl.defiance) {
+      setTitle(tpl.defiance.title);
+      setFormat(tpl.defiance.format);
+      setPlacement(tpl.defiance.placement);
+      if (tpl.defiance.placement === 'PIN_VIDEO') {
+        // Coordinate di default per demo
+        setLat('44.3845');
+        setLng('7.5427');
+      }
+      toast.success(`Template "${tpl.label}" applicato`, { description: tpl.description });
+    }
+    setSelectedContentTemplate(tpl);
+  };
+
+  const handleContentTemplateSelect = (tpl: ContentTemplate) => {
+    applyContentTemplate(tpl);
+  };
+
+  // Pubblicazione autopromozione — Azione complessa: 2 spot rewarded (creazione + pubblicazione PIN/globo)
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const resolvedUrl = resolveCreatorMediaSource(mediaUrl, localFile);
     if (!creatorName?.trim() || !title?.trim() || !resolvedUrl) {
       toast.error('Compila nome creator, titolo e fornisci un media (URL o file locale)');
+      return;
+    }
+
+    // Spot 1: prima della creazione
+    const rewarded1 = await showRewardedAd();
+    if (!rewarded1) {
+      toast.info('Pubblicazione annullata: primo spot non completato');
+      return;
+    }
+    // Spot 2: prima della pubblicazione su PIN/globo
+    const rewarded2 = await showRewardedAd();
+    if (!rewarded2) {
+      toast.info('Pubblicazione annullata: secondo spot non completato');
       return;
     }
 
@@ -204,6 +256,17 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Template Contenuto (Testo/Prompt) */}
+        <PresetBar
+          category="creative"
+          activeId={selectedContentTemplate?.id || null}
+          onSelect={() => {}}
+          onSelectContentTemplate={handleContentTemplateSelect}
+          showContentTemplates={true}
+          contentTagFilter="defiance"
+          title="Template Creator (Testo/Prompt)"
+        />
 
         {/* Form Creazione */}
         <form onSubmit={handleCreate} className="p-4 space-y-3 overflow-y-auto flex-1 bg-slate-950/50">
@@ -451,6 +514,7 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
           Nessun server/costo — tutto client-side.
         </div>
       </div>
+    {rewardedAdOverlay}
     </div>
   );
 };

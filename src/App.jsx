@@ -284,11 +284,15 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
               setCreatorPromos((prev) => [item, ...prev]);
             }
           }}
+          sponsoredBusinesses={sponsoredBusinesses}
+          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
         />
         <div className="pt-4">
           <VideoCreator
             isOpen={true}
             onClose={() => navigateToPage(HOME_INDEX)}
+            sponsoredBusinesses={sponsoredBusinesses}
+            userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
           />
         </div>
       </div>
@@ -319,6 +323,8 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
           isOpen={true}
           onClose={() => navigateToPage(HOME_INDEX)}
           currentUserId={currentUser?.id}
+          sponsoredBusinesses={sponsoredBusinesses}
+          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
         />
         <div className="pt-4">
           <BusinessSponsorModal

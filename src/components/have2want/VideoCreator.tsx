@@ -31,7 +31,9 @@ import {
 import { resolveApiUrl } from '@/lib/apiConfig';
 import ListingGuidePanel from './ListingGuidePanel';
 import { PresetBar } from '@/components/ui/PresetBar';
-import { VisualPreset } from '@/config/creativePresets';
+import { VisualPreset, ContentTemplate, getContentTemplate } from '@/config/creativePresets';
+import { useRewardedAd } from '@/components/ads/AdBannerSlot';
+import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
 
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
@@ -87,6 +89,8 @@ interface VideoCreatorProps {
   onClose: () => void;
   onExport?: (result: { format: string; width: number; height: number; blobUrl: string; mimeType: string }) => void;
   currentUserId?: string;
+  sponsoredBusinesses?: SponsoredBusiness[];
+  userCoords?: { lat: number; lng: number } | null;
 }
 
 export const VideoCreator: React.FC<VideoCreatorProps> = ({
@@ -94,6 +98,8 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   onClose,
   onExport,
   currentUserId,
+  sponsoredBusinesses = [],
+  userCoords = null,
 }) => {
   const { user } = useAuth();
   const [format, setFormat] = useState<VideoFormat>('16:9');
@@ -103,11 +109,61 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const [texts, setTexts] = useState<TextOverlay[]>([]);
   const [projectName, setProjectName] = useState<string>('Progetto video');
   const [activePreset, setActivePreset] = useState<string | null>(null);
+  
+  // Rewarded Ad per azioni utente (non commercianti)
+  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
+    placement: 'video_creator',
+    sponsoredBusinesses,
+    userCoords,
+    proximityKm: 50,
+  });
+
+  // Template contenuto selezionato
+  const [selectedContentTemplate, setSelectedContentTemplate] = useState<ContentTemplate | null>(null);
+
   const applyPreset = (p: VisualPreset) => {
     setActivePreset(p.id);
     if (p.format && ['16:9', '9:16', '1:1', '4:3'].includes(p.format)) {
       setFormat(p.format as VideoFormat);
     }
+    // Se il preset visivo ha un contentTemplateId associato, caricalo
+    if (p.contentTemplateId) {
+      const tpl = getContentTemplate(p.contentTemplateId);
+      if (tpl) {
+        setSelectedContentTemplate(tpl);
+        applyContentTemplate(tpl);
+      }
+    }
+  };
+
+  const applyContentTemplate = (tpl: ContentTemplate) => {
+    if (tpl.video) {
+      // Applica formato suggerito
+      if (tpl.video.suggestedFormat) {
+        setFormat(tpl.video.suggestedFormat);
+      }
+      // Aggiunge text overlay suggeriti
+      tpl.video.textOverlays.forEach((overlay) => {
+        const txt: TextOverlay = {
+          id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          content: overlay.content,
+          startTime: overlay.startTime,
+          duration: overlay.duration,
+          x: overlay.position === 'top' ? 0.5 : overlay.position === 'center' ? 0.5 : 0.5,
+          y: overlay.position === 'top' ? 0.15 : overlay.position === 'center' ? 0.5 : 0.85,
+          fontSize: 36,
+          color: '#ffffff',
+          fontFamily: 'sans-serif',
+        };
+        setTexts((prev) => [...prev, txt]);
+      });
+      toast.success(`Template "${tpl.label}" applicato`, { description: tpl.description });
+    }
+    setSelectedContentTemplate(tpl);
+  };
+
+  const handleContentTemplateSelect = (tpl: ContentTemplate) => {
+    applyContentTemplate(tpl);
   };
   const [isRendering, setIsRendering] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -290,12 +346,25 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const updateText = (id: string, patch: Partial<TextOverlay>) =>
     setTexts((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 
-  // Rendering video tramite MediaRecorder su canvas
+  // Rendering video tramite MediaRecorder su canvas — Azione complessa: 2 spot rewarded
   const handleRender = async () => {
     if (clips.length === 0 && texts.length === 0) {
       toast.error('Aggiungi almeno un clip o un testo prima di renderizzare.');
       return;
     }
+    // Spot 1: prima del rendering
+    const rewarded1 = await showRewardedAd();
+    if (!rewarded1) {
+      toast.info('Rendering annullato: primo spot non completato');
+      return;
+    }
+    // Spot 2: prima del salvataggio/pubblicazione
+    const rewarded2 = await showRewardedAd();
+    if (!rewarded2) {
+      toast.info('Rendering annullato: secondo spot non completato');
+      return;
+    }
+
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
@@ -482,7 +551,14 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
           {/* Sidebar */}
           <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
             <div className="space-y-4">
-              <PresetBar category="video" activeId={activePreset} onSelect={applyPreset} />
+              <PresetBar
+  category="video"
+  activeId={activePreset}
+  onSelect={applyPreset}
+  onSelectContentTemplate={handleContentTemplateSelect}
+  showContentTemplates={true}
+  contentTagFilter="video"
+/>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
                 <input
@@ -679,6 +755,8 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         previewTitle={projectName}
         previewSubtitle="Video Creator • MediaRecorder"
       />
+      {/* Rewarded Ad Overlay */}
+      {rewardedAdOverlay}
     </div>
   );
 };

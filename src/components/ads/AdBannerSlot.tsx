@@ -4,11 +4,12 @@
 // - Pi Ads: window.Pi.Ads (rewarded / interstitial) quando disponibile.
 // - H2W Ads: circuito interno di promozioni house (dati reali dell'app).
 // - Supporto pubblicità a ricompensa (rewarded) per i passaggi di creazione.
+// - Priorità: 1) SponsoredBusinesses attivi (spot commerciante), 2) Pi Ads, 3) H2W Ads fallback
 // Nessuna integrazione finta: se Pi Ads non è disponibile si usa l'H2W Ads
 // (promozione interna reale) come annuncio a ricompensa.
 // ============================================================================
 import React, { useState, useEffect, useCallback } from 'react';
-import { Sparkles, Play, Gift, X, ShieldCheck } from 'lucide-react';
+import { Sparkles, Play, Gift, X, ShieldCheck, Store, Zap } from 'lucide-react';
 
 export interface HousePromo {
   id: string;
@@ -17,6 +18,32 @@ export interface HousePromo {
   image?: string;
   href?: string;
   accent?: string;
+}
+
+export interface SponsoredBusiness {
+  id: string;
+  name: string;
+  category: string;
+  categoryLabel: string;
+  description: string;
+  promo: string;
+  adHeadline?: string;
+  city: string;
+  region: string;
+  countryCode: string;
+  lat: number;
+  lng: number;
+  rating: number;
+  reviewCount: number;
+  badge: string;
+  piAccepted: boolean;
+  hasAd: boolean;
+  isAd: boolean;
+  image?: string;
+  phone?: string;
+  website?: string;
+  hours?: string;
+  voiceIntro?: string;
 }
 
 export const DEFAULT_HOUSE_PROMOS: HousePromo[] = [
@@ -45,6 +72,15 @@ export const DEFAULT_HOUSE_PROMOS: HousePromo[] = [
 
 function hasPiAds(): boolean {
   return typeof window !== 'undefined' && Boolean((window as any).Pi?.Ads);
+}
+
+/** Seleziona uno sponsoredBusiness casuale per lo spot */
+function pickMerchantSpot(businesses: SponsoredBusiness[]): SponsoredBusiness | null {
+  if (!businesses || businesses.length === 0) return null;
+  // Filtra solo quelli con hasAd true
+  const withAds = businesses.filter((b) => b.hasAd && b.isAd);
+  const pool = withAds.length > 0 ? withAds : businesses;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export interface AdBannerSlotProps {
@@ -136,18 +172,128 @@ export interface RewardedAdHandle {
   loading: boolean;
 }
 
+interface UseRewardedAdOptions {
+  placement?: string;
+  sponsoredBusinesses?: SponsoredBusiness[];
+  /** Coordinate utente per filtrare commercianti vicini (opzionale) */
+  userCoords?: { lat: number; lng: number } | null;
+  /** Raggio km per commercianti vicini (default 50km) */
+  proximityKm?: number;
+}
+
 /**
- * Hook per pubblicità a ricompensa.
- * - Se Pi Ads disponibile: showRewardedVideo.
- * - Altrimenti: overlay H2W Ads (promozione interna) con countdown, poi reward.
+ * Hook per pubblicità a ricompensa con priorità:
+ * 1. SponsoredBusiness attivi (spot commerciante interno con countdown)
+ * 2. Pi Ads (window.Pi.Ads.showRewardedVideo)
+ * 3. H2W Ads fallback (promozione interna house)
  */
-export function useRewardedAd(placement = 'rewarded'): RewardedAdHandle {
+export function useRewardedAd(options: UseRewardedAdOptions = {}): RewardedAdHandle {
+  const { placement = 'rewarded', sponsoredBusinesses = [], userCoords = null, proximityKm = 50 } = options;
   const [loading, setLoading] = useState(false);
   const [overlay, setOverlay] = useState<React.ReactNode>(null);
+
+  // Calcolo distanza Haversine per filtrare commercianti vicini
+  const haversineKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLng = ((lng2 - lng1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  };
+
+  // Filtra commercianti vicini all'utente
+  const getNearbyMerchants = (): SponsoredBusiness[] => {
+    if (!userCoords) return sponsoredBusinesses;
+    return sponsoredBusinesses.filter((b) => {
+      const dist = haversineKm(userCoords.lat, userCoords.lng, b.lat, b.lng);
+      return dist <= proximityKm;
+    });
+  };
 
   const show = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     try {
+      // PRIORITÀ 1: SponsoredBusiness attivi (vicini all'utente se coordinate disponibili)
+      const nearbyMerchants = getNearbyMerchants();
+      const merchant = pickMerchantSpot(nearbyMerchants);
+
+      if (merchant) {
+        // Mostra spot commerciante con countdown 7s
+        return await new Promise<boolean>((resolve) => {
+          let remaining = 7;
+          const renderMerchantSpot = () => {
+            setOverlay(
+              <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/95 backdrop-blur">
+                <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-950/40 via-zinc-950 to-amber-950/40 shadow-2xl shadow-amber-500/10">
+                  {merchant.image && (
+                    <img
+                      src={merchant.image}
+                      alt=""
+                      className="w-full h-40 object-cover opacity-50"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                  <div className="relative z-10 p-5 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                        Vetrina Sponsor
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
+                        {placement}
+                      </span>
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-lg font-black text-white flex items-center gap-2">
+                        <Store className="w-5 h-5 text-amber-400" />
+                        {merchant.name}
+                      </h3>
+                      <p className="text-xs text-zinc-300 flex items-center gap-1">
+                        <Zap className="w-3 h-3" />
+                        {merchant.categoryLabel} · {merchant.city}, {merchant.region}
+                      </p>
+                      {merchant.adHeadline && <p className="text-sm text-amber-200 font-medium">"{merchant.adHeadline}"</p>}
+                      <p className="text-xs text-zinc-400 line-clamp-2">{merchant.description}</p>
+                    </div>
+                    {merchant.promo && (
+                      <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+                        🎁 {merchant.promo}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 pt-1">
+                      <div className="flex-1 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-amber-500 transition-all"
+                          style={{ width: `${((7 - remaining) / 7) * 100}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-mono text-amber-300">{remaining}s</span>
+                    </div>
+                    <p className="text-[9px] text-zinc-500 text-center">
+                      Spot commerciante prioritario · Pi Ads per i successivi
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          };
+          renderMerchantSpot();
+          const tick = () => {
+            remaining -= 1;
+            if (remaining <= 0) {
+              setOverlay(null);
+              resolve(true);
+              return;
+            }
+            renderMerchantSpot();
+            setTimeout(tick, 1000);
+          };
+          setTimeout(tick, 1000);
+        });
+      }
+
+      // PRIORITÀ 2: Pi Ads se disponibile
       if (hasPiAds()) {
         return await new Promise<boolean>((resolve) => {
           (window as any).Pi.Ads.showRewardedVideo({
@@ -157,7 +303,8 @@ export function useRewardedAd(placement = 'rewarded'): RewardedAdHandle {
           });
         });
       }
-      // Fallback H2W Ads: overlay promozionale con countdown 5s
+
+      // PRIORITÀ 3: Fallback H2W Ads (promozione interna house)
       return await new Promise<boolean>((resolve) => {
         let remaining = 5;
         const promo = DEFAULT_HOUSE_PROMOS[Math.floor(Math.random() * DEFAULT_HOUSE_PROMOS.length)];
@@ -207,7 +354,7 @@ export function useRewardedAd(placement = 'rewarded'): RewardedAdHandle {
     } finally {
       setLoading(false);
     }
-  }, [placement]);
+  }, [placement, sponsoredBusinesses, userCoords, proximityKm]);
 
   return { show, overlay, loading };
 }
