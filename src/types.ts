@@ -1,6 +1,18 @@
 // The 3 Rigid Real Action Switches for P2P Board (No Abstract / Deprecated Modes)
 export type InteractionIntent = "VENDO" | "BARATTO_SCAMBIO" | "ACQUISTO_CERCO";
 
+// 9 Forme di Interazione Reali (Specifiche per CreateListingModal)
+export type InteractionForm9 =
+  | "baratto_puro"
+  | "cessione_pi"
+  | "ricerca_bisogno"
+  | "prestito_temporaneo"
+  | "passaggio_carpool"
+  | "competenza_servizio"
+  | "km0_filiera_corta"
+  | "scambio_libri_scuola"
+  | "orientamento_gratuito_specialista";
+
 // Rigid Category and Subcategory Matrix (Real Commercial & Solidarity Taxonomy)
 export type RealCategoryKey =
   | "attrezzi_lavoro"
@@ -179,6 +191,7 @@ export interface HaveWantListing {
   isFuzzyLocation?: boolean; // True if using centroid rather than private street address
   createdAt: string;
   imageUrl?: string;
+  images?: string[]; // Multiple images for gallery
   tags: string[];
   status: "active" | "matched" | "completed";
   channelId?: string; // Canale territoriale reale
@@ -187,6 +200,38 @@ export interface HaveWantListing {
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
   externalUrl?: string; // Link diretto opzionale verso l'annuncio su portale esterno
   isDemo?: boolean; // Flag per annunci illustrativi di esempio
+  // Additional fields for extended marketplace
+  originType?: "EXTERNAL" | "REAL_P2P" | "SAMPLE" | "H2W" | "DEMO";
+  sourceMarketplace?: string; // Name of source marketplace if external
+  city?: string; // Specific city for the listing
+  interactionForm?: InteractionForm9; // Forma di interazione (9 tipi)
+}
+
+// ListingDetailItem for ListingDetailModal compatibility
+export interface ListingDetailItem {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  price?: number;
+  currency?: string;
+  images?: string[];
+  imageUrl?: string;
+  photos?: string[];
+  city?: string;
+  region?: string;
+  state?: string;
+  country?: string;
+  createdAt?: string | number;
+  authorName?: string;
+  authorUsername?: string;
+  authorRating?: number;
+  originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE' | 'H2W' | 'DEMO';
+  condition?: string;
+  wantsInExchange?: string;
+  acceptsPi?: boolean;
+  piPrice?: number;
+  deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
 }
 
 // Tokenomics & Ad-Reward State for P2P Board Monetization
@@ -282,9 +327,13 @@ export interface PioneerUser {
   avatar: string;
   piBalance: number;
   reputation: number; // 1.0 to 5.0
+  reputationStars?: number; // Alternative reputation field (e.g. 4.95)
   tradesCompleted: number;
   verifiedKYC: boolean;
   city: string;
+  province?: string;
+  lat?: number;
+  lng?: number;
   bio: string;
   rinnovoAutomatico?: boolean;
   creditBalance?: UserCreditBalance;

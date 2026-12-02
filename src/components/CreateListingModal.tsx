@@ -18,7 +18,8 @@ import {
   Trash2,
   FlaskConical,
   Globe,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Video
 } from "lucide-react";
 import {
   HaveWantListing,

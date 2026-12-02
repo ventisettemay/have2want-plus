@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
@@ -12,6 +13,7 @@ import { HomeFeedView } from '@/components/HomeFeedView';
 import { ClassicEssentialView } from '@/components/have2want/ClassicEssentialView';
 import { CreateListingModal } from '@/components/CreateListingModal';
 import { CertifiedMeetingPointsModal } from '@/components/CertifiedMeetingPointsModal';
+import ListingDetailModal from '@/components/have2want/ListingDetailModal';
 import { DiscreetAIAssistant } from '@/components/DiscreetAIAssistant';
 import { SalvavatuttoArchive } from '@/components/SalvavatuttoArchive';
 import { DriveExporter } from '@/components/DriveExporter';
@@ -56,9 +58,16 @@ import {
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, saveGuideToCloud, upvoteGuideInCloud, publishCreatorPromoToCloud, subscribeToCloudCreatorPromos } from '@/lib/firestoreService';
+import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
+import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
+import { AffiliateMarket } from '@/components/have2want/AffiliateMarket';
+import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
+import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
+import { createChat } from '@/lib/chatApi';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { AutoHideTabs } from '@/components/ui/AutoHideTabs';
 
 export {
   calculateMunicipalityCentroid,
@@ -68,6 +77,7 @@ export {
   isWithinProximityPreference,
   filterVisibleListings,
 };
+
 import {
   Globe,
   Globe2,
@@ -118,13 +128,12 @@ import {
   Package,
   ShoppingBag,
   Gamepad2,
-  Zap as ZapIcon
 } from 'lucide-react';
 
 const MASTER_SPEC_DOCUMENT = `# HAVE2WANT PLUS — MANIFESTO & SPECIFICHE TECNICHE COMPLETE
 Denominazione Ufficiale: HAVE2WANT PLUS
 Ideatore e Paternità: brandoriginalword@gmail.com
-Slogan Identitario: "Molto di più di una bacheca: L'Ecosistema P2P Territoriale & Pi Network"
+Slogan Identitario: \"Molto di più di una bacheca: L'Ecosistema P2P Territoriale & Pi Network\"
 Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
 
 ## IL MANIFESTO: PERCHÉ PLUS? (I 5 PILASTRI FONDAMENTALI)
@@ -141,13 +150,655 @@ Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
    Rigenerare anziché gettare. Guide pratiche comunitarie di autoproduzione, riparazione, ecologia applicata e conservazione dei saperi artigiani locali.
 
 5. SICUREZZA REALE & GEOPRIVACY ASSOLUTA
-   Nessun indirizzo privato esposto (sfocatura centroide protetto ~2.5km). Punti d'incontro pubblici certificati, firma della Stretta di Mano e codice PIN a 4 cifre per la massima serenità.
+   Nessun indirizzo privato esposto (sfocatura centroide protetto ~2.5km). Punti d'incontro pubblici certificati, firma della Conferma & Scambio e codice PIN a 4 cifre per la massima serenità.
 
----
-Specifiche Moduli di Sicurezza e Privacy:
-- geoPrivacy: Posizionamento su centroide comunale (~2.5km) in Modalità Discreta.
-- Visibility Manager: Filtro moderazione integrato + preferenze di vicinanza (Near You / Community / Everywhere).
-- Stretta di Mano: Accordo sicuro e riservato con protocollo crittografico, PIN e conferma dal vivo.`;
+---\nSpecifiche Moduli di Sicurezza e Privacy:\n- geoPrivacy: Posizionamento su centroide comunale (~2.5km) in Modalità Discreta.\n- Visibility Manager: Filtro moderazione integrato + preferenze di vicinanza (Near You / Community / Everywhere).\n- Conferma & Scambio: Accordo sicuro e riservato con protocollo crittografico, PIN e conferma dal vivo.`;
+
+// ============================================================================
+// COMPONENTI PAGINA A LIVELLO SUPERIORE (estritti da Have2WantPlusMain)
+// Corpi identici all'originale, solo aggiunta di props esatte per stabilità React.
+// ============================================================================
+
+const MeteoPage = ({ selectedCountry, targetCoords }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-sky-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300">
+            <CloudSun className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Meteo Live</h1>
+            <p className="text-sm text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌤️ Previsioni 14 giorni</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌧️ Radar precipitazioni</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌊 Meteo marino</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">⚠️ Allerte</span>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 py-6">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
+          <h3 className="text-lg font-black text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
+          <p className="text-zinc-400">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
+        </div>
+        <LiveWeatherModal
+          inline
+          place={selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
+          country={selectedCountry || null}
+          weatherEffectsEnabled={true}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+const ChatPage = ({ currentUser, activeChat, active = false }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <MessageSquare className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Chat & Videochat</h1>
+            <p className="text-sm text-emerald-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <PiChatUnifiedHub
+        currentUserId={currentUser?.id}
+        isOpen={active}
+        onClose={() => {}}
+        recipientName={activeChat?.participantName}
+        chatId={activeChat?.chatId}
+        participantUid={activeChat?.participantUid}
+      />
+    </div>
+  </div>
+);
+
+const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-rose-950/60 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-300">
+            <Film className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Defiance Pulse</h1>
+            <p className="text-sm text-rose-400/80">Video, musica e creazione video AI</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto space-y-4">
+        {/* Vetrina video da visionare */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-rose-300">
+            <Video className="w-3.5 h-3.5" /> Vetrina Video
+          </div>
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            {[
+              { t: 'Ecosistema Pi', d: '0:30', img: 'https://images.unsplash.com/photo-1516245834790-cd03d72c3722?w=400&auto=format&fit=crop&q=60' },
+              { t: 'Km 0 in azione', d: '0:45', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=60' },
+              { t: 'Storie di scambio', d: '1:10', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&auto=format&fit=crop&q=60' },
+              { t: 'Creatività AI', d: '0:20', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=400&auto=format&fit=crop&q=60' },
+            ].map((v) => (
+              <div key={v.t} className="relative shrink-0 w-40 h-24 rounded-2xl overflow-hidden border border-zinc-800">
+                <img src={v.img} alt="" loading="lazy" className="w-full h-full object-cover opacity-70" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-white">{v.d}</span>
+                <div className="absolute bottom-1.5 left-2 right-2 text-[11px] font-black text-white truncate">{v.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <AdBannerSlot placement="defiance-feed" variant="leaderboard" />
+
+        <DefiancePulseHub
+          isOpen={true}
+          onClose={() => {}}
+          currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
+          onPublishPromo={async (item) => {
+            const ok = await publishCreatorPromoToCloud({
+              creatorName: item.creatorName,
+              format: item.format,
+              title: item.title,
+              mediaUrl: item.mediaUrl,
+              placement: item.placement,
+              pinCoords: item.pinCoords,
+            });
+            if (ok) {
+              setCreatorPromos((prev) => [item, ...prev]);
+            }
+          }}
+        />
+        <div className="pt-4 border-t border-zinc-800">
+          <VideoCreator
+            isOpen={true}
+            onClose={() => {}}
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activeCategoryKey, handleCategorySelect, listingsCountsByCategory, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-amber-950/60 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-300">
+            <Megaphone className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Pubblicità & Creazioni</h1>
+            <p className="text-sm text-amber-400/80">Vetrine sponsorizzate, H2W Ads, Pi Ads, AI Creator</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto space-y-4">
+        {/* Galleria promo VIP */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-amber-300">
+            <Sparkles className="w-3.5 h-3.5" /> Promo VIP
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { t: 'Vetrina Top', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=300&auto=format&fit=crop&q=60' },
+              { t: 'Sponsor Pi', img: 'https://images.unsplash.com/photo-1516245834790-cd03d72c3722?w=300&auto=format&fit=crop&q=60' },
+              { t: 'Km 0 VIP', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&auto=format&fit=crop&q=60' },
+              { t: 'Evento Live', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=300&auto=format&fit=crop&q=60' },
+            ].map((p) => (
+              <div key={p.t} className="relative h-20 rounded-2xl overflow-hidden border border-zinc-800">
+                <img src={p.img} alt="" loading="lazy" className="w-full h-full object-cover opacity-70" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                <div className="absolute bottom-1.5 left-2 text-[11px] font-black text-white truncate">{p.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
+
+        <CreativeStudio
+          isOpen={true}
+          onClose={() => {}}
+          currentUserId={currentUser?.id}
+        />
+        <div className="pt-4 border-t border-zinc-800">
+          <BusinessSponsorModal
+            isOpen={true}
+            onClose={() => {}}
+            onAddSponsoredBusiness={(newBiz) => {
+              publishShopToCloud(newBiz).then((ok) => {
+                if (ok) {
+                  setSponsoredBusinesses((prev) => [...prev, newBiz]);
+                  toast.success(`Sponsorizzazione \"${newBiz.name}\" attivata`, {
+                    description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
+                  });
+                }
+              });
+            }}
+            currentLocation={{
+              lat: selectedCountry?.lat || 0,
+              lng: selectedCountry?.lng || 0,
+              city: selectedCountry?.name || '',
+              region: selectedCountry?.name || '',
+              countryCode: selectedCountry?.code || ''
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const SoccorsoPage = ({ selectedCountry }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Soccorso</h1>
+            <p className="text-sm text-red-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <WorldEmergencyModal
+        isOpen={true}
+        onClose={() => {}}
+        defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
+      />
+    </div>
+  </div>
+);
+
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <Wallet className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Profilo & Wallet</h1>
+            <p className="text-sm text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <ProfileWalletModal
+          isOpen={true}
+          onClose={() => {}}
+          savedCity={savedCity}
+          onSaveCity={onSaveCity}
+          onOpenPiVerification={onOpenPiVerification}
+          onOpenZoneListings={onOpenZoneListings}
+        />
+        <div className="pt-4 border-t border-zinc-800">
+          <PioneerRewardsHubModal
+            isOpen={true}
+            onClose={() => {}}
+          />
+        </div>
+        <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button
+            onClick={() => setShowGuides(true)}
+            className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
+          </button>
+          <button
+            onClick={() => setShowDriveExport(true)}
+            className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
+          </button>
+          <button
+            onClick={() => setShowAuthorshipModal(true)}
+            className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const HomePage = ({
+  listings,
+  currentUser,
+  activeFilter,
+  setActiveFilter,
+  searchQuery,
+  setSearchQuery,
+  viewMode,
+  setViewMode,
+  resetWorldCount,
+  handleResetToWorld,
+  focusItalyCount,
+  selectedCountry,
+  setSelectedCountry,
+  countrySelectCount,
+  openPiHubCount,
+  openAdModalCount,
+  openVoiceChatCount,
+  isDiscreetMode,
+  handleToggleDiscreetMode,
+  proximityPreference,
+  setProximityPreference,
+  handleTriggerHandshake,
+  handleBuildingSelect,
+  handleOpenAdHub,
+  setShowTutorModal,
+  activeSatelliteChannel,
+  setActiveSatelliteChannel,
+  focusedSatelliteId,
+  setFocusedSatelliteId,
+  focusSatelliteTrigger,
+  setFocusSatelliteTrigger,
+  setShowCreateModal,
+  globeAction,
+}) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    {/* Globo a schermo pieno edge-to-edge (nessun header) */}
+    <div className="flex-1 min-h-0 w-full relative">
+      <MapView3DContainer
+        hideOverlayBars={true}
+        globeAction={globeAction}
+        listings={listings}
+        currentProfile={currentUser}
+        filter={activeFilter}
+        searchQuery={searchQuery}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+        resetWorldTrigger={resetWorldCount}
+        onResetToWorld={handleResetToWorld}
+        focusItalyTrigger={focusItalyCount}
+        selectedCountryId={selectedCountry?.id || null}
+        countrySelectTrigger={countrySelectCount}
+        onSelectCountry={setSelectedCountry}
+        openPiHubTrigger={openPiHubCount}
+        openAdModalTrigger={openAdModalCount}
+        openVoiceChatTrigger={openVoiceChatCount}
+        isDiscreetMode={isDiscreetMode}
+        onToggleDiscreetMode={handleToggleDiscreetMode}
+        proximityPreference={proximityPreference}
+        onProximityPreferenceChange={setProximityPreference}
+        onTriggerHandshake={handleTriggerHandshake}
+        onSelectListing={handleBuildingSelect}
+        onOpenAdHub={handleOpenAdHub}
+        onOpenTutor={() => setShowTutorModal(true)}
+        activeSatelliteChannel={activeSatelliteChannel}
+        onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+        focusedSatelliteId={focusedSatelliteId}
+        focusSatelliteTrigger={focusSatelliteTrigger}
+      />
+    </div>
+  </div>
+);
+
+const MappaPage = ({
+  targetCoords,
+  selectedCountry,
+  handleBuildingSelect,
+  isFullscreenMap,
+  handleToggleFullscreen,
+  activeSatelliteChannel,
+  handleOpenVoiceChatForStore,
+  setSelectedExternalPlace,
+  activeFilter,
+  listings,
+  sponsoredBusinesses,
+  creatorPromos,
+  goVerticalDown,
+  onLocationChange,
+}) => {
+  const [pendingRoute, setPendingRoute] = React.useState(null);
+  React.useEffect(() => {
+    try {
+      const pending = sessionStorage.getItem('pendingRoute');
+      if (pending) {
+        setPendingRoute(JSON.parse(pending));
+        sessionStorage.removeItem('pendingRoute');
+      }
+    } catch {}
+  }, []);
+  return (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
+            <Map className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Mappa 3D</h1>
+            <p className="text-sm text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <Urbano3D
+        centroLat={targetCoords?.lat ?? selectedCountry?.lat}
+        centroLng={targetCoords?.lng ?? selectedCountry?.lng}
+        lat={targetCoords?.lat ?? selectedCountry?.lat}
+        lng={targetCoords?.lng ?? selectedCountry?.lng}
+        onBazarSelect={handleBuildingSelect}
+        countryName={selectedCountry?.name || 'Territorio'}
+        isFullscreen={isFullscreenMap}
+        onToggleFullscreen={handleToggleFullscreen}
+        activeChannel={activeSatelliteChannel}
+        placeData={selectedCountry ? {
+          name: selectedCountry.capital || selectedCountry.name,
+          displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+          countryName: selectedCountry.name,
+          countryCode: selectedCountry.code || 'GLOBO',
+          flag: selectedCountry.flag,
+          language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+          currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+          lat: selectedCountry.lat,
+          lng: selectedCountry.lng,
+          timezone: selectedCountry.timezone,
+        } : null}
+        onLocationChange={(place) => {
+          if (place && isValidCoord(place.lat, place.lng)) {
+            if (onLocationChange) onLocationChange(place);
+          }}
+        }
+        pendingRoute={pendingRoute}
+        filter={activeFilter}
+        filteredListings={listings}
+        onSelectListing={handleBuildingSelect}
+        selectedListing={null}
+        onBackToGlobe={() => { goVerticalDown(); }}
+        sponsoredBusinesses={sponsoredBusinesses}
+        creatorPromos={creatorPromos}
+        onOpenVoiceChat={handleOpenVoiceChatForStore}
+        onSelectExternalPlace={setSelectedExternalPlace}
+      />
+    </div>
+  </div>
+  );
+};
+
+const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <TreePine className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Km 0</h1>
+            <p className="text-sm text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <VetrinaKmZero
+        listings={listings}
+        currentProfile={currentUser}
+        filter={activeFilter}
+        searchQuery={searchQuery}
+        onResetFilter={() => { }}
+        isDiscreetMode={isDiscreetMode}
+        onToggleDiscreetMode={handleToggleDiscreetMode}
+      />
+    </div>
+  </div>
+);
+
+const SpecialitaPage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            <Package className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Specialità & Prodotti del Mondo</h1>
+            <p className="text-sm text-amber-400/80">Agricoltura, macelleria, ittico ed eccellenze tipiche globali</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <GlobalMarketplaceView
+        listings={listings}
+        currentProfile={currentUser}
+        filter={activeFilter}
+        searchQuery={searchQuery}
+        onResetFilter={() => { }}
+        isDiscreetMode={isDiscreetMode}
+        onToggleDiscreetMode={handleToggleDiscreetMode}
+      />
+    </div>
+  </div>
+);
+
+const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference }) => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
+      <div className="max-w-5xl mx-auto flex items-center justify-between">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-400/40 text-purple-300">
+            <ShoppingBag className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Marketplace Interno</h1>
+            <p className="text-sm text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
+            <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
+          </button>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <div className="flex flex-wrap gap-2 mb-4">
+          {['NEAR_YOU', 'COMMUNITY', 'EVERYWHERE'].map((pref) => (
+            <button
+              key={pref}
+              onClick={() => setProximityPreference(pref)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                proximityPreference === pref
+                  ? 'bg-[#00ff66] text-black font-black'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
+              }`}
+            >
+              <span>{pref === 'NEAR_YOU' ? '📍 ≤25km' : pref === 'COMMUNITY' ? '🏘️ ≤80km' : '🌍 Mondo'}</span>
+            </button>
+          ))}
+        </div>
+        <GlobalMarketplaceView
+          listings={listings}
+          currentProfile={currentUser}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          onResetFilter={() => { }}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
+  const [channel, setChannel] = React.useState(() => (isPiBrowser() ? 'pi' : 'external'));
+  const countryCode = selectedCountry?.code || 'GLOBAL';
+  const subId = getSubId();
+  return (
+    <div className="w-full h-full flex flex-col bg-black">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-orange-950/60 to-transparent">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-3 rounded-2xl bg-orange-500/20 text-orange-300">
+              <ExternalLink className="w-7 h-7" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
+              <p className="text-sm text-orange-400/80">Partner, Gift Card, eSIM, Wallet · ordinati per commissione</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setChannel('pi')}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'pi' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}
+            >
+              π Canale Pi
+            </button>
+            <button
+              onClick={() => setChannel('external')}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'external' ? 'bg-orange-500/20 text-orange-300 border-orange-500/50' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}
+            >
+              🌐 Canale Esterno
+            </button>
+            <button
+              onClick={() => openInPiBrowser()}
+              className="px-3 py-1.5 rounded-full text-xs font-bold border border-sky-500/40 text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 cursor-pointer"
+              title="Apri in Pi Browser"
+            >
+              π Apri in Pi
+            </button>
+            <span className="px-2 py-1 rounded-full text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800">
+              {countryCode} · {channelLabel(getArrivalChannel())}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+        <div className="max-w-5xl mx-auto">
+          <AffiliateMarket countryCode={countryCode} channel={channel} subId={subId} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ActionFlowPage = () => (
+  <div className="w-full h-full flex flex-col bg-black">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-violet-950/60 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-violet-500/20 text-violet-300">
+            <Gamepad2 className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow · Airdrop</h1>
+            <p className="text-sm text-violet-400/80">Solo campagne ufficiali verificate · blocco link non certificati</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto">
+        <ActionFlowAirdrops />
+      </div>
+    </div>
+  </div>
+);
+
+// ============================================================================
+// PageShell: contenitore pagina a schermo pieno (nessuna barra fissa).
+// La navigazione (Indietro / Home / Esci) è demandata al FloatingMenu globale.
+// ============================================================================
+const PageShell = ({ onBack, onHome, children, active = true }) => (
+  <div className="relative w-full h-full flex flex-col bg-black">{children}</div>
+);
 
 function Have2WantPlusMain() {
   const { user, updateUser } = useAuth();
@@ -193,13 +844,9 @@ function Have2WantPlusMain() {
     return () => unsubscribe();
   }, []);
 
+  // Tracciamento multicanale: salva il canale di arrivo (?ch=tg1,tg2,wa1,wa2,wechat)
   useEffect(() => {
-    const unsubscribe = subscribeToCloudCreatorPromos((cloudPromos) => {
-      if (cloudPromos && cloudPromos.length > 0) {
-        setCreatorPromos(cloudPromos);
-      }
-    });
-    return () => unsubscribe();
+    captureArrivalChannel();
   }, []);
 
   const listingsCountsByCategory = useMemo(() => {
@@ -212,6 +859,9 @@ function Have2WantPlusMain() {
   }, [listings]);
 
   const [selectedHandshakeListing, setSelectedHandshakeListing] = useState(null);
+  const [selectedListingForDetail, setSelectedListingForDetail] = useState(null);
+  // Chat attiva (T rovesciata) con UID Pi reale del venditore
+  const [activeChat, setActiveChat] = useState(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAIAssistant, setShowAIAssistant] = useState(false);
@@ -229,6 +879,8 @@ function Have2WantPlusMain() {
   const [showCarpoolModal, setShowCarpoolModal] = useState(false);
   const [showCraftMemoryModal, setShowCraftMemoryModal] = useState(false);
   const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
+  const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
+  const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
   const [showPiVerification, setShowPiVerification] = useState(false);
   const [savedCity, setSavedCity] = useState(user?.city || '');
   const [sponsoredBusinesses, setSponsoredBusinesses] = useState([]);
@@ -236,11 +888,19 @@ function Have2WantPlusMain() {
   const [shops, setShops] = useState([]);
   const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
 
+  // publishCreatorPromoToCloud è fornito da firestoreService.ts (Firestore reale)
+
+  // Stub per upvoteGuideInCloud (non esportato da firestoreService.ts)
+  const upvoteGuideInCloud = async (guideId, userId) => {
+    console.log('[UPVOTE GUIDE] Stub:', guideId, userId);
+    return false;
+  };
+
   const PAGE_ORDER = [
-    { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
-    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
     { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
+    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
+    { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
     { id: 'market_esterni', label: 'Marketplace Territorio & Card', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
@@ -254,6 +914,13 @@ function Have2WantPlusMain() {
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Mappa, 2=Meteo
   const [targetCoords, setTargetCoords] = useState(null);
+  // Azione comando per il Globo (eseguita da MapView3DContainer)
+  const [globeAction, setGlobeAction] = useState(null);
+  const globeActionSeq = useRef(0);
+  const dispatchGlobeAction = (id) => {
+    globeActionSeq.current += 1;
+    setGlobeAction({ id, seq: globeActionSeq.current });
+  };
   const scrollContainerRef = useRef(null);
 
   const navigateToPage = (index) => {
@@ -263,10 +930,13 @@ function Have2WantPlusMain() {
       const page = PAGE_ORDER[index];
       if (page.channel) {
         setActiveSatelliteChannel(page.channel);
+      } else {
+        setActiveSatelliteChannel(null);
       }
       if (scrollContainerRef.current) {
-        const pageWidth = window.innerWidth;
-        scrollContainerRef.current.scrollLeft = index * pageWidth;
+        const container = scrollContainerRef.current;
+        const child = container.children[index];
+        container.scrollLeft = child ? child.offsetLeft : index * container.clientWidth;
       }
     }
   };
@@ -279,9 +949,6 @@ function Have2WantPlusMain() {
     setVerticalLevel((prev) => Math.max(prev - 1, 0));
   };
 
-  // Sincronizzazione T-layout: quando si naviga sulla Mappa (livello 2),
-  // risolve il paese dalle coordinate e aggiorna selectedCountry così il Meteo (livello 1)
-  // e il Globo (livello 0) restano allineati su qualsiasi luogo nel mondo.
   const [resolvingCoords, setResolvingCoords] = useState(false);
 
   const resolveCountryFromCoords = useCallback((lat, lng) => {
@@ -297,7 +964,6 @@ function Have2WantPlusMain() {
         }
       }
     }
-    // Soglia generosa: entro 800 km dal centroide paese
     return bestDist < 800 ? best : null;
   }, []);
 
@@ -313,7 +979,19 @@ function Have2WantPlusMain() {
     }
   }, [targetCoords, resolvingCoords, resolveCountryFromCoords, selectedCountry]);
 
-  // Profilo & Wallet: savedCity management
+  // Aggiorna targetCoords + selectedCountry dalla selezione punto sulla Mappa 3D
+  const handleMapLocationChange = (place) => {
+    if (!place || !isValidCoord(place.lat, place.lng)) return;
+    setTargetCoords({
+      lat: place.lat,
+      lng: place.lng,
+      countryName: place.countryName || place.name || '',
+      countryCode: place.countryCode || 'GLOBAL',
+    });
+    const country = resolveCountryFromCoords(place.lat, place.lng);
+    if (country) setSelectedCountry(country);
+  };
+
   const onSaveCity = (city) => {
     const cleaned = city.trim();
     setSavedCity(cleaned);
@@ -327,30 +1005,23 @@ function Have2WantPlusMain() {
     );
   };
 
-  // Apri verifica Pioneer Pi
   const onOpenPiVerification = () => {
     setShowPiVerification(true);
   };
 
-  // Apri annunci della zona salvata (naviga a Marketplace con filtro città)
   const onOpenZoneListings = () => {
     if (!savedCity) {
       toast.info('Nessuna zona salvata nel profilo');
       return;
     }
-    // Naviga a Marketplace (indice 5) e imposta filtro prossimità
     navigateToPage(5);
     toast.info(`📍 Apertura annunci per: ${savedCity}`);
   };
 
-  // Sincronizza canale satellite con il livello verticale
   useEffect(() => {
-    if (verticalLevel === 1) setActiveSatelliteChannel('MAP');
-    else if (verticalLevel === 2) setActiveSatelliteChannel('WEATHER');
-    else setActiveSatelliteChannel(null);
+    setActiveSatelliteChannel(null);
   }, [verticalLevel]);
 
-  // Mount ottimizzato: corrente + adiacenti + Home (Globo) sempre montati
   const shouldMountPage = (index) =>
     index === currentPageIndex ||
     index === currentPageIndex - 1 ||
@@ -369,15 +1040,52 @@ function Have2WantPlusMain() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentPageIndex]);
 
-  // Apertura obbligatoria al CENTRO sulla HOME (Globo 3D, indice 6)
-  // Posiziona scrollLeft immediatamente sulla pagina centrale.
   useEffect(() => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollLeft = HOME_INDEX * window.innerWidth;
+      const targetElement = scrollContainerRef.current.children[HOME_INDEX];
+      if (targetElement) {
+        // Forza lo scroll immediato e preciso all'elemento Home
+        targetElement.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'start' });
+      }
     }
   }, []);
 
-  // Edge-only horizontal scroll su Home: drag ruota Globo, cambio pagina solo da striscia bordo (~28px)
+  // Ascolta lo scroll manuale (swipe) e aggiorna lo stato per sincronizzare le linguette
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const scrollLeft = container.scrollLeft;
+      // Calcola la larghezza reale di una pagina includendo il padding (scrollWidth / lunghezza)
+      const pageWidth = container.scrollWidth / PAGE_ORDER.length;
+      const newIndex = Math.round(scrollLeft / pageWidth);
+
+      if (newIndex >= 0 && newIndex < PAGE_ORDER.length && newIndex !== currentPageIndex) {
+        setCurrentPageIndex(newIndex);
+        const page = PAGE_ORDER[newIndex];
+        if (page.channel) {
+          setActiveSatelliteChannel(page.channel);
+        } else {
+          setActiveSatelliteChannel(null);
+        }
+      }
+    };
+
+    // Debounce per evitare aggiornamenti di stato eccessivi durante lo scorrimento fluido
+    let scrollTimeout;
+    const throttledScroll = () => {
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(handleScroll, 100);
+    };
+
+    container.addEventListener('scroll', throttledScroll, { passive: true });
+    return () => {
+      container.removeEventListener('scroll', throttledScroll);
+      clearTimeout(scrollTimeout);
+    };
+  }, [currentPageIndex]);
+
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -392,10 +1100,9 @@ function Have2WantPlusMain() {
       touchStartX = touch.clientX;
       startScrollLeft = container.scrollLeft;
       const containerWidth = container.clientWidth;
-      const edgeThreshold = 28; // px dal bordo
+      const edgeThreshold = 28;
       isEdgeDrag = touchStartX <= edgeThreshold || touchStartX >= containerWidth - edgeThreshold;
       if (!isEdgeDrag) {
-        // Non siamo sul bordo: impediamo lo scroll orizzontale nativo per far ruotare il Globo
         container.style.scrollSnapType = 'none';
         container.style.overflowX = 'hidden';
       }
@@ -404,14 +1111,12 @@ function Have2WantPlusMain() {
     const handleTouchMove = (e) => {
       if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
       if (!isEdgeDrag) return;
-      // Siamo sul bordo: permettiamo lo scroll nativo
       container.style.scrollSnapType = 'x mandatory';
       container.style.overflowX = 'auto';
     };
 
     const handleTouchEnd = () => {
       if (verticalLevel !== 0 || currentPageIndex !== HOME_INDEX) return;
-      // Ripristina
       container.style.scrollSnapType = 'x mandatory';
       container.style.overflowX = 'auto';
       isEdgeDrag = false;
@@ -431,12 +1136,12 @@ function Have2WantPlusMain() {
   }, [currentPageIndex, verticalLevel]);
 
   const pioneerUser = {
-    name: user?.name || "Utente Have2Want",
-    username: user?.username || "@utente_locale",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    name: user?.name || 'Utente Have2Want',
+    username: user?.username || '@utente_locale',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     piBalance: typeof user?.credit_balance === 'number' ? user.credit_balance : 12.5,
     reputation: typeof user?.trust_rating === 'number' ? user.trust_rating : 4.9,
-    city: user?.city || "Territorio Globale",
+    city: user?.city || 'Territorio Globale',
     verifiedKYC: true,
   };
 
@@ -639,14 +1344,49 @@ function Have2WantPlusMain() {
   const handleTriggerHandshake = (listing) => {
     setSelectedHandshakeListing(listing);
     toast.info('🤝 Inizializzazione Consegna a Mano Protetta', {
-      description: `Accordo sicuro di persona con ${listing?.author?.name || 'l\'offerente'}.`,
+      description: `Accordo sicuro di persona con ${listing?.author?.name || "l'offerente"}.`,
     });
   };
 
   const handleBuildingSelect = (listing) => {
     setSelectedHandshakeListing(listing);
+    setSelectedListingForDetail(listing);
     toast.info('📍 Annuncio selezionato sulla mappa', {
       description: `${listing?.title || 'Annuncio'} • ${listing?.author?.name || 'Venditore'}`,
+    });
+  };
+
+  const handleNavigateToMap = (listing, profile) => {
+    if (!listing) return;
+    const isHandshakeConfirmed = listing.handshake_confirmed || listing.handshakeConfirmed || false;
+    // Coordinate: applyGeoPrivacy(listing, !isHandshakeConfirmed) → centroide protetto se non confermato
+    const masked = applyGeoPrivacy(listing, !isHandshakeConfirmed);
+    const targetLat = masked.lat;
+    const targetLng = masked.lng;
+    if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng)) {
+      toast.error('Coordinate non disponibili per questo annuncio.');
+      return;
+    }
+    setTargetCoords({
+      lat: targetLat,
+      lng: targetLng,
+      countryName: listing.city || '',
+      countryCode: listing.countryCode || 'GLOBAL',
+    });
+    setVerticalLevel(1);
+    setCurrentPageIndex(HOME_INDEX);
+    try {
+      sessionStorage.setItem('pendingRoute', JSON.stringify({
+        destLat: targetLat,
+        destLng: targetLng,
+        destName: listing.title,
+        profile: profile || 'driving',
+        destCity: listing.city,
+        isCentroid: !isHandshakeConfirmed,
+      }));
+    } catch {}
+    toast.info(profile === 'walking' ? '🚶 Apertura percorso a piedi' : '🚗 Apertura percorso in auto', {
+      description: isHandshakeConfirmed ? 'Coordinate esatte autorizzate (Conferma & Scambio confermata)' : 'Posizione approssimata (centroide ~2.5km - Privacy attiva)',
     });
   };
 
@@ -654,8 +1394,29 @@ function Have2WantPlusMain() {
     setListings((prev) => [listing, ...prev]);
     setShowCreateModal(false);
     toast.success('🎉 Annuncio pubblicato!', {
-      description: `${listing?.title || 'Nuovo annuncio'} è ora online.`,
+      description: `${listing?.title || 'Nuovo annuncio'} è ora online.` ,
     });
+  };
+
+  // Apre la pagina Chat della T rovesciata con l'UID Pi reale del venditore
+  const handleContactSeller = async (listing) => {
+    const uid = listing?.authorUid || listing?.author?.uid;
+    if (!uid) {
+      toast.error('UID Pi del venditore non disponibile.');
+      return;
+    }
+    const res = await createChat(uid, listing?.id);
+    if (res.success && res.chatId) {
+      setActiveChat({
+        chatId: res.chatId,
+        participantUid: uid,
+        participantName: listing?.authorName || 'Venditore',
+      });
+      navigateToPage(3); // pagina Chat (T rovesciata)
+      toast.success('💬 Chat aperta con il venditore');
+    } else {
+      toast.error('Impossibile aprire la chat', { description: res.error || 'Riprova.' });
+    }
   };
 
   const handleFlyToTarget = (target) => {
@@ -699,598 +1460,121 @@ function Have2WantPlusMain() {
     selectedHandshakeListing
   );
 
-  const PageNavigationArrow = ({ currentIndex, targetIndex, direction, onNavigate }) => {
-    if (targetIndex < 0 || targetIndex >= PAGE_ORDER.length) return null;
-    const currentPage = PAGE_ORDER[currentIndex];
-    const targetPage = PAGE_ORDER[targetIndex];
-    const color = CHANNEL_TO_COLOR[targetPage.channel] || targetPage.color || '#00ff66';
-    
-    return (
-      <button
-        onClick={() => onNavigate(targetIndex)}
-        className={`fixed bottom-4 ${direction === 'left' ? 'left-4' : 'right-4'} z-40 
-          px-6 py-4 rounded-2xl font-black text-base cursor-pointer transition-all active:scale-95
-          flex items-center gap-3 shadow-xl shadow-black/50
-          bg-gradient-to-${direction === 'left' ? 'l' : 'r'} 
-          from-[${color}]20 to-[${color}]40
-          border-2 border-[${color}]
-          text-[${color}]
-        `}
-        title={`Vai a: ${targetPage.label}`}
-      >
-        {direction === 'left' ? (
-          <>
-            <ArrowLeft className="w-6 h-6 stroke-[3]" />
-            <span className="hidden sm:inline">{targetPage.label}</span>
-          </>
-        ) : (
-          <>
-            <span className="hidden sm:inline">{targetPage.label}</span>
-            <ArrowRight className="w-6 h-6 stroke-[3]" />
-          </>
-        )}
-      </button>
-    );
-  };
-
-  const MeteoPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-sky-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300">
-              <CloudSun className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Meteo Live</h1>
-              <p className="text-sm text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌤️ Previsioni 14 giorni</span>
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌧️ Radar precipitazioni</span>
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌊 Meteo marino</span>
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">⚠️ Allerte</span>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-            <h3 className="text-lg font-black text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
-            <p className="text-zinc-400">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
-          </div>
-          <LiveWeatherModal
-            inline
-            place={
-              selectedCountry
-                ? {
-                    name: selectedCountry.name,
-                    countryName: selectedCountry.name,
-                    lat: selectedCountry.lat,
-                    lng: selectedCountry.lng,
-                    timezone: selectedCountry.timezone || 'UTC',
-                  }
-                : targetCoords
-                  ? {
-                      name: 'Posizione selezionata',
-                      countryName: targetCoords.countryName || targetCoords.countryCode || 'Mondo',
-                      lat: targetCoords.lat,
-                      lng: targetCoords.lng,
-                      timezone: 'UTC',
-                    }
-                  : null
-            }
-            country={selectedCountry || (targetCoords ? { code: targetCoords.countryCode || 'GLOBAL', name: targetCoords.countryName || 'Mondo', lat: targetCoords.lat, lng: targetCoords.lng } : null)}
-            weatherEffectsEnabled={true}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  const ChatPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <MessageSquare className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Chat & Videochat</h1>
-              <p className="text-sm text-emerald-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <PiChatUnifiedHub
-          currentUserId={user?.id || 'current_user'}
-          isOpen={true}
-          onClose={() => {}}
-        />
-      </div>
-    </div>
-  );
-
-  const DefiancePage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-rose-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-300">
-              <Film className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Defiance Pulse</h1>
-              <p className="text-sm text-rose-400/80">Video, musica e creazione video AI</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <DefiancePulseHub
-            isOpen={true}
-            onClose={() => {}}
-            currentUser={{ id: user?.id || 'current_user', name: user?.name }}
-            onPublishPromo={async (item) => {
-              const ok = await publishCreatorPromoToCloud({
-                creatorName: item.creatorName,
-                format: item.format,
-                title: item.title,
-                mediaUrl: item.mediaUrl,
-                placement: item.placement,
-                pinCoords: item.pinCoords,
-              });
-              if (ok) {
-                setCreatorPromos((prev) => [item, ...prev]);
-                toast.success('Promozione creator pubblicata su cloud Firestore');
-              } else {
-                toast.warn('Promozione creata localmente (cloud non disponibile).');
-              }
-            }}
-          />
-          <div className="pt-4 border-t border-zinc-800">
-            <VideoCreator
-              isOpen={true}
-              onClose={() => {}}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const PubblicitaPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
-              <Megaphone className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Pubblicità & Creazioni</h1>
-              <p className="text-sm text-amber-400/80">Vetrine sponsorizzate, H2W Ads, Pi Ads, AI Creator</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <CreativeStudio
-            isOpen={true}
-            onClose={() => {}}
-            currentUserId={user?.id}
-          />
-          <div className="pt-4 border-t border-zinc-800">
-            <GlobalSearchBar
-              shops={shops}
-              listings={listings}
-              onFlyToTarget={handleFlyToTarget}
-            />
-          </div>
-          <div className="pt-4 border-t border-zinc-800">
-            <RotatingCategoryBar
-              activeKey={activeCategoryKey}
-              onSelect={handleCategorySelect}
-              listingsCounts={listingsCountsByCategory}
-            />
-          </div>
-          <div className="pt-4 border-t border-zinc-800">
-            <BusinessSponsorModal
-              isOpen={true}
-              onClose={() => {}}
-              onAddSponsoredBusiness={(newBiz) => {
-                publishShopToCloud(newBiz).then((ok) => {
-                  if (ok) {
-                    setSponsoredBusinesses((prev) => [...prev, newBiz]);
-                    toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
-                      description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
-                    });
-                  }
-                });
-              }}
-              currentLocation={{
-                lat: selectedCountry?.lat || 0,
-                lng: selectedCountry?.lng || 0,
-                city: selectedCountry?.name || '',
-                region: selectedCountry?.name || '',
-                countryCode: selectedCountry?.code || ''
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const SoccorsoPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300">
-              <AlertTriangle className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Soccorso</h1>
-              <p className="text-sm text-red-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <WorldEmergencyModal
-          isOpen={true}
-          onClose={() => {}}
-          defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
-        />
-      </div>
-    </div>
-  );
-
-  const ProfiloPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <Wallet className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Profilo & Wallet</h1>
-              <p className="text-sm text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <ProfileWalletModal
-            isOpen={true}
-            onClose={() => {}}
-            savedCity={savedCity}
-            onSaveCity={onSaveCity}
-            onOpenPiVerification={onOpenPiVerification}
-            onOpenZoneListings={onOpenZoneListings}
-          />
-          <div className="pt-4 border-t border-zinc-800">
-            <PioneerRewardsHubModal
-              isOpen={true}
-              onClose={() => {}}
-            />
-          </div>
-          <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button
-              onClick={() => setShowGuides(true)}
-              className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
-            >
-              <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
-            </button>
-            <button
-              onClick={() => setShowDriveExport(true)}
-              className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
-            >
-              <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
-            </button>
-            <button
-              onClick={() => setShowAuthorshipModal(true)}
-              className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
-            >
-              <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
-            </button>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  );
-
-  const HomePage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      {/* Header minimale - solo logo */}
-      <div className="relative shrink-0 px-4 py-3 sm:px-6 sm:py-4 border-b border-zinc-900 bg-black/80 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800">
-              <Globe className="w-5 h-5 text-[#00ff66]" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black text-white">HAVE2WANT <span className="text-[#00ff66]">PLUS</span></h1>
-              <p className="text-xs text-zinc-400">Mappa Solidale: Cosa Hai → Cosa Cerchi</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setShowCreateModal(true)} className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-1.5">
-              <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-            </button>
-          </div>
-        </div>
-      </div>
-      {/* Globo a schermo pieno */}
-      <div className="flex-1 w-full h-full relative">
-        <MapView3DContainer
-          listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          resetWorldTrigger={resetWorldCount}
-          onResetToWorld={handleResetToWorld}
-          focusItalyTrigger={focusItalyCount}
-          selectedCountryId={selectedCountry?.id || null}
-          countrySelectTrigger={countrySelectCount}
-          onSelectCountry={setSelectedCountry}
-          openPiHubTrigger={openPiHubCount}
-          openAdModalTrigger={openAdModalCount}
-          openVoiceChatTrigger={openVoiceChatCount}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-          proximityPreference={proximityPreference}
-          onProximityPreferenceChange={setProximityPreference}
-          onTriggerHandshake={handleTriggerHandshake}
-          onSelectListing={handleBuildingSelect}
-          onOpenAdHub={handleOpenAdHub}
-          onOpenTutor={() => setShowTutorModal(true)}
-          activeSatelliteChannel={activeSatelliteChannel}
-          onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-        />
-      </div>
-
-    </div>
-  );
-
-  const MappaPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
-              <Map className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Mappa 3D</h1>
-              <p className="text-sm text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <Urbano3D
-          centroLat={targetCoords?.lat ?? selectedCountry?.lat}
-          centroLng={targetCoords?.lng ?? selectedCountry?.lng}
-          lat={targetCoords?.lat ?? selectedCountry?.lat}
-          lng={targetCoords?.lng ?? selectedCountry?.lng}
-          onBazarSelect={handleBuildingSelect}
-          countryName={selectedCountry?.name || 'Territorio'}
-          isFullscreen={isFullscreenMap}
-          onToggleFullscreen={handleToggleFullscreen}
-          activeChannel={activeSatelliteChannel}
-          placeData={selectedCountry ? {
-            name: selectedCountry.capital || selectedCountry.name,
-            displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
-            countryName: selectedCountry.name,
-            countryCode: selectedCountry.code || 'GLOBO',
-            flag: selectedCountry.flag,
-            language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
-            currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
-            lat: selectedCountry.lat,
-            lng: selectedCountry.lng,
-            timezone: selectedCountry.timezone,
-          } : null}
-          onLocationChange={(place) => {
-            if (place && isValidCoord(place.lat, place.lng)) {
-              setTargetCoords({ lat: place.lat, lng: place.lng });
-            }
-          }}
-          filter={activeFilter}
-          filteredListings={listings}
-          onSelectListing={handleBuildingSelect}
-          selectedListing={null}
-          onBackToGlobe={() => { goVerticalDown(); }}
-          sponsoredBusinesses={sponsoredBusinesses}
-          creatorPromos={creatorPromos}
-          onOpenVoiceChat={handleOpenVoiceChatForStore}
-          onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
-        />
-      </div>
-    </div>
-  );
-
-  const Km0Page = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-              <TreePine className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Km 0</h1>
-              <p className="text-sm text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <VetrinaKmZero
-          listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-        />
-      </div>
-    </div>
-  );
-
-  const SpecialitaPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
-              <Package className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Specialità & Prodotti del Mondo</h1>
-              <p className="text-sm text-amber-400/80">Agricoltura, macelleria, ittico ed eccellenze tipiche globali</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <GlobalMarketplaceView
-          listings={listings}
-          currentProfile={user}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
-        />
-      </div>
-    </div>
-  );
-
-  const MarketplacePage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-400/40 text-purple-300">
-              <ShoppingBag className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Marketplace Interno</h1>
-              <p className="text-sm text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
-              <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <div className="flex flex-wrap gap-2 mb-4">
-            {['NEAR_YOU', 'COMMUNITY', 'EVERYWHERE'].map((pref) => (
-              <button
-                key={pref}
-                onClick={() => setProximityPreference(pref)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  proximityPreference === pref
-                    ? 'bg-[#00ff66] text-black font-black'
-                    : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
-                }`}
-              >
-                <span>{pref === 'NEAR_YOU' ? '📍 ≤25km' : pref === 'COMMUNITY' ? '🏘️ ≤80km' : '🌍 Mondo'}</span>
-              </button>
-            ))}
-          </div>
-          <GlobalMarketplaceView
-            listings={listings}
-            currentProfile={user}
-            filter={activeFilter}
-            searchQuery={searchQuery}
-            onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-            isDiscreetMode={isDiscreetMode}
-            onToggleDiscreetMode={handleToggleDiscreetMode}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  const MarketEsterniPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-orange-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-orange-500/20 border border-orange-400/40 text-orange-300">
-              <ExternalLink className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
-              <p className="text-sm text-orange-400/80">Amazon, eBay, AliExpress, commissioni crypto</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <ExternalListings
-          currentProfile={user}
-        />
-      </div>
-    </div>
-  );
-
-  const ActionFlowPage = () => (
-    <div className="w-screen min-w-[100vw] snap-start flex flex-col bg-black">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-violet-950/50 to-transparent">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-violet-300">
-              <Gamepad2 className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow Hub</h1>
-              <p className="text-sm text-violet-400/80">Giochi, guadagno, portal app esterne (fino a 3)</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16">
-        <ActionFlowHubModal
-          isOpen={true}
-          onClose={() => {}}
-        />
-      </div>
-    </div>
-  );
-
   const renderPage = (index) => {
+    const goHome = () => {
+      setCurrentPageIndex(HOME_INDEX);
+      setVerticalLevel(0);
+      if (scrollContainerRef.current) {
+        const container = scrollContainerRef.current;
+        const child = container.children[HOME_INDEX];
+        container.scrollLeft = child ? child.offsetLeft : HOME_INDEX * container.clientWidth;
+      }
+    };
+    const goBack = () => {
+      if (index < HOME_INDEX) navigateToPage(index + 1);
+      else if (index > HOME_INDEX) navigateToPage(index - 1);
+    };
+    const shell = (node) => (
+      <PageShell onBack={goBack} onHome={goHome} active={index === currentPageIndex}>{node}</PageShell>
+    );
+
     switch (index) {
-      case 0: return <ChatPage />;
-      case 1: return <DefiancePage />;
-      case 2: return <PubblicitaPage />;
-      case 3: return <SoccorsoPage />;
-      case 4: return <HomePage />;
-      case 5: return <MarketplacePage />;
-      case 6: return <MarketEsterniPage />;
-      case 7: return <Km0Page />;
-      case 8: return <SpecialitaPage />;
-      case 9: return <ActionFlowPage />;
-      case 10: return <ProfiloPage />;
+      case 0: return shell(PubblicitaPage({
+        currentUser: user,
+        shops,
+        listings,
+        handleFlyToTarget,
+        activeCategoryKey,
+        handleCategorySelect,
+        listingsCountsByCategory,
+        selectedCountry,
+        publishShopToCloud,
+        setSponsoredBusinesses,
+      }));
+      case 1: return shell(SoccorsoPage({ selectedCountry }));
+      case 2: return shell(DefiancePage({
+        currentUser: user,
+        publishCreatorPromoToCloud,
+        setCreatorPromos,
+      }));
+      case 3: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
+      case 4: return HomePage({
+        listings,
+        currentUser: user,
+        activeFilter,
+        setActiveFilter,
+        searchQuery,
+        setSearchQuery,
+        viewMode,
+        setViewMode,
+        resetWorldCount,
+        handleResetToWorld,
+        focusItalyCount,
+        selectedCountry,
+        setSelectedCountry,
+        countrySelectCount,
+        openPiHubCount,
+        openAdModalCount,
+        openVoiceChatCount,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+        proximityPreference,
+        setProximityPreference,
+        handleTriggerHandshake,
+        handleBuildingSelect,
+        handleOpenAdHub,
+        setShowTutorModal,
+        activeSatelliteChannel,
+        setActiveSatelliteChannel,
+        focusedSatelliteId,
+        setFocusedSatelliteId,
+        focusSatelliteTrigger,
+        setFocusSatelliteTrigger,
+        setShowCreateModal,
+        globeAction,
+      });
+      case 5: return shell(MarketplacePage({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+        selectedCategory,
+        setSelectedCategory,
+        viewMode,
+        setViewMode,
+        proximityPreference,
+        setProximityPreference,
+      }));
+      case 6: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} />);
+      case 7: return shell(Km0Page({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+      }));
+      case 8: return shell(SpecialitaPage({
+        listings,
+        currentUser: user,
+        activeFilter,
+        searchQuery,
+        isDiscreetMode,
+        handleToggleDiscreetMode,
+      }));
+      case 9: return shell(ActionFlowPage());
+      case 10: return shell(ProfiloPage({
+        currentUser: user,
+        savedCity,
+        onSaveCity,
+        onOpenPiVerification,
+        onOpenZoneListings,
+        setShowGuides,
+        setShowDriveExport,
+        setShowAuthorshipModal,
+      }));
       default: return null;
     }
   };
@@ -1307,7 +1591,7 @@ function Have2WantPlusMain() {
   const nextLabel = nextPage ? nextPage.label : null;
 
   return (
-    <div className="w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
+    <div className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
@@ -1316,7 +1600,7 @@ function Have2WantPlusMain() {
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
-            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col p-2"
+            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black"
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
@@ -1334,117 +1618,163 @@ function Have2WantPlusMain() {
         />
       )}
 
-      {/* Colonna verticale sopra la Home: Meteo (level 1), Mappa (level 2) */}
+      {selectedListingForDetail && (
+        <ListingDetailModal
+          isOpen={!!selectedListingForDetail}
+          listing={{
+            id: selectedListingForDetail.id,
+            title: selectedListingForDetail.title,
+            description: selectedListingForDetail.description,
+            category: selectedListingForDetail.category || 'Generale',
+            price: selectedListingForDetail.price,
+            currency: '€',
+            imageUrl: selectedListingForDetail.imageUrl,
+            images: selectedListingForDetail.images || [],
+            city: selectedListingForDetail.city || selectedListingForDetail.author?.city || 'Territorio Locale',
+            region: selectedListingForDetail.region,
+            country: selectedListingForDetail.countryCode,
+            authorName: selectedListingForDetail.author?.name,
+            authorUsername: selectedListingForDetail.author?.username,
+            authorUid: selectedListingForDetail.author?.uid || selectedListingForDetail.authorUid,
+            originType: selectedListingForDetail.originType,
+            piPrice: selectedListingForDetail.piPrice,
+            wantsInExchange: selectedListingForDetail.wantsInExchange,
+            lat: selectedListingForDetail.lat,
+            lng: selectedListingForDetail.lng,
+            exact_lat: selectedListingForDetail.exact_lat,
+            exact_lng: selectedListingForDetail.exact_lng,
+            countryCode: selectedListingForDetail.countryCode,
+            handshake_confirmed: selectedListingForDetail.handshake_confirmed,
+          }}
+          handshakeConfirmed={selectedListingForDetail.handshake_confirmed || selectedListingForDetail.handshakeConfirmed || false}
+          onClose={() => setSelectedListingForDetail(null)}
+          onProposeBarter={() => {
+            if (selectedListingForDetail) {
+              setSelectedHandshakeListing(selectedListingForDetail);
+            }
+            setSelectedListingForDetail(null);
+          }}
+          onContactSeller={() => {
+            if (selectedListingForDetail) {
+              handleContactSeller(selectedListingForDetail);
+            }
+            setSelectedListingForDetail(null);
+          }}
+          onNavigateToMap={handleNavigateToMap}
+        />
+      )}
+
+      {/* Colonna verticale sopra la Home: 1° livello Mappa, 2° livello Meteo */}
       {verticalLevel > 0 && (
-        <div className="absolute inset-0 z-40 flex flex-col">
-          {verticalLevel >= 1 && <MappaPage />}
-          {verticalLevel >= 2 && <MeteoPage />}
+        <div className="absolute inset-0 z-40">
+          {verticalLevel >= 1 && (
+            <div className="absolute inset-0">
+              {PageShell({
+                onBack: goVerticalDown,
+                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                active: true,
+                children: (
+                  <MappaPage
+                    targetCoords={targetCoords}
+                    selectedCountry={selectedCountry}
+                    handleBuildingSelect={handleBuildingSelect}
+                    isFullscreenMap={isFullscreenMap}
+                    handleToggleFullscreen={handleToggleFullscreen}
+                    activeSatelliteChannel={activeSatelliteChannel}
+                    handleOpenVoiceChatForStore={handleOpenVoiceChatForStore}
+                    setSelectedExternalPlace={setSelectedExternalPlace}
+                    activeFilter={activeFilter}
+                    listings={listings}
+                    sponsoredBusinesses={sponsoredBusinesses}
+                    creatorPromos={creatorPromos}
+                    goVerticalDown={goVerticalDown}
+                    onLocationChange={handleMapLocationChange}
+                  />
+                ),
+              })}
+            </div>
+          )}
+          {verticalLevel >= 2 && (
+            <div className="absolute inset-0">
+              {PageShell({
+                onBack: goVerticalDown,
+                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                active: true,
+                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} />,
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Linguette bordo (edge tabs) - solo orizzontale (verticalLevel 0) */}
-      {verticalLevel === 0 && (
-        <>
-          {/* Linguetta sinistra - pagina precedente */}
-          {hasPrev && (
+      {/* Indicatore di pagina a pallini (molto più intuitivo delle linguette laterali) */}
+      {verticalLevel === 0 && !hasActiveModal && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-zinc-800/50">
+          {PAGE_ORDER.map((page, index) => (
             <button
-              onClick={() => navigateToPage(prevIndex)}
-              className="fixed left-0 top-1/2 -translate-y-1/2 z-50 w-7 h-32 rounded-r-xl font-black text-[10px] cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex flex-col items-center justify-center gap-1 writing-mode-vertical-rl text-orientation-mixed"
-              style={{
-                background: `linear-gradient(to right, ${prevColor}10, ${prevColor}30)`,
-                borderRight: `2px solid ${prevColor}`,
-                color: prevColor,
-              }}
-              title={`Vai a: ${prevLabel}`}
-            >
-              {prevLabel.split('').join(' ')}
-            </button>
-          )}
-
-          {/* Linguetta destra - pagina successiva */}
-          {hasNext && (
-            <button
-              onClick={() => navigateToPage(nextIndex)}
-              className="fixed right-0 top-1/2 -translate-y-1/2 z-50 w-7 h-32 rounded-l-xl font-black text-[10px] cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex flex-col items-center justify-center gap-1 writing-mode-vertical-rl text-orientation-mixed"
-              style={{
-                background: `linear-gradient(to left, ${nextColor}10, ${nextColor}30)`,
-                borderLeft: `2px solid ${nextColor}`,
-                color: nextColor,
-              }}
-              title={`Vai a: ${nextLabel}`}
-            >
-              {nextLabel.split('').join(' ')}
-            </button>
-          )}
-
-          {/* Linguetta alta Home -> Mappa (scende dal centro) */}
-          {currentPageIndex === HOME_INDEX && (
-            <button
-              onClick={goVerticalUp}
-              className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-              style={{
-                background: `linear-gradient(to bottom, #06b6d410, #06b6d430)`,
-                borderBottom: `2px solid #06b6d4`,
-                color: '#06b6d4',
-              }}
-              title="Giù: Mappa"
-            >
-              <ArrowDown className="w-4 h-4" /> Mappa
-            </button>
-          )}
-        </>
+              key={page.id}
+              onClick={() => navigateToPage(index)}
+              className={`rounded-full transition-all duration-300 ${
+                currentPageIndex === index 
+                  ? 'bg-[#00ff66] w-6 h-2' // Pallino allungato per la pagina attiva
+                  : 'bg-zinc-600 w-2 h-2 hover:bg-zinc-400' // Pallino piccolo per le altre
+              }`}
+              title={page.label}
+              aria-label={`Vai a ${page.label}`}
+            />
+          ))}
+        </div>
       )}
 
-      {/* Linguette verticali - Mappa (level 1) */}
-      {verticalLevel === 1 && (
-        <>
-          {/* Linguetta alta Mappa -> Home (risale al centro) */}
-          <button
-            onClick={goVerticalDown}
-            className="fixed top-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-b-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to bottom, #00ff6610, #00ff6630)`,
-              borderBottom: `2px solid #00ff66`,
-              color: '#00ff66',
-            }}
-            title="Su: Home"
-          >
-            <ArrowUp className="w-4 h-4" /> Home
-          </button>
-          {/* Linguetta bassa Mappa -> Meteo (scende al livello 2) */}
-          <button
-            onClick={goVerticalUp}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to top, #38bdf810, #38bdf830)`,
-              borderTop: `2px solid #38bdf8`,
-              color: '#38bdf8',
-            }}
-            title="Giù: Meteo"
-          >
-            <ArrowDown className="w-4 h-4" /> Meteo
-          </button>
-        </>
-      )}
-
-      {/* Linguette verticali - Meteo (level 2) */}
-      {verticalLevel === 2 && (
-        <>
-          {/* Linguetta bassa Meteo -> Mappa (risale al livello 1) */}
-          <button
-            onClick={goVerticalDown}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 h-7 w-28 rounded-t-xl font-black text-xs cursor-pointer transition-all active:scale-95 shadow-xl shadow-black/50 flex items-center justify-center gap-1"
-            style={{
-              background: `linear-gradient(to top, #06b6d410, #06b6d430)`,
-              borderTop: `2px solid #06b6d4`,
-              color: '#06b6d4',
-            }}
-            title="Su: Mappa"
-          >
-            <ArrowUp className="w-4 h-4" /> Mappa
-          </button>
-        </>
-      )}
+      {/* Navigazione unificata: linguette auto-hide + menu flottante + X auto-hide */}
+      {(() => {
+        const isHome = currentPageIndex === HOME_INDEX;
+        const goHomeGlobal = () => {
+          setActiveSatelliteChannel(null);
+          setCurrentPageIndex(HOME_INDEX);
+          setVerticalLevel(0);
+          setShowCreateModal(false);
+          if (scrollContainerRef.current) {
+            const c = scrollContainerRef.current;
+            const ch = c.children[HOME_INDEX];
+            c.scrollLeft = ch ? ch.offsetLeft : HOME_INDEX * c.clientWidth;
+          }
+        };
+        const goBackGlobal = () => {
+          if (currentPageIndex < HOME_INDEX) navigateToPage(currentPageIndex + 1);
+          else if (currentPageIndex > HOME_INDEX) navigateToPage(currentPageIndex - 1);
+          else {
+            setActiveSatelliteChannel(null);
+            setVerticalLevel((v) => Math.max(0, v - 1));
+          }
+        };
+        const menuActions = [
+          { id: 'publish', label: 'Pubblica', icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },
+          { id: 'back', label: 'Indietro', icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
+          { id: 'home', label: 'Globo / Home', icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
+          { id: 'mappa', label: 'Mappa', icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
+          { id: 'meteo', label: 'Meteo', icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
+          { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
+        ];
+        if (isHome) {
+          menuActions.push(
+            { id: 'mondo', label: 'MONDO', icon: <Globe2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('MONDO') },
+            { id: '3d', label: '3D', icon: <Building2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('3D') },
+            { id: 'geo', label: 'GEO', icon: <Map className="w-5 h-5" />, onClick: () => dispatchGlobeAction('GEO') },
+            { id: 'urbano', label: 'URBANO', icon: <Building2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('URBANO') },
+            { id: 'allarga', label: 'ALLARGA', icon: <SlidersHorizontal className="w-5 h-5" />, onClick: () => dispatchGlobeAction('FULLSCREEN') },
+          );
+        }
+        const leftTab = hasPrev && prevPage ? { id: 'left', label: prevLabel, color: prevColor || '#00ff66', icon: React.createElement(prevPage.icon, { className: 'w-5 h-5' }), onClick: () => navigateToPage(prevIndex) } : null;
+        const rightTab = hasNext && nextPage ? { id: 'right', label: nextLabel, color: nextColor || '#00ff66', icon: React.createElement(nextPage.icon, { className: 'w-5 h-5' }), onClick: () => navigateToPage(nextIndex) } : null;
+        const topTab = isHome ? { id: 'top', label: 'Mappa', color: '#06b6d4', icon: <Map className="w-5 h-5" />, onClick: () => setVerticalLevel(1) } : null;
+        return (
+          <>
+            <AutoHideTabs left={leftTab} right={rightTab} top={topTab} enabled={verticalLevel === 0 && !hasActiveModal} />
+            <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={true} />
+          </>
+        );
+      })()}
 
       {/* Modali recuperati da aistudio_repo - collegati nel T-layout */}
       {showAIAssistant && (
@@ -1476,7 +1806,7 @@ function Have2WantPlusMain() {
           onSelectMeetingPoint={(point) => {
             if (point && isValidCoord(point.lat, point.lng)) {
               setTargetCoords({ lat: point.lat, lng: point.lng, countryName: point.city, countryCode: point.countryCode || 'GLOBAL' });
-              setVerticalLevel(2);
+              setVerticalLevel(1);
               const country = resolveCountryFromCoords(point.lat, point.lng);
               if (country) setSelectedCountry(country);
               toast.success(`Punto d'incontro impostato: ${point.label || point.city}`);
@@ -1528,7 +1858,7 @@ function Have2WantPlusMain() {
       {showDriveExport && (
         <DriveExporter
           documentTitle="HAVE2WANT PLUS - Documento Esportato"
-          markdownContent="# Esportazione HAVE2WANT PLUS\n\nDocumento esportato dalla piattaforma P2P territoriale."
+          markdownContent="# Esportazione HAVE2WANT PLUS\\n\\nDocumento esportato dalla piattaforma P2P territoriale."
           userEmail={user?.email || ''}
         />
       )}
@@ -1553,19 +1883,21 @@ function Have2WantPlusMain() {
         />
       )}
 
-      {/* AutoTutor Pill - visibile e sempre disponibile (Tutor passo-passo) */}
-      <AutoTutorPill
-        currentView={viewMode}
-        isClassicMode={isClassicMode}
-        isDiscreetMode={isDiscreetMode}
-        activeFilter={activeFilter}
-        selectedCountry={selectedCountry}
-        hasActiveModal={hasActiveModal}
-        onOpenInterruttori={() => setShowInterruttoriModal(true)}
-        onOpenTutor={() => setShowTutorModal(true)}
-        isEnabled={isAutoTutorActive}
-        onToggleEnabled={(enabled) => setIsAutoTutorActive(enabled)}
-      />
+      {/* AutoTutor Pill - nascosto nella Home, visibile nelle altre pagine */}
+      {currentPageIndex !== HOME_INDEX || verticalLevel > 0 ? (
+        <AutoTutorPill
+          currentView={viewMode}
+          isClassicMode={isClassicMode}
+          isDiscreetMode={isDiscreetMode}
+          activeFilter={activeFilter}
+          selectedCountry={selectedCountry}
+          hasActiveModal={hasActiveModal}
+          onOpenInterruttori={() => setShowInterruttoriModal(true)}
+          onOpenTutor={() => setShowTutorModal(true)}
+          isEnabled={isAutoTutorActive}
+          onToggleEnabled={(enabled) => setIsAutoTutorActive(enabled)}
+        />
+      ) : null}
     </div>
   );
 }

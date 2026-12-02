@@ -28,6 +28,7 @@ export interface GlobalProduct {
 export interface PartnerWalletConfig {
   partnerTrackingId: string;   // Codice partner affiliate (es. Admitad / EPN)
   piPublicWallet: string;       // Public Key Pi Network
+  payoutWalletAddress?: string; // Indirizzo wallet per accredito commissioni
   lastUpdated?: string;
 }
 
