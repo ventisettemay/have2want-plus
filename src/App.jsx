@@ -1705,6 +1705,25 @@ function Have2WantPlusMain() {
         </div>
       )}
 
+      {/* Indicatore di pagina a pallini (molto più intuitivo delle linguette laterali) */}
+      {verticalLevel === 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-zinc-800/50">
+          {PAGE_ORDER.map((page, index) => (
+            <button
+              key={page.id}
+              onClick={() => navigateToPage(index)}
+              className={`rounded-full transition-all duration-300 ${
+                currentPageIndex === index 
+                  ? 'bg-[#00ff66] w-6 h-2' // Pallino allungato per la pagina attiva
+                  : 'bg-zinc-600 w-2 h-2 hover:bg-zinc-400' // Pallino piccolo per le altre
+              }`}
+              title={page.label}
+              aria-label={`Vai a ${page.label}`}
+            />
+          ))}
+        </div>
+      )}
+
       {/* Navigazione unificata: linguette auto-hide + menu flottante + X auto-hide */}
       {(() => {
         const isHome = currentPageIndex === HOME_INDEX;
