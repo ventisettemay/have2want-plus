@@ -930,6 +930,8 @@ function Have2WantPlusMain() {
       const page = PAGE_ORDER[index];
       if (page.channel) {
         setActiveSatelliteChannel(page.channel);
+      } else {
+        setActiveSatelliteChannel(null);
       }
       if (scrollContainerRef.current) {
         const container = scrollContainerRef.current;
@@ -1017,9 +1019,7 @@ function Have2WantPlusMain() {
   };
 
   useEffect(() => {
-    if (verticalLevel === 1) setActiveSatelliteChannel('MAP');
-    else if (verticalLevel === 2) setActiveSatelliteChannel('WEATHER');
-    else setActiveSatelliteChannel(null);
+    setActiveSatelliteChannel(null);
   }, [verticalLevel]);
 
   const shouldMountPage = (index) =>
@@ -1066,6 +1066,8 @@ function Have2WantPlusMain() {
         const page = PAGE_ORDER[newIndex];
         if (page.channel) {
           setActiveSatelliteChannel(page.channel);
+        } else {
+          setActiveSatelliteChannel(null);
         }
       }
     };
