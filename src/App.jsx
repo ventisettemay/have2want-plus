@@ -1042,9 +1042,11 @@ function Have2WantPlusMain() {
 
   useEffect(() => {
     if (scrollContainerRef.current) {
-      const container = scrollContainerRef.current;
-      const child = container.children[HOME_INDEX];
-      container.scrollLeft = child ? child.offsetLeft : HOME_INDEX * container.clientWidth;
+      const targetElement = scrollContainerRef.current.children[HOME_INDEX];
+      if (targetElement) {
+        // Forza lo scroll immediato e preciso all'elemento Home
+        targetElement.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'start' });
+      }
     }
   }, []);
 
