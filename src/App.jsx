@@ -125,7 +125,6 @@ import {
   Settings,
   Map,
   TreePine,
-  Package,
   ShoppingBag,
   Gamepad2,
 } from 'lucide-react';
@@ -160,31 +159,31 @@ Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
 // ============================================================================
 
 const MeteoPage = ({ selectedCountry, targetCoords }) => (
-  <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8 border-b border-zinc-900 bg-gradient-to-b from-sky-950/50 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-sky-50 dark:bg-sky-950/20">
+    <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300">
+          <div className="p-3 rounded-2xl bg-sky-500/20 text-sky-600 dark:text-sky-400">
             <CloudSun className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Meteo Live</h1>
-            <p className="text-sm text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Meteo Live</h1>
+            <p className="text-sm text-sky-600/80 dark:text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
-          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌤️ Previsioni 14 giorni</span>
-          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌧️ Radar precipitazioni</span>
-          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">🌊 Meteo marino</span>
-          <span className="px-2.5 py-1 rounded-full bg-sky-950/50 border border-sky-500/30 text-sky-300">⚠️ Allerte</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">🌤️ Previsioni 14 giorni</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">🌧️ Radar precipitazioni</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">🌊 Meteo marino</span>
+          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">⚠️ Allerte</span>
         </div>
       </div>
     </div>
     <div className="flex-1 overflow-y-auto px-4 py-6">
       <div className="max-w-5xl mx-auto space-y-4">
-        <div className="p-4 rounded-2xl bg-zinc-950/50 border border-zinc-800">
-          <h3 className="text-lg font-black text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
-          <p className="text-zinc-400">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
+        <div className="p-4 rounded-2xl bg-sky-100 dark:bg-sky-900/30 border border-sky-300 dark:border-sky-700">
+          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
+          <p className="text-sky-700 dark:text-sky-300">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
         </div>
         <LiveWeatherModal
           inline
@@ -198,16 +197,16 @@ const MeteoPage = ({ selectedCountry, targetCoords }) => (
 );
 
 const ChatPage = ({ currentUser, activeChat, active = false }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-green-50 dark:bg-green-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+          <div className="p-3 rounded-2xl bg-green-500/20 text-green-600 dark:text-green-400">
             <MessageSquare className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Chat & Videochat</h1>
-            <p className="text-sm text-emerald-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Chat & Videochat</h1>
+            <p className="text-sm text-green-600/80 dark:text-green-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
           </div>
         </div>
       </div>
@@ -226,16 +225,16 @@ const ChatPage = ({ currentUser, activeChat, active = false }) => (
 );
 
 const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-rose-950/60 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-300">
+          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-600 dark:text-rose-400">
             <Film className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Defiance Pulse</h1>
-            <p className="text-sm text-rose-400/80">Video, musica e creazione video AI</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Defiance Pulse</h1>
+            <p className="text-sm text-rose-600/80 dark:text-rose-400/80">Video, musica e creazione video AI</p>
           </div>
         </div>
       </div>
@@ -244,7 +243,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
       <div className="max-w-5xl mx-auto space-y-4">
         {/* Vetrina video da visionare */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-rose-300">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-rose-600 dark:text-rose-400">
             <Video className="w-3.5 h-3.5" /> Vetrina Video
           </div>
           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
@@ -254,11 +253,10 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
               { t: 'Storie di scambio', d: '1:10', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&auto=format&fit=crop&q=60' },
               { t: 'Creatività AI', d: '0:20', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=400&auto=format&fit=crop&q=60' },
             ].map((v) => (
-              <div key={v.t} className="relative shrink-0 w-40 h-24 rounded-2xl overflow-hidden border border-zinc-800">
-                <img src={v.img} alt="" loading="lazy" className="w-full h-full object-cover opacity-70" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-white">{v.d}</span>
-                <div className="absolute bottom-1.5 left-2 right-2 text-[11px] font-black text-white truncate">{v.t}</div>
+              <div key={v.t} className="relative shrink-0 w-40 h-24 rounded-2xl overflow-hidden">
+                <img src={v.img} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/50 text-[9px] font-mono text-white">{v.d}</span>
+                <div className="absolute bottom-1.5 left-2 right-2 text-[11px] font-black text-gray-900 dark:text-white truncate">{v.t}</div>
               </div>
             ))}
           </div>
@@ -284,7 +282,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
             }
           }}
         />
-        <div className="pt-4 border-t border-zinc-800">
+        <div className="pt-4">
           <VideoCreator
             isOpen={true}
             onClose={() => {}}
@@ -295,17 +293,17 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   </div>
 );
 
-const PubblicitaPage = ({ currentUser }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-amber-950/60 to-transparent">
+const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
+  <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-300">
+          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
             <Megaphone className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Creatore Pubblicità</h1>
-            <p className="text-sm text-amber-400/80">Creazione spot, immagini, video con AI</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Creatore Pubblicità</h1>
+            <p className="text-sm text-amber-600/80 dark:text-amber-400/80">Creazione spot, immagini, video con AI</p>
           </div>
         </div>
       </div>
@@ -319,40 +317,7 @@ const PubblicitaPage = ({ currentUser }) => (
           onClose={() => {}}
           currentUserId={currentUser?.id}
         />
-        <div className="pt-4 border-t border-zinc-800">
-          <VideoCreator
-            isOpen={true}
-            onClose={() => {}}
-          />
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-const VetrinaPinPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-amber-950/60 to-transparent">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-300">
-            <MapPin className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Visualizzazione Pubblicità & PIN Globo</h1>
-            <p className="text-sm text-amber-400/80">Satelliti CREATOR_ADS, banner territoriali, sponsorizzazione esercenti</p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <TerritorialAdBanner
-          onOpenRewardsHub={() => {}}
-          variant="feed_inline"
-        />
-        <OrbitalSatellitesHub />
-        <div className="pt-4 border-t border-zinc-800">
+        <div className="pt-4">
           <BusinessSponsorModal
             isOpen={true}
             onClose={() => {}}
@@ -380,17 +345,44 @@ const VetrinaPinPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
   </div>
 );
 
-const SoccorsoPage = ({ selectedCountry }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
+const VetrinaPinPage = ({ currentUser }) => (
+  <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300">
+          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+            <MapPin className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Visualizzazione Pubblicità & PIN Globo</h1>
+            <p className="text-sm text-amber-600/80 dark:text-amber-400/80">Satelliti CREATOR_ADS, banner territoriali, vetrina PIN attivi</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <TerritorialAdBanner
+          onOpenRewardsHub={() => {}}
+          variant="feed_inline"
+        />
+        <OrbitalSatellitesHub />
+      </div>
+    </div>
+  </div>
+);
+
+const SoccorsoPage = ({ selectedCountry }) => (
+  <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-600 dark:text-rose-400">
             <AlertTriangle className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Soccorso</h1>
-            <p className="text-sm text-red-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Soccorso</h1>
+            <p className="text-sm text-rose-600/80 dark:text-rose-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
           </div>
         </div>
       </div>
@@ -406,16 +398,16 @@ const SoccorsoPage = ({ selectedCountry }) => (
 );
 
 const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
             <Wallet className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Profilo & Wallet</h1>
-            <p className="text-sm text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Profilo & Wallet</h1>
+            <p className="text-sm text-emerald-600/80 dark:text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
           </div>
         </div>
       </div>
@@ -430,28 +422,28 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
           onOpenPiVerification={onOpenPiVerification}
           onOpenZoneListings={onOpenZoneListings}
         />
-        <div className="pt-4 border-t border-zinc-800">
+        <div className="pt-4">
           <PioneerRewardsHubModal
             isOpen={true}
             onClose={() => {}}
           />
         </div>
-        <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             onClick={() => setShowGuides(true)}
-            className="w-full py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30 hover:border-emerald-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 hover:bg-emerald-200 dark:hover:bg-emerald-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-200"
           >
             <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
           </button>
           <button
             onClick={() => setShowDriveExport(true)}
-            className="w-full py-3 rounded-xl bg-sky-950/50 border border-sky-500/30 hover:border-sky-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-xl bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-sky-800 dark:text-sky-200"
           >
             <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
           </button>
           <button
             onClick={() => setShowAuthorshipModal(true)}
-            className="w-full py-3 rounded-xl bg-violet-950/50 border border-violet-500/30 hover:border-violet-400/50 text-left text-xs font-bold flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-xl bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-violet-800 dark:text-violet-200"
           >
             <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
           </button>
@@ -562,16 +554,16 @@ const MappaPage = ({
     } catch {}
   }, []);
   return (
-  <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-cyan-950/50 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-cyan-50 dark:bg-cyan-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
+          <div className="p-3 rounded-2xl bg-cyan-500/20 text-cyan-600 dark:text-cyan-400">
             <Map className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Mappa 3D</h1>
-            <p className="text-sm text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Mappa 3D</h1>
+            <p className="text-sm text-cyan-600/80 dark:text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
           </div>
         </div>
       </div>
@@ -621,16 +613,16 @@ const MappaPage = ({
 };
 
 const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+          <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
             <TreePine className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Km 0</h1>
-            <p className="text-sm text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Km 0</h1>
+            <p className="text-sm text-emerald-600/80 dark:text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
           </div>
         </div>
       </div>
@@ -649,46 +641,17 @@ const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetM
   </div>
 );
 
-const SpecialitaPage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
-  <div className="w-full h-full flex flex-col bg-black">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-amber-950/50 to-transparent">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
-            <Package className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Specialità & Prodotti del Mondo</h1>
-            <p className="text-sm text-amber-400/80">Agricoltura, macelleria, ittico ed eccellenze tipiche globali</p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <GlobalMarketplaceView
-        listings={listings}
-        currentProfile={currentUser}
-        filter={activeFilter}
-        searchQuery={searchQuery}
-        onResetFilter={() => { }}
-        isDiscreetMode={isDiscreetMode}
-        onToggleDiscreetMode={handleToggleDiscreetMode}
-      />
-    </div>
-  </div>
-);
-
 const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference }) => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-purple-50 dark:bg-purple-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-400/40 text-purple-300">
+          <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-600 dark:text-purple-400">
             <ShoppingBag className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Marketplace Interno</h1>
-            <p className="text-sm text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Marketplace Interno</h1>
+            <p className="text-sm text-purple-600/80 dark:text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -708,7 +671,7 @@ const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isD
               className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 proximityPreference === pref
                   ? 'bg-[#00ff66] text-black font-black'
-                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
+                  : 'bg-purple-100 dark:bg-purple-900/30 hover:bg-purple-200 dark:hover:bg-purple-800/50 text-purple-800 dark:text-purple-200'
               }`}
             >
               <span>{pref === 'NEAR_YOU' ? '📍 ≤25km' : pref === 'COMMUNITY' ? '🏘️ ≤80km' : '🌍 Mondo'}</span>
@@ -734,39 +697,39 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
   const countryCode = selectedCountry?.code || 'GLOBAL';
   const subId = getSubId();
   return (
-    <div className="w-full h-full flex flex-col bg-black pb-24">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-orange-950/60 to-transparent">
+    <div className="w-full h-full flex flex-col min-h-screen bg-orange-50 dark:bg-orange-950/20">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-3 rounded-2xl bg-orange-500/20 text-orange-300">
+            <div className="p-3 rounded-2xl bg-orange-500/20 text-orange-600 dark:text-orange-400">
               <ExternalLink className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">Market Esterni</h1>
-              <p className="text-sm text-orange-400/80">Partner, Gift Card, eSIM, Wallet · ordinati per commissione</p>
+              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Market Esterni</h1>
+              <p className="text-sm text-orange-600/80 dark:text-orange-400/80">Partner, Gift Card, eSIM, Wallet · ordinati per commissione</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setChannel('pi')}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'pi' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'pi' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700'}`}
             >
               π Canale Pi
             </button>
             <button
               onClick={() => setChannel('external')}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'external' ? 'bg-orange-500/20 text-orange-300 border-orange-500/50' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'external' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700'}`}
             >
               🌐 Canale Esterno
             </button>
             <button
               onClick={() => openInPiBrowser()}
-              className="px-3 py-1.5 rounded-full text-xs font-bold border border-sky-500/40 text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 cursor-pointer"
+              className="px-3 py-1.5 rounded-full text-xs font-bold border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 cursor-pointer"
               title="Apri in Pi Browser"
             >
               π Apri in Pi
             </button>
-            <span className="px-2 py-1 rounded-full text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800">
+            <span className="px-2 py-1 rounded-full text-[10px] text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
               {countryCode} · {channelLabel(getArrivalChannel())}
             </span>
           </div>
@@ -782,16 +745,16 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
 };
 
 const ActionFlowPage = () => (
-  <div className="w-full h-full flex flex-col bg-black pb-24">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-violet-950/60 to-transparent">
+  <div className="w-full h-full flex flex-col min-h-screen bg-violet-50 dark:bg-violet-950/20">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-violet-500/20 text-violet-300">
+          <div className="p-3 rounded-2xl bg-violet-500/20 text-violet-600 dark:text-violet-400">
             <Gamepad2 className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">ActionFlow · Airdrop</h1>
-            <p className="text-sm text-violet-400/80">Solo campagne ufficiali verificate · blocco link non certificati</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">ActionFlow · Airdrop</h1>
+            <p className="text-sm text-violet-600/80 dark:text-violet-400/80">Solo campagne ufficiali verificate · blocco link non certificati</p>
           </div>
         </div>
       </div>
@@ -1495,13 +1458,8 @@ function Have2WantPlusMain() {
 
     switch (index) {
       case 0: return shell(SoccorsoPage({ selectedCountry }));
-      case 1: return shell(VetrinaPinPage({
-        currentUser: user,
-        selectedCountry,
-        publishShopToCloud,
-        setSponsoredBusinesses,
-      }));
-      case 2: return shell(PubblicitaPage({ currentUser: user }));
+      case 1: return shell(VetrinaPinPage({ currentUser: user }));
+      case 2: return shell(PubblicitaPage({ currentUser: user, selectedCountry, publishShopToCloud, setSponsoredBusinesses }));
       case 3: return shell(DefiancePage({
         currentUser: user,
         publishCreatorPromoToCloud,
