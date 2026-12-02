@@ -1,10 +1,10 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // ListingGuidePanel — Guida Interattiva per la creazione di annunci/contenuti
-// Pulsante flottante + pannello: Principiante / Esperto, "? Come si fa?",
+// Componente INLINE (senza fixed position): Principiante / Esperto, "? Come si fa?",
 // controlli (Indietro/Avanti), anteprima, bozze (localStorage), conferma backend.
 // Riutilizzabile da CreateListingModal, CreativeStudio, BusinessSponsorModal,
-// VideoCreator. Nessuna dipendenza esterna.
+// VideoCreator. Deve essere usato con alwaysOpen=true dentro modali/contenuto.
 // ============================================================================
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -17,7 +17,6 @@ import {
   CloudUpload,
   Eye,
   Sparkles,
-  X,
 } from 'lucide-react';
 
 export type GuideMode = 'beginner' | 'expert';
@@ -38,7 +37,7 @@ export const DEFAULT_GUIDE_STEPS: GuideStep[] = [
 ];
 
 export interface ListingGuidePanelProps {
-  /** Mostra sempre il pannello aperto (es. dentro CreateListingModal). */
+  /** Mostra sempre il pannello (es. dentro CreateListingModal). */
   alwaysOpen?: boolean;
   /** Titolo del pannello. */
   title?: string;
@@ -76,16 +75,11 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
   previewTitle = 'Il tuo annuncio',
   previewSubtitle = 'Cosa Hai → Cosa Cerchi',
 }) => {
-  const [open, setOpen] = useState(alwaysOpen);
   const [mode, setMode] = useState<GuideMode>('beginner');
   const [stepIndex, setStepIndex] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [backendState, setBackendState] = useState<'idle' | 'checking' | 'ok' | 'fail'>('idle');
-
-  useEffect(() => {
-    if (alwaysOpen) setOpen(true);
-  }, [alwaysOpen]);
 
   // Carica bozza se presente
   useEffect(() => {
@@ -126,20 +120,13 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
     }
   }, [onConfirmBackend]);
 
-  if (!open && !alwaysOpen) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 z-[60] flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-zinc-950/95 border border-amber-500/40 text-amber-300 text-[11px] font-black shadow-2xl cursor-pointer"
-        title="Apri Guida Interattiva"
-      >
-        <GraduationCap className="w-4 h-4" /> Guida
-      </button>
-    );
+  // Se non alwaysOpen, non renderizzare nulla (il genitore decide quando mostrare)
+  if (!alwaysOpen) {
+    return null;
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] bg-zinc-950/95 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden">
+    <div className="w-full max-w-[360px] bg-zinc-950/95 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden">
       <div className="flex items-center justify-between p-2.5 border-b border-zinc-800 bg-zinc-900/90">
         <div className="flex items-center gap-2 min-w-0">
           <GraduationCap className="w-4 h-4 text-amber-400 shrink-0" />
@@ -162,15 +149,6 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
           >
             {mode === 'beginner' ? '⚡' : '🎓'}
           </button>
-          {!alwaysOpen && (
-            <button
-              onClick={() => setOpen(false)}
-              className="p-1 rounded bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
-              title="Chiudi guida"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </div>
 
@@ -235,7 +213,7 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
             <HelpCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
               In modalità Principiante sei guidato passo-passo; in Esperto salti direttamente ai campi.
-              Usa “Salva bozza” per riprendere più tardi e “Conferma backend” per validare la pubblicazione.
+              Usa "Salva bozza" per riprendere più tardi e "Conferma backend" per validare la pubblicazione.
             </span>
           </div>
         )}

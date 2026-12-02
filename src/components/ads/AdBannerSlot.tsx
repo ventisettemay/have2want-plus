@@ -210,6 +210,6 @@ export function useRewardedAd(placement = 'rewarded'): RewardedAdHandle {
   }, [placement]);
 
   return { show, overlay, loading };
-};
+}
 
 export default AdBannerSlot;

@@ -40,7 +40,8 @@ import {
   RealCategoryKey,
   RealSubcategoryKey,
   PioneerUser,
-  AbuseReportPayload
+  AbuseReportPayload,
+  ListingDetailItem
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { Country, COUNTRIES, getCountryForListing } from "@/data/countries";
@@ -216,7 +217,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
 
   // Marketplace Modals
   const [showMarketplaceOrder, setShowMarketplaceOrder] = useState(false);
-  const [selectedListingForOrder, setSelectedListingForOrder] = useState<HaveWantListing | null>(null);
+  const [selectedListingForOrder, setSelectedListingForOrder] = useState<HaveWantListing | ListingDetailItem | null>(null);
   const [showMarketplaceOrders, setShowMarketplaceOrders] = useState(false);
 
   // New Listing Form State
@@ -1565,7 +1566,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             city: selectedListingForDetail.author?.city || 'Territorio Locale',
             authorName: selectedListingForDetail.author?.name,
             authorUsername: selectedListingForDetail.author?.username,
-            originType: selectedListingForDetail.originType,
+            originType: selectedListingForDetail.originType as ListingDetailItem['originType'],
             piPrice: selectedListingForDetail.piPrice,
             wantsInExchange: selectedListingForDetail.concreteExchange?.itemOrServiceAccepted,
           }}

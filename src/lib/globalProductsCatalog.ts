@@ -26,7 +26,7 @@ export interface GlobalProduct {
 }
 
 export interface PartnerWalletConfig {
-  payoutWalletAddress: string; // Indirizzo pubblico USDT TRC20 / Polygon
+  payoutWalletAddress?: string; // Indirizzo pubblico USDT TRC20 / Polygon
   partnerTrackingId: string;   // Codice partner affiliate (es. Admitad / EPN)
   piPublicWallet: string;       // Public Key Pi Network
   network: 'USDT_TRC20' | 'USDT_POLYGON' | 'PI_NETWORK';

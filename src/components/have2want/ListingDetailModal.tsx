@@ -24,34 +24,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getCachedPiRealPrice } from '@/lib/piRealPriceService';
-import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-
-export interface ListingDetailItem {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  price?: number;
-  currency?: string;
-  images?: string[];
-  imageUrl?: string;
-  photos?: string[];
-  city?: string;
-  region?: string;
-  state?: string;
-  country?: string;
-  createdAt?: string | number;
-  authorName?: string;
-  authorUsername?: string;
-  authorUid?: string;
-  authorRating?: number;
-  originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
-  condition?: string;
-  wantsInExchange?: string;
-  acceptsPi?: boolean;
-  piPrice?: number;
-  deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
-}
+import { ListingDetailItem } from '@/types';
 
 interface ListingDetailModalProps {
   onOrder?: (listing: ListingDetailItem) => void;

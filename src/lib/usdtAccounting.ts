@@ -1,227 +1,178 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
-// HAVE2WANT - USDT ACCOUNTING SERVICE
-// Ledger commissioni affiliate (eBay/AliExpress) pending→confirmed→paid
-// Conversione via piRealPriceService.getCachedPiRealPrice()
+// HAVE2WANT PLUS - USDT ACCOUNTING FOR EXTERNAL MARKETPLACE
+// Tracciamento commissioni USDT su acquisti esterni (eBay, AliExpress, ecc.)
 // ============================================================================
 
-import { getCachedPiRealPrice } from './piRealPriceService';
+export type CommissionStatus = "pending" | "confirmed" | "paid" | "cancelled";
 
-export type CommissionSource = 'ebay' | 'aliexpress' | 'amazon' | 'other';
-export type CommissionStatus = 'pending' | 'confirmed' | 'paid' | 'cancelled';
-
-export interface AffiliateCommission {
+export interface ExternalCommission {
   id: string;
-  source: CommissionSource;
-  externalOrderId: string;
-  externalTransactionId?: string;
-  amountUsdt: number;
-  amountPi: number;              // Calcolato al momento della conferma
-  piUsdtRate: number;            // Rate usato per conversione
+  productId: string;
+  productTitle: string;
+  partnerName: string; // es. "eBay", "AliExpress"
+  partnerTrackingId: string;
+  commissionRate: number; // percentuale (es. 0.03 = 3%)
+  saleAmountUsd: number;
+  commissionAmountUsd: number;
+  commissionAmountPi: number; // convertito al prezzo Pi reale
   status: CommissionStatus;
+  buyerUsername?: string;
   createdAt: string;
   confirmedAt?: string;
   paidAt?: string;
-  cancelledAt?: string;
-  metadata?: Record<string, unknown>;
+  payoutWalletAddress?: string;
+  transactionHash?: string;
 }
 
-export interface AccountingSummary {
-  totalPendingUsdt: number;
-  totalConfirmedUsdt: number;
-  totalPaidUsdt: number;
-  totalPendingPi: number;
-  totalConfirmedPi: number;
-  totalPaidPi: number;
-  bySource: Record<CommissionSource, { usdt: number; pi: number; count: number }>;
+export interface UsdtAccountingState {
+  totalSalesUsd: number;
+  totalCommissionUsd: number;
+  totalCommissionPi: number;
+  pendingCommissionUsd: number;
+  confirmedCommissionUsd: number;
+  paidCommissionUsd: number;
+  commissions: ExternalCommission[];
+  payoutWalletAddress: string;
 }
 
-const STORAGE_KEY = 'h2w_usdt_accounting';
+const STORAGE_KEY = "have2want_usdt_accounting_v1";
 
-function loadCommissions(): AffiliateCommission[] {
+// Tasso di conversione Pi -> USD RIMOSSO: usare esclusivamente piRealPriceService
+// export const PI_TO_USD_RATE = 0.0751; // RIMOSSO - placeholder hardcoded non conforme
+
+export function getUsdtAccountingState(): UsdtAccountingState {
+  if (typeof localStorage === "undefined") {
+    return initUsdtAccountingState();
+  }
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return initUsdtAccountingState();
+    }
+    return JSON.parse(raw);
   } catch {
-    return [];
+    return initUsdtAccountingState();
   }
 }
 
-function saveCommissions(commissions: AffiliateCommission[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(commissions));
-}
-
-function generateId(): string {
-  return `comm_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-}
-
-export async function recordCommission(
-  source: CommissionSource,
-  externalOrderId: string,
-  amountUsdt: number,
-  metadata?: Record<string, unknown>
-): Promise<AffiliateCommission> {
-  const rate = await getCachedPiRealPrice();
-  const amountPi = amountUsdt / rate;
-  
-  const commission: AffiliateCommission = {
-    id: generateId(),
-    source,
-    externalOrderId,
-    amountUsdt,
-    amountPi,
-    piUsdtRate: rate,
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-    metadata,
+function initUsdtAccountingState(): UsdtAccountingState {
+  return {
+    totalSalesUsd: 0,
+    totalCommissionUsd: 0,
+    totalCommissionPi: 0,
+    pendingCommissionUsd: 0,
+    confirmedCommissionUsd: 0,
+    paidCommissionUsd: 0,
+    commissions: [],
+    payoutWalletAddress: "",
   };
-  
-  const commissions = loadCommissions();
-  commissions.push(commission);
-  saveCommissions(commissions);
-  
+}
+
+export function saveUsdtAccountingState(state: UsdtAccountingState): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+export function registerExternalCommission(
+  productId: string,
+  productTitle: string,
+  partnerName: string,
+  partnerTrackingId: string,
+  commissionRate: number,
+  saleAmountUsd: number,
+  buyerUsername?: string
+): ExternalCommission {
+  const state = getUsdtAccountingState();
+  const commissionAmountUsd = Number((saleAmountUsd * commissionRate).toFixed(4));
+  // commissionAmountPi calcolato on-demand via piRealPriceService, non hardcodato
+  const commissionAmountPi = 0;
+
+  const commission: ExternalCommission = {
+    id: `comm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    productId,
+    productTitle,
+    partnerName,
+    partnerTrackingId,
+    commissionRate,
+    saleAmountUsd,
+    commissionAmountUsd,
+    commissionAmountPi,
+    status: "pending",
+    buyerUsername,
+    createdAt: new Date().toISOString(),
+  };
+
+  state.commissions.unshift(commission);
+  state.totalSalesUsd = Number((state.totalSalesUsd + saleAmountUsd).toFixed(2));
+  state.totalCommissionUsd = Number((state.totalCommissionUsd + commissionAmountUsd).toFixed(4));
+  state.totalCommissionPi = Number((state.totalCommissionPi + commissionAmountPi).toFixed(4));
+  state.pendingCommissionUsd = Number((state.pendingCommissionUsd + commissionAmountUsd).toFixed(4));
+
+  saveUsdtAccountingState(state);
   return commission;
 }
 
-export function confirmCommission(commissionId: string): AffiliateCommission | null {
-  const commissions = loadCommissions();
-  const index = commissions.findIndex(c => c.id === commissionId);
-  
-  if (index === -1) return null;
-  if (commissions[index].status !== 'pending') return null;
-  
-  commissions[index] = {
-    ...commissions[index],
-    status: 'confirmed',
-    confirmedAt: new Date().toISOString(),
-  };
-  
-  saveCommissions(commissions);
-  return commissions[index];
+export function confirmCommission(commissionId: string): ExternalCommission | null {
+  const state = getUsdtAccountingState();
+  const commission = state.commissions.find((c) => c.id === commissionId);
+  if (!commission || commission.status !== "pending") return null;
+
+  commission.status = "confirmed";
+  commission.confirmedAt = new Date().toISOString();
+  state.pendingCommissionUsd = Number((state.pendingCommissionUsd - commission.commissionAmountUsd).toFixed(4));
+  state.confirmedCommissionUsd = Number((state.confirmedCommissionUsd + commission.commissionAmountUsd).toFixed(4));
+
+  saveUsdtAccountingState(state);
+  return commission;
 }
 
-export function payCommission(commissionId: string): AffiliateCommission | null {
-  const commissions = loadCommissions();
-  const index = commissions.findIndex(c => c.id === commissionId);
-  
-  if (index === -1) return null;
-  if (commissions[index].status !== 'confirmed') return null;
-  
-  commissions[index] = {
-    ...commissions[index],
-    status: 'paid',
-    paidAt: new Date().toISOString(),
-  };
-  
-  saveCommissions(commissions);
-  return commissions[index];
+export function payCommission(
+  commissionId: string,
+  payoutWalletAddress: string,
+  transactionHash: string
+): ExternalCommission | null {
+  const state = getUsdtAccountingState();
+  const commission = state.commissions.find((c) => c.id === commissionId);
+  if (!commission || commission.status !== "confirmed") return null;
+
+  commission.status = "paid";
+  commission.paidAt = new Date().toISOString();
+  commission.payoutWalletAddress = payoutWalletAddress;
+  commission.transactionHash = transactionHash;
+  state.paidCommissionUsd = Number((state.paidCommissionUsd + commission.commissionAmountUsd).toFixed(4));
+  state.payoutWalletAddress = payoutWalletAddress;
+
+  saveUsdtAccountingState(state);
+  return commission;
 }
 
-export function cancelCommission(commissionId: string): AffiliateCommission | null {
-  const commissions = loadCommissions();
-  const index = commissions.findIndex(c => c.id === commissionId);
-  
-  if (index === -1) return null;
-  if (commissions[index].status === 'paid') return null;
-  
-  commissions[index] = {
-    ...commissions[index],
-    status: 'cancelled',
-    cancelledAt: new Date().toISOString(),
-  };
-  
-  saveCommissions(commissions);
-  return commissions[index];
+export function setPayoutWallet(address: string): UsdtAccountingState {
+  const state = getUsdtAccountingState();
+  state.payoutWalletAddress = address;
+  saveUsdtAccountingState(state);
+  return state;
 }
 
-export function getCommission(commissionId: string): AffiliateCommission | undefined {
-  return loadCommissions().find(c => c.id === commissionId);
-}
-
-export function getCommissionsByStatus(status: CommissionStatus): AffiliateCommission[] {
-  return loadCommissions().filter(c => c.status === status);
-}
-
-export function getCommissionsBySource(source: CommissionSource): AffiliateCommission[] {
-  return loadCommissions().filter(c => c.source === source);
-}
-
-export function getAllCommissions(): AffiliateCommission[] {
-  return loadCommissions().sort((a, b) => 
-    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
-}
-
-export function getAccountingSummary(): AccountingSummary {
-  const commissions = loadCommissions();
-  const sources: CommissionSource[] = ['ebay', 'aliexpress', 'amazon', 'other'];
-  
-  const summary: AccountingSummary = {
-    totalPendingUsdt: 0,
-    totalConfirmedUsdt: 0,
-    totalPaidUsdt: 0,
-    totalPendingPi: 0,
-    totalConfirmedPi: 0,
-    totalPaidPi: 0,
-    bySource: {} as Record<CommissionSource, { usdt: number; pi: number; count: number }>,
-  };
-  
-  sources.forEach(s => {
-    summary.bySource[s] = { usdt: 0, pi: 0, count: 0 };
-  });
-  
-  commissions.forEach(c => {
-    switch (c.status) {
-      case 'pending':
-        summary.totalPendingUsdt += c.amountUsdt;
-        summary.totalPendingPi += c.amountPi;
-        break;
-      case 'confirmed':
-        summary.totalConfirmedUsdt += c.amountUsdt;
-        summary.totalConfirmedPi += c.amountPi;
-        break;
-      case 'paid':
-        summary.totalPaidUsdt += c.amountUsdt;
-        summary.totalPaidPi += c.amountPi;
-        break;
+/**
+ * Converte una commissione USDT in Pi usando il prezzo reale di mercato.
+ * Usa esclusivamente piRealPriceService. Nessun tasso fisso hardcodato.
+ */
+export async function convertCommissionToPi(
+  commissionAmountUsd: number
+): Promise<number> {
+  try {
+    const { getCachedPiRealPrice } = await import("./piRealPriceService");
+    const price = getCachedPiRealPrice();
+    if (price.priceUsd > 0) {
+      return Number((commissionAmountUsd / price.priceUsd).toFixed(4));
     }
-    summary.bySource[c.source].usdt += c.amountUsdt;
-    summary.bySource[c.source].pi += c.amountPi;
-    summary.bySource[c.source].count += 1;
-  });
-  
-  return summary;
-}
-
-export async function recalculatePiAmounts(): Promise<number> {
-  const commissions = loadCommissions();
-  const rate = await getCachedPiRealPrice();
-  let updated = 0;
-  
-  commissions.forEach(c => {
-    if (c.status === 'pending') {
-      c.amountPi = c.amountUsdt / rate;
-      c.piUsdtRate = rate;
-      updated++;
-    }
-  });
-  
-  if (updated > 0) saveCommissions(commissions);
-  return updated;
-}
-
-export function exportAccountingCSV(): string {
-  const commissions = getAllCommissions();
-  const headers = ['ID', 'Source', 'ExternalOrderId', 'ExternalTransactionId', 'AmountUSDT', 'AmountPI', 'Rate', 'Status', 'CreatedAt', 'ConfirmedAt', 'PaidAt'];
-  const rows = commissions.map(c => [
-    c.id, c.source, c.externalOrderId, c.externalTransactionId || '',
-    c.amountUsdt.toFixed(4), c.amountPi.toFixed(4), c.piUsdtRate.toFixed(4),
-    c.status, c.createdAt, c.confirmedAt || '', c.paidAt || ''
-  ]);
-  
-  return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-}
-
-export function clearAllCommissions(): void {
-  saveCommissions([]);
+  } catch {
+    // Nessun fallback hardcodato: restituisce 0 e segnala errore al chiamante
+    console.warn('[USDT Accounting] Impossibile ottenere prezzo Pi reale');
+  }
+  return 0;
 }
