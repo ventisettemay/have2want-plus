@@ -909,12 +909,12 @@ function Have2WantPlusMain() {
   };
 
   const PAGE_ORDER = [
-    // SINISTRA (indici 0-4)
-    { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
-    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
-    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
-    { id: 'vetrina_pin', label: 'Visualizzazione Pubblicità & PIN', icon: MapPin, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    // SINISTRA (indici 0-4) - da home verso sinistra: chat → defiance → pubblicita → vetrina_pin → soccorso
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
+    { id: 'vetrina_pin', label: 'Visualizzazione Pubblicità & PIN', icon: MapPin, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
+    { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
     // CENTRO (indice 5)
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
     // DESTRA (indici 6-10)
@@ -1494,20 +1494,20 @@ function Have2WantPlusMain() {
     );
 
     switch (index) {
-      case 0: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
-      case 1: return shell(DefiancePage({
-        currentUser: user,
-        publishCreatorPromoToCloud,
-        setCreatorPromos,
-      }));
-      case 2: return shell(PubblicitaPage({ currentUser: user }));
-      case 3: return shell(VetrinaPinPage({
+      case 0: return shell(SoccorsoPage({ selectedCountry }));
+      case 1: return shell(VetrinaPinPage({
         currentUser: user,
         selectedCountry,
         publishShopToCloud,
         setSponsoredBusinesses,
       }));
-      case 4: return shell(SoccorsoPage({ selectedCountry }));
+      case 2: return shell(PubblicitaPage({ currentUser: user }));
+      case 3: return shell(DefiancePage({
+        currentUser: user,
+        publishCreatorPromoToCloud,
+        setCreatorPromos,
+      }));
+      case 4: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
       case 5: return HomePage({
         listings,
         currentUser: user,
