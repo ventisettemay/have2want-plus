@@ -1050,6 +1050,40 @@ function Have2WantPlusMain() {
     }
   }, []);
 
+  // Sincronizza lo swipe orizzontale con lo stato delle linguette/pagina attiva
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const scrollLeft = container.scrollLeft;
+      const pageWidth = window.innerWidth;
+      // Calcola l'indice della pagina più vicina in base allo scroll corrente
+      const newIndex = Math.round(scrollLeft / pageWidth);
+
+      if (newIndex >= 0 && newIndex < PAGE_ORDER.length && newIndex !== currentPageIndex) {
+        setCurrentPageIndex(newIndex);
+        const page = PAGE_ORDER[newIndex];
+        if (page.channel) {
+          setActiveSatelliteChannel(page.channel);
+        }
+      }
+    };
+
+    // Debounce per evitare aggiornamenti di stato troppo frequenti durante lo swipe
+    let scrollTimeout;
+    const throttledScroll = () => {
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(handleScroll, 100);
+    };
+
+    container.addEventListener('scroll', throttledScroll, { passive: true });
+    return () => {
+      container.removeEventListener('scroll', throttledScroll);
+      clearTimeout(scrollTimeout);
+    };
+  }, [currentPageIndex]);
+
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
