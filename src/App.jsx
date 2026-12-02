@@ -67,7 +67,7 @@ import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
 import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
 import { createChat } from '@/lib/chatApi';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
-import { AutoHideTabs } from '@/components/ui/AutoHideTabs';
+
 
 export {
   calculateMunicipalityCentroid,
@@ -198,7 +198,7 @@ const MeteoPage = ({ selectedCountry, targetCoords }) => (
 );
 
 const ChatPage = ({ currentUser, activeChat, active = false }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -226,7 +226,7 @@ const ChatPage = ({ currentUser, activeChat, active = false }) => (
 );
 
 const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-rose-950/60 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -295,8 +295,8 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   </div>
 );
 
-const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activeCategoryKey, handleCategorySelect, listingsCountsByCategory, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+const PubblicitaPage = ({ currentUser }) => (
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-amber-950/60 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -304,35 +304,14 @@ const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activ
             <Megaphone className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">Pubblicità & Creazioni</h1>
-            <p className="text-sm text-amber-400/80">Vetrine sponsorizzate, H2W Ads, Pi Ads, AI Creator</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Creatore Pubblicità</h1>
+            <p className="text-sm text-amber-400/80">Creazione spot, immagini, video con AI</p>
           </div>
         </div>
       </div>
     </div>
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
-        {/* Galleria promo VIP */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-amber-300">
-            <Sparkles className="w-3.5 h-3.5" /> Promo VIP
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              { t: 'Vetrina Top', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=300&auto=format&fit=crop&q=60' },
-              { t: 'Sponsor Pi', img: 'https://images.unsplash.com/photo-1516245834790-cd03d72c3722?w=300&auto=format&fit=crop&q=60' },
-              { t: 'Km 0 VIP', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&auto=format&fit=crop&q=60' },
-              { t: 'Evento Live', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=300&auto=format&fit=crop&q=60' },
-            ].map((p) => (
-              <div key={p.t} className="relative h-20 rounded-2xl overflow-hidden border border-zinc-800">
-                <img src={p.img} alt="" loading="lazy" className="w-full h-full object-cover opacity-70" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                <div className="absolute bottom-1.5 left-2 text-[11px] font-black text-white truncate">{p.t}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
         <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
 
         <CreativeStudio
@@ -341,6 +320,39 @@ const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activ
           currentUserId={currentUser?.id}
         />
         <div className="pt-4 border-t border-zinc-800">
+          <VideoCreator
+            isOpen={true}
+            onClose={() => {}}
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const VetrinaPinPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
+  <div className="w-full h-full flex flex-col bg-black pb-24">
+    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-amber-950/60 to-transparent">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-300">
+            <MapPin className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">Visualizzazione Pubblicità & PIN Globo</h1>
+            <p className="text-sm text-amber-400/80">Satelliti CREATOR_ADS, banner territoriali, sponsorizzazione esercenti</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <TerritorialAdBanner
+          onOpenRewardsHub={() => {}}
+          variant="feed_inline"
+        />
+        <OrbitalSatellitesHub />
+        <div className="pt-4 border-t border-zinc-800">
           <BusinessSponsorModal
             isOpen={true}
             onClose={() => {}}
@@ -348,7 +360,7 @@ const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activ
               publishShopToCloud(newBiz).then((ok) => {
                 if (ok) {
                   setSponsoredBusinesses((prev) => [...prev, newBiz]);
-                  toast.success(`Sponsorizzazione \"${newBiz.name}\" attivata`, {
+                  toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
                     description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
                   });
                 }
@@ -369,7 +381,7 @@ const PubblicitaPage = ({ currentUser, shops, listings, handleFlyToTarget, activ
 );
 
 const SoccorsoPage = ({ selectedCountry }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-red-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -394,7 +406,7 @@ const SoccorsoPage = ({ selectedCountry }) => (
 );
 
 const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -609,7 +621,7 @@ const MappaPage = ({
 };
 
 const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-emerald-950/50 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
@@ -667,7 +679,7 @@ const SpecialitaPage = ({ listings, currentUser, activeFilter, searchQuery, isDi
 );
 
 const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference }) => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 border-b border-zinc-900 bg-gradient-to-b from-purple-950/50 to-transparent">
       <div className="max-w-5xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3 mb-4">
@@ -722,7 +734,7 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
   const countryCode = selectedCountry?.code || 'GLOBAL';
   const subId = getSubId();
   return (
-    <div className="w-full h-full flex flex-col bg-black">
+    <div className="w-full h-full flex flex-col bg-black pb-24">
       <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-orange-950/60 to-transparent">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-3">
@@ -770,7 +782,7 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
 };
 
 const ActionFlowPage = () => (
-  <div className="w-full h-full flex flex-col bg-black">
+  <div className="w-full h-full flex flex-col bg-black pb-24">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6 bg-gradient-to-b from-violet-950/60 to-transparent">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3">
@@ -897,20 +909,23 @@ function Have2WantPlusMain() {
   };
 
   const PAGE_ORDER = [
-    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
-    { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
-    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
+    // SINISTRA (indici 0-4)
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
+    { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
+    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'vetrina_pin', label: 'Visualizzazione Pubblicità & PIN', icon: MapPin, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
+    // CENTRO (indice 5)
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
+    // DESTRA (indici 6-10)
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
     { id: 'market_esterni', label: 'Marketplace Territorio & Card', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
     { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
-    { id: 'specialita', label: 'Prodotti del Mondo & Specialità', icon: Package, color: '#f59e0b', channel: 'SPECIALITA', branch: 'right' },
     { id: 'actionflow', label: 'ActionFlow Hub', icon: Gamepad2, color: '#8b5cf6', channel: 'ACTIONFLOW', branch: 'right' },
     { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'right' },
   ];
 
-  const HOME_INDEX = 4;
+  const HOME_INDEX = 5;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Mappa, 2=Meteo
   const [targetCoords, setTargetCoords] = useState(null);
@@ -1479,26 +1494,21 @@ function Have2WantPlusMain() {
     );
 
     switch (index) {
-      case 0: return shell(PubblicitaPage({
-        currentUser: user,
-        shops,
-        listings,
-        handleFlyToTarget,
-        activeCategoryKey,
-        handleCategorySelect,
-        listingsCountsByCategory,
-        selectedCountry,
-        publishShopToCloud,
-        setSponsoredBusinesses,
-      }));
-      case 1: return shell(SoccorsoPage({ selectedCountry }));
-      case 2: return shell(DefiancePage({
+      case 0: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
+      case 1: return shell(DefiancePage({
         currentUser: user,
         publishCreatorPromoToCloud,
         setCreatorPromos,
       }));
-      case 3: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
-      case 4: return HomePage({
+      case 2: return shell(PubblicitaPage({ currentUser: user }));
+      case 3: return shell(VetrinaPinPage({
+        currentUser: user,
+        selectedCountry,
+        publishShopToCloud,
+        setSponsoredBusinesses,
+      }));
+      case 4: return shell(SoccorsoPage({ selectedCountry }));
+      case 5: return HomePage({
         listings,
         currentUser: user,
         activeFilter,
@@ -1533,7 +1543,7 @@ function Have2WantPlusMain() {
         setShowCreateModal,
         globeAction,
       });
-      case 5: return shell(MarketplacePage({
+      case 6: return shell(MarketplacePage({
         listings,
         currentUser: user,
         activeFilter,
@@ -1547,16 +1557,8 @@ function Have2WantPlusMain() {
         proximityPreference,
         setProximityPreference,
       }));
-      case 6: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} />);
-      case 7: return shell(Km0Page({
-        listings,
-        currentUser: user,
-        activeFilter,
-        searchQuery,
-        isDiscreetMode,
-        handleToggleDiscreetMode,
-      }));
-      case 8: return shell(SpecialitaPage({
+      case 7: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} />);
+      case 8: return shell(Km0Page({
         listings,
         currentUser: user,
         activeFilter,
@@ -1707,26 +1709,7 @@ function Have2WantPlusMain() {
         </div>
       )}
 
-      {/* Indicatore di pagina a pallini (molto più intuitivo delle linguette laterali) */}
-      {verticalLevel === 0 && !hasActiveModal && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-zinc-800/50">
-          {PAGE_ORDER.map((page, index) => (
-            <button
-              key={page.id}
-              onClick={() => navigateToPage(index)}
-              className={`rounded-full transition-all duration-300 ${
-                currentPageIndex === index 
-                  ? 'bg-[#00ff66] w-6 h-2' // Pallino allungato per la pagina attiva
-                  : 'bg-zinc-600 w-2 h-2 hover:bg-zinc-400' // Pallino piccolo per le altre
-              }`}
-              title={page.label}
-              aria-label={`Vai a ${page.label}`}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Navigazione unificata: linguette auto-hide + menu flottante + X auto-hide */}
+      {/* Navigazione unificata: menu flottante + X auto-hide */}
       {(() => {
         const isHome = currentPageIndex === HOME_INDEX;
         const goHomeGlobal = () => {
@@ -1770,8 +1753,7 @@ function Have2WantPlusMain() {
         const topTab = isHome ? { id: 'top', label: 'Mappa', color: '#06b6d4', icon: <Map className="w-5 h-5" />, onClick: () => setVerticalLevel(1) } : null;
         return (
           <>
-            <AutoHideTabs left={leftTab} right={rightTab} top={topTab} enabled={verticalLevel === 0 && !hasActiveModal} />
-            <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={true} />
+            <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={verticalLevel === 0 && !hasActiveModal} />
           </>
         );
       })()}
