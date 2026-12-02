@@ -1,7 +1,11 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Check, Tag, RotateCcw, Search } from 'lucide-react';
 import { REAL_CATEGORIES_MATRIX, CATEGORY_FALLBACK_IMAGE } from '../categories';
+import { LedIndicatorPro } from './ui/LedIndicatorPro';
+
+export type InteractionIntent = 'vendo' | 'baratto' | 'cerco';
+export type RotatingBarMode = 'categories' | 'led-breathing';
 
 export interface RotatingBarItem {
   id: string;
@@ -13,6 +17,7 @@ export interface RotatingBarItem {
   badgeColor?: string;
   count?: number;
   type: 'category' | 'channel' | 'all';
+  intent?: InteractionIntent;
 }
 
 interface RotatingCategoryBarProps {
@@ -21,6 +26,8 @@ interface RotatingCategoryBarProps {
   listingsCounts?: Record<string, number>;
   onOpenWeather?: () => void;
   className?: string;
+  mode?: RotatingBarMode;
+  onIntentChange?: (intent: InteractionIntent) => void;
 }
 
 export const ROTATING_BAR_ITEMS: RotatingBarItem[] = [
@@ -116,29 +123,87 @@ export const ROTATING_BAR_ITEMS: RotatingBarItem[] = [
   },
 ];
 
+// ============================================================================
+// BARRA CATEGORIE LED - Modalità "led-breathing" (da v0.0 BarraCategorieLed)
+// 3 intent selezionabili: VENDO / BARATTO / CERCO con LED breathing
+// ============================================================================
+
+export const INTENT_ITEMS: RotatingBarItem[] = [
+  {
+    id: 'intent_vendo',
+    key: 'intent_vendo',
+    title: 'VENDO',
+    subtitle: 'Pubblica un annuncio di vendita in Pi',
+    realImage: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&auto=format&fit=crop&q=80',
+    badge: 'INTENTO',
+    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    type: 'category',
+    intent: 'vendo',
+  },
+  {
+    id: 'intent_baratto',
+    key: 'intent_baratto',
+    title: 'BARATTO',
+    subtitle: 'Scambia beni/servizi senza denaro',
+    realImage: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=80',
+    badge: 'INTENTO',
+    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+    type: 'category',
+    intent: 'baratto',
+  },
+  {
+    id: 'intent_cerco',
+    key: 'intent_cerco',
+    title: 'CERCO',
+    subtitle: 'Pubblica cosa stai cercando',
+    realImage: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&auto=format&fit=crop&q=80',
+    badge: 'INTENTO',
+    badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+    type: 'category',
+    intent: 'cerco',
+  },
+];
+
+const INTENT_COLORS: Record<InteractionIntent, string> = {
+  vendo: '#10b981',     // emerald
+  baratto: '#f59e0b',   // amber
+  cerco: '#3b82f6',     // blue
+};
+
+const INTENT_ICONS: Record<InteractionIntent, React.ComponentType<{ className?: string }>> = {
+  vendo: Tag,
+  baratto: RotateCcw,
+  cerco: Search,
+};
+
 export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
   activeKey,
   onSelect,
   listingsCounts = {},
   onOpenWeather,
   className = '',
+  mode = 'categories',
+  onIntentChange,
 }) => {
   const [rotationIndex, setRotationIndex] = useState(0);
   const [isAutoRotating, setIsAutoRotating] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const totalItems = ROTATING_BAR_ITEMS.length;
+
+  const items = mode === 'led-breathing' ? INTENT_ITEMS : ROTATING_BAR_ITEMS;
+  const totalItems = items.length;
 
   // Sync index when activeKey changes externally
   useEffect(() => {
-    const idx = ROTATING_BAR_ITEMS.findIndex((item) => item.key === activeKey);
+    const idx = items.findIndex((item) => item.key === activeKey);
     if (idx !== -1) {
       setRotationIndex(idx);
     }
-  }, [activeKey]);
+  }, [activeKey, items]);
 
-  // Rotazione continua dolce quando attiva
+  // Rotazione continua dolce quando attiva (solo modalità categories)
   useEffect(() => {
+    if (mode === 'led-breathing') return;
     if (!isAutoRotating || isHovered) return;
 
     const interval = setInterval(() => {
@@ -146,7 +211,7 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
     }, 4500);
 
     return () => clearInterval(interval);
-  }, [isAutoRotating, isHovered, totalItems]);
+  }, [isAutoRotating, isHovered, totalItems, mode]);
 
   const handleNext = () => {
     setRotationIndex((prev) => (prev + 1) % totalItems);
@@ -173,6 +238,87 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
     }
     touchStartX.current = null;
   };
+
+  // LED Breathing mode render
+  if (mode === 'led-breathing') {
+    return (
+      <div
+        className={`relative w-full bg-zinc-950/90 border-y border-zinc-900 py-3 px-2 select-none backdrop-blur-md z-20 ${className}`}
+        role="group"
+        aria-label="Selezione intento interazione"
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-4">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-800 text-[#00ff66]">
+            <span className="w-2 h-2 rounded-full bg-[#00ff66] animate-pulse" />
+            <span className="text-[11px] font-black uppercase tracking-wider text-white">
+              INTENTO <span className="text-[#00ff66]">ATTIVO</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3" role="radiogroup" aria-label="Scegli cosa vuoi fare">
+            {INTENT_ITEMS.map((item, index) => {
+              const isActive = item.key === activeKey;
+              const color = INTENT_COLORS[item.intent!];
+              const Icon = INTENT_ICONS[item.intent!];
+              const count = listingsCounts[item.key] || 0;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  aria-label={`${item.title}: ${item.subtitle}`}
+                  onClick={() => onIntentChange?.(item.intent!)}
+                  className={`relative flex flex-col items-center gap-2 p-4 min-w-[140px] rounded-2xl transition-all duration-300 cursor-pointer group ${
+                    isActive
+                      ? `border-2 shadow-[0_0_20px_${color}80] ring-2 ring-${color}/30 bg-gradient-to-b from-${color}/10 to-${color}/5`
+                      : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/50'
+                  }`}
+                >
+                  {/* LED Breathing Indicator */}
+                  <div className="flex items-center gap-2">
+                    <LedIndicatorPro
+                      size="md"
+                      color={color}
+                      pulse={true}
+                      className={`transition-all duration-300 ${isActive ? 'scale-125' : 'scale-100 opacity-60'}`}
+                    />
+                    <Icon
+                      className={`text-2xl transition-all duration-300 ${isActive ? 'scale-110 drop-shadow-[0_0_8px_currentColor]' : 'opacity-70'}`}
+                      style={{ color }}
+                    />
+                  </div>
+
+                  <div className="text-center">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-gray-400">
+                      {item.badge}
+                    </div>
+                    <h4 className="text-lg font-black text-white drop-shadow-md">
+                      {item.title}
+                    </h4>
+                    <p className="text-[11px] text-gray-400 truncate max-w-[140px]">
+                      {item.subtitle}
+                    </p>
+                    {count > 0 && (
+                      <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 border border-gray-600">
+                        <span className="text-[10px] font-mono font-bold" style={{ color }}>●</span>
+                        <span className="text-[10px] font-mono text-white">{count}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {isActive && (
+                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full rotate-45" style={{ backgroundColor: color }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

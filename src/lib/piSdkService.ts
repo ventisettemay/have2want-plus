@@ -396,3 +396,140 @@ export async function executePiSdkPayment(options: {
     };
   }
 }
+
+// ============================================================================
+// H2W PAYMENT MODEL (from v0.0 piPaymentService.ts)
+// Prezzo bene + spedizione (gratis >150π/km0, 8π) + servizi extra (chat 0.25π)
+// ============================================================================
+
+export interface H2WPaymentBreakdown {
+  itemPricePi: number;
+  shippingPi: number;
+  extraServicesPi: number;
+  ecoFeePi: number;
+  totalPi: number;
+  isKmZeroPickup: boolean;
+  freeShipping: boolean;
+}
+
+export interface ExtraService {
+  id: string;
+  name: string;
+  pricePi: number;
+  description?: string;
+}
+
+export const EXTRA_SERVICES: ExtraService[] = [
+  { id: 'chat_priority', name: 'Chat prioritaria con venditore', pricePi: 0.25, description: 'Accesso rapido alla chat per chiarimenti pre-acquisto' },
+  { id: 'extended_warranty', name: 'Garanzia estesa 30gg', pricePi: 1.00, description: 'Protezione aggiuntiva per 30 giorni oltre la consegna' },
+  { id: 'gift_wrap', name: 'Confezione regalo', pricePi: 0.50, description: 'Imballaggio regalo con biglietto personalizzato' },
+  { id: 'express_shipping', name: 'Spedizione express 24/48h', pricePi: 5.00, description: 'Consegna prioritaria dove disponibile' },
+];
+
+const FREE_SHIPPING_THRESHOLD_PI = 150;
+const STANDARD_SHIPPING_PI = 8;
+
+export function calculateH2WShipping(
+  itemPricePi: number,
+  isKmZeroPickup: boolean = false
+): { shippingPi: number; freeShipping: boolean; reason: string } {
+  if (isKmZeroPickup) {
+    return { shippingPi: 0, freeShipping: true, reason: 'Ritiro KM0 - nessuna spedizione' };
+  }
+  if (itemPricePi >= FREE_SHIPPING_THRESHOLD_PI) {
+    return { shippingPi: 0, freeShipping: true, reason: `Spedizione gratis per ordini ≥ ${FREE_SHIPPING_THRESHOLD_PI}π` };
+  }
+  return { shippingPi: STANDARD_SHIPPING_PI, freeShipping: false, reason: `Spedizione standard ${STANDARD_SHIPPING_PI}π` };
+}
+
+export function calculateH2WPaymentBreakdown(
+  itemPricePi: number,
+  options: {
+    isKmZeroPickup?: boolean;
+    extraServiceIds?: string[];
+    ecoFeePercent?: number;
+  } = {}
+): H2WPaymentBreakdown {
+  const { isKmZeroPickup = false, extraServiceIds = [], ecoFeePercent = 0.02 } = options;
+  
+  const shipping = calculateH2WShipping(itemPricePi, isKmZeroPickup);
+  const extraServicesPi = extraServiceIds.reduce((sum, id) => {
+    const svc = EXTRA_SERVICES.find(s => s.id === id);
+    return sum + (svc?.pricePi ?? 0);
+  }, 0);
+  
+  const ecoFeePi = itemPricePi * ecoFeePercent;
+  const totalPi = itemPricePi + shipping.shippingPi + extraServicesPi + ecoFeePi;
+  
+  return {
+    itemPricePi,
+    shippingPi: shipping.shippingPi,
+    extraServicesPi,
+    ecoFeePi,
+    totalPi,
+    isKmZeroPickup,
+    freeShipping: shipping.freeShipping,
+  };
+}
+
+export interface PaymentItemRequest {
+  listingId: string;
+  listingTitle: string;
+  sellerUsername: string;
+  buyerUsername: string;
+  itemPricePi: number;
+  isKmZeroPickup: boolean;
+  extraServiceIds?: string[];
+  recipientUsername?: string;
+  giftMessage?: string;
+}
+
+export interface PaymentResult {
+  success: boolean;
+  txId?: string;
+  paymentId?: string;
+  breakdown: H2WPaymentBreakdown;
+  error?: string;
+  isSimulated?: boolean;
+  sandbox?: boolean;
+}
+
+export async function executeH2WPayment(
+  request: PaymentItemRequest,
+  options: { sandbox?: boolean; requireLivePiBrowser?: boolean } = {}
+): Promise<PaymentResult> {
+  const breakdown = calculateH2WPaymentBreakdown(request.itemPricePi, {
+    isKmZeroPickup: request.isKmZeroPickup,
+    extraServiceIds: request.extraServiceIds,
+  });
+  
+  const memo = `H2W: ${request.listingTitle} @${request.sellerUsername}`;
+  const metadata = {
+    listingId: request.listingId,
+    sellerUsername: request.sellerUsername,
+    buyerUsername: request.buyerUsername,
+    isKmZeroPickup: request.isKmZeroPickup,
+    extraServices: request.extraServiceIds?.join(',') || '',
+    recipientUsername: request.recipientUsername || '',
+    giftMessage: request.giftMessage || '',
+    breakdown: JSON.stringify(breakdown),
+  };
+  
+  const payment = await executePiSdkPayment({
+    amount: breakdown.totalPi,
+    memo,
+    metadata,
+    sandbox: options.sandbox,
+    requireLivePiBrowser: options.requireLivePiBrowser,
+  });
+  
+  return {
+    success: payment.success,
+    txId: payment.txId,
+    paymentId: payment.paymentId,
+    breakdown,
+    error: payment.error,
+    isSimulated: payment.isSimulated,
+    sandbox: payment.sandbox,
+  };
+}

@@ -4,8 +4,13 @@
 // ============================================================================
 // Persistenza locale degli ordini P2P interni. Nessuna simulazione di pagamento:
 // un ordine resta "pending_payment" finché il server Pi non conferma la transazione.
+// Esteso con: acquisto visibilità (1/2/4 sett Pi), ban commerciale, logistica ordine
 
 import { calculateEcoFee } from './solidarityEconomy';
+import { createOrderLogistics, updateLogisticsStatus, confirmPickup } from './orderLogisticsService';
+import { executeH2WPayment, calculateH2WPaymentBreakdown, PaymentItemRequest } from './piSdkService';
+import { updateListingInCloud } from './firestoreService';
+import { ListingVisibilityLevel } from '@/types';
 
 export type MarketplaceOrderStatus = 'pending_payment' | 'paid' | 'cancelled';
 
@@ -193,6 +198,149 @@ export function updateMarketplaceOrderStatus(orderId: string, status: Marketplac
     status,
     updatedAt: new Date().toISOString(),
   };
+  orders[index] = updated;
+  writeOrders(orders);
+  return updated;
+}
+
+// ============================================================================
+// VISIBILITÀ ANNUNCIO (da v0.0 VisibilityManager.js)
+// Acquisto visibilità: STANDARD (base) → PREMIUM_ILLUMINATO (1/2/4 sett Pi)
+// Ban commerciale: OFF_SPENTO 99 anni
+// ============================================================================
+
+export type VisibilityDuration = '1_week' | '2_weeks' | '4_weeks';
+export type CommercialBanDuration = '99_years';
+
+export interface VisibilityPurchaseRequest {
+  listingId: string;
+  buyerUsername: string;
+  duration: VisibilityDuration;
+  pricePi: number;
+}
+
+export interface VisibilityPurchaseResult {
+  success: boolean;
+  visibilityLevel?: ListingVisibilityLevel;
+  expiresAt?: string;
+  txId?: string;
+  error?: string;
+}
+
+const VISIBILITY_PRICES: Record<VisibilityDuration, number> = {
+  '1_week': 5,
+  '2_weeks': 9,
+  '4_weeks': 15,
+};
+
+const VISIBILITY_DURATION_MS: Record<VisibilityDuration, number> = {
+  '1_week': 7 * 24 * 60 * 60 * 1000,
+  '2_weeks': 14 * 24 * 60 * 60 * 1000,
+  '4_weeks': 28 * 24 * 60 * 60 * 1000,
+};
+
+export async function purchaseListingVisibility(
+  request: VisibilityPurchaseRequest,
+  options: { sandbox?: boolean; requireLivePiBrowser?: boolean } = {}
+): Promise<VisibilityPurchaseResult> {
+  const pricePi = VISIBILITY_PRICES[request.duration];
+  if (request.pricePi !== pricePi) {
+    return { success: false, error: 'Prezzo visibilità non valido' };
+  }
+
+  const paymentRequest: PaymentItemRequest = {
+    listingId: request.listingId,
+    listingTitle: 'Acquisto visibilità PREMIUM_ILLUMINATO',
+    sellerUsername: 'SYSTEM',
+    buyerUsername: request.buyerUsername,
+    itemPricePi: pricePi,
+    isKmZeroPickup: false,
+  };
+
+  const payment = await executeH2WPayment(paymentRequest, options);
+  if (!payment.success) {
+    return { success: false, error: payment.error || 'Pagamento visibilità fallito' };
+  }
+
+  const expiresAt = new Date(Date.now() + VISIBILITY_DURATION_MS[request.duration]).toISOString();
+  const visibilityLevel: ListingVisibilityLevel = 'PREMIUM_ILLUMINATO';
+
+  try {
+    await updateListingInCloud(request.listingId, {
+      visibility_level: visibilityLevel,
+      visibility_expires_at: expiresAt,
+    });
+  } catch (err: any) {
+    console.error('[Visibility] Errore aggiornamento cloud:', err);
+    return { success: false, error: 'Errore attivazione visibilità su cloud' };
+  }
+
+  return {
+    success: true,
+    visibilityLevel,
+    expiresAt,
+    txId: payment.txId,
+  };
+}
+
+export async function executeCommercialBan(
+  listingId: string,
+  adminUsername: string,
+  reason: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!adminUsername) return { success: false, error: 'Admin non autenticato' };
+
+  const expiresAt = new Date(Date.now() + 99 * 365 * 24 * 60 * 60 * 1000).toISOString();
+  const visibilityLevel: ListingVisibilityLevel = 'OFF_SPENTO';
+
+  try {
+    await updateListingInCloud(listingId, {
+      visibility_level: visibilityLevel,
+      visibility_expires_at: expiresAt,
+      ban_reason: reason,
+      banned_by: adminUsername,
+      banned_at: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    console.error('[CommercialBan] Errore aggiornamento cloud:', err);
+    return { success: false, error: 'Errore ban commerciale su cloud' };
+  }
+
+  return { success: true };
+}
+
+// ============================================================================
+// LOGISTICA ORDINE (integrazione orderLogisticsService)
+// ============================================================================
+
+export function createOrderWithLogistics(input: MarketplaceOrderInput) {
+  const baseOrder = createMarketplaceOrder(input);
+  return createOrderLogistics(baseOrder);
+}
+
+export function updateOrderLogistics(
+  orderId: string,
+  newStatus: 'pagato_in_preparazione' | 'spedito' | 'in_consegna' | 'completato_ritirato' | 'contestato',
+  extra?: { carrier?: string; estimatedDelivery?: string; location?: string }
+) {
+  const orders = readOrders();
+  const index = orders.findIndex((order) => order.id === orderId);
+  if (index < 0) return null;
+
+  const updated = updateLogisticsStatus(orders[index], newStatus, extra);
+  orders[index] = updated;
+  writeOrders(orders);
+  return updated;
+}
+
+export function confirmOrderQRPickup(orderId: string, qrCode: string) {
+  const orders = readOrders();
+  const index = orders.findIndex((order) => order.id === orderId);
+  if (index < 0) return null;
+
+  const updated = confirmPickup(orders[index]);
+  if (!updated.qrPickupValidated) return null;
+
   orders[index] = updated;
   writeOrders(orders);
   return updated;
