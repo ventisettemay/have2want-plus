@@ -714,7 +714,7 @@ export default function Urbano3D({
             type: 'raster',
             source: 'satellite-base',
             minzoom: 0,
-            maxzoom: 20,
+            maxzoom: 21,
           },
           {
             id: '3d-buildings',

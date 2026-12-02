@@ -49,11 +49,48 @@ export default function StreetView360Modal({
 
   const hasValidCoords = typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng);
 
-  // Google Street View (vista principale se configurata) — fallback Panoramax gratuito
-  const googleMapsKey = (import.meta as any)?.env?.VITE_GOOGLE_MAPS_API_KEY;
-  const googleStreetViewUrl = (googleMapsKey && hasValidCoords)
-    ? `https://www.google.com/maps/embed/v1/streetview?location=${lat},${lng}&heading=${heading}&pitch=0&fov=90&key=${googleMapsKey}`
-    : null;
+  // Mapillary (sorgente 360° principale) — Panoramax fallback gratuito (zero dipendenze Google)
+  const mapillaryToken = (import.meta as any)?.env?.VITE_MAPILLARY_ACCESS_TOKEN;
+  const [mapillaryUrl, setMapillaryUrl] = useState<string | null>(null);
+  const [mapillaryLoading, setMapillaryLoading] = useState<boolean>(true);
+  const [hasMapillaryPhoto, setHasMapillaryPhoto] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen || !hasValidCoords || !mapillaryToken) {
+      setMapillaryLoading(false);
+      setHasMapillaryPhoto(false);
+      setMapillaryUrl(null);
+      return;
+    }
+    let isMounted = true;
+    async function fetchMapillaryData() {
+      setMapillaryLoading(true);
+      setHasMapillaryPhoto(false);
+      setMapillaryUrl(null);
+      try {
+        const delta = 0.002;
+        const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
+        const res = await fetch(
+          `https://graph.mapillary.com/images?access_token=${mapillaryToken}&fields=id&bbox=${bbox}&limit=1`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const imageId = data?.data?.[0]?.id;
+          if (isMounted && imageId) {
+            setMapillaryUrl(`https://www.mapillary.com/embed?image_key=${encodeURIComponent(String(imageId))}&style=photo`);
+            setHasMapillaryPhoto(true);
+          }
+        }
+      } catch (err) {
+        console.warn('Errore fetch Mapillary:', err);
+      } finally {
+        if (isMounted) setMapillaryLoading(false);
+      }
+    }
+    fetchMapillaryData();
+    return () => { isMounted = false; };
+  }, [isOpen, hasValidCoords, mapillaryToken, lat, lng]);
 
   useEffect(() => {
     if (!isOpen || !hasValidCoords) {
@@ -266,15 +303,22 @@ export default function StreetView360Modal({
           </div>
         ) : (
           <>
-            {/* Google Street View (principale se configurata) / Panoramax (fallback gratuito) */}
-            {googleStreetViewUrl ? (
+            {/* Mapillary 360° (principale) / Panoramax (fallback gratuito) */}
+            {mapillaryUrl ? (
               <iframe
-                src={googleStreetViewUrl}
-                title="Google Street View 360"
+                src={mapillaryUrl}
+                title="Mapillary 360 Street View"
                 className="w-full h-full border-none"
                 allow="geolocation; accelerometer; gyroscope"
                 allowFullScreen
               />
+            ) : mapillaryLoading ? (
+              <div className="w-full h-full relative flex items-center justify-center bg-black">
+                <div className="text-center px-4">
+                  <div className="inline-block w-9 h-9 border-4 border-[#00ff66] border-t-transparent rounded-full animate-spin mb-3" />
+                  <p className="text-sm font-bold text-zinc-300">Ricerca immagini 360° Mapillary in corso...</p>
+                </div>
+              </div>
             ) : panoramaxLoading ? (
               <div className="w-full h-full relative flex items-center justify-center bg-black">
                 <div className="text-center px-4">
