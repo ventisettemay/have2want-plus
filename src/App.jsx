@@ -1050,15 +1050,15 @@ function Have2WantPlusMain() {
     }
   }, []);
 
-  // Sincronizza lo swipe orizzontale con lo stato delle linguette/pagina attiva
+  // Ascolta lo scroll manuale (swipe) e aggiorna lo stato per sincronizzare le linguette
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
     const handleScroll = () => {
       const scrollLeft = container.scrollLeft;
-      const pageWidth = window.innerWidth;
-      // Calcola l'indice della pagina più vicina in base allo scroll corrente
+      // Calcola la larghezza reale di una pagina includendo il padding (scrollWidth / lunghezza)
+      const pageWidth = container.scrollWidth / PAGE_ORDER.length;
       const newIndex = Math.round(scrollLeft / pageWidth);
 
       if (newIndex >= 0 && newIndex < PAGE_ORDER.length && newIndex !== currentPageIndex) {
@@ -1070,7 +1070,7 @@ function Have2WantPlusMain() {
       }
     };
 
-    // Debounce per evitare aggiornamenti di stato troppo frequenti durante lo swipe
+    // Debounce per evitare aggiornamenti di stato eccessivi durante lo scorrimento fluido
     let scrollTimeout;
     const throttledScroll = () => {
       clearTimeout(scrollTimeout);
