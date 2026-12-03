@@ -880,25 +880,22 @@ import { AdBannerSlot, useRewardedAd } from "./ads/AdBannerSlot";
 //   1 pubblicità finale per pubblicare.
 // - Commerciante: pacchetto a pagamento con pubblicazione VIP (nessun ad).
 function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
+  // Tutti gli hook sono chiamati in modo incondizionato al top-level (nessun return anticipato).
   const unlockedAd = useRewardedAd("creator-step-unlock");
   const finalAd = useRewardedAd("creator-final-publish");
   const [unlocked, setUnlocked] = useState(false);
   const [published, setPublished] = useState(false);
 
-  if (isMerchant) {
-    return (
-      <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-amber-500/40 bg-gradient-to-br from-amber-950/90 to-zinc-950/95 p-3 shadow-2xl">
-        <div className="flex items-center gap-1.5 mb-1">
-          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-amber-300 border border-amber-500/40">VIP</span>
-          <span className="text-[10px] text-amber-200/80 uppercase tracking-wider">Commerciante</span>
-        </div>
-        <div className="text-xs font-black text-white">Pacchetto a pagamento</div>
-        <p className="text-[10px] text-amber-100/80 mt-0.5">Pubblicazione VIP senza pubblicità, tutti i passaggi (1..6) sbloccati.</p>
+  return isMerchant ? (
+    <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-amber-500/40 bg-gradient-to-br from-amber-950/90 to-zinc-950/95 p-3 shadow-2xl">
+      <div className="flex items-center gap-1.5 mb-1">
+        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-amber-300 border border-amber-500/40">VIP</span>
+        <span className="text-[10px] text-amber-200/80 uppercase tracking-wider">Commerciante</span>
       </div>
-    );
-  }
-
-  return (
+      <div className="text-xs font-black text-white">Pacchetto a pagamento</div>
+      <p className="text-[10px] text-amber-100/80 mt-0.5">Pubblicazione VIP senza pubblicità, tutti i passaggi (1..6) sbloccati.</p>
+    </div>
+  ) : (
     <>
       <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl space-y-2">
         <div className="flex items-center justify-between">
@@ -938,7 +935,6 @@ function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
       <AdBannerSlot placement="creator-access" variant="inline" className="fixed bottom-4 left-4 z-[60] w-72 max-w-[calc(100vw-2rem)]" />
       {unlockedAd.overlay}
       {finalAd.overlay}
-      {rewardedAdOverlay}
     </>
   );
 }
