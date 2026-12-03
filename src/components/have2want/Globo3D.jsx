@@ -284,6 +284,16 @@ const Globo3D = forwardRef(({
   );
   const [isRefreshingSatellites, setIsRefreshingSatellites] = useState(false);
 
+  // [H2W-1.1 fix #321] Esponi flyToCountry via ref al parent (MapView3DContainer) DELEGANDO a flyToCountryRef.current.
+  // L'imperative handle DEVE stare al top-level incondizionato (prima di qualsiasi return), NON dentro useEffect.
+  useImperativeHandle(ref, () => ({
+    flyToCountry: (country, onArrivedCallback, triggerZoneArrival) => {
+      if (flyToCountryRef.current) {
+        flyToCountryRef.current(country, onArrivedCallback, triggerZoneArrival);
+      }
+    },
+  }));
+
   // Helper per creare badge compatto per la bandiera e il nome nazione (con indicatore annunci presenti)
   const createCountrySprite = (country, isSelected, listingsCount = 0) => {
     const canvas = document.createElement('canvas');
@@ -2144,12 +2154,9 @@ const Globo3D = forwardRef(({
     };
     flyToCountryRef.current = flyToCountry;
 
-    // Esponi flyToCountry via ref per permettere al parent (MapView3DContainer) di ruotare il globo su coordinate GPS
-    useImperativeHandle(ref, () => ({
-      flyToCountry: (country, onArrivedCallback, triggerZoneArrival) => {
-        flyToCountry(country, onArrivedCallback, triggerZoneArrival);
-      },
-    }));
+    // NOTA [H2W-1.1 fix #321]: useImperativeHandle spostato al top-level incondizionato del componente.
+    // Non può stare dentro useEffect (hook fuori render = Minified React error #321).
+    // flyToCountry è persistito in flyToCountryRef.current e delegato dall'imperative handle top-level.
 
     // Funzione Fly-To su un satellite specifico nello spazio con inquadratura ravvicinata.
     // Uso: flyToSatellite(satId, true) forza l'inquadratura ravvicinata sul satellite.
