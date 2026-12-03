@@ -29,7 +29,7 @@ const FILTER_CLASSES = {
   },
 };
 
-export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeather, place, country, inline = false }) {
+export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeather, place, country, inline = false, onAlertToEmergency }) {
   const [weather, setWeather] = useState(initialWeather || null);
   const [marineWeather, setMarineWeather] = useState(null);
   const [isLoading, setIsLoading] = useState(!initialWeather);
@@ -186,7 +186,14 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {getLocalTimeString(targetPlace?.timezone || 'UTC')}</span>
                   </div>
                 </div>
-                <button onClick={() => toast.info('Allerta inviata a canale EMERGENCY / Soccorso per queste coordinate', { duration: 3000 })} className="p-1.5 rounded-lg bg-black/30 hover:bg-black/50 text-${alert.color}-200 transition-colors" title="Notifica canale Soccorso">
+                <button onClick={() => {
+                  const alertPayload = { ...alert, coords: { lat: targetPlace?.lat, lng: targetPlace?.lng }, place: targetPlace?.name, countryName: targetPlace?.countryName };
+                  if (onAlertToEmergency) {
+                    onAlertToEmergency(alertPayload);
+                  } else {
+                    toast.info('Allerta inviata al canale Soccorso per queste coordinate', { duration: 3000 });
+                  }
+                }} className="p-1.5 rounded-lg bg-black/30 hover:bg-black/50 text-${alert.color}-200 transition-colors" title="Invia al canale Soccorso">
                   <AlertTriangle className="w-4 h-4" />
                 </button>
               </div>

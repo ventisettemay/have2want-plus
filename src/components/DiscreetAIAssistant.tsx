@@ -46,23 +46,23 @@ export function WelcomeTechnologyCard() {
   return (
     <div className="bg-gray-900 text-white p-4 rounded-xl border border-blue-500 shadow-lg my-4">
       <h3 className="text-lg font-bold text-blue-400 mb-2 flex items-center gap-2">
-        <span>✨ Piattaforma Avanzata Testnet Attiva</span>
+        <span>✨ Assistente Virtuale</span>
       </h3>
       <p className="text-sm text-gray-300 mb-3">
         Benvenuto nel marketplace. Puoi interagire liberamente <strong>digitando</strong>, parlando a <strong>voce</strong> o <strong>allegando foto</strong>:
       </p>
       <ul className="text-xs space-y-2 text-gray-400">
         <li>
-          🎙️ <strong className="text-white">Conversational Search & Dettatura:</strong> Puoi cercare e interagire parlando al microfono. La voce viene elaborata all'istante on-device nel rispetto della privacy.
+          🎙️ <strong className="text-white">Ricerca Vocale:</strong> Cerca e interagisci parlando al microfono. La voce viene elaborata sul dispositivo nel rispetto della privacy.
         </li>
         <li>
-          📷 <strong className="text-white">Visual & Photo Recognition:</strong> Puoi scattare o caricare foto di articoli per classificazione immediata, verifica conformità e pubblicazione istantanea.
+          📷 <strong className="text-white">Ricerca per Foto:</strong> Scatta o carica foto di articoli per classificarli e pubblicarli all'istante.
         </li>
         <li>
-          🧠 <strong className="text-white">AI Guardian Shield:</strong> Tutti i contenuti del catalogo sono monitorati e validati in tempo reale da algoritmi di intelligenza artificiale per assicurare un ambiente conforme e protetto.
+          🧠 <strong className="text-white">Controlli di Sicurezza:</strong> Tutti i contenuti del catalogo sono monitorati in tempo reale per un ambiente conforme e protetto.
         </li>
         <li>
-          📍 <strong className="text-white">Geospatial Proximity:</strong> Calcolo automatico della distanza geospaziale Haversine basato su coordinate GPS, con prossimità esatta in chilometri.
+          📍 <strong className="text-white">Prossimità Geografica:</strong> Distanza calcolata automaticamente in chilometri dalla tua posizione.
         </li>
       </ul>
     </div>
@@ -77,7 +77,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: "ai",
-      text: "Assistente Ufficiale Testnet & Simply Discreet attivo.\nI tuoi comandi possono essere digitati o impartiti a voce tramite il microfono.\nGestione dati: Flat DB con calcolo geospaziale Haversine e conformità informativa 18+.",
+      text: "Assistente virtuale attivo.\nI tuoi comandi possono essere digitati o impartiti a voce tramite il microfono.",
     },
   ]);
   const [inputQuery, setInputQuery] = useState("");
@@ -370,7 +370,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
           ...nextMessages,
           {
             sender: "ai",
-            text: `📷 [Analisi Visiva AI Guardian]\n- Riconoscimento elemento: "${cleanName}"\n- Calcolo geospaziale: Haversine attivo su GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})\n- Integrità e Conformità: Superato con successo.\n- Puoi interrogare il catalogo per scambi simili o confermarne la pubblicazione.`,
+            text: `📷 [Analisi Foto]\n- Riconoscimento elemento: "${cleanName}"\n- Calcolo distanza: posizione rilevata (${lat.toFixed(4)}, ${lng.toFixed(4)})\n- Integrità e Conformità: Superato con successo.\n- Puoi interrogare il catalogo per scambi simili o confermarne la pubblicazione.`,
             imageUrl: currentImg.dataUrl,
             suggestedAction: {
               label: "Esplora annunci simili nel catalogo",
@@ -433,13 +433,13 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-100">Assistente Ufficiale Testnet</h3>
+                <h3 className="text-sm font-bold text-slate-100">Assistente Virtuale</h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> Intent Engine
+                  <ShieldCheck className="w-3 h-3" /> Online
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <span>Coordinate: {userCoords.lat.toFixed(2)}, {userCoords.lng.toFixed(2)}</span>
+                <span>Posizione: {userCoords.lat.toFixed(2)}, {userCoords.lng.toFixed(2)}</span>
                 <span className="text-slate-600">•</span>
                 <span className={gpsStatus === "gps_active" ? "text-cyan-400" : "text-amber-400"}>
                   {gpsStatus === "gps_active" ? "GPS Rilevato" : "Posizione Stimata"}
@@ -450,18 +450,18 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
           <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
             <Navigation className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Haversine Attivo</span>
+            <span>Posizione Attiva</span>
           </div>
         </div>
 
         {/* AI Protection Badge */}
         <div className="ai-protection-badge px-3 py-2 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-xs text-cyan-200 leading-relaxed">
-          <p>🧠 <strong>AI Guardian Shield:</strong> Tutti i contenuti disponibili nel catalogo sono validati e monitorati in tempo reale da algoritmi di intelligenza artificiale per garantire un ambiente conforme e sicuro.</p>
+          <p>🧠 <strong>Ambiente Protetto:</strong> Tutti i contenuti del catalogo sono monitorati in tempo reale per garantire un ambiente conforme e sicuro.</p>
         </div>
 
         {/* Results Header: Dynamic Data Enrichment */}
         <header className="results-header px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-slate-400 text-xs">
-          <p className="text-sm italic">⚡ <strong>Dynamic Data Enrichment:</strong> Elenco generato istantaneamente tramite sistemi automatizzati di recupero multimediale e geolocalizzazione geospaziale attiva.</p>
+          <p className="text-sm italic">⚡ <strong>Risultati in tempo reale:</strong> Elenco aggiornato istantaneamente con dati multimediali e geolocalizzazione attiva.</p>
         </header>
       </div>
 
@@ -543,7 +543,10 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
               {m.suggestedAction && (
                 <button
-                  onClick={() => onNavigate(m.suggestedAction!.target)}
+                  onClick={() => onNavigate(m.suggestedAction!.target, {
+                    verticalLevel: m.suggestedAction!.verticalLevel,
+                    targetCoords: m.suggestedAction!.targetCoords,
+                  })}
                   className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 text-[11px] transition-all cursor-pointer"
                 >
                   <span>{m.suggestedAction.label}</span>
@@ -656,10 +659,10 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
       {/* Secure Conversational Search Info & Multimodal Triad */}
       <div className="pt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 border-t border-slate-800/60 text-xs text-gray-400">
         <span className="leading-normal">
-          🎙️ <strong>Triplice Interazione Attiva:</strong> Puoi digitare, parlare al microfono con invio automatico su silenzio o allegare foto per analisi e pubblicazione geospaziale immediata.
+          🎙️ <strong>Interazione Multipla:</strong> Puoi digitare, parlare al microfono o allegare foto per analisi e pubblicazione.
         </span>
         <span className="text-[11px] text-cyan-400 shrink-0 font-medium">
-          🛡️ Privacy On-Device & AI Guardian
+          🛡️ Privacy Protetta
         </span>
       </div>
     </div>

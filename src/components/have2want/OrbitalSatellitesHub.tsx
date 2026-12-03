@@ -138,7 +138,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Annunci utenti HAVE2WANT, compravendita P2P, pagamenti Pi',
       icon: ShoppingBag,
       color: 'from-amber-500 to-orange-600',
-      badge: 'MARKETPLACE INTERNO',
+      badge: 'Mercato Interno',
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
     },
     {
@@ -148,7 +148,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Ricerca prodotti Amazon/eBay, link affiliati, commissioni crypto',
       icon: Globe,
       color: 'from-amber-500 to-yellow-600',
-      badge: 'MARKET ESTERNO',
+      badge: 'Mercato Esterno',
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
     },
     {
@@ -158,7 +158,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Chat privata, note vocali, gruppi quartiere e videochiamate P2P (PiChatUnifiedHub + VideoChatModal)',
       icon: Mic,
       color: 'from-emerald-500 to-green-600',
-      badge: 'CHAT & CALL',
+      badge: 'Chat & Videochiamate',
       badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     },
     {
@@ -168,7 +168,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi (anche con AI)',
       icon: Megaphone,
       color: 'from-purple-500 to-fuchsia-600',
-      badge: 'ADV VIP + AI',
+      badge: 'Pubblicità VIP',
       badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
     },
     {
@@ -198,7 +198,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Canale video, musica e creazione video AI (senza pubblicità commerciale)',
       icon: Cpu,
       color: 'from-rose-500 to-pink-600',
-      badge: 'AI CREATOR • MUSIC • VIDEO',
+      badge: 'Contenuti AI',
       badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
     },
     {
@@ -208,7 +208,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Ponte per collegare fino a 3 app esterne',
       icon: Zap,
       color: 'from-violet-500 to-purple-600',
-      badge: 'ACTIONFLOW HUB',
+      badge: 'Missioni',
       badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
     },
     {
@@ -218,7 +218,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Market globali filtrati per Paese, partner convenzionati, card prepagate e link di affiliazione',
       icon: Globe,
       color: 'from-amber-500 to-yellow-600',
-      badge: 'MARKET ESTERNO',
+      badge: 'Mercato Esterno',
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
     },
     {
@@ -228,7 +228,7 @@ export default function OrbitalSatellitesHub({
       desc: 'Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi (anche con AI)',
       icon: MegaphoneIcon,
       color: 'from-amber-500 to-yellow-600',
-      badge: 'CREATOR ADS VIP',
+      badge: 'Pubblicità VIP',
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
     },
     {

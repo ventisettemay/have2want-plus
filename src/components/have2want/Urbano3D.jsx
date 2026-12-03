@@ -1483,17 +1483,17 @@ export default function Urbano3D({
 
     // Canali satellite da mostrare come PIN sulla mappa 3D
     const satelliteChannels = [
-      { id: 'CREATOR_ADS', label: 'CREATOR ADS', icon: '📢', color: CHANNEL_TO_COLOR.CREATOR_ADS || '#ffd700' },
-      { id: 'DEFIANCE_PULSE', label: 'DEFIANCE PULSE', icon: '🎬', color: CHANNEL_TO_COLOR.DEFIANCE_PULSE || '#ec4899' },
-      { id: 'SUPERMARKET', label: 'MARKETPLACE', icon: '🛒', color: CHANNEL_TO_COLOR.SUPERMARKET || '#a855f7' },
+      { id: 'CREATOR_ADS', label: 'Pubblicità', icon: '📢', color: CHANNEL_TO_COLOR.CREATOR_ADS || '#ffd700' },
+      { id: 'DEFIANCE_PULSE', label: 'Creator', icon: '🎬', color: CHANNEL_TO_COLOR.DEFIANCE_PULSE || '#ec4899' },
+      { id: 'SUPERMARKET', label: 'Marketplace', icon: '🛒', color: CHANNEL_TO_COLOR.SUPERMARKET || '#a855f7' },
       { id: 'KMZERO', label: 'KM 0', icon: '🌾', color: CHANNEL_TO_COLOR.KMZERO || '#10b981' },
-      { id: 'EMERGENCY', label: 'EMERGENZA', icon: '🚨', color: CHANNEL_TO_COLOR.EMERGENCY || '#ef4444' },
-      { id: 'MAP', label: 'MAPPA 3D', icon: '🗺️', color: CHANNEL_TO_COLOR.MAP || '#06b6d4' },
-      { id: 'WEATHER', label: 'METEO LIVE', icon: '🌤️', color: CHANNEL_TO_COLOR.WEATHER || '#38bdf8' },
-      { id: 'ACTIONFLOW', label: 'ACTIONFLOW', icon: '🎮', color: CHANNEL_TO_COLOR.ACTIONFLOW || '#8b5cf6' },
-      { id: 'CHAT', label: 'CHAT', icon: '💬', color: CHANNEL_TO_COLOR.CHAT || '#22c55e' },
-      { id: 'EXTERNAL', label: 'MARKET ESTERNI', icon: '🌐', color: CHANNEL_TO_COLOR.EXTERNAL || '#f97316' },
-      { id: 'PUBLISH_STORE', label: 'VETRINE', icon: '🏪', color: CHANNEL_TO_COLOR.PUBLISH_STORE || '#8b5cf6' },
+      { id: 'EMERGENCY', label: 'Soccorso', icon: '🚨', color: CHANNEL_TO_COLOR.EMERGENCY || '#ef4444' },
+      { id: 'MAP', label: 'Mappa 3D', icon: '🗺️', color: CHANNEL_TO_COLOR.MAP || '#06b6d4' },
+      { id: 'WEATHER', label: 'Meteo', icon: '🌤️', color: CHANNEL_TO_COLOR.WEATHER || '#38bdf8' },
+      { id: 'ACTIONFLOW', label: 'Missioni', icon: '🎮', color: CHANNEL_TO_COLOR.ACTIONFLOW || '#8b5cf6' },
+      { id: 'CHAT', label: 'Chat', icon: '💬', color: CHANNEL_TO_COLOR.CHAT || '#22c55e' },
+      { id: 'EXTERNAL', label: 'Mercato Esterno', icon: '🌐', color: CHANNEL_TO_COLOR.EXTERNAL || '#f97316' },
+      { id: 'PUBLISH_STORE', label: 'Vetrine', icon: '🏪', color: CHANNEL_TO_COLOR.PUBLISH_STORE || '#8b5cf6' },
     ];
 
     // Pulisci marker satelliti esistenti

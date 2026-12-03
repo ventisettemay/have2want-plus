@@ -10,7 +10,8 @@ import {
   X,
   ChevronRight,
   Globe2,
-  Lock
+  Lock,
+  AlertTriangle
 } from 'lucide-react';
 import {
   WORLD_EMERGENCY_SERVICES,
@@ -22,12 +23,18 @@ interface WorldEmergencyModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultCountryCode?: string;
+  /** Allerte meteo inoltrate dal LiveWeatherModal (canale EMERGENCY / Soccorso) */
+  weatherAlerts?: Array<{ label?: string; level?: string; icon?: string; desc?: string; coords?: { lat: number; lng: number }; place?: string; countryName?: string }>;
+  /** Modalità inline: rende senza fixed inset-0, per paginazione fluida su sfondo LED */
+  inline?: boolean;
 }
 
 export default function WorldEmergencyModal({
   isOpen,
   onClose,
-  defaultCountryCode = 'GLOBAL'
+  defaultCountryCode = 'GLOBAL',
+  weatherAlerts = [],
+  inline = false
 }: WorldEmergencyModalProps) {
   const resolveCode = (raw?: string) => {
     const upper = String(raw || '').trim().toUpperCase();
@@ -52,7 +59,7 @@ export default function WorldEmergencyModal({
   const emergencyEntries = Object.entries(WORLD_EMERGENCY_SERVICES);
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in font-sans">
+    <div className={inline ? "w-full animate-fade-in font-sans" : "fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in font-sans"}>
       <div className="w-full max-w-lg bg-slate-900 border border-red-500/30 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header con selettore nazione */}
         <div className="p-5 bg-gradient-to-r from-red-950/80 via-slate-900 to-slate-900 border-b border-red-500/20 flex items-center justify-between">
@@ -76,6 +83,32 @@ export default function WorldEmergencyModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Allerte Meteo inoltrate dal canale Meteo (EMERGENCY / Soccorso) */}
+        {weatherAlerts.length > 0 && (
+          <div className="px-5 py-3 bg-red-950/30 border-b border-red-500/30 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-red-300">
+              <AlertTriangle className="w-4 h-4" /> Allerte Meteo Attive
+            </div>
+            {weatherAlerts.map((alert, idx) => (
+              <div key={idx} className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{alert.icon || '⚠️'}</span>
+                  <span className="text-xs font-bold text-red-200">{alert.label || 'Allerta'}</span>
+                  {alert.level && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-500/30 text-red-100 border border-red-500/50">{alert.level}</span>
+                  )}
+                </div>
+                {alert.desc && <p className="text-[11px] text-red-100/90 mt-1 leading-snug">{alert.desc}</p>}
+                {(alert.place || alert.coords) && (
+                  <p className="text-[10px] text-red-300/80 mt-1 font-mono">
+                    {alert.place || alert.countryName || 'Area'}: {alert.coords?.lat?.toFixed(4)}, {alert.coords?.lng?.toFixed(4)}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Selettore Nazione (36+ Paesi + Standard Internazionale 112) */}
         <div className="px-5 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between gap-3">

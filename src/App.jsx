@@ -164,7 +164,7 @@ Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
 // Corpi identici all'originale, solo aggiunta di props esatte per stabilità React.
 // ============================================================================
 
-const MeteoPage = ({ selectedCountry, targetCoords, sponsoredBusinesses = [] }) => (
+const MeteoPage = ({ selectedCountry, targetCoords, sponsoredBusinesses = [], onAlertToEmergency }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-sky-50 dark:bg-sky-950/20">
     <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8">
       <div className="max-w-5xl mx-auto">
@@ -196,6 +196,7 @@ const MeteoPage = ({ selectedCountry, targetCoords, sponsoredBusinesses = [] }) 
           place={selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
           country={selectedCountry || null}
           weatherEffectsEnabled={true}
+          onAlertToEmergency={onAlertToEmergency}
         />
       </div>
     </div>
@@ -391,7 +392,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
                       <MapPin className="w-3 h-3" />
                       <span>{item.pinCoords.lat.toFixed(4)}, {item.pinCoords.lng.toFixed(4)}</span>
                       <span className="text-rose-500/50">•</span>
-                      <span className="font-mono text-[10px]">{item.isAiGenerated ? 'AI Demo' : 'Creator'}</span>
+                      <span className="font-mono text-[10px]">{item.isAiGenerated ? 'AI' : 'Creator'}</span>
                     </div>
                   )}
                 </div>
@@ -580,7 +581,7 @@ const VetrinaPinPage = ({ currentUser, sponsoredBusinesses = [] }) => (
   </div>
 );
 
-const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [] }) => (
+const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -600,6 +601,7 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [] }) => (
         isOpen={true}
         onClose={() => navigateToPage(HOME_INDEX)}
         defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
+        weatherAlerts={weatherAlerts}
         inline={true}
       />
     </div>
@@ -867,7 +869,7 @@ const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isD
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Marketplace Interno</h1>
-            <p className="text-sm text-purple-600/80 dark:text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
+            <p className="text-sm text-purple-600/80 dark:text-purple-400/80">Merce comune, baratto e lavoro</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -922,7 +924,7 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Market Esterni</h1>
-              <p className="text-sm text-orange-600/80 dark:text-orange-400/80">Partner, Gift Card, eSIM, Wallet · ordinati per commissione</p>
+              <p className="text-sm text-orange-600/80 dark:text-orange-400/80">Partner, Gift Card, eSIM, Wallet</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -946,7 +948,7 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
               π Apri in Pi
             </button>
             <span className="px-2 py-1 rounded-full text-[10px] text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
-              {countryCode} · {channelLabel(getArrivalChannel())}
+              {countryCode}
             </span>
           </div>
         </div>
@@ -1108,6 +1110,8 @@ function Have2WantPlusMain() {
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Mappa, 2=Meteo
   const [targetCoords, setTargetCoords] = useState(null);
+  // Allerte meteo inoltrate al canale EMERGENCY / Soccorso (pagina 0)
+  const [weatherAlerts, setWeatherAlerts] = useState([]);
   // Azione comando per il Globo (eseguita da MapView3DContainer)
   const [globeAction, setGlobeAction] = useState(null);
   const globeActionSeq = useRef(0);
@@ -1741,7 +1745,7 @@ function Have2WantPlusMain() {
     );
 
     switch (index) {
-      case 0: return shell(SoccorsoPage({ selectedCountry, sponsoredBusinesses }));
+      case 0: return shell(SoccorsoPage({ selectedCountry, sponsoredBusinesses, weatherAlerts }));
       case 1: return shell(VetrinaPinPage({ currentUser: user, sponsoredBusinesses }));
       case 2: return shell(PubblicitaPage({ currentUser: user, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses }));
       case 3: return shell(DefiancePage({
@@ -1952,7 +1956,15 @@ function Have2WantPlusMain() {
                 onBack: goVerticalDown,
                 onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
                 active: true,
-                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} sponsoredBusinesses={sponsoredBusinesses} />,
+                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} sponsoredBusinesses={sponsoredBusinesses} onAlertToEmergency={(alert) => {
+                  setWeatherAlerts((prev) => {
+                    const filtered = prev.filter((a) => a.type !== alert.type);
+                    return [...filtered, alert].slice(-6);
+                  });
+                  setVerticalLevel(0);
+                  navigateToPage(0);
+                  toast.success('Allerta inoltrata al canale Soccorso', { duration: 3000 });
+                }} />,
               })}
             </div>
           )}
@@ -2076,7 +2088,7 @@ function Have2WantPlusMain() {
         <DiscreetAIAssistant
           listings={listings}
           guides={guides}
-          onNavigateToSection={(target, options) => {
+          onNavigate={(target, options) => {
             // Navigazione per indice pagina (0-10) dalle nuove intent AI
             if (typeof target === 'number' && target >= 0 && target < PAGE_ORDER.length) {
               navigateToPage(target);
@@ -2087,6 +2099,19 @@ function Have2WantPlusMain() {
                 setTargetCoords(options.targetCoords);
                 const country = resolveCountryFromCoords(options.targetCoords.lat, options.targetCoords.lng);
                 if (country) setSelectedCountry(country);
+                // Fly-to reale sul Globo 3D (coordinate dalla intent AI)
+                if (globeRef.current?.flyToCountry) {
+                  globeRef.current.flyToCountry(
+                    country || { lat: options.targetCoords.lat, lng: options.targetCoords.lng, name: 'Area richiesta', code: country?.code || 'USER' },
+                    (arrivedCountry) => {
+                      if (arrivedCountry) {
+                        setSelectedCountry(arrivedCountry);
+                        setTargetCoords({ lat: arrivedCountry.lat, lng: arrivedCountry.lng });
+                      }
+                    },
+                    true
+                  );
+                }
               }
               return;
             }
