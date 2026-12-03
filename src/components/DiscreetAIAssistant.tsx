@@ -18,12 +18,12 @@ import {
   Paperclip
 } from "lucide-react";
 import { HaveWantListing, SalvavatuttoGuide } from "../types";
-import { classifyIntent, processTestnetRequest, ProcessedProduct } from "../lib/testnetEngine";
+import { classifyIntent, processTestnetRequest, ProcessedProduct, IntentResult } from "../lib/testnetEngine";
 
 interface DiscreetAIAssistantProps {
   listings: HaveWantListing[];
   guides: SalvavatuttoGuide[];
-  onNavigate: (target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB") => void;
+  onNavigate: (target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB" | number, options?: { verticalLevel?: 0 | 1 | 2; targetCoords?: { lat: number; lng: number } }) => void;
 }
 
 interface Message {
@@ -35,7 +35,9 @@ interface Message {
   productPayload?: ProcessedProduct;
   suggestedAction?: {
     label: string;
-    target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB";
+    target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB" | number;
+    verticalLevel?: 0 | 1 | 2;
+    targetCoords?: { lat: number; lng: number };
   };
 }
 
@@ -317,7 +319,28 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
     // 1. Verifica Intent sul Flat DB Testnet tramite Haversine e regole tassative
     const intentResult = classifyIntent(queryToSend, lat, lng);
 
+    // Helper per creare suggestedAction dai nuovi intent di navigazione
+    const createNavAction = (intent: IntentResult): Message["suggestedAction"] | undefined => {
+      if (intent.targetPageIndex !== undefined) {
+        return {
+          label: `Vai a ${intent.intent_type.replace('navigate_', '').replace('_', ' ')}`,
+          target: intent.targetPageIndex,
+          verticalLevel: intent.verticalLevel,
+          targetCoords: intent.targetCoords,
+        };
+      }
+      // Fallback per intent vecchi (product_lookup, catalog_list)
+      if (intent.intent_type === 'product_lookup') {
+        return { label: 'Esplora Bacheca Possibilità', target: 'BACHECA' };
+      }
+      if (intent.intent_type === 'catalog_list') {
+        return { label: 'Esplora Bacheca Possibilità', target: 'BACHECA' };
+      }
+      return undefined;
+    };
+
     if (intentResult.matched) {
+      const navAction = createNavAction(intentResult);
       setMessages([
         ...nextMessages,
         {
@@ -325,6 +348,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
           text: intentResult.text_response,
           is18PlusNotice: intentResult.product?.is_18_plus,
           productPayload: intentResult.product,
+          suggestedAction: navAction,
         },
       ]);
     } else if (currentImg) {
@@ -356,12 +380,17 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
         ]);
       }
     } else {
-      // 3. Query generale di orientamento piattaforma
+      // 3. Query generale di orientamento piattaforma - usa intentResult per navigazione reale
       const q = text.toLowerCase();
       let reply = "";
       let action: Message["suggestedAction"] | undefined = undefined;
 
-      if (q.includes("scamb") || q.includes("baratt") || q.includes("offr") || q.includes("cerc")) {
+      // Prima prova a usare l'intentResult se è un intent di navigazione
+      const navAction = createNavAction(intentResult);
+      if (navAction) {
+        reply = intentResult.text_response;
+        action = navAction;
+      } else if (q.includes("scamb") || q.includes("baratt") || q.includes("offr") || q.includes("cerc")) {
         reply = `Nel catalogo comunitario ci sono ${listings.length} scambi attivi. Puoi esplorare la bacheca generale o effettuare baratti protetti.`;
         action = { label: "Esplora Bacheca Possibilità", target: "BACHECA" };
       } else if (q.includes("guida") || q.includes("salva") || q.includes("soccorso")) {

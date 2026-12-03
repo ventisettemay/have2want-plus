@@ -282,10 +282,11 @@ export function createCraftBadge(
   });
   const sprite = new THREE.Sprite(mat);
   // Posizionato radialmente sopra il satellite (+Y = lontano dalla superficie terrestre)
-  sprite.position.set(0, 13.8, 0);
-  sprite.scale.set(20.5, 5.6, 1);
+  // Adattato per scala 4.7x (2x): posizione e scala raddoppiate
+  sprite.position.set(0, 27.6, 0);
+  sprite.scale.set(41, 11.2, 1);
   sprite.renderOrder = 30;
-  sprite.userData = { baseLocalY: 13.8 };
+  sprite.userData = { baseLocalY: 27.6 };
   return sprite;
 }
 
@@ -296,10 +297,10 @@ export function buildEngineeredSpacecraft(
   _textureLoader?: any
 ): SpacecraftBuildResult {
   const craftGroup = new THREE.Group();
-  // Contenitore interno ingrandito (2.35x) così il veicolo è ben visibile su mobile/desktop
+  // Contenitore interno ingrandito (4.7x = 2x precedente) così il veicolo è ben visibile su mobile/desktop
   // mantenendo craftGroup.scale = 0.50 per compatibilità orbitale
   const group = new THREE.Group();
-  group.scale.set(2.35, 2.35, 2.35);
+  group.scale.set(4.7, 4.7, 4.7);
   craftGroup.add(group);
   const clickables: THREE.Object3D[] = [];
   const {
@@ -917,7 +918,7 @@ export function buildEngineeredSpacecraft(
   radarPulse.rotation.x = Math.PI / 2;
   craftGroup.add(radarPulse);
 
-  // Scala esterna 0.50 invariata (geometria interna scalata 2.35x + corona + badge grande)
+  // Scala esterna 0.50 invariata (geometria interna scalata 4.7x = 2x precedente + corona + badge grande)
   craftGroup.scale.set(0.50, 0.50, 0.50);
 
   // Metadati per interazione raycasting touch/click (preservando eventuali campi esistenti es. baseLocalY)

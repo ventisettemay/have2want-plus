@@ -53,6 +53,7 @@ import {
 import { getCachedPiRealPrice, PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 import { getListingOriginBadge } from '@/lib/listingOrigin';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
+import { CHANNEL_TO_COLOR, SATELLITE_TO_CHANNEL, INITIAL_SATELLITES_CATALOG } from '@/lib/satelliteModularEngine';
 
 export const INITIAL_PI_MERCHANTS = SPONSORED_BUSINESSES;
 
@@ -225,6 +226,7 @@ export default function Urbano3D({
   const mapRef = useRef(null);
   const markersRef = useRef([]);
   const merchantMarkersRef = useRef([]);
+  const satelliteMarkersRef = useRef([]);
   const userArrowMarkerRef = useRef(null);
   const userArrowInnerRef = useRef(null);
   const watchIdRef = useRef(null);
@@ -1474,6 +1476,168 @@ export default function Urbano3D({
       merchantMarkersRef.current.push(bizMarker);
     });
   }, [allMerchants, mapStyleMode, hasValidCoords, effectiveLat, effectiveLng, selectedCity]);
+
+  // Render PIN canali satellite (stessi colori LED del Globo 3D: CREATOR_ADS oro, DEFIANCE_PULSE rosa, SUPERMARKET viola, KMZERO smeraldo, EMERGENCY rosso)
+  useEffect(() => {
+    if (!mapRef.current || !hasValidCoords) return;
+
+    // Canali satellite da mostrare come PIN sulla mappa 3D
+    const satelliteChannels = [
+      { id: 'CREATOR_ADS', label: 'CREATOR ADS', icon: '📢', color: CHANNEL_TO_COLOR.CREATOR_ADS || '#ffd700' },
+      { id: 'DEFIANCE_PULSE', label: 'DEFIANCE PULSE', icon: '🎬', color: CHANNEL_TO_COLOR.DEFIANCE_PULSE || '#ec4899' },
+      { id: 'SUPERMARKET', label: 'MARKETPLACE', icon: '🛒', color: CHANNEL_TO_COLOR.SUPERMARKET || '#a855f7' },
+      { id: 'KMZERO', label: 'KM 0', icon: '🌾', color: CHANNEL_TO_COLOR.KMZERO || '#10b981' },
+      { id: 'EMERGENCY', label: 'EMERGENZA', icon: '🚨', color: CHANNEL_TO_COLOR.EMERGENCY || '#ef4444' },
+      { id: 'MAP', label: 'MAPPA 3D', icon: '🗺️', color: CHANNEL_TO_COLOR.MAP || '#06b6d4' },
+      { id: 'WEATHER', label: 'METEO LIVE', icon: '🌤️', color: CHANNEL_TO_COLOR.WEATHER || '#38bdf8' },
+      { id: 'ACTIONFLOW', label: 'ACTIONFLOW', icon: '🎮', color: CHANNEL_TO_COLOR.ACTIONFLOW || '#8b5cf6' },
+      { id: 'CHAT', label: 'CHAT', icon: '💬', color: CHANNEL_TO_COLOR.CHAT || '#22c55e' },
+      { id: 'EXTERNAL', label: 'MARKET ESTERNI', icon: '🌐', color: CHANNEL_TO_COLOR.EXTERNAL || '#f97316' },
+      { id: 'PUBLISH_STORE', label: 'VETRINE', icon: '🏪', color: CHANNEL_TO_COLOR.PUBLISH_STORE || '#8b5cf6' },
+    ];
+
+    // Pulisci marker satelliti esistenti
+    satelliteMarkersRef.current.forEach((m) => m.remove());
+    satelliteMarkersRef.current = [];
+
+    // Posiziona i PIN intorno all'area corrente (leggermente offset per non sovrapporsi)
+    const baseLat = effectiveLat;
+    const baseLng = effectiveLng;
+    const offsets = [
+      { lat: 0.002, lng: 0.003 },   // NE
+      { lat: -0.002, lng: 0.003 },  // SE
+      { lat: 0.002, lng: -0.003 },  // NW
+      { lat: -0.002, lng: -0.003 }, // SW
+      { lat: 0.004, lng: 0 },       // N
+      { lat: -0.004, lng: 0 },      // S
+      { lat: 0, lng: 0.005 },       // E
+      { lat: 0, lng: -0.005 },      // W
+      { lat: 0.003, lng: 0.004 },   // NE far
+      { lat: -0.003, lng: -0.004 }, // SW far
+      { lat: 0.001, lng: -0.004 },  // NW far
+    ];
+
+    satelliteChannels.forEach((channel, idx) => {
+      const offset = offsets[idx % offsets.length];
+      const lat = baseLat + offset.lat;
+      const lng = baseLng + offset.lng;
+
+      if (!isValidCoord(lat, lng)) return;
+
+      const el = document.createElement('div');
+      el.className = 'group cursor-pointer select-none';
+      el.style.position = 'relative';
+      el.style.width = '40px';
+      el.style.height = '40px';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.style.zIndex = '55';
+
+      // Cerchio con colore del canale satellite
+      const dot = document.createElement('div');
+      dot.style.position = 'relative';
+      dot.style.width = '30px';
+      dot.style.height = '30px';
+      dot.style.borderRadius = '50%';
+      dot.style.border = '2px solid #ffffff';
+      dot.style.boxShadow = '0 4px 16px rgba(0,0,0,0.8), 0 0 12px ' + channel.color + '80';
+      dot.style.display = 'flex';
+      dot.style.alignItems = 'center';
+      dot.style.justifyContent = 'center';
+      dot.style.fontSize = '14px';
+      dot.style.background = 'linear-gradient(135deg, ' + channel.color + ', ' + channel.color + 'CC)';
+      dot.style.transition = 'transform 0.2s ease, box-shadow 0.2s ease';
+      dot.innerHTML = channel.icon;
+
+      // Anello pulsante esterno (effetto LED)
+      const pulseRing = document.createElement('div');
+      pulseRing.style.position = 'absolute';
+      pulseRing.style.top = '-4px';
+      pulseRing.style.left = '-4px';
+      pulseRing.style.width = '38px';
+      pulseRing.style.height = '38px';
+      pulseRing.style.borderRadius = '50%';
+      pulseRing.style.border = '2px solid ' + channel.color;
+      pulseRing.style.opacity = '0.6';
+      pulseRing.style.animation = 'satellite-pulse 2s ease-in-out infinite';
+      pulseRing.style.pointerEvents = 'none';
+
+      // Tooltip
+      const tooltip = document.createElement('div');
+      tooltip.style.position = 'absolute';
+      tooltip.style.bottom = '130%';
+      tooltip.style.left = '50%';
+      tooltip.style.transform = 'translateX(-50%)';
+      tooltip.style.padding = '6px 12px';
+      tooltip.style.borderRadius = '10px';
+      tooltip.style.backgroundColor = '#05070e';
+      tooltip.style.border = '2px solid ' + channel.color;
+      tooltip.style.color = '#ffffff';
+      tooltip.style.fontSize = '12px';
+      tooltip.style.fontWeight = '900';
+      tooltip.style.letterSpacing = '0.02em';
+      tooltip.style.whiteSpace = 'nowrap';
+      tooltip.style.boxShadow = '0 8px 24px rgba(0,0,0,0.9), 0 0 12px ' + channel.color + '60';
+      tooltip.style.pointerEvents = 'none';
+      tooltip.style.opacity = '0';
+      tooltip.style.transition = 'opacity 0.15s ease';
+      tooltip.style.zIndex = '40';
+      tooltip.innerText = channel.label;
+
+      el.appendChild(pulseRing);
+      el.appendChild(dot);
+      el.appendChild(tooltip);
+
+      el.addEventListener('mouseenter', () => {
+        dot.style.transform = 'scale(1.3)';
+        tooltip.style.opacity = '1';
+      });
+      el.addEventListener('mouseleave', () => {
+        dot.style.transform = 'scale(1)';
+        tooltip.style.opacity = '0';
+      });
+
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toast.info(`🛰️ Canale Satellite: ${channel.label}`, {
+          description: `Colore LED: ${channel.color} • Tocca il satellite corrispondente sul Globo per dettagli`,
+        });
+      });
+
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: 'center',
+      })
+        .setLngLat([lng, lat])
+        .addTo(mapRef.current);
+
+      if (marker.getElement()) {
+        marker.getElement().style.zIndex = '55';
+      }
+
+      satelliteMarkersRef.current.push(marker);
+    });
+
+    // Aggiungi stile CSS per animazione pulse se non esiste
+    if (!document.getElementById('satellite-pulse-style')) {
+      const style = document.createElement('style');
+      style.id = 'satellite-pulse-style';
+      style.textContent = `
+        @keyframes satellite-pulse {
+          0% { transform: scale(1); opacity: 0.6; }
+          50% { transform: scale(1.4); opacity: 0.3; }
+          100% { transform: scale(1); opacity: 0.6; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    return () => {
+      satelliteMarkersRef.current.forEach((m) => m.remove());
+      satelliteMarkersRef.current = [];
+    };
+  }, [mapStyleMode, hasValidCoords, effectiveLat, effectiveLng, selectedCity]);
 
   // Gestione Rotazione Automatica 360°
   useEffect(() => {

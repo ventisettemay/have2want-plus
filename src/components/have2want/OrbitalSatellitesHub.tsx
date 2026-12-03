@@ -18,6 +18,8 @@ interface OrbitalSatellitesHubProps {
   isWeatherActive?: boolean;
   onOpenSatelliteChannel?: (channel: string) => void;
   onOpenDefiancePulse?: () => void;
+  /** Modalità inline: rende i canali senza fixed inset-0, per paginazione fluida su sfondo LED */
+  inline?: boolean;
 }
 
 type ChannelId =
@@ -35,6 +37,49 @@ type ChannelId =
   | 'PUBLISH_STORE'
   | null;
 
+interface ChannelWrapperProps {
+  children: React.ReactNode;
+  title: string;
+  icon: string;
+  color: string;
+  onClose: () => void;
+}
+
+const ChannelWrapper: React.FC<ChannelWrapperProps> = ({ children, title, icon, color, onClose, inline }) => {
+  if (inline) {
+    return (
+      <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden animate-in fade-in duration-200">
+        <div className="sticky top-0 z-10 bg-zinc-900/95 border-b border-zinc-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">{icon}</span>
+            <span className="text-xs font-black text-white uppercase tracking-wider">{title}</span>
+          </div>
+          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer">
+            <X className="w-4 h-4" />
+            <span>Chiudi</span>
+          </button>
+        </div>
+        <div className="p-4 max-w-full">{children}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
+      <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          <span className="text-lg">{icon}</span>
+          <span className="text-xs font-black text-white uppercase tracking-wider">{title}</span>
+        </div>
+        <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer">
+          <X className="w-4 h-4" />
+          <span>Chiudi</span>
+        </button>
+      </div>
+      <div className="max-w-7xl mx-auto p-4">{children}</div>
+    </div>
+  );
+};
+
 export default function OrbitalSatellitesHub({
   currentUser,
   country,
@@ -45,6 +90,7 @@ export default function OrbitalSatellitesHub({
   isWeatherActive: isWeatherActiveProp = true,
   onOpenSatelliteChannel,
   onOpenDefiancePulse,
+  inline = false,
 }: OrbitalSatellitesHubProps) {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -342,267 +388,138 @@ export default function OrbitalSatellitesHub({
         )}
       </div>
 
+
+
       {/* CANALE: METEO & RADAR TERRITORIO */}
       {activeChannel === 'WEATHER' && (
-        <LiveWeatherModal
-          isOpen={true}
-          onClose={() => setActiveChannel(null)}
-          weather={null}
-          place={null}
-          country={country || null}
-          weatherEffectsEnabled={isWeatherActive}
-          onToggleWeatherEffects={() => {
-            satelliteEngine.setSatelliteActive('METEO_SAT', !isWeatherActive);
-            if (onToggleWeather) onToggleWeather();
-          }}
-        />
+        <ChannelWrapper title="METEO — CLIMA & RADAR LIVE" icon="🌤️" color="sky" onClose={() => setActiveChannel(null)} inline={inline}>
+          <LiveWeatherModal
+            isOpen={true}
+            onClose={() => setActiveChannel(null)}
+            weather={null}
+            place={null}
+            country={country || null}
+            weatherEffectsEnabled={isWeatherActive}
+            onToggleWeatherEffects={() => {
+              satelliteEngine.setSatelliteActive('METEO_SAT', !isWeatherActive);
+              if (onToggleWeather) onToggleWeather();
+            }}
+          />
+        </ChannelWrapper>
       )}
 
       {/* CANALE: VETRINA KM ZERO */}
       {activeChannel === 'KMZERO' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🌾</span>
-              <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">
-                KM 0 — FILIERA CORTA
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="KM 0 — FILIERA CORTA" icon="🌾" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-zinc-400 text-sm text-center py-8">
+            <p>Contenuto canale KM 0 — gestito tramite satellite engine</p>
+            <p className="text-xs mt-2">Integrazione con VetrinaKmZero in arrivo</p>
           </div>
-          <div className="max-w-7xl mx-auto">
-            {/* Canale KM 0 — contenuto gestito tramite satellite engine */}
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: PRODOTTI DEL MONDO (Marketplace Interno) */}
       {activeChannel === 'SUPERMARKET' && (
-        <div className="fixed inset-0 z-50 bg-black overflow-y-auto animate-in fade-in duration-200">
-          {/* Contenuto canale gestito tramite satellite engine */}
-        </div>
+        <ChannelWrapper title="PRODOTTI DEL MONDO — MARKETPLACE INTERNO" icon="🛒" color="amber" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-zinc-400 text-sm text-center py-8">
+            <p>Marketplace interno HAVE2WANT — annunci P2P, pagamenti Pi</p>
+            <p className="text-xs mt-2">Integrazione con GlobalMarketplaceView in arrivo</p>
+          </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: MARKETPLACE ESTERNI */}
       {activeChannel === 'EXTERNAL' && (
-        <div className="fixed inset-0 z-50 bg-black overflow-y-auto animate-in fade-in duration-200">
-          {/* Contenuto canale gestito tramite satellite engine */}
-        </div>
+        <ChannelWrapper title="MARKETPLACE ESTERNI — CANALI ESTERNI" icon="🌐" color="amber" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-zinc-400 text-sm text-center py-8">
+            <p>Ricerca prodotti Amazon/eBay, link affiliati, commissioni crypto</p>
+            <p className="text-xs mt-2">Integrazione con ExternalListings in arrivo</p>
+          </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: CHAT & VIDEOCHAT */}
       {activeChannel === 'CHAT' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">💬</span>
-              <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">
-                CHAT & VIDEOCHAT — COMUNICAZIONE DIRETTA
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
-          </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <PiChatUnifiedHub currentUser={currentUser} onOpenChat={onOpenChat} />
-          </div>
-        </div>
+        <ChannelWrapper title="CHAT & VIDEOCHAT — COMUNICAZIONE DIRETTA" icon="💬" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
+          <PiChatUnifiedHub currentUser={currentUser} onOpenChat={onOpenChat} />
+        </ChannelWrapper>
       )}
 
       {/* CANALE: CREAZIONE PUBBLICITÀ */}
       {activeChannel === 'BUSINESS_ADS' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🏪</span>
-              <span className="text-xs font-black text-purple-400 uppercase tracking-wider">
-                CREAZIONE PUBBLICITÀ — VETRINE SPONSORIZZATE
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="CREAZIONE PUBBLICITÀ — VETRINE SPONSORIZZATE" icon="🏪" color="purple" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-center py-12 text-zinc-400">
+            <Megaphone className="w-16 h-16 mx-auto mb-4 text-purple-500/50" />
+            <p className="text-sm">BusinessSponsorModal — Vetrine 7gg Pi-paid + AI Creator</p>
+            <p className="text-xs mt-2">Genera copy, headline, script vocale, storyboard video con AI</p>
           </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <Megaphone className="w-16 h-16 mx-auto mb-4 text-purple-500/50" />
-              <p className="text-sm">BusinessSponsorModal — Vetrine 7gg Pi-paid + AI Creator</p>
-              <p className="text-xs mt-2">Genera copy, headline, script vocale, storyboard video con AI</p>
-            </div>
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: MAPPA 3D — Navigazione Unificata */}
       {activeChannel === 'MAP' && (
-        <div className="fixed inset-0 z-50 bg-black overflow-hidden animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-black/95 border-b border-zinc-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🗺️</span>
-              <span className="text-xs font-black text-cyan-400 uppercase tracking-wider">
-                MAPPA 3D — NAVIGAZIONE & TERRITORIO
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="MAPPA 3D — NAVIGAZIONE & TERRITORIO" icon="🗺️" color="cyan" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-center py-12 text-zinc-400">
+            <Map className="w-16 h-16 mx-auto mb-4 text-cyan-500/50" />
+            <p className="text-sm">MapView3DContainer — GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
+            <p className="text-xs mt-2">Giunzioni: Urbano3D • StreetView360Modal • LiveWebcamsModal • Google3DUrbanLayer • RadarProximityModal (interno)</p>
+            <p className="text-xs mt-1">Layer: Commerciali 3-tier • Meteo su Percorsi • Webcam Live • Radar Prossimità</p>
           </div>
-          <div className="h-[calc(100vh-60px)]">
-            <div className="text-center py-12 text-zinc-400">
-              <Map className="w-16 h-16 mx-auto mb-4 text-cyan-500/50" />
-              <p className="text-sm">MapView3DContainer — GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
-              <p className="text-xs mt-2">Giunzioni: Urbano3D • StreetView360Modal • LiveWebcamsModal • Google3DUrbanLayer • RadarProximityModal (interno)</p>
-              <p className="text-xs mt-1">Layer: Commerciali 3-tier • Meteo su Percorsi • Webcam Live • Radar Prossimità</p>
-            </div>
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: SOCCORSO — Emergenze */}
       {activeChannel === 'EMERGENCY' && (
-        <WorldEmergencyModal
-          isOpen={true}
-          onClose={() => setActiveChannel(null)}
-        />
+        <ChannelWrapper title="SOCCORSO — EMERGENZE & MUTUO AIUTO" icon="🚨" color="red" onClose={() => setActiveChannel(null)} inline={inline}>
+          <WorldEmergencyModal
+            isOpen={true}
+            onClose={() => setActiveChannel(null)}
+          />
+        </ChannelWrapper>
       )}
 
       {/* CANALE: ACTIONFLOW HUB */}
       {activeChannel === 'ACTIONFLOW' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🎮</span>
-              <span className="text-xs font-black text-violet-400 uppercase tracking-wider">
-                ACTIONFLOW HUB — PORTAL APP ESTERNE
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="ACTIONFLOW HUB — MISSIONI & AIRDROP" icon="🎮" color="violet" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-center py-12 text-zinc-400">
+            <Zap className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
+            <p className="text-sm">ActionFlowHubModal — Centro missioni, attività AI, ricompense</p>
+            <p className="text-xs mt-2">Portal per applicazioni esterne dell'ecosistema</p>
           </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <Zap className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
-              <p className="text-sm">ActionFlowHubModal — Centro missioni, attività AI, ricompense</p>
-              <p className="text-xs mt-2">Portal per applicazioni esterne dell'ecosistema</p>
-            </div>
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: DEFIANCE PULSE */}
       {activeChannel === 'DEFIANCE_PULSE' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">⚡</span>
-              <span className="text-xs font-black text-violet-400 uppercase tracking-wider">
-                DEFIANCE PULSE — MULTIMEDIA AI (4 AREE)
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="DEFIANCE PULSE — MULTIMEDIA AI (4 AREE)" icon="⚡" color="violet" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-center py-12 text-zinc-400">
+            <Cpu className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
+            <p className="text-sm">DefiancePulseHub — CREATOR • MUSIC • VIDEO • PROMOTION</p>
+            <p className="text-xs mt-2">Generazione client-side (CPU utente), no API esterne, no costi</p>
           </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <Cpu className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
-              <p className="text-sm">DefiancePulseHub — CREATOR • MUSIC • VIDEO • PROMOTION</p>
-              <p className="text-xs mt-2">Generazione client-side (CPU utente), no API esterne, no costi</p>
-            </div>
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: CREATOR ADS — Pubblicità VIP a Pagamento */}
       {activeChannel === 'CREATOR_ADS' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">📢</span>
-              <span className="text-xs font-black text-rose-400 uppercase tracking-wider">
-                CREATOR ADS — PUBBLICITÀ VIP A PAGAMENTO
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="CREATOR ADS — PUBBLICITÀ VIP A PAGAMENTO" icon="📢" color="rose" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-center py-12 text-zinc-400">
+            <MegaphoneIcon className="w-16 h-16 mx-auto mb-4 text-rose-500/50" />
+            <p className="text-sm">BusinessSponsorModal — Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi</p>
+            <p className="text-xs mt-2">Collegato a server/ad*.ts (campagne, ordini, ledger, wallet, provider AI Gemini)</p>
           </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <MegaphoneIcon className="w-16 h-16 mx-auto mb-4 text-rose-500/50" />
-              <p className="text-sm">BusinessSponsorModal — Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi</p>
-              <p className="text-xs mt-2">Collegato a server/ad*.ts (campagne, ordini, ledger, wallet, provider AI Gemini)</p>
-            </div>
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* CANALE: PUBLISH & STORE — Vetrina Pubblica */}
       {activeChannel === 'PUBLISH_STORE' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🏪</span>
-              <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">
-                PUBLISH & STORE — VETRINA PUBBLICA
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
+        <ChannelWrapper title="PUBLISH & STORE — VETRINA PUBBLICA" icon="🏪" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
+          <div className="text-center py-12 text-zinc-400">
+            <Building2Icon className="w-16 h-16 mx-auto mb-4 text-emerald-500/50" />
+            <p className="text-sm">MerchantDetailModal — Vetrina pubblica per visionare negozi, professionisti e attività sul globo</p>
+            <p className="text-xs mt-2">Negozi, professionisti e servizi geolocalizzati sul globo 3D</p>
           </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <Building2Icon className="w-16 h-16 mx-auto mb-4 text-emerald-500/50" />
-              <p className="text-sm">MerchantDetailModal — Vetrina pubblica per visionare negozi, professionisti e attività sul globo</p>
-              <p className="text-xs mt-2">Negozi, professionisti e servizi geolocalizzati sul globo 3D</p>
-            </div>
-          </div>
-        </div>
+        </ChannelWrapper>
       )}
 
       {/* 🛰️ MODALE CONTROLLO FLOTTA & ISPEZIONE 3D */}

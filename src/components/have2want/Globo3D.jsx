@@ -1,5 +1,5 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
@@ -154,7 +154,7 @@ export function resolveGlobeUrbanTarget({ activeZone, selectedCountryId, fallbac
   return null;
 }
 
-export default function Globo3D({
+const Globo3D = forwardRef(({
   listings = [],
   allListings = [],
   onSelectListing,
@@ -179,7 +179,7 @@ export default function Globo3D({
   onSelectChatUser = null,
   disableWeatherLayer = false,
   hideGlobeDock = false,
-}) {
+}, ref) => {
   const containerRef = useRef(null);
   const onSelectSponsorRef = useRef(onSelectSponsor);
   onSelectSponsorRef.current = onSelectSponsor;
@@ -2144,6 +2144,13 @@ export default function Globo3D({
     };
     flyToCountryRef.current = flyToCountry;
 
+    // Esponi flyToCountry via ref per permettere al parent (MapView3DContainer) di ruotare il globo su coordinate GPS
+    useImperativeHandle(ref, () => ({
+      flyToCountry: (country, onArrivedCallback, triggerZoneArrival) => {
+        flyToCountry(country, onArrivedCallback, triggerZoneArrival);
+      },
+    }));
+
     // Funzione Fly-To su un satellite specifico nello spazio con inquadratura ravvicinata.
     // Uso: flyToSatellite(satId, true) forza l'inquadratura ravvicinata sul satellite.
     const flyToSatellite = (satIdOrType, force = false) => {
@@ -3237,4 +3244,5 @@ export default function Globo3D({
       )}
     </div>
   );
-}
+});
+export default Globo3D;

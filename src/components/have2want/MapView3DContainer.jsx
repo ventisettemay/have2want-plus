@@ -1,5 +1,5 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useImperativeHandle, forwardRef } from 'react';
 import Globo3D from './Globo3D';
 import Urbano3D from './Urbano3D';
 import VoiceNoteChat from './VoiceNoteChat';
@@ -286,7 +286,7 @@ export function resolveCountryData(countryInput) {
   };
 }
 
-export default function MapView3DContainer({
+const MapView3DContainer = forwardRef(({
   listings = [],
   currentProfile,
   onSelectListing,
@@ -320,7 +320,7 @@ export default function MapView3DContainer({
   focusSatelliteTrigger = 0,
   hideOverlayBars = false,
   globeAction = null,
-}) {
+}, ref) => {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
   const setLodLevel = (lvl) => {
@@ -344,6 +344,18 @@ export default function MapView3DContainer({
 
   const [internalResetTrigger, setInternalResetTrigger] = useState(0);
   const [zoomMode, setZoomMode] = useState('MACRO');
+
+  // Ref per Globo3D per esporre flyToCountry (usato per GEO GPS reale)
+  const globeRef = useRef(null);
+
+  // Esponi flyToCountry dal Globo3D via ref per il parent (App.jsx GEO action)
+  useImperativeHandle(ref, () => ({
+    flyToCountry: (country, onArrivedCallback, triggerZoneArrival) => {
+      if (globeRef.current?.flyToCountry) {
+        globeRef.current.flyToCountry(country, onArrivedCallback, triggerZoneArrival);
+      }
+    },
+  }));
 
   // Modulo Geografico: Paese selezionato per il popup informativo (null di default per non applicare fallback silenziosi)
   const [selectedCountry, setSelectedCountry] = useState(() => resolveCountryData(selectedCountryId));
@@ -810,6 +822,7 @@ export default function MapView3DContainer({
 
         {lodLevel === 'GLOBO' ? (
           <Globo3D
+            ref={globeRef}
             listings={filteredListings}
             allListings={listings}
             onSelectListing={handleBuildingSelect}
@@ -1734,4 +1747,6 @@ export default function MapView3DContainer({
       )}
     </div>
   );
-}
+});
+
+export default MapView3DContainer;

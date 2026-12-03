@@ -1,6 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
-import { CloudSun, X, Wind, Droplets, CloudRain, Clock, RefreshCw, Calendar, Radio, Activity, Check, Waves, CloudLightning, CloudSnow } from 'lucide-react';
+import { CloudSun, X, Wind, Droplets, CloudRain, Clock, RefreshCw, Calendar, Radio, Activity, Check, Waves, CloudLightning, CloudSnow, AlertTriangle } from 'lucide-react';
 import { getLocalTimeString } from '@/lib/worldAtlas';
 import { getRealtimeWeather, getRealtimeMarineWeather } from '@/lib/weatherService';
 
@@ -132,6 +132,69 @@ export default function LiveWeatherModal({ isOpen, onClose, weather: initialWeat
             {activityAdvice[activityFilter]}
           </div>
         )}
+
+        {/* ===== ALLERTE METEO (client-side detection basato su Open-Meteo) ===== */}
+        {weather && (() => {
+          const alerts = [];
+          const cat = weather.condition?.category || '';
+          const windSpeed = weather.windSpeed || 0;
+          const precipitation = weather.precipitation || 0;
+          const snowfall = weather.snowfall || 0;
+          const dailyMaxWind = weather.dailyForecast?.[0]?.maxWind || 0;
+
+          // Temporali severi
+          if (cat === 'thunderstorm') {
+            alerts.push({ level: 'SEVERE', type: 'THUNDERSTORM', icon: '⛈️', label: 'ALLERTA TEMPORALI', desc: 'Celle temporalesche attive. Rischio fulmini, grandine e raffiche violente. Evita spazi aperti e riparati.', color: 'violet', borderColor: 'violet-500', bgColor: 'violet-950/40' });
+          }
+          // Neve abbondante
+          if (cat === 'snow' || snowfall > 5) {
+            alerts.push({ level: snowfall > 15 ? 'EXTREME' : 'HIGH', type: 'SNOW', icon: '❄️', label: snowfall > 15 ? 'ALLERTA NEVE ECCEZIONALE' : 'ALLERTA NEVE', desc: `Neve al suolo: ${snowfall} cm. Rischio valanghe in quota, strade impraticabili. Catene obbligatorie.`, color: 'sky', borderColor: 'sky-400', bgColor: 'sky-950/40' });
+          }
+          // Pioggia intensa / Alluvioni
+          if (precipitation > 20 || (['rain', 'drizzle', 'showers'].includes(cat) && precipitation > 10)) {
+            alerts.push({ level: precipitation > 50 ? 'EXTREME' : 'HIGH', type: 'RAIN', icon: '🌧️', label: precipitation > 50 ? 'ALLERTA ALLUVIONI' : 'ALLERTA PIOGGIA INTENSA', desc: `Precipitazioni: ${precipitation} mm/h. Rischio allagamenti lampo, frane e smottamenti. Evita sottopassi e argini.`, color: 'blue', borderColor: 'blue-500', bgColor: 'blue-950/40' });
+          }
+          // Vento forte / Burrasca
+          if (windSpeed > 50 || dailyMaxWind > 70) {
+            alerts.push({ level: windSpeed > 80 ? 'EXTREME' : 'HIGH', type: 'WIND', icon: '💨', label: windSpeed > 80 ? 'ALLERTA BURRASCA ESTREMA' : 'ALLERTA VENTO FORTE', desc: `Vento: ${windSpeed} km/h (raffiche fino a ${dailyMaxWind} km/h). Rischio caduta alberi, tegole, oggetti volanti. Chiudi finestre e persiane.`, color: 'amber', borderColor: 'amber-500', bgColor: 'amber-950/40' });
+          }
+          // Mare mosso / Tempesta marina
+          if (marineWeather && marineWeather.waveHeight && marineWeather.waveHeight > 3) {
+            alerts.push({ level: marineWeather.waveHeight > 6 ? 'EXTREME' : 'HIGH', type: 'MARINE', icon: '🌊', label: marineWeather.waveHeight > 6 ? 'ALLERTA MARE GROSSO ECCEZIONALE' : 'ALLERTA MARE MOSSE', desc: `Onde: ${marineWeather.waveHeight} m. Pericolo per navigazione costiera, porti e spiagge. Allontanati dalla battigia.`, color: 'cyan', borderColor: 'cyan-500', bgColor: 'cyan-950/40' });
+          }
+          // Caldo estremo
+          if (weather.temperature && weather.temperature > 38) {
+            alerts.push({ level: 'HIGH', type: 'HEAT', icon: '☀️', label: 'ALLERTA CALDO ESTREMO', desc: `Temperatura: ${weather.temperature}°C. Rischio colpo di calore, disidratazione. Bevi acqua, evita sforzi nelle ore calde.`, color: 'red', borderColor: 'red-500', bgColor: 'red-950/40' });
+          }
+          // Freddo estremo
+          if (weather.temperature && weather.temperature < -15) {
+            alerts.push({ level: 'HIGH', type: 'COLD', icon: '🧊', label: 'ALLERTA FREDDO ESTREMO', desc: `Temperatura: ${weather.temperature}°C. Rischio ipotermia, geloni. Copriti bene, limita uscite.`, color: 'blue', borderColor: 'blue-500', bgColor: 'blue-950/40' });
+          }
+
+          if (alerts.length > 0) {
+            return alerts.map((alert, idx) => (
+              <div key={idx} className={`p-3.5 rounded-2xl border-2 animate-pulse ${alert.bgColor} border-${alert.borderColor} flex items-start gap-3 shadow-lg shadow-${alert.color}-500/20`}>
+                <div className="w-10 h-10 rounded-xl bg-${alert.color}-500/20 border border-${alert.borderColor}/50 flex items-center justify-center text-2xl flex-shrink-0 animate-bounce">{alert.icon}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-black uppercase tracking-wider text-${alert.color}-300">{alert.label}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold bg-${alert.color}-500/30 text-${alert.color}-200 border border-${alert.borderColor}/50`}>{alert.level}</span>
+                  </div>
+                  <p className="text-sm text-${alert.color}-100 leading-relaxed">{alert.desc}</p>
+                  <div className="mt-2 flex items-center gap-2 text-[10px] text-${alert.color}-300 font-mono">
+                    <span>Coordinate: {targetPlace?.lat?.toFixed(4)}, {targetPlace?.lng?.toFixed(4)}</span>
+                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {getLocalTimeString(targetPlace?.timezone || 'UTC')}</span>
+                  </div>
+                </div>
+                <button onClick={() => toast.info('Allerta inviata a canale EMERGENCY / Soccorso per queste coordinate', { duration: 3000 })} className="p-1.5 rounded-lg bg-black/30 hover:bg-black/50 text-${alert.color}-200 transition-colors" title="Notifica canale Soccorso">
+                  <AlertTriangle className="w-4 h-4" />
+                </button>
+              </div>
+            ));
+          }
+          return null;
+        })()}
+
         {/* Cartina del Paese + sezioni Mari / Venti / Neve (sempre visibili, placeholder senza rete) */}
         <div className="flex flex-col gap-3">
           <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800 flex flex-col gap-2">

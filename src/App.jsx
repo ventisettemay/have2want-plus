@@ -31,7 +31,7 @@ import { SATELLITE_TO_CHANNEL, CHANNEL_TO_COLOR } from '@/lib/satelliteModularEn
 import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import PiChatUnifiedHub from '@/components/have2want/PiChatUnifiedHub';
-import DefiancePulseHub from '@/components/have2want/DefiancePulseHub';
+import DefiancePulseHub, { AI_DEMO_CONTENT } from '@/components/have2want/DefiancePulseHub';
 import BusinessSponsorModal from '@/components/have2want/BusinessSponsorModal';
 import VetrinaKmZero from '@/components/have2want/VetrinaKmZero';
 import { GlobalMarketplaceView } from '@/components/have2want/GlobalMarketplaceView';
@@ -119,6 +119,7 @@ import {
   Sun,
   Moon,
   MessageSquare,
+  MessageCircle,
   Video,
   Film,
   Megaphone,
@@ -130,6 +131,8 @@ import {
   TreePine,
   ShoppingBag,
   Gamepad2,
+  Heart,
+  Share2,
 } from 'lucide-react';
 
 const MASTER_SPEC_DOCUMENT = `# HAVE2WANT PLUS — MANIFESTO & SPECIFICHE TECNICHE COMPLETE
@@ -161,7 +164,7 @@ Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
 // Corpi identici all'originale, solo aggiunta di props esatte per stabilità React.
 // ============================================================================
 
-const MeteoPage = ({ selectedCountry, targetCoords }) => (
+const MeteoPage = ({ selectedCountry, targetCoords, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-sky-50 dark:bg-sky-950/20">
     <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8">
       <div className="max-w-5xl mx-auto">
@@ -199,7 +202,7 @@ const MeteoPage = ({ selectedCountry, targetCoords }) => (
   </div>
 );
 
-const ChatPage = ({ currentUser, activeChat, active = false }) => (
+const ChatPage = ({ currentUser, activeChat, active = false, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-green-50 dark:bg-green-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -227,46 +230,238 @@ const ChatPage = ({ currentUser, activeChat, active = false }) => (
   </div>
 );
 
-const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos }) => (
-  <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-600 dark:text-rose-400">
-            <Film className="w-7 h-7" />
+const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [] }) => {
+  const [showTopBar, setShowTopBar] = useState(true);
+  const [showBottomAd, setShowBottomAd] = useState(false);
+  const [videoIndex, setVideoIndex] = useState(0);
+  const topBarTimerRef = useRef(null);
+  const bottomAdTimerRef = useRef(null);
+  const videoRefs = useRef([]);
+
+  // Feed data: combina demo AI + contenuti creator reali
+  const feedItems = useMemo(() => [
+    ...AI_DEMO_CONTENT.map(item => ({ ...item, isAd: false })),
+    ...creatorPromos.map(item => ({ ...item, isAd: false })),
+  ], [creatorPromos]);
+
+  // Ogni 5 video, inserisci un rewarded video ad (simulato)
+  const getFeedWithAds = useCallback(() => {
+    const result = [];
+    feedItems.forEach((item, idx) => {
+      result.push(item);
+      // Dopo ogni 5 video, aggiungi slot per rewarded ad
+      if ((idx + 1) % 5 === 0 && idx < feedItems.length - 1) {
+        result.push({ id: `rewarded-ad-${idx}`, isRewardedAd: true, isAd: true });
+      }
+    });
+    return result;
+  }, [feedItems]);
+
+  const feedWithAds = getFeedWithAds();
+
+  const resetTopBarTimer = useCallback(() => {
+    setShowTopBar(true);
+    if (topBarTimerRef.current) clearTimeout(topBarTimerRef.current);
+    topBarTimerRef.current = setTimeout(() => setShowTopBar(false), 3000);
+  }, []);
+
+  const showBottomAdFor = useCallback((duration = 5000) => {
+    setShowBottomAd(true);
+    if (bottomAdTimerRef.current) clearTimeout(bottomAdTimerRef.current);
+    bottomAdTimerRef.current = setTimeout(() => setShowBottomAd(false), duration);
+  }, []);
+
+  const handleVideoEnd = useCallback((index) => {
+    const nextIndex = index + 1;
+    if (nextIndex < feedWithAds.length) {
+      setVideoIndex(nextIndex);
+      // Mostra banner ad al cambio video
+      const nextItem = feedWithAds[nextIndex];
+      if (nextItem.isRewardedAd) {
+        showBottomAdFor(8000); // Banner ad più lungo per rewarded
+      } else {
+        showBottomAdFor(3000);
+      }
+    }
+  }, [feedWithAds, showBottomAdFor]);
+
+  const handleVideoClick = useCallback((index) => {
+    const item = feedWithAds[index];
+    if (item.isRewardedAd) {
+      toast.info('Guarda questo spot per sbloccare creazione AI gratuita', { duration: 3000 });
+      // Trigger rewarded ad logic here
+    }
+    showBottomAdFor(3000);
+  }, [feedWithAds, showBottomAdFor]);
+
+  // Reset timers on mount
+  useEffect(() => {
+    resetTopBarTimer();
+    return () => {
+      if (topBarTimerRef.current) clearTimeout(topBarTimerRef.current);
+      if (bottomAdTimerRef.current) clearTimeout(bottomAdTimerRef.current);
+    };
+  }, [resetTopBarTimer]);
+
+  const openCreateVideo = () => {
+    // Naviga a VideoCreator/DefiancePulseHub - già presenti in pagina, porta focus
+    const vc = document.getElementById('video-creator-section');
+    const dph = document.getElementById('defiance-pulse-hub-section');
+    if (vc) vc.scrollIntoView({ behavior: 'smooth' });
+    else if (dph) dph.scrollIntoView({ behavior: 'smooth' });
+    resetTopBarTimer();
+  };
+
+  return (
+    <div className="w-full h-full flex flex-col min-h-screen bg-black">
+      {/* TOP BAR - Filtri e + Carica/Crea (auto-hide 3s) */}
+      <div className={`fixed top-0 left-0 right-0 z-40 px-4 py-3 transition-all duration-300 flex items-center justify-between gap-4 ${
+        showTopBar ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'
+      }`} onMouseEnter={resetTopBarTimer} onTouchStart={resetTopBarTimer}>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {['Tutti', 'Musica', 'Creator / Video', 'Vicini'].map((filter) => (
+            <button key={filter} className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition-colors whitespace-nowrap">
+              {filter}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={openCreateVideo}
+          className="shrink-0 px-4 py-2 rounded-xl bg-rose-500 text-white font-black text-sm flex items-center gap-2 shadow-lg shadow-rose-500/30 hover:bg-rose-600 transition-colors"
+        >
+          <Plus className="w-4 h-4" /> Carica / Crea
+        </button>
+      </div>
+
+      {/* FEED VERTICALE A SCHERMO INTERO */}
+      <div className="flex-1 overflow-y-scroll snap-y mandatory scroll-snap-type-y" style={{ scrollSnapType: 'y mandatory' }}>
+        {feedWithAds.map((item, idx) => (
+          <div
+            key={item.id}
+            ref={(el) => { videoRefs.current[idx] = el; }}
+            className="relative w-full h-screen snap-center flex-shrink-0"
+            style={{ minHeight: '100vh' }}
+          >
+            {item.isRewardedAd ? (
+              // REWARDED VIDEO AD SLOT (ogni 5 video)
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-rose-950/50 to-black p-6">
+                <div className="text-center max-w-md">
+                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center animate-pulse">
+                    <Video className="w-10 h-10 text-rose-400" />
+                  </div>
+                  <h3 className="text-xl font-black text-white mb-2">Spot Rewarded</h3>
+                  <p className="text-rose-300/80 mb-4 text-sm">Guarda questo spot per supportare i creator e sbloccare template AI gratuiti</p>
+                  <button
+                    onClick={() => handleVideoClick(idx)}
+                    className="px-6 py-3 rounded-xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-colors"
+                  >
+                    Guarda spot (2 spot rewarded)
+                  </button>
+                </div>
+              </div>
+            ) : (
+              // VIDEO CONTENT
+              <>
+                <video
+                  className="w-full h-full object-cover"
+                  playsInline
+                  muted
+                  loop
+                  preload="metadata"
+                  poster={item.mediaUrl?.replace('archive.org/details/', 'images.unsplash.com/photo-') || 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1080&auto=format&fit=crop&q=60'}
+                  onEnded={() => handleVideoEnd(idx)}
+                  onClick={() => handleVideoClick(idx)}
+                >
+                  <source src={item.mediaUrl || 'https://archive.org/details/ai-demo-mestieri-fabbro'} type="video/mp4" />
+                </video>
+
+                {/* OVERLAY INFO - Basso sinistra: autore, titolo, località */}
+                <div className="absolute bottom-20 left-4 right-16 z-30 pointer-events-none">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-10 h-10 rounded-full bg-rose-500/30 border border-rose-500/50 flex items-center justify-center text-white font-bold text-lg">
+                      {item.creatorName?.charAt(0) || 'C'}
+                    </div>
+                    <div className="text-white min-w-0">
+                      <p className="font-black text-base truncate">{item.creatorName || 'Creator'}</p>
+                      <p className="text-rose-200/80 text-xs truncate">{item.title || 'Untitled'}</p>
+                    </div>
+                  </div>
+                  {item.pinCoords && (
+                    <div className="flex items-center gap-1.5 text-rose-200/80 text-xs">
+                      <MapPin className="w-3 h-3" />
+                      <span>{item.pinCoords.lat.toFixed(4)}, {item.pinCoords.lng.toFixed(4)}</span>
+                      <span className="text-rose-500/50">•</span>
+                      <span className="font-mono text-[10px]">{item.isAiGenerated ? 'AI Demo' : 'Creator'}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* OVERLAY ACTIONS - Colonna destra: ❤️ 🔗 💬 🌍 */}
+                <div className="absolute bottom-20 right-4 z-30 flex flex-col items-end gap-3 pointer-events-none">
+                  <button
+                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                    onClick={() => toast.success('Like aggiunto!', { duration: 1500 })}
+                  >
+                    <Heart className="w-7 h-7" />
+                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Like</span>
+                  </button>
+                  <button
+                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                    onClick={() => {
+                      navigator.clipboard.writeText(window.location.href + '#' + item.id);
+                      toast.success('Link copiato!', { duration: 1500 });
+                    }}
+                  >
+                    <Share2 className="w-7 h-7" />
+                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Condividi</span>
+                  </button>
+                  <button
+                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                    onClick={() => toast.info('Commenti disponibili presto', { duration: 1500 })}
+                  >
+                    <MessageCircle className="w-7 h-7" />
+                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Commenti</span>
+                  </button>
+                  <button
+                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                    onClick={() => {
+                      navigateToPage(HOME_INDEX);
+                      setVerticalLevel(0);
+                      // Il PIN rosa DEFIANCE_PULSE apparirà sul Globo
+                      toast.success('Vai su HOME → Globo per vedere il PIN rosa', { duration: 2000 });
+                    }}
+                  >
+                    <Globe className="w-7 h-7" />
+                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Vedi sul Globo</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Defiance Pulse</h1>
-            <p className="text-sm text-rose-600/80 dark:text-rose-400/80">Video, musica e creazione video AI</p>
+        ))}
+        {feedWithAds.length === 0 && (
+          <div className="w-full h-screen flex flex-col items-center justify-center text-white p-8">
+            <Video className="w-20 h-20 text-rose-500/50 mb-4" />
+            <h3 className="text-xl font-black mb-2">Nessun video nel feed</h3>
+            <p className="text-rose-300/70 text-center mb-6 max-w-md">Carica il tuo primo video o crea contenuti con AI toccando "+ Carica / Crea"</p>
+            <button onClick={openCreateVideo} className="px-6 py-3 rounded-xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-colors">
+              <Plus className="w-5 h-5 inline mr-2" /> Crea il tuo primo video
+            </button>
           </div>
+        )}
+      </div>
+
+      {/* BOTTOM BANNER AD - Auto-hide, appare al cambio video/tocco */}
+      <div className={`fixed bottom-0 left-0 right-0 z-40 px-4 pb-6 transition-all duration-300 ${
+        showBottomAd ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'
+      }`}>
+        <div className="max-w-2xl mx-auto">
+          <AdBannerSlot placement="defiance-feed-bottom" variant="leaderboard" />
         </div>
       </div>
-    </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto space-y-4">
-        {/* Vetrina video da visionare */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-wider text-rose-600 dark:text-rose-400">
-            <Video className="w-3.5 h-3.5" /> Vetrina Video
-          </div>
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-            {[
-              { t: 'Ecosistema Pi', d: '0:30', img: 'https://images.unsplash.com/photo-1516245834790-cd03d72c3722?w=400&auto=format&fit=crop&q=60' },
-              { t: 'Km 0 in azione', d: '0:45', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=60' },
-              { t: 'Storie di scambio', d: '1:10', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&auto=format&fit=crop&q=60' },
-              { t: 'Creatività AI', d: '0:20', img: 'https://images.unsplash.com/photo-1614680376593-902f74cf0d41?w=400&auto=format&fit=crop&q=60' },
-            ].map((v) => (
-              <div key={v.t} className="relative shrink-0 w-40 h-24 rounded-2xl overflow-hidden">
-                <img src={v.img} alt="" loading="lazy" className="w-full h-full object-cover" />
-                <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/50 text-[9px] font-mono text-white">{v.d}</span>
-                <div className="absolute bottom-1.5 left-2 right-2 text-[11px] font-black text-gray-900 dark:text-white truncate">{v.t}</div>
-              </div>
-            ))}
-          </div>
-        </div>
 
-        <AdBannerSlot placement="defiance-feed" variant="leaderboard" />
-
+      {/* CREATION SECTIONS - In fondo alla pagina (scroll per raggiungerle) */}
+      <div id="defiance-pulse-hub-section" className="px-4 py-6">
         <DefiancePulseHub
           isOpen={true}
           onClose={() => navigateToPage(HOME_INDEX)}
@@ -286,21 +481,23 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
           }}
           sponsoredBusinesses={sponsoredBusinesses}
           userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+          inline={true}
         />
-        <div className="pt-4">
-          <VideoCreator
-            isOpen={true}
-            onClose={() => navigateToPage(HOME_INDEX)}
-            sponsoredBusinesses={sponsoredBusinesses}
-            userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-          />
-        </div>
+      </div>
+      <div id="video-creator-section" className="px-4 pb-16">
+        <VideoCreator
+          isOpen={true}
+          onClose={() => navigateToPage(HOME_INDEX)}
+          sponsoredBusinesses={sponsoredBusinesses}
+          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+          inline={true}
+        />
       </div>
     </div>
-  </div>
-);
+  );
+};
 
-const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses }) => (
+const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -325,6 +522,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
           currentUserId={currentUser?.id}
           sponsoredBusinesses={sponsoredBusinesses}
           userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+          inline={true}
         />
         <div className="pt-4">
           <BusinessSponsorModal
@@ -347,6 +545,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
               region: selectedCountry?.name || '',
               countryCode: selectedCountry?.code || ''
             }}
+            inline={true}
           />
         </div>
       </div>
@@ -354,7 +553,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
   </div>
 );
 
-const VetrinaPinPage = ({ currentUser }) => (
+const VetrinaPinPage = ({ currentUser, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -375,13 +574,13 @@ const VetrinaPinPage = ({ currentUser }) => (
           onOpenRewardsHub={() => {}}
           variant="feed_inline"
         />
-        <OrbitalSatellitesHub />
+        <OrbitalSatellitesHub inline={true} />
       </div>
     </div>
   </div>
 );
 
-const SoccorsoPage = ({ selectedCountry }) => (
+const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -401,12 +600,13 @@ const SoccorsoPage = ({ selectedCountry }) => (
         isOpen={true}
         onClose={() => navigateToPage(HOME_INDEX)}
         defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
+        inline={true}
       />
     </div>
   </div>
 );
 
-const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal }) => (
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -430,11 +630,13 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
           onSaveCity={onSaveCity}
           onOpenPiVerification={onOpenPiVerification}
           onOpenZoneListings={onOpenZoneListings}
+          inline={true}
         />
         <div className="pt-4">
           <PioneerRewardsHubModal
             isOpen={true}
             onClose={() => navigateToPage(HOME_INDEX)}
+            inline={true}
           />
         </div>
         <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -496,45 +698,50 @@ const HomePage = ({
   setFocusSatelliteTrigger,
   setShowCreateModal,
   globeAction,
-}) => (
-  <div className="w-full h-full flex flex-col bg-black">
-    {/* Globo a schermo pieno edge-to-edge (nessun header) */}
-    <div className="flex-1 min-h-0 w-full relative">
-      <MapView3DContainer
-        hideOverlayBars={true}
-        globeAction={globeAction}
-        listings={listings}
-        currentProfile={currentUser}
-        filter={activeFilter}
-        searchQuery={searchQuery}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-        resetWorldTrigger={resetWorldCount}
-        onResetToWorld={handleResetToWorld}
-        focusItalyTrigger={focusItalyCount}
-        selectedCountryId={selectedCountry?.id || null}
-        countrySelectTrigger={countrySelectCount}
-        onSelectCountry={setSelectedCountry}
-        openPiHubTrigger={openPiHubCount}
-        openAdModalTrigger={openAdModalCount}
-        openVoiceChatTrigger={openVoiceChatCount}
-        isDiscreetMode={isDiscreetMode}
-        onToggleDiscreetMode={handleToggleDiscreetMode}
-        proximityPreference={proximityPreference}
-        onProximityPreferenceChange={setProximityPreference}
-        onTriggerHandshake={handleTriggerHandshake}
-        onSelectListing={handleBuildingSelect}
-        onOpenAdHub={handleOpenAdHub}
-        onOpenTutor={() => setShowTutorModal(true)}
-        activeSatelliteChannel={activeSatelliteChannel}
-        onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-        focusedSatelliteId={focusedSatelliteId}
-        focusSatelliteTrigger={focusSatelliteTrigger}
-      />
+  sponsoredBusinesses = [],
+}) => {
+  const globeRef = React.useRef(null);
+  return (
+    <div className="w-full h-full flex flex-col bg-black">
+      {/* Globo a schermo pieno edge-to-edge (nessun header) */}
+      <div className="flex-1 min-h-0 w-full relative">
+        <MapView3DContainer
+          ref={globeRef}
+          hideOverlayBars={true}
+          globeAction={globeAction}
+          listings={listings}
+          currentProfile={currentUser}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+          resetWorldTrigger={resetWorldCount}
+          onResetToWorld={handleResetToWorld}
+          focusItalyTrigger={focusItalyCount}
+          selectedCountryId={selectedCountry?.id || null}
+          countrySelectTrigger={countrySelectCount}
+          onSelectCountry={setSelectedCountry}
+          openPiHubTrigger={openPiHubCount}
+          openAdModalTrigger={openAdModalCount}
+          openVoiceChatTrigger={openVoiceChatCount}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+          proximityPreference={proximityPreference}
+          onProximityPreferenceChange={setProximityPreference}
+          onTriggerHandshake={handleTriggerHandshake}
+          onSelectListing={handleBuildingSelect}
+          onOpenAdHub={handleOpenAdHub}
+          onOpenTutor={() => setShowTutorModal(true)}
+          activeSatelliteChannel={activeSatelliteChannel}
+          onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+          focusedSatelliteId={focusedSatelliteId}
+          focusSatelliteTrigger={focusSatelliteTrigger}
+        />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const MappaPage = ({
   targetCoords,
@@ -621,7 +828,7 @@ const MappaPage = ({
   );
 };
 
-const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode }) => (
+const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -650,7 +857,7 @@ const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetM
   </div>
 );
 
-const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference }) => (
+const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-purple-50 dark:bg-purple-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto flex items-center justify-between">
@@ -753,7 +960,7 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
   );
 };
 
-const ActionFlowPage = () => (
+const ActionFlowPage = ({ sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-violet-50 dark:bg-violet-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -1049,48 +1256,26 @@ function Have2WantPlusMain() {
     }
   }, []);
 
-  // Ascolta lo scroll manuale (swipe) e aggiorna lo stato per sincronizzare le linguette
+  // Scroll listener DISABILITATO: causava salti multi-pagina durante lo swipe.
+  // La navigazione è ora gestita esclusivamente dal touch handler globale (sopra).
+  // useEffect(() => { ... }, [currentPageIndex]);
+
+  // Touch swipe handler - GLOBALE (funziona su TUTTE le pagine, anche sopra Globo 3D e Mappa 3D)
+  // Anti-rimbalzo: cooldown 400ms + isSwipingRef per garantire 1 swipe = 1 pagina
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      const scrollLeft = container.scrollLeft;
-      // Calcola la larghezza reale di una pagina includendo il padding (scrollWidth / lunghezza)
-      const pageWidth = container.scrollWidth / PAGE_ORDER.length;
-      const newIndex = Math.round(scrollLeft / pageWidth);
-
-      if (newIndex >= 0 && newIndex < PAGE_ORDER.length && newIndex !== currentPageIndex) {
-        setCurrentPageIndex(newIndex);
-        const page = PAGE_ORDER[newIndex];
-        if (page.channel) {
-          setActiveSatelliteChannel(page.channel);
-        } else {
-          setActiveSatelliteChannel(null);
-        }
-      }
-    };
-
-    // Debounce per evitare aggiornamenti di stato eccessivi durante lo scorrimento fluido
-    let scrollTimeout;
-    const throttledScroll = () => {
-      clearTimeout(scrollTimeout);
-      scrollTimeout = setTimeout(handleScroll, 100);
-    };
-
-    container.addEventListener('scroll', throttledScroll, { passive: true });
-    return () => {
-      container.removeEventListener('scroll', throttledScroll);
-      clearTimeout(scrollTimeout);
-    };
-  }, [currentPageIndex]);
-
-  // Touch swipe handler - funziona su TUTTE le pagine (orizzontale + verticale)
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
+    const isSwipingRef = { current: false };
+    const lastSwipeTimeRef = { current: 0 };
+    const SWIPE_COOLDOWN_MS = 400;
 
     const handleTouchStart = (e) => {
+      // Ignora se il tocco è su un elemento interattivo (button, input, slider, ecc.)
+      const target = e.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName.toLowerCase();
+        const isInteractive = ['button', 'input', 'select', 'textarea', 'a'].includes(tag) ||
+          target.closest('button, [role="button"], .no-swipe, input, select, textarea, a, [data-no-swipe]');
+        if (isInteractive) return;
+      }
       const touch = e.touches[0];
       setTouchStart({ x: touch.clientX, y: touch.clientY });
       setIsSwiping(false);
@@ -1111,25 +1296,34 @@ function Have2WantPlusMain() {
       if (absDeltaX > swipeThreshold || absDeltaY > swipeThreshold) {
         setIsSwiping(true);
       }
-
-      // Su Home (verticalLevel === 0): permetto swipe orizzontale tra pagine
-      // e swipe verticale SU per andare a Mappa/Meteo
-      if (verticalLevel === 0 && currentPageIndex === HOME_INDEX) {
-        // Non bloccare lo scroll nativo - lasciamo che il container scrolli orizzontalmente
-        // Lo swipe verticale sarà gestito da goVerticalUp/goVerticalDown
-      }
     };
 
     const handleTouchEnd = (e) => {
       if (!touchStart) return;
+      const now = Date.now();
+      // Anti-rimbalzo: ignora se è passato meno di 400ms dall'ultimo swipe
+      if (now - lastSwipeTimeRef.current < SWIPE_COOLDOWN_MS) {
+        setTouchStart(null);
+        setIsSwiping(false);
+        return;
+      }
+      // Anti-rimbalzo: ignora se uno swipe è già in elaborazione
+      if (isSwipingRef.current) {
+        setTouchStart(null);
+        setIsSwiping(false);
+        return;
+      }
+      isSwipingRef.current = true;
+
       const touch = e.changedTouches[0];
       const deltaX = touch.clientX - touchStart.x;
       const deltaY = touch.clientY - touchStart.y;
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Swipe orizzontale: cambia pagina
-      if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY) {
+      // Swipe orizzontale: cambia pagina (solo se verticalLevel === 0)
+      if (verticalLevel === 0 && absDeltaX > swipeThreshold && absDeltaX > absDeltaY) {
+        lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
           // Swipe sinistra -> pagina successiva (indice +1)
           const nextIndex = currentPageIndex + 1;
@@ -1146,6 +1340,7 @@ function Have2WantPlusMain() {
       }
       // Swipe verticale su Home: va a Mappa (su) o torna da Mappa/Meteo (giù)
       else if (absDeltaY > swipeThreshold && absDeltaY > absDeltaX) {
+        lastSwipeTimeRef.current = now;
         if (verticalLevel === 0 && currentPageIndex === HOME_INDEX && deltaY < 0) {
           // Swipe SU su Home -> Mappa 3D (L1)
           goVerticalUp();
@@ -1157,20 +1352,22 @@ function Have2WantPlusMain() {
 
       setTouchStart(null);
       setIsSwiping(false);
+      isSwipingRef.current = false;
       // Nascondi controlli dopo 3s di inattività
       resetControlHideTimer();
     };
 
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchmove', handleTouchMove, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    // Listener GLOBALI su window - funzionano anche sopra canvas Three.js / MapLibre
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     return () => {
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchmove', handleTouchMove);
-      container.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [currentPageIndex, verticalLevel, touchStart]);
+  }, [currentPageIndex, verticalLevel, touchStart, navigateToPage, goVerticalUp, goVerticalDown]);
 
   // Auto-hide controls timer
   const resetControlHideTimer = useCallback(() => {
@@ -1544,15 +1741,17 @@ function Have2WantPlusMain() {
     );
 
     switch (index) {
-      case 0: return shell(SoccorsoPage({ selectedCountry }));
-      case 1: return shell(VetrinaPinPage({ currentUser: user }));
-      case 2: return shell(PubblicitaPage({ currentUser: user, selectedCountry, publishShopToCloud, setSponsoredBusinesses }));
+      case 0: return shell(SoccorsoPage({ selectedCountry, sponsoredBusinesses }));
+      case 1: return shell(VetrinaPinPage({ currentUser: user, sponsoredBusinesses }));
+      case 2: return shell(PubblicitaPage({ currentUser: user, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses }));
       case 3: return shell(DefiancePage({
         currentUser: user,
         publishCreatorPromoToCloud,
         setCreatorPromos,
+        creatorPromos,
+        sponsoredBusinesses,
       }));
-      case 4: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex }));
+      case 4: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex, sponsoredBusinesses }));
       case 5: return HomePage({
         listings,
         currentUser: user,
@@ -1587,6 +1786,7 @@ function Have2WantPlusMain() {
         setFocusSatelliteTrigger,
         setShowCreateModal,
         globeAction,
+        sponsoredBusinesses,
       });
       case 6: return shell(MarketplacePage({
         listings,
@@ -1601,8 +1801,9 @@ function Have2WantPlusMain() {
         setViewMode,
         proximityPreference,
         setProximityPreference,
+        sponsoredBusinesses,
       }));
-      case 7: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} />);
+      case 7: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} />);
       case 8: return shell(Km0Page({
         listings,
         currentUser: user,
@@ -1610,8 +1811,9 @@ function Have2WantPlusMain() {
         searchQuery,
         isDiscreetMode,
         handleToggleDiscreetMode,
+        sponsoredBusinesses,
       }));
-      case 9: return shell(ActionFlowPage());
+      case 9: return shell(ActionFlowPage({ sponsoredBusinesses }));
       case 10: return shell(ProfiloPage({
         currentUser: user,
         savedCity,
@@ -1621,6 +1823,7 @@ function Have2WantPlusMain() {
         setShowGuides,
         setShowDriveExport,
         setShowAuthorshipModal,
+        sponsoredBusinesses,
       }));
       default: return null;
     }
@@ -1749,7 +1952,7 @@ function Have2WantPlusMain() {
                 onBack: goVerticalDown,
                 onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
                 active: true,
-                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} />,
+                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} sponsoredBusinesses={sponsoredBusinesses} />,
               })}
             </div>
           )}
@@ -1788,10 +1991,70 @@ function Have2WantPlusMain() {
           { id: 'theme', label: resolvedTheme === 'dark' ? 'Chiaro' : 'Scuro', icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
         ];
         if (isHome) {
+          const handleGeoLocate = () => {
+            // 1. Priorità: città salvata nel profilo (Pi Browser / sessione)
+            // 2. Fallback: paese selezionato sul globo
+            // 3. Fallback: coordinate target (tap sul globo)
+            // 4. Default: Italia
+            let countryData = null;
+            let coords = null;
+
+            if (savedCity) {
+              const matched = findCountryByNameOrCode(savedCity);
+              if (matched && isValidCoord(matched.lat, matched.lng)) {
+                countryData = matched;
+                coords = { lat: matched.lat, lng: matched.lng };
+              }
+            }
+            if (!countryData && selectedCountry && isValidCoord(selectedCountry.lat, selectedCountry.lng)) {
+              countryData = selectedCountry;
+              coords = { lat: selectedCountry.lat, lng: selectedCountry.lng };
+            }
+            if (!countryData && targetCoords && isValidCoord(targetCoords.lat, targetCoords.lng)) {
+              coords = { lat: targetCoords.lat, lng: targetCoords.lng };
+              const matched = resolveCountryFromCoords(targetCoords.lat, targetCoords.lng);
+              if (matched) countryData = matched;
+            }
+            if (!countryData) {
+              // Default Italia
+              const italy = findCountryByNameOrCode('Italia');
+              if (italy) {
+                countryData = italy;
+                coords = { lat: italy.lat, lng: italy.lng };
+              }
+            }
+
+            if (coords) {
+              // Aggiorna stato globale per sincronizzare Mappa 3D e Meteo
+              setTargetCoords(coords);
+              if (countryData) setSelectedCountry(countryData);
+
+              // Fly-to sul Globo (usa ref esposta da Globo3D)
+              if (globeRef.current?.flyToCountry) {
+                globeRef.current.flyToCountry(
+                  countryData || { lat: coords.lat, lng: coords.lng, name: savedCity || 'Area Utente', code: countryData?.code || 'USER' },
+                  (arrivedCountry) => {
+                    if (arrivedCountry) {
+                      setSelectedCountry(arrivedCountry);
+                      setTargetCoords({ lat: arrivedCountry.lat, lng: arrivedCountry.lng });
+                    }
+                  },
+                  true
+                );
+              }
+              toast.success(`📍 Centrato su: ${countryData?.name || savedCity || 'Area Utente'}`);
+            } else {
+              toast.info('Impossibile determinare la posizione. Usa il selettore nazione o tocca il globo.');
+            }
+
+            // Attiva anche la modalità GEO visiva (confini politici)
+            dispatchGlobeAction('GEO');
+          };
+
           menuActions.push(
             { id: 'mondo', label: 'MONDO', icon: <Globe2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('MONDO') },
             { id: '3d', label: '3D', icon: <Building2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('3D') },
-            { id: 'geo', label: 'GEO', icon: <Map className="w-5 h-5" />, onClick: () => dispatchGlobeAction('GEO') },
+            { id: 'geo', label: 'GEO', icon: <Map className="w-5 h-5" />, accent: '#00ff66', onClick: handleGeoLocate },
             { id: 'urbano', label: 'URBANO', icon: <Building2 className="w-5 h-5" />, onClick: () => dispatchGlobeAction('URBANO') },
             { id: 'allarga', label: 'ALLARGA', icon: <SlidersHorizontal className="w-5 h-5" />, onClick: () => dispatchGlobeAction('FULLSCREEN') },
           );
@@ -1813,10 +2076,24 @@ function Have2WantPlusMain() {
         <DiscreetAIAssistant
           listings={listings}
           guides={guides}
-          onNavigateToSection={(section) => {
-            if (section === 'bacheca') setViewMode('BACHECA');
-            if (section === 'salvavatutto') setShowGuides(true);
-            if (section === 'pi-hub') setOpenPiHubCount((c) => c + 1);
+          onNavigateToSection={(target, options) => {
+            // Navigazione per indice pagina (0-10) dalle nuove intent AI
+            if (typeof target === 'number' && target >= 0 && target < PAGE_ORDER.length) {
+              navigateToPage(target);
+              if (options?.verticalLevel !== undefined) {
+                setVerticalLevel(options.verticalLevel);
+              }
+              if (options?.targetCoords) {
+                setTargetCoords(options.targetCoords);
+                const country = resolveCountryFromCoords(options.targetCoords.lat, options.targetCoords.lng);
+                if (country) setSelectedCountry(country);
+              }
+              return;
+            }
+            // Navigazione legacy per stringa
+            if (target === 'bacheca') setViewMode('BACHECA');
+            if (target === 'salvavatutto') setShowGuides(true);
+            if (target === 'pi-hub') setOpenPiHubCount((c) => c + 1);
           }}
         />
       )}

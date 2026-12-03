@@ -29,6 +29,8 @@ interface DefiancePulseHubProps {
   currentUser?: { id: string; name?: string } | null;
   sponsoredBusinesses?: SponsoredBusiness[];
   userCoords?: { lat: number; lng: number } | null;
+  /** Modalità inline: rende senza fixed inset-0, per paginazione fluida su sfondo LED */
+  inline?: boolean;
 }
 
 const FORMAT_ICONS: Record<CreatorFormat, React.ComponentType<{ className?: string }>> = {
@@ -124,6 +126,7 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
   currentUser,
   sponsoredBusinesses = [],
   userCoords = null,
+  inline = false,
 }) => {
   if (!isOpen) return null;
 
@@ -519,4 +522,4 @@ export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
   );
 };
 
-export default DefiancePulseHub;
+export default DefiancePulseHub;export { AI_DEMO_CONTENT };
