@@ -1439,7 +1439,7 @@ export async function handleWorkerRequest(
 
       if (!msgRes.ok) return jsonResponse({ success: false, error: 'Errore invio messaggio' }, 500, {}, piCors.headers);
 
-      await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
+      await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}?updateMask.fieldPaths=lastMessageAt&updateMask.fieldPaths=lastMessagePreview`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: { lastMessageAt: { timestampValue: now }, lastMessagePreview: { stringValue: content.slice(0, 200) } } }), redirect: 'error',
       });
