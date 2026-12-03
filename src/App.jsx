@@ -611,9 +611,7 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
   </div>
 );
 
-const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [] }) => {
-  const { t } = useLanguage();
-  return (
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -677,8 +675,7 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
       </div>
     </div>
   </div>
-  );
-};
+);
 
 const HomePage = ({
   listings,
@@ -1767,90 +1764,91 @@ function Have2WantPlusMain() {
     );
 
     switch (index) {
-      case 0: return shell(SoccorsoPage({ selectedCountry, sponsoredBusinesses, weatherAlerts }));
-      case 1: return shell(VetrinaPinPage({ currentUser: user, sponsoredBusinesses }));
-      case 2: return shell(PubblicitaPage({ currentUser: user, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses }));
-      case 3: return shell(DefiancePage({
-        currentUser: user,
-        publishCreatorPromoToCloud,
-        setCreatorPromos,
-        creatorPromos,
-        sponsoredBusinesses,
-      }));
-      case 4: return shell(ChatPage({ currentUser: user, activeChat, active: index === currentPageIndex, sponsoredBusinesses }));
-      case 5: return HomePage({
-        listings,
-        currentUser: user,
-        activeFilter,
-        setActiveFilter,
-        searchQuery,
-        setSearchQuery,
-        viewMode,
-        setViewMode,
-        resetWorldCount,
-        handleResetToWorld,
-        focusItalyCount,
-        selectedCountry,
-        setSelectedCountry,
-        countrySelectCount,
-        openPiHubCount,
-        openAdModalCount,
-        openVoiceChatCount,
-        isDiscreetMode,
-        handleToggleDiscreetMode,
-        proximityPreference,
-        setProximityPreference,
-        handleTriggerHandshake,
-        handleBuildingSelect,
-        handleOpenAdHub,
-        setShowTutorModal,
-        activeSatelliteChannel,
-        setActiveSatelliteChannel,
-        focusedSatelliteId,
-        setFocusedSatelliteId,
-        focusSatelliteTrigger,
-        setFocusSatelliteTrigger,
-        setShowCreateModal,
-        globeAction,
-        sponsoredBusinesses,
-      });
-      case 6: return shell(MarketplacePage({
-        listings,
-        currentUser: user,
-        activeFilter,
-        searchQuery,
-        isDiscreetMode,
-        handleToggleDiscreetMode,
-        selectedCategory,
-        setSelectedCategory,
-        viewMode,
-        setViewMode,
-        proximityPreference,
-        setProximityPreference,
-        sponsoredBusinesses,
-      }));
+      case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} />);
+      case 1: return shell(<VetrinaPinPage currentUser={user} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 2: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 3: return shell(<DefiancePage
+        currentUser={user}
+        publishCreatorPromoToCloud={publishCreatorPromoToCloud}
+        setCreatorPromos={setCreatorPromos}
+        creatorPromos={creatorPromos}
+        sponsoredBusinesses={sponsoredBusinesses}
+      />);
+      case 4: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 5: return <HomePage
+        listings={listings}
+        currentUser={user}
+        activeFilter={activeFilter}
+        setActiveFilter={setActiveFilter}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        resetWorldCount={resetWorldCount}
+        handleResetToWorld={handleResetToWorld}
+        focusItalyCount={focusItalyCount}
+        selectedCountry={selectedCountry}
+        setSelectedCountry={setSelectedCountry}
+        countrySelectCount={countrySelectCount}
+        openPiHubCount={openPiHubCount}
+        openAdModalCount={openAdModalCount}
+        openVoiceChatCount={openVoiceChatCount}
+        isDiscreetMode={isDiscreetMode}
+        handleToggleDiscreetMode={handleToggleDiscreetMode}
+        proximityPreference={proximityPreference}
+        setProximityPreference={setProximityPreference}
+        handleTriggerHandshake={handleTriggerHandshake}
+        handleBuildingSelect={handleBuildingSelect}
+        handleOpenAdHub={handleOpenAdHub}
+        setShowTutorModal={setShowTutorModal}
+        activeSatelliteChannel={activeSatelliteChannel}
+        setActiveSatelliteChannel={setActiveSatelliteChannel}
+        focusedSatelliteId={focusedSatelliteId}
+        setFocusedSatelliteId={setFocusedSatelliteId}
+        focusSatelliteTrigger={focusSatelliteTrigger}
+        setFocusSatelliteTrigger={setFocusSatelliteTrigger}
+        setShowCreateModal={setShowCreateModal}
+        globeAction={globeAction}
+        sponsoredBusinesses={sponsoredBusinesses}
+      />;
+      case 6: return shell(<MarketplacePage
+        listings={listings}
+        currentUser={user}
+        activeFilter={activeFilter}
+        searchQuery={searchQuery}
+        isDiscreetMode={isDiscreetMode}
+        handleToggleDiscreetMode={handleToggleDiscreetMode}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        proximityPreference={proximityPreference}
+        setProximityPreference={setProximityPreference}
+        sponsoredBusinesses={sponsoredBusinesses}
+      />);
       case 7: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 8: return shell(Km0Page({
-        listings,
-        currentUser: user,
-        activeFilter,
-        searchQuery,
-        isDiscreetMode,
-        handleToggleDiscreetMode,
-        sponsoredBusinesses,
-      }));
-      case 9: return shell(ActionFlowPage({ sponsoredBusinesses }));
-      case 10: return shell(ProfiloPage({
-        currentUser: user,
-        savedCity,
-        onSaveCity,
-        onOpenPiVerification,
-        onOpenZoneListings,
-        setShowGuides,
-        setShowDriveExport,
-        setShowAuthorshipModal,
-        sponsoredBusinesses,
-      }));
+      case 8: return shell(<Km0Page
+        listings={listings}
+        currentUser={user}
+        activeFilter={activeFilter}
+        searchQuery={searchQuery}
+        isDiscreetMode={isDiscreetMode}
+        handleToggleDiscreetMode={handleToggleDiscreetMode}
+        sponsoredBusinesses={sponsoredBusinesses}
+      />);
+      case 9: return shell(<ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />);
+      case 10: return shell(<ProfiloPage
+        currentUser={user}
+        savedCity={savedCity}
+        onSaveCity={onSaveCity}
+        onOpenPiVerification={onOpenPiVerification}
+        onOpenZoneListings={onOpenZoneListings}
+        setShowGuides={setShowGuides}
+        setShowDriveExport={setShowDriveExport}
+        setShowAuthorshipModal={setShowAuthorshipModal}
+        sponsoredBusinesses={sponsoredBusinesses}
+        t={t}
+      />);
       default: return null;
     }
   };
