@@ -216,7 +216,6 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
-          dedupe: ['react', 'react-dom'],
           manualChunks(id) {
             const normalized = id.replace(/\\/g, '/');
             if (!normalized.includes('/node_modules/')) return undefined;
