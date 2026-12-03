@@ -1164,6 +1164,13 @@ function Have2WantPlusMain() {
     }
   };
 
+  const syncPageFromScroll = () => {
+    const c = scrollContainerRef.current;
+    if (!c) return;
+    const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
+    setCurrentPageIndex((prev) => (prev === i ? prev : i));
+  };
+
   const goVerticalUp = () => {
     setVerticalLevel((prev) => Math.min(prev + 1, 2));
   };
@@ -1742,23 +1749,22 @@ function Have2WantPlusMain() {
     showTutorModal ||
     showCraftMemoryModal ||
     showLangModal ||
-    selectedHandshakeListing
+    selectedHandshakeListing ||
+    selectedListingForDetail ||
+    Boolean(activeSatelliteChannel)
   );
 
+  const goToPage = (rawIndex) => {
+    const container = scrollContainerRef.current;
+    const target = Math.max(0, Math.min(10, rawIndex));
+    setCurrentPageIndex(target);
+    setVerticalLevel(0);
+    if (container) container.scrollTo({ left: target * container.clientWidth, behavior: 'smooth' });
+  };
+
   const renderPage = (index) => {
-    const goHome = () => {
-      setCurrentPageIndex(HOME_INDEX);
-      setVerticalLevel(0);
-      if (scrollContainerRef.current) {
-        const container = scrollContainerRef.current;
-        const child = container.children[HOME_INDEX];
-        container.scrollLeft = child ? child.offsetLeft : HOME_INDEX * container.clientWidth;
-      }
-    };
-    const goBack = () => {
-      if (index < HOME_INDEX) navigateToPage(index + 1);
-      else if (index > HOME_INDEX) navigateToPage(index - 1);
-    };
+    const goHome = () => goToPage(HOME_INDEX);
+    const goBack = () => goToPage(index < HOME_INDEX ? index + 1 : index - 1);
     const shell = (node) => (
       <PageShell onBack={goBack} onHome={goHome} active={index === currentPageIndex}>{node}</PageShell>
     );
@@ -1869,7 +1875,8 @@ function Have2WantPlusMain() {
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
-        className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x"
+        className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x snap-x snap-mandatory"
+        onScroll={() => { clearTimeout(window.__h2wScrollT); window.__h2wScrollT = setTimeout(syncPageFromScroll, 90); }}
       >
         {PAGE_ORDER.map((page, index) => (
           <div
@@ -1971,21 +1978,23 @@ function Have2WantPlusMain() {
             </div>
           )}
           {verticalLevel >= 2 && (
-            <div className="absolute inset-0">
-              {PageShell({
-                onBack: goVerticalDown,
-                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
-                active: true,
-                children: <MeteoPage selectedCountry={selectedCountry} targetCoords={targetCoords} sponsoredBusinesses={sponsoredBusinesses} onAlertToEmergency={(alert) => {
-                  setWeatherAlerts((prev) => {
-                    const filtered = prev.filter((a) => a.type !== alert.type);
-                    return [...filtered, alert].slice(-6);
-                  });
-                  setVerticalLevel(0);
-                  navigateToPage(0);
-                  toast.success('Allerta inoltrata al canale Soccorso', { duration: 3000 });
-                }} />,
-              })}
+            <div className="absolute inset-0 z-30">
+              <PageShell
+                onBack={() => setVerticalLevel(1)}
+                onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
+                active={true}
+              >
+                <MeteoPage
+                  selectedCountry={selectedCountry}
+                  targetCoords={targetCoords}
+                  sponsoredBusinesses={sponsoredBusinesses}
+                  onAlertToEmergency={(alert) => {
+                    setWeatherAlerts((prev) => [...prev.filter((a) => a.type !== alert.type), alert].slice(-6));
+                    setVerticalLevel(0);
+                    goToPage(0);
+                  }}
+                />
+              </PageShell>
             </div>
           )}
         </div>
