@@ -1,5 +1,5 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useState, useEffect, useMemo, useImperativeHandle, forwardRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useImperativeHandle, forwardRef } from 'react';
 import Globo3D from './Globo3D';
 import Urbano3D from './Urbano3D';
 import VoiceNoteChat from './VoiceNoteChat';

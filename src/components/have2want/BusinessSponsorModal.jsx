@@ -1,10 +1,11 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useState, useEffect } from 'react';
-import { Store, Megaphone, X, Calendar, Eye, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Store, Megaphone, X, Calendar, Eye, RefreshCw, MapPin, ShieldCheck, ShieldAlert, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 import { getWeeklyAdvertisingPrice } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
+import { useLanguage } from '@/lib/LanguageContext';
 import ListingGuidePanel from './ListingGuidePanel';
 import { PresetBar } from '@/components/ui/PresetBar';
 
@@ -32,6 +33,35 @@ export default function BusinessSponsorModal({
   const [piAccepted, setPiAccepted] = useState(true);
   const [hasAd, setHasAd] = useState(true);
   const [isPaying, setIsPaying] = useState(false);
+  const [address, setAddress] = useState('');
+  const [pinPlaced, setPinPlaced] = useState(() => {
+    const lat = Number(currentLocation?.lat);
+    const lng = Number(currentLocation?.lng);
+    return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+  });
+  const { t } = useLanguage();
+
+  // Coordinate del PIN: se il commerciante ha posizionato il PIN sul globo usa quelle,
+  // altrimenti ricava dal Paese/Città dichiarati.
+  const shopCoords = useMemo(() => {
+    const lat = Number(currentLocation?.lat);
+    const lng = Number(currentLocation?.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+      return { lat, lng };
+    }
+    const countryEntry = findCountryByNameOrCode(countryCode) || findCountryByNameOrCode(city);
+    if (countryEntry && Number.isFinite(countryEntry.lat) && Number.isFinite(countryEntry.lng)) {
+      return { lat: countryEntry.lat, lng: countryEntry.lng };
+    }
+    return null;
+  }, [currentLocation?.lat, currentLocation?.lng, countryCode, city]);
+
+  // Il listino scatta quando il commerciante inserisce l'indirizzo o posiziona il PIN.
+  const pricing = getWeeklyAdvertisingPrice(countryCode, undefined, {
+    coords: pinPlaced ? shopCoords : null,
+    address: address?.trim() || null,
+    payWithPi: piAccepted,
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,8 +75,6 @@ export default function BusinessSponsorModal({
       setRegion(currentLocation.region);
     }
   }, [isOpen, currentLocation?.countryCode, currentLocation?.city, currentLocation?.region]);
-
-  const pricing = getWeeklyAdvertisingPrice(countryCode);
 
   if (!isOpen) return null;
 
@@ -121,6 +149,11 @@ export default function BusinessSponsorModal({
         durationLabel: 'Settimanale (7 giorni)',
         paidPricePi: pricing.currentPricePi,
         listPricePi: pricing.listPricePi,
+        pricingTier: pricing.tier,
+        pricingTierLabel: pricing.tierLabel,
+        pricingVerified: pricing.verified,
+        antiFraudApplied: pricing.antiFraudApplied,
+        shopAddress: address?.trim() || undefined,
         piPaymentId: paymentResult.paymentId || paymentResult.txId,
         txId: paymentResult.txId,
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -224,6 +257,84 @@ export default function BusinessSponsorModal({
                 className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
               />
             </div>
+          </div>
+
+          {/* Indirizzo negozio + Posiziona PIN (fa scattare il listino per posizione) */}
+          <div className="space-y-1.5">
+            <label className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[#00ff66]" /> {t('fraud.title')}
+            </label>
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Via, numero civico, CAP"
+              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (shopCoords) {
+                  setPinPlaced(true);
+                  toast.success(t('fraud.verified'));
+                } else {
+                  setPinPlaced(false);
+                  toast.info(t('fraud.auto_standard'));
+                }
+              }}
+              className={`w-full py-2 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-2 ${
+                pinPlaced
+                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                  : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-900'
+              }`}
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              {pinPlaced ? t('fraud.verified') : 'Posiziona PIN negozio sul globo'}
+            </button>
+          </div>
+
+          {/* Box Prezzo per zona + Anti-Frode (testi semplici) */}
+          <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-white text-xs flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-[#00ff66]" /> {t('price.title')}
+              </span>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                pricing.tier === 3
+                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                  : pricing.tier === 2
+                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                  : 'bg-zinc-800 text-zinc-300 border-zinc-700'
+              }`}>
+                {t(pricing.tier === 3 ? 'price.tier3' : pricing.tier === 2 ? 'price.tier2' : 'price.tier1')}
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-400 leading-snug">{t('price.subtitle')}</p>
+
+            {/* Stato verifica / anti-frode */}
+            <div className={`flex items-start gap-1.5 text-[11px] ${
+              pricing.antiFraudApplied ? 'text-amber-300' : 'text-emerald-300'
+            }`}>
+              {pricing.antiFraudApplied ? <ShieldAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" /> : <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0" />}
+              <span>{pricing.antiFraudApplied ? t('fraud.auto_standard') : t('fraud.pin_bound')}</span>
+            </div>
+
+            {/* Prezzi in Pi con sconto commercianti */}
+            <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+              <div className="flex items-baseline gap-2">
+                <span className="text-xs text-zinc-500 line-through font-mono">{pricing.listPricePi} π</span>
+                <span className="text-lg font-black text-[#00ff66] font-mono">{pricing.currentPricePi} π</span>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] text-zinc-400 block">{t('price.7days')}</span>
+                {pricing.merchantDiscount > 0 && (
+                  <span className="text-[10px] text-emerald-400 font-bold">{t('price.merchant_discount')}</span>
+                )}
+              </div>
+            </div>
+            <p className="text-[10px] text-zinc-500 flex items-center gap-1">
+              <span className="text-[#00ff66]">π</span> {t('price.pay_pi')}
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -331,13 +442,19 @@ export default function BusinessSponsorModal({
               <div className="flex items-center justify-between text-[11px] text-zinc-400 border-t border-zinc-900/80 pt-2">
                 <span className="flex items-center gap-1">
                   <Eye className="w-3 h-3 text-zinc-500" />
-                  <span>Rilevamento territorio: {pricing.trafficTierLabel}</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-zinc-900 text-amber-300/90 text-[10px] font-medium border border-zinc-800">
-                  Pi Testnet Sandbox
+                  <span>{pricing.tierLabel} · {pricing.trafficTierLabel}</span>
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Nota privacy semplice (tradotta con la lingua selezionata) */}
+          <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
+            <p className="text-[11px] text-zinc-300 flex items-start gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
+              <span>{t('privacy.location_use')}</span>
+            </p>
+            <p className="text-[10px] text-zinc-500 pl-5">{t('privacy.no_store')}</p>
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-3 border-t border-zinc-900">

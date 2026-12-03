@@ -68,6 +68,8 @@ import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openIn
 import { createChat } from '@/lib/chatApi';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { ThemeProvider, useTheme } from '@/lib/ThemeContext';
+import { LanguageProvider, useLanguage, SUPPORTED_LANGUAGES } from '@/lib/LanguageContext';
+import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 
 
 export {
@@ -82,6 +84,7 @@ export {
 import {
   Globe,
   Globe2,
+  Languages,
   Building2,
   LayoutGrid,
   Plus,
@@ -608,7 +611,9 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
   </div>
 );
 
-const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [] }) => (
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [] }) => {
+  const { t } = useLanguage();
+  return (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -661,10 +666,19 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
             <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
           </button>
         </div>
+        {/* Privacy: uso della posizione (testo semplice, tradotto) */}
+        <div className="p-4 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700 space-y-1.5">
+          <p className="text-sm font-black text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+            <Shield className="w-4 h-4" /> {t('privacy.title')}
+          </p>
+          <p className="text-xs text-emerald-700 dark:text-emerald-300 leading-relaxed">{t('privacy.location_use')}</p>
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400">{t('privacy.no_store')}</p>
+        </div>
       </div>
     </div>
   </div>
-);
+  );
+};
 
 const HomePage = ({
   listings,
@@ -995,6 +1009,8 @@ const PageShell = ({ onBack, onHome, children, active = true }) => (
 
 function Have2WantPlusMain() {
   const { user, updateUser } = useAuth();
+  const { t, lang, selection, setLang, setGeoCountry } = useLanguage();
+  const [showLangModal, setShowLangModal] = useState(false);
 
   const [activeFilter, setActiveFilter] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1178,6 +1194,11 @@ function Have2WantPlusMain() {
   }, []);
 
   const [selectedCountry, setSelectedCountry] = useState(null);
+
+  // Sincronizza il Paese GEO per la deduzione automatica della lingua
+  useEffect(() => {
+    setGeoCountry(selectedCountry?.code || null);
+  }, [selectedCountry?.code, setGeoCountry]);
 
   useEffect(() => {
     if (!targetCoords || resolvingCoords) return;
@@ -1723,6 +1744,7 @@ function Have2WantPlusMain() {
     showInterruttoriModal ||
     showTutorModal ||
     showCraftMemoryModal ||
+    showLangModal ||
     selectedHandshakeListing
   );
 
@@ -1994,13 +2016,14 @@ function Have2WantPlusMain() {
           }
         };
         const menuActions = [
-          { id: 'publish', label: 'Pubblica', icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },
-          { id: 'back', label: 'Indietro', icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
-          { id: 'home', label: 'Globo / Home', icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
-          { id: 'mappa', label: 'Mappa', icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
-          { id: 'meteo', label: 'Meteo', icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
+          { id: 'publish', label: t('nav.publish'), icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },
+          { id: 'back', label: t('nav.back'), icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
+          { id: 'home', label: t('nav.home'), icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
+          { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
+          { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
           { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
-          { id: 'theme', label: resolvedTheme === 'dark' ? 'Chiaro' : 'Scuro', icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
+          { id: 'theme', label: resolvedTheme === 'dark' ? t('nav.theme_light') : t('nav.theme_dark'), icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
+          { id: 'lang', label: t('nav.language'), icon: <Languages className="w-5 h-5" />, accent: '#a855f7', onClick: () => setShowLangModal(true) },
         ];
         if (isHome) {
           const handleGeoLocate = () => {
@@ -2084,6 +2107,9 @@ function Have2WantPlusMain() {
       })()}
 
       {/* Modali recuperati da aistudio_repo - collegati nel T-layout */}
+      {showLangModal && (
+        <LanguageSelectorModal isOpen={true} onClose={() => setShowLangModal(false)} />
+      )}
       {showAIAssistant && (
         <DiscreetAIAssistant
           listings={listings}
@@ -2240,8 +2266,10 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <Toaster position="bottom-right" toastOptions={{ className: 'bg-zinc-950 border-zinc-800 text-white' }} />
-        <Have2WantPlusMain />
+        <LanguageProvider>
+          <Toaster position="bottom-right" toastOptions={{ className: 'bg-zinc-950 border-zinc-800 text-white' }} />
+          <Have2WantPlusMain />
+        </LanguageProvider>
       </AuthProvider>
     </ThemeProvider>
   );
