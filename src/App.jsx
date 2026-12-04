@@ -234,7 +234,7 @@ const ChatPage = ({ currentUser, activeChat, active = false, sponsoredBusinesses
   </div>
 );
 
-const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [] }) => {
+const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords }) => {
   const [showTopBar, setShowTopBar] = useState(true);
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -501,7 +501,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   );
 };
 
-const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [] }) => (
+const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -1764,13 +1764,14 @@ function Have2WantPlusMain() {
     switch (index) {
       case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} />);
       case 1: return shell(<VetrinaPinPage currentUser={user} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 2: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 2: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} targetCoords={targetCoords} />);
       case 3: return shell(<DefiancePage
         currentUser={user}
         publishCreatorPromoToCloud={publishCreatorPromoToCloud}
         setCreatorPromos={setCreatorPromos}
         creatorPromos={creatorPromos}
         sponsoredBusinesses={sponsoredBusinesses}
+        targetCoords={targetCoords}
       />);
       case 4: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
       case 5: return <HomePage

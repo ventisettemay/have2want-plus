@@ -5,7 +5,7 @@
 // ============================================================================
 import React from 'react';
 import { Sparkles, FileText, Zap } from 'lucide-react';
-import { presetsFor, VisualPreset, PresetCategory, ContentTemplate, getContentTemplate, contentTemplatesForTag } from '@/config/creativePresets';
+import { presetsFor, VisualPreset, PresetCategory, ContentTemplate, getContentTemplate, contentTemplatesForTag, CONTENT_TEMPLATES } from '@/config/creativePresets';
 
 export interface PresetBarProps {
   category: PresetCategory;
