@@ -2103,7 +2103,7 @@ function Have2WantPlusMain() {
           { id: 'publish', label: t('nav.publish'), icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },
           { id: 'back', label: t('nav.back'), icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
           { id: 'home', label: t('nav.home'), icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
-          { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
+          { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
           { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(3); } },
           { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
           { id: 'theme', label: resolvedTheme === 'dark' ? t('nav.theme_light') : t('nav.theme_dark'), icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
