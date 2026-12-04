@@ -1173,6 +1173,17 @@ function Have2WantPlusMain() {
   useEffect(() => {
     const c = scrollContainerRef.current;
     if (!c) return;
+    const handleScroll = () => {
+      const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
+      setCurrentPageIndex(prev => prev === i ? prev : i);
+    };
+    c.addEventListener('scroll', handleScroll, { passive: true });
+    return () => c.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const c = scrollContainerRef.current;
+    if (!c) return;
     c.addEventListener('scroll', syncPageFromScroll, { passive: true });
     return () => c.removeEventListener('scroll', syncPageFromScroll);
   }, []);
