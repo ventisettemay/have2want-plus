@@ -1955,6 +1955,7 @@ export default function Urbano3D({
     return null;
   };
 
+
   // Avvia la navigazione turn-by-turn quando arriva pendingRoute (una sola volta)
   useEffect(() => {
     if (!pendingRoute) return;
@@ -2004,7 +2005,7 @@ export default function Urbano3D({
     }
   };
 
-  const startTurnByTurnNavigation = async (targetDest = null, forcedProfile = null) => {
+  async function startTurnByTurnNavigation(targetDest = null, forcedProfile = null) {
     if (!mapRef.current || !hasValidCoords) return;
     const profileToUse = forcedProfile || navProfile;
 
