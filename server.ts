@@ -1304,16 +1304,20 @@ async function startServer() {
       }
 
       // Aggiorna lastMessageAt e preview nella chat
-      await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fields: {
-            lastMessageAt: { timestampValue: now },
-            lastMessagePreview: { stringValue: content.slice(0, 200) },
-          },
-        }),
-      });
+      try {
+        await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fields: {
+              lastMessageAt: { timestampValue: now },
+              lastMessagePreview: { stringValue: content.slice(0, 200) },
+            },
+          }),
+        });
+      } catch {
+        // Non bloccante: il messaggio è stato inviato
+      }
 
       return res.status(201).json({ success: true, messageId });
     } catch (err: any) {

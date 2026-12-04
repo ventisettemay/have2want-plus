@@ -69,14 +69,19 @@ export async function createCall(
   calleeUid: string,
   listingId?: string
 ): Promise<CreateCallResponse> {
-  const res = await fetch(buildApiUrl('/api/calls'), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${piAccessToken}`,
-    },
-    body: JSON.stringify({ calleeUid, listingId }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildApiUrl('/api/calls'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${piAccessToken}`,
+      },
+      body: JSON.stringify({ calleeUid, listingId }),
+    });
+  } catch (err: any) {
+    return { success: false, callId: '', error: err?.message || 'Errore di rete' };
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -94,14 +99,19 @@ export async function sendSignal(
   type: 'offer' | 'answer' | 'ice-candidate',
   payload: any
 ): Promise<SignalResponse> {
-  const res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signal`), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${piAccessToken}`,
-    },
-    body: JSON.stringify({ type, payload }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signal`), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${piAccessToken}`,
+      },
+      body: JSON.stringify({ type, payload }),
+    });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Errore di rete' };
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -117,12 +127,17 @@ export async function getSignals(
   piAccessToken: string,
   callId: string
 ): Promise<GetSignalsResponse> {
-  const res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signaling`), {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${piAccessToken}`,
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signaling`), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${piAccessToken}`,
+      },
+    });
+  } catch (err: any) {
+    return { success: false, signals: [], error: err?.message || 'Errore di rete' };
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -140,14 +155,19 @@ export async function updateCallStatus(
   status: 'ringing' | 'connected' | 'ended' | 'rejected' | 'missed',
   durationSec?: number
 ): Promise<CallStatusResponse> {
-  const res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}`), {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${piAccessToken}`,
-    },
-    body: JSON.stringify({ status, durationSec }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}`), {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${piAccessToken}`,
+      },
+      body: JSON.stringify({ status, durationSec }),
+    });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Errore di rete' };
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

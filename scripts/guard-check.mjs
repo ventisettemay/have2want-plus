@@ -244,14 +244,38 @@ function blockStatic(files) {
     if (codeFiles.length === 0) {
       ok('Nessun file codice da analizzare con ESLint');
     } else {
-      // Divisione per ambiente: frontend (src/) -> browser, backend/script (server/, server.ts, worker.ts, scripts/, tests/) -> node
+      // Divisione per ambiente: 
+      // - frontend (src/**): browser globals
+      // - worker.ts: Web/Worker globals
+      // - server.ts, server/**, scripts/**, tests/**: node globals
       const frontendFiles = codeFiles.filter(f => f.rel.startsWith('src/'));
-      const backendFiles = codeFiles.filter(f => !f.rel.startsWith('src/'));
+      const workerFiles = codeFiles.filter(f => f.rel === 'worker.ts');
+      const nodeFiles = codeFiles.filter(f => 
+        f.rel === 'server.ts' || 
+        f.rel.startsWith('server/') || 
+        f.rel.startsWith('scripts/') || 
+        f.rel.startsWith('tests/')
+      );
+      const otherBackendFiles = codeFiles.filter(f => 
+        !f.rel.startsWith('src/') && 
+        f.rel !== 'worker.ts' && 
+        f.rel !== 'server.ts' && 
+        !f.rel.startsWith('server/') && 
+        !f.rel.startsWith('scripts/') && 
+        !f.rel.startsWith('tests/')
+      );
+
+      const browserGlobals = 'window,document,console,fetch,Request,Response,navigator,localStorage,sessionStorage,indexedDB,setTimeout,clearTimeout,setInterval,clearInterval,AbortController,TextEncoder,TextDecoder,btoa,atob,crypto,URL,URLSearchParams,HTMLElement,Event,MouseEvent,KeyboardEvent,TouchEvent,CustomEvent,Promise,Map,Set,WeakMap,WeakSet,Symbol,BigInt,JSON,RegExp,File,Blob,FormData,Headers,performance,NodeList,HTMLCollection,FileList,global,caches,Cache';
+      const workerGlobals = 'caches,Cache,Headers,Request,Response,fetch,crypto,TextEncoder,TextDecoder,btoa,atob,URL,URLSearchParams,Event,Promise,Map,Set,WeakMap,WeakSet,Symbol,BigInt,JSON,RegExp,File,Blob,FormData,performance';
+      const nodeGlobals = 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto';
 
       const eslintRuns = [
-        { name: 'frontend-browser', files: frontendFiles, globals: 'window,document,console,fetch,Request,Response,navigator,localStorage,sessionStorage,indexedDB,setTimeout,clearTimeout,setInterval,clearInterval,AbortController,TextEncoder,TextDecoder,btoa,atob,crypto,URL,URLSearchParams,HTMLElement,Event,MouseEvent,KeyboardEvent,TouchEvent,CustomEvent,Promise,Map,Set,WeakMap,WeakSet,Symbol,BigInt,JSON,RegExp,File,Blob,FormData,Headers,performance,NodeList,HTMLCollection,FileList,global,caches,Cache', sourceType: 'module' },
-        { name: 'backend-node', files: backendFiles.filter(f => f.ext !== '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto,process,window,document,localStorage,sessionStorage,caches,Cache,Headers,TextEncoder', sourceType: 'module' },
-        { name: 'backend-node-cjs', files: backendFiles.filter(f => f.ext === '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto,window,document,localStorage,sessionStorage,caches,Cache,Headers,TextEncoder', sourceType: 'commonjs' },
+        { name: 'frontend-browser', files: frontendFiles, globals: browserGlobals, sourceType: 'module' },
+        { name: 'worker-web', files: workerFiles, globals: workerGlobals, sourceType: 'module' },
+        { name: 'node-backend', files: nodeFiles.filter(f => f.ext !== '.cjs'), globals: nodeGlobals, sourceType: 'module' },
+        { name: 'node-backend-cjs', files: nodeFiles.filter(f => f.ext === '.cjs'), globals: nodeGlobals, sourceType: 'commonjs' },
+        { name: 'other-backend', files: otherBackendFiles.filter(f => f.ext !== '.cjs'), globals: nodeGlobals, sourceType: 'module' },
+        { name: 'other-backend-cjs', files: otherBackendFiles.filter(f => f.ext === '.cjs'), globals: nodeGlobals, sourceType: 'commonjs' },
       ];
 
       for (const run of eslintRuns) {
