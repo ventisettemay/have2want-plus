@@ -705,6 +705,9 @@ const MapView3DContainer = forwardRef(({
     }
   };
 
+  const actionHandlersRef = useRef({ handleExploreUrban3D, handleToggleFullscreen });
+  actionHandlersRef.current = { handleExploreUrban3D, handleToggleFullscreen };
+
   // Comandi vista inviati dal FloatingMenu globale
   useEffect(() => {
     if (!globeAction || typeof globeAction.seq !== 'number') return;
@@ -722,16 +725,15 @@ const MapView3DContainer = forwardRef(({
         setGlobeSubMode('GEO');
         break;
       case 'URBANO':
-        handleExploreUrban3D();
+        actionHandlersRef.current.handleExploreUrban3D();
         break;
       case 'FULLSCREEN':
-        handleToggleFullscreen();
+        actionHandlersRef.current.handleToggleFullscreen();
         break;
       default:
         break;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [globeAction?.seq]);
+  }, [globeAction]);
 
   return (
     <div

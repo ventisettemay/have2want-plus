@@ -788,7 +788,7 @@ async function blockRuntime() {
 
               // Verifica che il livello sia montato/aprto (controllo bloccante, nessun info)
               const livelloMontato = await page.locator(
-                `[data-level="${lvl}"], [data-vertical="${lvl}"], .level-${lvl}, .vertical-${lvl}, text=GEO, text=MAPPA, text=METEO`
+                `[data-vertical-level="${lvl}"]`
               ).count();
               if (livelloMontato === 0) {
                 error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `livello verticale ${lvl} non montato/aprto dopo swipe touch verticale`, `viewport ${vp.name} / ${sm.name}`);

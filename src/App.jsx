@@ -1,10 +1,10 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
-/* global navigateToPage, HOME_INDEX, setVerticalLevel, selectedCountry, currentUser, Urbano3D */
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
+import Urbano3D from '@/components/have2want/Urbano3D';
 import StrettaDiMano from '@/components/have2want/StrettaDiMano';
 import AdRewardHub from '@/components/have2want/AdRewardHub';
 import { CreativeStudio } from '@/components/have2want/CreativeStudio';
@@ -1134,7 +1134,7 @@ function Have2WantPlusMain() {
   // Touch swipe state (funziona su tutte le pagine)
   const [touchStart, setTouchStart] = useState(null);
   const [isSwiping, setIsSwiping] = useState(false);
-  const swipeThreshold = 50;
+  const swipeThreshold = 120;
 
   // Auto-hide controls state
   const [showControls, setShowControls] = useState(true);
@@ -1865,7 +1865,11 @@ function Have2WantPlusMain() {
   const nextLabel = nextPage ? nextPage.label : null;
 
   return (
-    <div className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
+    <div
+      data-page-index={currentPageIndex}
+      data-vertical-level={verticalLevel}
+      className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
+    >
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
@@ -1875,6 +1879,7 @@ function Have2WantPlusMain() {
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
+            data-page-index={index}
             className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black ${index !== currentPageIndex ? 'invisible pointer-events-none' : ''}`}
             style={{ scrollSnapAlign: 'start' }}
           >
@@ -1943,7 +1948,7 @@ function Have2WantPlusMain() {
 
       {/* Colonna verticale sopra la Home: 1° livello GEO, 2° livello MAPPA, 3° livello METEO */}
       {verticalLevel > 0 && (
-        <div className="absolute inset-0 z-40">
+        <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
           {verticalLevel >= 1 && (
             <div className="absolute inset-0 z-50">
               {PageShell({
@@ -1956,7 +1961,7 @@ function Have2WantPlusMain() {
                     hideOverlayBars={true}
                     globeAction={globeAction}
                     listings={listings}
-                    currentProfile={currentUser}
+                    currentProfile={user}
                     filter={activeFilter}
                     searchQuery={searchQuery}
                     viewMode="GLOBO"
@@ -1990,7 +1995,7 @@ function Have2WantPlusMain() {
             </div>
           )}
           {verticalLevel >= 2 && (
-            <div className="absolute inset-0 z-45">
+            <div data-vertical-level={verticalLevel} className="absolute inset-0 z-45">
               <PageShell
                 onBack={() => setVerticalLevel(1)}
                 onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
@@ -2001,7 +2006,7 @@ function Have2WantPlusMain() {
                   hideOverlayBars={true}
                   globeAction={globeAction}
                   listings={listings}
-                  currentProfile={currentUser}
+                  currentProfile={user}
                   filter={activeFilter}
                   searchQuery={searchQuery}
                   viewMode="GLOBO"
@@ -2034,7 +2039,7 @@ function Have2WantPlusMain() {
             </div>
           )}
           {verticalLevel >= 3 && (
-            <div className="absolute inset-0 z-40">
+            <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
               <PageShell
                 onBack={() => setVerticalLevel(2)}
                 onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
@@ -2045,7 +2050,7 @@ function Have2WantPlusMain() {
                   hideOverlayBars={true}
                   globeAction={globeAction}
                   listings={listings}
-                  currentProfile={currentUser}
+                  currentProfile={user}
                   filter={activeFilter}
                   searchQuery={searchQuery}
                   viewMode="GLOBO"

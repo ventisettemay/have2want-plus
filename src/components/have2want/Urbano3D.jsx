@@ -1969,8 +1969,7 @@ export default function Urbano3D({
       );
     }, 700);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingRoute]);
+  }, [pendingRoute, startTurnByTurnNavigation]);
 
   const stopTurnByTurnNavigation = () => {
     if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation?.clearWatch) {

@@ -92,8 +92,7 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
         }
       }
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftKey]);
+  }, [draftKey, steps]);
 
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isFirst = stepIndex === 0;
