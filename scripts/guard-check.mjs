@@ -879,10 +879,10 @@ async function blockRuntime() {
             const endX = box.x + box.width * 0.85;    // right side
             const y = box.y + box.height * 0.5;
 
-            // 'left' = swipe right (finger moves right) → advances carousel to next page
-            // 'right' = swipe left (finger moves left) → goes back to previous page
-            const fromX = direction === 'left' ? startX : endX;
-            const toX = direction === 'left' ? endX : startX;
+            // 'left' = swipe left (finger moves left) → advances carousel to next page
+            // 'right' = swipe right (finger moves right) → goes back to previous page
+            const fromX = direction === 'left' ? endX : startX;
+            const toX = direction === 'left' ? startX : endX;
 
             // touchStart
             await client.send('Input.dispatchTouchEvent', {
