@@ -1117,7 +1117,7 @@ function Have2WantPlusMain() {
   const HOME_INDEX = 5;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
-  const [targetCoords, setTargetCoords] = useState(null);
+  const [targetCoords, setTargetCoords] = useState({ lat: 41.9028, lng: 12.4964 });
   // Allerte meteo inoltrate al canale EMERGENCY / Soccorso (pagina 0)
   const [weatherAlerts, setWeatherAlerts] = useState([]);
   // Azione comando per il Globo (eseguita da MapView3DContainer)
