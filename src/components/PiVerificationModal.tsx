@@ -35,7 +35,7 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
       : 'https://ais-pre-77usxts3xh2oetsnkh426l-523337524085.europe-west3.run.app';
-  const VALIDATION_KEY = import.meta.env.PI_VALIDATION_KEY || '';
+  const VALIDATION_KEY = '';
 
   useEffect(() => {
     if (isOpen) {
