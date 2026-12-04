@@ -862,56 +862,87 @@ async function blockRuntime() {
           } catch {}
 
           // --- Test navigazione carousel orizzontale su tutte le 11 pagine (0..10) ---
-          // Usa swipe touch CDP orizzontale (come per il verticale) per navigare tra le pagine.
-          // Il container ha snap-x e touch-pan-x: lo swipe orizzontale aggiorna currentPageIndex
-          // tramite l'handler onScroll debounced (syncPageFromScroll, 90ms).
-          const startX = cx + 200;
-          const endX = cx - 200;
+          // Usa swipe touch CDP reale sul container .overflow-x-auto.snap-x.snap-mandatory
+          // per far scattare lo snap e aggiornare currentPageIndex via syncPageFromScroll.
+          const carouselSelector = '.overflow-x-auto.no-scrollbar.touch-pan-x.snap-x.snap-mandatory';
 
-          async function swipeHorizontalAndTest(targetIdx, direction) {
-            // Swipe orizzontale: da startX a endX (sinistra = pagina successiva) o viceversa
-            const fromX = direction === 'next' ? startX : endX;
-            const toX = direction === 'next' ? endX : startX;
+          async function swipeHorizontalCDP(page, direction = 'left') {
+            const box = await page.locator(carouselSelector).boundingBox();
+            if (!box) {
+              throw new Error('Container carousel non trovato');
+            }
 
-            await dispatchTouch('touchStart', fromX, cy);
-            await dispatchTouch('touchMove', toX, cy);
-            await dispatchTouch('touchEnd', toX, cy);
+            const client = await page.context().newCDPSession(page);
+
+            const startX = box.x + box.width * 0.8;
+            const endX = box.x + box.width * 0.2;
+            const y = box.y + box.height * 0.5;
+
+            const fromX = direction === 'left' ? startX : endX;
+            const toX = direction === 'left' ? endX : startX;
+
+            await client.send('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [{ x: fromX, y }]
+            });
+
+            for (let i = 1; i <= 8; i++) {
+              await client.send('Input.dispatchTouchEvent', {
+                type: 'touchMove',
+                touchPoints: [{
+                  x: fromX + ((toX - fromX) * i / 8),
+                  y
+                }]
+              });
+            }
+
+            await client.send('Input.dispatchTouchEvent', {
+              type: 'touchEnd',
+              touchPoints: []
+            });
+
+            await client.detach();
+          }
+
+          async function goToPageAndTest(idx, direction) {
+            // Esegue swipe CDP per raggiungere la pagina idx
+            await swipeHorizontalCDP(page, direction);
             // Attende debounce syncPageFromScroll (90ms) + render React
             await page.waitForTimeout(500);
 
-            // Verifica che la pagina targetIdx sia ora attiva
+            // Verifica che la pagina idx sia ora attiva
             const isActive = await page.evaluate((index) => {
               const activePage = document.querySelector(`[data-page-index="${index}"]`);
               if (!activePage) return false;
               return activePage.classList.contains('pointer-events-auto') && !activePage.classList.contains('invisible');
-            }, targetIdx);
+            }, idx);
 
             if (!isActive) {
-              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `pagina ${targetIdx} non diventata attiva dopo swipe ${direction}`, `viewport ${vp.name} / ${sm.name}`);
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `pagina ${idx} non diventata attiva dopo swipe ${direction}`, `viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
 
             if (pageErrors.length > 0) {
-              for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${targetIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+              for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${idx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
             }
             if (consoleErrs.length > 0) {
-              for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${targetIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+              for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${idx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
             }
 
             try {
               const rec = await page.locator('text=Recupero Sessione, text=Recupero sessione').count();
               if (rec > 0) {
-                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `schermata "Recupero Sessione" rilevata dopo navigazione pagina ${targetIdx}`, `viewport ${vp.name} / ${sm.name}`);
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `schermata "Recupero Sessione" rilevata dopo navigazione pagina ${idx}`, `viewport ${vp.name} / ${sm.name}`);
                 hasErrors = true;
               }
             } catch (err) {
-              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile verificare schermata Recupero Sessione pagina ${targetIdx}: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile verificare schermata Recupero Sessione pagina ${idx}: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
 
             const overlays = await page.locator('[role="dialog"], .modal-overlay, .backdrop, [aria-modal="true"]').count();
             if (overlays > 0) {
-              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `${overlays} overlay/modal rilevati che possono bloccare i click`, `pagina ${targetIdx} / viewport ${vp.name} / ${sm.name}`);
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `${overlays} overlay/modal rilevati che possono bloccare i click`, `pagina ${idx} / viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
 
@@ -927,24 +958,24 @@ async function blockRuntime() {
               } catch {}
             }
             if (cliccati === 0 && clickables.length > 0) {
-              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', 'nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili)', `pagina ${targetIdx} / viewport ${vp.name} / ${sm.name}`);
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', 'nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili)', `pagina ${idx} / viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
           }
 
-          // Andata 0→10: swipe sinistra (next) per avanzare
+          // Andata 0→10: swipe sinistra per avanzare
           for (let pageIdx = 1; pageIdx <= 10; pageIdx++) {
             try {
-              await swipeHorizontalAndTest(pageIdx, 'next');
+              await goToPageAndTest(pageIdx, 'left');
             } catch (err) {
               error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione pagina ${pageIdx} fallita: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
           }
-          // Ritorno 10→0: swipe destra (prev) per tornare indietro
+          // Ritorno 10→0: swipe destra per tornare indietro
           for (let pageIdx = 9; pageIdx >= 0; pageIdx--) {
             try {
-              await swipeHorizontalAndTest(pageIdx, 'prev');
+              await goToPageAndTest(pageIdx, 'right');
             } catch (err) {
               error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione inversa pagina ${pageIdx} fallita: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
