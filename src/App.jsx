@@ -37,7 +37,6 @@ import VetrinaKmZero from '@/components/have2want/VetrinaKmZero';
 import { GlobalMarketplaceView } from '@/components/have2want/GlobalMarketplaceView';
 import { ExternalListings } from '@/components/have2want/ExternalListings';
 import ActionFlowHubModal from '@/components/have2want/ActionFlowHubModal';
-import Urbano3D from '@/components/have2want/Urbano3D';
 import PioneerRewardsHubModal from '@/components/have2want/PioneerRewardsHubModal';
 import PiNetworkHub from '@/components/have2want/PiNetworkHub';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
@@ -1116,7 +1115,7 @@ function Have2WantPlusMain() {
 
   const HOME_INDEX = 5;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
-  const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=Mappa, 2=Meteo
+  const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
   const [targetCoords, setTargetCoords] = useState(null);
   // Allerte meteo inoltrate al canale EMERGENCY / Soccorso (pagina 0)
   const [weatherAlerts, setWeatherAlerts] = useState([]);
@@ -1128,6 +1127,7 @@ function Have2WantPlusMain() {
     setGlobeAction({ id, seq: globeActionSeq.current });
   };
   const scrollContainerRef = useRef(null);
+  const globeRef = React.useRef(null);
 
   // Touch swipe state (funziona su tutte le pagine)
   const [touchStart, setTouchStart] = useState(null);
@@ -1167,7 +1167,7 @@ function Have2WantPlusMain() {
   };
 
   const goVerticalUp = () => {
-    setVerticalLevel((prev) => Math.min(prev + 1, 2));
+    setVerticalLevel((prev) => Math.min(prev + 1, 3));
   };
 
   const goVerticalDown = () => {
@@ -1252,11 +1252,7 @@ function Have2WantPlusMain() {
     setActiveSatelliteChannel(null);
   }, [verticalLevel]);
 
-  const shouldMountPage = (index) =>
-    index === currentPageIndex ||
-    index === currentPageIndex - 1 ||
-    index === currentPageIndex + 1 ||
-    index === HOME_INDEX;
+  const shouldMountPage = (index) => true;
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -1345,8 +1341,8 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Swipe orizzontale: cambia pagina (solo se verticalLevel === 0)
-      if (verticalLevel === 0 && absDeltaX > swipeThreshold && absDeltaX > absDeltaY) {
+      // Swipe orizzontale: cambia pagina (funziona su tutti i livelli)
+      if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY) {
         lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
           // Swipe sinistra -> pagina successiva (indice +1)
@@ -1942,52 +1938,138 @@ function Have2WantPlusMain() {
         />
       )}
 
-      {/* Colonna verticale sopra la Home: 1° livello Mappa, 2° livello Meteo */}
+      {/* Colonna verticale sopra la Home: 1° livello GEO, 2° livello MAPPA, 3° livello METEO */}
       {verticalLevel > 0 && (
         <div className="absolute inset-0 z-40">
           {verticalLevel >= 1 && (
-            <div className="absolute inset-0">
+            <div className="absolute inset-0 z-50">
               {PageShell({
                 onBack: goVerticalDown,
                 onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
                 active: true,
                 children: (
-                  <MappaPage
-                    targetCoords={targetCoords}
-                    selectedCountry={selectedCountry}
-                    handleBuildingSelect={handleBuildingSelect}
-                    isFullscreenMap={isFullscreenMap}
-                    handleToggleFullscreen={handleToggleFullscreen}
-                    activeSatelliteChannel={activeSatelliteChannel}
-                    handleOpenVoiceChatForStore={handleOpenVoiceChatForStore}
-                    setSelectedExternalPlace={setSelectedExternalPlace}
-                    activeFilter={activeFilter}
+                  <MapView3DContainer
+                    ref={globeRef}
+                    hideOverlayBars={true}
+                    globeAction={globeAction}
                     listings={listings}
-                    sponsoredBusinesses={sponsoredBusinesses}
-                    creatorPromos={creatorPromos}
-                    goVerticalDown={goVerticalDown}
-                    onLocationChange={handleMapLocationChange}
+                    currentProfile={currentUser}
+                    filter={activeFilter}
+                    searchQuery={searchQuery}
+                    viewMode="GLOBO"
+                    onViewModeChange={setViewMode}
+                    onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+                    resetWorldTrigger={resetWorldCount}
+                    onResetToWorld={handleResetToWorld}
+                    focusItalyTrigger={focusItalyCount}
+                    selectedCountryId={selectedCountry?.id || null}
+                    countrySelectTrigger={countrySelectCount}
+                    onSelectCountry={setSelectedCountry}
+                    openPiHubTrigger={openPiHubCount}
+                    openAdModalTrigger={openAdModalCount}
+                    openVoiceChatTrigger={openVoiceChatCount}
+                    isDiscreetMode={isDiscreetMode}
+                    onToggleDiscreetMode={handleToggleDiscreetMode}
+                    proximityPreference={proximityPreference}
+                    onProximityPreferenceChange={setProximityPreference}
+                    onTriggerHandshake={handleTriggerHandshake}
+                    onSelectListing={handleBuildingSelect}
+                    onOpenAdHub={handleOpenAdHub}
+                    onOpenTutor={() => setShowTutorModal(true)}
+                    activeSatelliteChannel={activeSatelliteChannel}
+                    onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+                    focusedSatelliteId={focusedSatelliteId}
+                    focusSatelliteTrigger={focusSatelliteTrigger}
+                    initialGlobeSubMode="GEO"
                   />
                 ),
               })}
             </div>
           )}
           {verticalLevel >= 2 && (
-            <div className="absolute inset-0 z-30">
+            <div className="absolute inset-0 z-45">
               <PageShell
                 onBack={() => setVerticalLevel(1)}
                 onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
                 active={true}
               >
-                <MeteoPage
-                  selectedCountry={selectedCountry}
-                  targetCoords={targetCoords}
-                  sponsoredBusinesses={sponsoredBusinesses}
-                  onAlertToEmergency={(alert) => {
-                    setWeatherAlerts((prev) => [...prev.filter((a) => a.type !== alert.type), alert].slice(-6));
-                    setVerticalLevel(0);
-                    goToPage(0);
-                  }}
+                <MapView3DContainer
+                  ref={globeRef}
+                  hideOverlayBars={true}
+                  globeAction={globeAction}
+                  listings={listings}
+                  currentProfile={currentUser}
+                  filter={activeFilter}
+                  searchQuery={searchQuery}
+                  viewMode="GLOBO"
+                  onViewModeChange={setViewMode}
+                  onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+                  resetWorldTrigger={resetWorldCount}
+                  onResetToWorld={handleResetToWorld}
+                  focusItalyTrigger={focusItalyCount}
+                  selectedCountryId={selectedCountry?.id || null}
+                  countrySelectTrigger={countrySelectCount}
+                  onSelectCountry={setSelectedCountry}
+                  openPiHubTrigger={openPiHubCount}
+                  openAdModalTrigger={openAdModalCount}
+                  openVoiceChatTrigger={openVoiceChatCount}
+                  isDiscreetMode={isDiscreetMode}
+                  onToggleDiscreetMode={handleToggleDiscreetMode}
+                  proximityPreference={proximityPreference}
+                  onProximityPreferenceChange={setProximityPreference}
+                  onTriggerHandshake={handleTriggerHandshake}
+                  onSelectListing={handleBuildingSelect}
+                  onOpenAdHub={handleOpenAdHub}
+                  onOpenTutor={() => setShowTutorModal(true)}
+                  activeSatelliteChannel="MAP"
+                  onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+                  focusedSatelliteId={focusedSatelliteId}
+                  focusSatelliteTrigger={focusSatelliteTrigger}
+                  initialGlobeSubMode="3D"
+                />
+              </PageShell>
+            </div>
+          )}
+          {verticalLevel >= 3 && (
+            <div className="absolute inset-0 z-40">
+              <PageShell
+                onBack={() => setVerticalLevel(2)}
+                onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
+                active={true}
+              >
+                <MapView3DContainer
+                  ref={globeRef}
+                  hideOverlayBars={true}
+                  globeAction={globeAction}
+                  listings={listings}
+                  currentProfile={currentUser}
+                  filter={activeFilter}
+                  searchQuery={searchQuery}
+                  viewMode="GLOBO"
+                  onViewModeChange={setViewMode}
+                  onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+                  resetWorldTrigger={resetWorldCount}
+                  onResetToWorld={handleResetToWorld}
+                  focusItalyTrigger={focusItalyCount}
+                  selectedCountryId={selectedCountry?.id || null}
+                  countrySelectTrigger={countrySelectCount}
+                  onSelectCountry={setSelectedCountry}
+                  openPiHubTrigger={openPiHubCount}
+                  openAdModalTrigger={openAdModalCount}
+                  openVoiceChatTrigger={openVoiceChatCount}
+                  isDiscreetMode={isDiscreetMode}
+                  onToggleDiscreetMode={handleToggleDiscreetMode}
+                  proximityPreference={proximityPreference}
+                  onProximityPreferenceChange={setProximityPreference}
+                  onTriggerHandshake={handleTriggerHandshake}
+                  onSelectListing={handleBuildingSelect}
+                  onOpenAdHub={handleOpenAdHub}
+                  onOpenTutor={() => setShowTutorModal(true)}
+                  activeSatelliteChannel="WEATHER"
+                  onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+                  focusedSatelliteId={focusedSatelliteId}
+                  focusSatelliteTrigger={focusSatelliteTrigger}
+                  initialGlobeSubMode="3D"
                 />
               </PageShell>
             </div>
@@ -2022,7 +2104,7 @@ function Have2WantPlusMain() {
           { id: 'back', label: t('nav.back'), icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
           { id: 'home', label: t('nav.home'), icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
           { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(1); } },
-          { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
+          { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(3); } },
           { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
           { id: 'theme', label: resolvedTheme === 'dark' ? t('nav.theme_light') : t('nav.theme_dark'), icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
           { id: 'lang', label: t('nav.language'), icon: <Languages className="w-5 h-5" />, accent: '#a855f7', onClick: () => setShowLangModal(true) },

@@ -323,6 +323,7 @@ const MapView3DContainer = forwardRef(({
   focusSatelliteTrigger = 0,
   hideOverlayBars = false,
   globeAction = null,
+  initialGlobeSubMode = '3D',
 }, ref) => {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -332,7 +333,7 @@ const MapView3DContainer = forwardRef(({
   };
 
   // Sottomodalità per il Globo: '3D' (Fotografico) o 'GEO' (Geopolitico)
-  const [globeSubMode, setGlobeSubMode] = useState('3D');
+  const [globeSubMode, setGlobeSubMode] = useState(initialGlobeSubMode);
 
   const handleSelectGlobe3D = () => {
     setLodLevel('GLOBO');
