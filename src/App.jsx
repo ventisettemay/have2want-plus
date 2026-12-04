@@ -1873,7 +1873,7 @@ function Have2WantPlusMain() {
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
-            className="w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black"
+            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black ${index !== currentPageIndex ? 'invisible pointer-events-none' : ''}`}
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
