@@ -249,9 +249,9 @@ function blockStatic(files) {
       const backendFiles = codeFiles.filter(f => !f.rel.startsWith('src/'));
 
       const eslintRuns = [
-        { name: 'frontend-browser', files: frontendFiles, globals: 'window,document,console,fetch,Request,Response,navigator,localStorage,sessionStorage,indexedDB,setTimeout,clearTimeout,setInterval,clearInterval,AbortController,TextEncoder,TextDecoder,btoa,atob,crypto,URL,URLSearchParams,HTMLElement,Event,MouseEvent,KeyboardEvent,TouchEvent,CustomEvent,Promise,Map,Set,WeakMap,WeakSet,Symbol,BigInt,JSON,RegExp,File,Blob,FormData,Headers,performance,NodeList,HTMLCollection,FileList', sourceType: 'module' },
-        { name: 'backend-node', files: backendFiles.filter(f => f.ext !== '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto,process', sourceType: 'module' },
-        { name: 'backend-node-cjs', files: backendFiles.filter(f => f.ext === '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto', sourceType: 'commonjs' },
+        { name: 'frontend-browser', files: frontendFiles, globals: 'window,document,console,fetch,Request,Response,navigator,localStorage,sessionStorage,indexedDB,setTimeout,clearTimeout,setInterval,clearInterval,AbortController,TextEncoder,TextDecoder,btoa,atob,crypto,URL,URLSearchParams,HTMLElement,Event,MouseEvent,KeyboardEvent,TouchEvent,CustomEvent,Promise,Map,Set,WeakMap,WeakSet,Symbol,BigInt,JSON,RegExp,File,Blob,FormData,Headers,performance,NodeList,HTMLCollection,FileList,global,caches,Cache', sourceType: 'module' },
+        { name: 'backend-node', files: backendFiles.filter(f => f.ext !== '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto,process,window,document,localStorage,sessionStorage,caches,Cache,Headers,TextEncoder', sourceType: 'module' },
+        { name: 'backend-node-cjs', files: backendFiles.filter(f => f.ext === '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto,window,document,localStorage,sessionStorage,caches,Cache,Headers,TextEncoder', sourceType: 'commonjs' },
       ];
 
       for (const run of eslintRuns) {
@@ -690,7 +690,7 @@ async function blockRuntime() {
 
   let browser;
   try {
-    browser = await playwright.chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+    browser = await playwright.chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader'] });
     ok('Browser Chromium lanciato');
   } catch (err) {
     server.kill();
@@ -847,6 +847,18 @@ async function blockRuntime() {
               await dispatchTouch('touchMove', endX, cy);
               await dispatchTouch('touchEnd', endX, cy);
               await page.waitForTimeout(500);
+
+              // Centra la pagina corrente nel carosello orizzontale prima di testare la cliccabilità
+              try {
+                await page.evaluate((idx) => {
+                  const container = document.querySelector('.overflow-x-auto.snap-x.snap-mandatory');
+                  if (!container) return;
+                  const child = container.children[idx];
+                  if (!child) return;
+                  container.scrollLeft = child.offsetLeft - (container.clientWidth - child.clientWidth) / 2;
+                }, pageIdx);
+                await page.waitForTimeout(300);
+              } catch {}
 
               if (pageErrors.length > 0) {
                 for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }

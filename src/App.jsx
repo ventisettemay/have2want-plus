@@ -1886,7 +1886,7 @@ function Have2WantPlusMain() {
           <div
             key={page.id}
             data-page-index={index}
-            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative pointer-events-auto z-50`}
+            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative ${index === currentPageIndex ? 'pointer-events-auto z-20' : 'invisible pointer-events-none'}`}
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
