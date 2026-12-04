@@ -42,7 +42,7 @@ describe('App Render Integrity', () => {
     const Globo3D = Globo3DModule.default;
     expect(Globo3D).toBeDefined();
     expect(typeof Globo3D).toBe('function');
-    const element = React.createElement(Globo3D, { listings: [] });
+    const element = React.createElement(Globo3D as React.ComponentType<any>, { listings: [] });
     expect(element).toBeDefined();
   });
 });

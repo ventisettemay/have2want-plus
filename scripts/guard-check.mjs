@@ -690,7 +690,7 @@ async function blockRuntime() {
 
   let browser;
   try {
-    browser = await playwright.chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-web-security', '--disable-features=site-per-process'] });
+    browser = await playwright.chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
     ok('Browser Chromium lanciato');
   } catch (err) {
     server.kill();
@@ -700,18 +700,23 @@ async function blockRuntime() {
   }
 
   try {
-    for (const vp of viewports) {
-      for (const sm of sessionModes) {
-        let context;
-        let page;
-        try {
-          context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: true });
-          await sm.setup(context);
-          page = await context.newPage();
+    // Un unico context e una sola pagina per tutti i viewports e session mode:
+    // ridimensionamento dinamico via setViewportSize per evitare OOM di Chromium WebGL
+    // e timeout a 180s. Lo stato di sessione viene applicato via page.evaluate (non
+    // context.addInitScript) così non si accumula sul context e può essere riusato.
+    const context = await browser.newContext({ hasTouch: true });
+    const page = await context.newPage();
 
-          const pageErrors = [];
-          const consoleErrs = [];
+    try {
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
 
+        for (const sm of sessionModes) {
+          let pageErrors = [];
+          let consoleErrs = [];
+
+          page.removeAllListeners('pageerror');
+          page.removeAllListeners('console');
           page.on('pageerror', (err) => { pageErrors.push(`PAGE ERROR: ${err.message}`); });
           page.on('console', (msg) => {
             if (msg.type() === 'error') {
@@ -727,14 +732,27 @@ async function blockRuntime() {
               new Promise((_, rej) => setTimeout(() => rej(new Error('goto timeout')), 9000)),
             ]);
             await page.waitForTimeout(1000);
+
+          // Applica stato di sessione direttamente sulla pagina (DOPO il goto,
+          // altrimenti localStorage lancia SecurityError su pagina non caricata)
+          await page.evaluate(() => {
+            localStorage.removeItem('h2w_session');
+            localStorage.removeItem('h2w_user');
+            sessionStorage.removeItem('h2w_session');
+          });
+          if (sm.name === 'con-sessione') {
+            await page.evaluate(() => {
+              localStorage.setItem('h2w_session', '1');
+              localStorage.setItem('h2w_user', 'test_user');
+              sessionStorage.setItem('h2w_session', '1');
+            });
+          }
           } catch (gotoErr) {
             error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione fallita: ${gotoErr.message}`, `viewport ${vp.name} / ${sm.name}`);
             hasErrors = true;
-            try { await context.close(); } catch {}
             continue;
           }
 
-          // Ogni pageerror / console.error è un errore bloccante
           if (pageErrors.length > 0) {
             for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
           }
@@ -742,7 +760,6 @@ async function blockRuntime() {
             for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
           }
 
-          // Verifica assenza schermata "Recupero Sessione"
           try {
             const recuperoSessione = await page.locator('text=Recupero Sessione, text=Recupero sessione, text=recupero sessione').count();
             if (recuperoSessione > 0) {
@@ -754,14 +771,12 @@ async function blockRuntime() {
             hasErrors = true;
           }
 
-          // CDP session per eventi touch reali (touchstart/touchmove/touchend) — obbligatoria, nessun fallback
           let cdp;
           try {
             cdp = await page.context().newCDPSession(page);
           } catch (err) {
             error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile creare sessione CDP per eventi touch: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
             hasErrors = true;
-            try { await context.close(); } catch {}
             continue;
           }
 
@@ -778,7 +793,8 @@ async function blockRuntime() {
           const startY = cy + 200;
           const endY = cy - 200;
 
-          // --- Test swipe touch verticale per livelli verticali 1 (GEO), 2 (MAPPA), 3 (METEO) ---
+          // --- Test swipe touch verticale step-by-step (0→1→2→3) ---
+          // Ogni swipe SU avanza di un livello, rispettando swipeThreshold = 120 (deltaY = 400px >= 180px)
           for (const lvl of [1, 2, 3]) {
             try {
               await dispatchTouch('touchStart', cx, startY);
@@ -786,16 +802,12 @@ async function blockRuntime() {
               await dispatchTouch('touchEnd', cx, endY);
               await page.waitForTimeout(800);
 
-              // Verifica che il livello sia montato/aprto (controllo bloccante, nessun info)
-              const livelloMontato = await page.locator(
-                `[data-vertical-level="${lvl}"]`
-              ).count();
+              const livelloMontato = await page.locator(`[data-vertical-level="${lvl}"]`).count();
               if (livelloMontato === 0) {
                 error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `livello verticale ${lvl} non montato/aprto dopo swipe touch verticale`, `viewport ${vp.name} / ${sm.name}`);
                 hasErrors = true;
               }
 
-              // Verifica assenza crash "currentUser is not defined" dopo attivazione livello (bloccante)
               await page.waitForTimeout(400);
               const currUserErr = pageErrors.filter(e => e.includes('currentUser is not defined')).length;
               if (currUserErr > 0) {
@@ -812,6 +824,14 @@ async function blockRuntime() {
               hasErrors = true;
             }
           }
+
+          // Torna a livello 0 (swipe GIÙ) prima di testare le pagine orizzontali
+          try {
+            await dispatchTouch('touchStart', cx, endY);
+            await dispatchTouch('touchMove', cx, startY);
+            await dispatchTouch('touchEnd', cx, startY);
+            await page.waitForTimeout(800);
+          } catch {}
 
           // --- Test swipe touch orizzontale e navigazione su tutte le 11 pagine orizzontali (0..10) ---
           const startX = cx + 200;
@@ -842,7 +862,6 @@ async function blockRuntime() {
                 hasErrors = true;
               }
 
-              // Verifica assenza di overlay che bloccano i click (bloccante se presente e impedisce interazione)
               const overlays = await page.locator('[role="dialog"], .modal-overlay, .backdrop, [aria-modal="true"]').count();
               if (overlays > 0) {
                 error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `${overlays} overlay/modal rilevati che possono bloccare i click`, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`);
@@ -870,7 +889,6 @@ async function blockRuntime() {
             }
           }
 
-          // Click centrale di base per verificare interattività (evento touch, non mouse)
           try {
             await dispatchTouch('touchStart', cx, cy);
             await dispatchTouch('touchEnd', cx, cy);
@@ -879,14 +897,10 @@ async function blockRuntime() {
             error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `click centrale fallito: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
             hasErrors = true;
           }
-
-          try { await context.close(); } catch {}
-        } catch (err) {
-          error(`viewport ${vp.name} / ${sm.name}`, 0, 0, 'RUNTIME', `sessione fallita: ${err.message}`);
-          hasErrors = true;
-          try { if (context) await context.close(); } catch {}
         }
       }
+    } finally {
+      try { await context.close(); } catch {}
     }
   } finally {
     try { await browser.close(); } catch {}

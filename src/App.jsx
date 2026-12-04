@@ -235,7 +235,7 @@ const ChatPage = ({ currentUser, activeChat, active = false, sponsoredBusinesses
   </div>
 );
 
-const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords }) => {
+const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords, navigateToPage, HOME_INDEX, setVerticalLevel, selectedCountry }) => {
   const [showTopBar, setShowTopBar] = useState(true);
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -502,7 +502,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   );
 };
 
-const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords }) => (
+const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage, HOME_INDEX }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -585,7 +585,7 @@ const VetrinaPinPage = ({ currentUser, sponsoredBusinesses = [] }) => (
   </div>
 );
 
-const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts = [] }) => (
+const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts = [], navigateToPage, HOME_INDEX }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -612,7 +612,7 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
   </div>
 );
 
-const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k }) => (
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k, navigateToPage, HOME_INDEX }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -1360,14 +1360,14 @@ function Have2WantPlusMain() {
           }
         }
       }
-      // Swipe verticale su Home: va a Mappa (su) o torna da Mappa/Meteo (giù)
+      // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù)
       else if (absDeltaY > swipeThreshold && absDeltaY > absDeltaX) {
         lastSwipeTimeRef.current = now;
-        if (verticalLevel === 0 && currentPageIndex === HOME_INDEX && deltaY < 0) {
-          // Swipe SU su Home -> Mappa 3D (L1)
+        if (currentPageIndex === HOME_INDEX && deltaY < 0 && verticalLevel < 3) {
+          // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
           goVerticalUp();
         } else if (verticalLevel > 0 && deltaY > 0) {
-          // Swipe GIÙ su Mappa/Meteo -> torna a Home
+          // Swipe GIÙ su Mappa/Meteo -> torna a Home (livello 0)
           goVerticalDown();
         }
       }
@@ -1763,9 +1763,9 @@ function Have2WantPlusMain() {
     );
 
     switch (index) {
-      case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} />);
+      case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} navigateToPage={navigateToPage} HOME_INDEX={HOME_INDEX} />);
       case 1: return shell(<VetrinaPinPage currentUser={user} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 2: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} targetCoords={targetCoords} />);
+      case 2: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} targetCoords={targetCoords} navigateToPage={navigateToPage} HOME_INDEX={HOME_INDEX} />);
       case 3: return shell(<DefiancePage
         currentUser={user}
         publishCreatorPromoToCloud={publishCreatorPromoToCloud}
@@ -1773,6 +1773,10 @@ function Have2WantPlusMain() {
         creatorPromos={creatorPromos}
         sponsoredBusinesses={sponsoredBusinesses}
         targetCoords={targetCoords}
+        navigateToPage={navigateToPage}
+        HOME_INDEX={HOME_INDEX}
+        setVerticalLevel={setVerticalLevel}
+        selectedCountry={selectedCountry}
       />);
       case 4: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
       case 5: return <HomePage
@@ -1848,6 +1852,8 @@ function Have2WantPlusMain() {
         setShowAuthorshipModal={setShowAuthorshipModal}
         sponsoredBusinesses={sponsoredBusinesses}
         t={t}
+        navigateToPage={navigateToPage}
+        HOME_INDEX={HOME_INDEX}
       />);
       default: return null;
     }
@@ -1880,7 +1886,7 @@ function Have2WantPlusMain() {
           <div
             key={page.id}
             data-page-index={index}
-            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black ${index !== currentPageIndex ? 'invisible pointer-events-none' : ''}`}
+            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative ${index === currentPageIndex ? 'pointer-events-auto z-20' : 'invisible pointer-events-none'}`}
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
