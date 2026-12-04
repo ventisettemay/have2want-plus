@@ -1170,6 +1170,13 @@ function Have2WantPlusMain() {
     setCurrentPageIndex((prev) => (prev === i ? prev : i));
   };
 
+  useEffect(() => {
+    const c = scrollContainerRef.current;
+    if (!c) return;
+    c.addEventListener('scroll', syncPageFromScroll, { passive: true });
+    return () => c.removeEventListener('scroll', syncPageFromScroll);
+  }, []);
+
   const goVerticalUp = () => {
     setVerticalLevel((prev) => Math.min(prev + 1, 3));
   };
