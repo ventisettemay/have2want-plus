@@ -864,6 +864,7 @@ async function blockRuntime() {
           // --- Test navigazione carousel orizzontale su tutte le 11 pagine (0..10) ---
           // Usa swipe touch CDP reale sul container .overflow-x-auto.snap-x.snap-mandatory
           // per far scattare lo snap e aggiornare currentPageIndex via syncPageFromScroll.
+          // Attende esplicitamente il cambiamento di currentPageIndex prima di verificare.
           const carouselSelector = '.overflow-x-auto.no-scrollbar.touch-pan-x.snap-x.snap-mandatory';
 
           async function swipeHorizontalCDP(page, direction = 'left') {
@@ -874,41 +875,82 @@ async function blockRuntime() {
 
             const client = await page.context().newCDPSession(page);
 
-            const startX = box.x + box.width * 0.8;
-            const endX = box.x + box.width * 0.2;
+            const startX = box.x + box.width * 0.85;
+            const endX = box.x + box.width * 0.15;
             const y = box.y + box.height * 0.5;
 
             const fromX = direction === 'left' ? startX : endX;
             const toX = direction === 'left' ? endX : startX;
 
+            // touchStart
             await client.send('Input.dispatchTouchEvent', {
               type: 'touchStart',
-              touchPoints: [{ x: fromX, y }]
+              touchPoints: [{ touchIdentifier: 1, x: fromX, y, radiusX: 10, radiusY: 10, force: 1.0 }],
+              modifierKeys: 0
             });
 
-            for (let i = 1; i <= 8; i++) {
+            // touchMove steps più fluidi
+            for (let i = 1; i <= 12; i++) {
               await client.send('Input.dispatchTouchEvent', {
                 type: 'touchMove',
                 touchPoints: [{
-                  x: fromX + ((toX - fromX) * i / 8),
-                  y
-                }]
+                  touchIdentifier: 1,
+                  x: fromX + ((toX - fromX) * i / 12),
+                  y,
+                  radiusX: 10,
+                  radiusY: 10,
+                  force: 1.0
+                }],
+                modifierKeys: 0
               });
+              await new Promise(r => setTimeout(r, 8)); // ~16ms per frame
             }
 
+            // touchEnd
             await client.send('Input.dispatchTouchEvent', {
               type: 'touchEnd',
-              touchPoints: []
+              touchPoints: [{
+                touchIdentifier: 1,
+                x: toX,
+                y,
+                radiusX: 10,
+                radiusY: 10,
+                force: 0
+              }],
+              modifierKeys: 0
             });
 
             await client.detach();
           }
 
           async function goToPageAndTest(idx, direction) {
-            // Esegue swipe CDP per raggiungere la pagina idx
+            // Verifica pagina corrente prima dello swipe
+            const beforeIdx = await page.evaluate(() => {
+              const active = document.querySelector('.pointer-events-auto[data-page-index]');
+              return active ? parseInt(active.dataset.pageIndex, 10) : -1;
+            });
+
+            // Esegue swipe CDP
             await swipeHorizontalCDP(page, direction);
-            // Attende debounce syncPageFromScroll (90ms) + render React
-            await page.waitForTimeout(500);
+
+            // Attende che currentPageIndex cambi (max 2s)
+            let changed = false;
+            for (let attempt = 0; attempt < 20; attempt++) {
+              await page.waitForTimeout(100);
+              const currentIdx = await page.evaluate(() => {
+                const active = document.querySelector('.pointer-events-auto[data-page-index]');
+                return active ? parseInt(active.dataset.pageIndex, 10) : -1;
+              });
+              if (currentIdx === idx) {
+                changed = true;
+                break;
+              }
+            }
+
+            if (!changed) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `pagina ${idx} non diventata attiva dopo swipe ${direction} (currentPageIndex non aggiornato)`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
 
             // Verifica che la pagina idx sia ora attiva
             const isActive = await page.evaluate((index) => {
@@ -918,7 +960,7 @@ async function blockRuntime() {
             }, idx);
 
             if (!isActive) {
-              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `pagina ${idx} non diventata attiva dopo swipe ${direction}`, `viewport ${vp.name} / ${sm.name}`);
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `pagina ${idx} non ha classe active dopo swipe ${direction}`, `viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
 
