@@ -1995,6 +1995,7 @@ function Have2WantPlusMain() {
                     focusedSatelliteId={focusedSatelliteId}
                     focusSatelliteTrigger={focusSatelliteTrigger}
                     initialGlobeSubMode="GEO"
+                    isActiveLevel={verticalLevel === 1}
                   />
                 ),
               })}
@@ -2040,6 +2041,7 @@ function Have2WantPlusMain() {
                   focusedSatelliteId={focusedSatelliteId}
                   focusSatelliteTrigger={focusSatelliteTrigger}
                   initialGlobeSubMode="3D"
+                  isActiveLevel={verticalLevel === 2}
                 />
               </PageShell>
             </div>
@@ -2084,6 +2086,7 @@ function Have2WantPlusMain() {
                   focusedSatelliteId={focusedSatelliteId}
                   focusSatelliteTrigger={focusSatelliteTrigger}
                   initialGlobeSubMode="3D"
+                  isActiveLevel={verticalLevel === 3}
                 />
               </PageShell>
             </div>
