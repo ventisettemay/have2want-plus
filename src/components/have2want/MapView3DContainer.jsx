@@ -67,6 +67,9 @@ import {
   Satellite,
 } from 'lucide-react';
 
+// Coordinate di default per proteggere targetCoords da valori null/undefined
+const DEFAULT_COORDS = { lat: 41.9028, lng: 12.4964 };
+
 function getInitialTargetCoords(selectedCountry) {
   if (
     selectedCountry &&
@@ -359,7 +362,8 @@ const MapView3DContainer = forwardRef(({
 
   // Modulo Geografico: Paese selezionato per il popup informativo (null di default per non applicare fallback silenziosi)
   const [selectedCountry, setSelectedCountry] = useState(() => resolveCountryData(selectedCountryId));
-  const [targetCoords, setTargetCoords] = useState(() => getInitialTargetCoords(resolveCountryData(selectedCountryId)));
+  const [targetCoords, setTargetCoords] = useState(() => getInitialTargetCoords(resolveCountryData(selectedCountryId)) || DEFAULT_COORDS);
+  const safeTargetCoords = useMemo(() => targetCoords || DEFAULT_COORDS, [targetCoords]);
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const [handshakeListing, setHandshakeListing] = useState(null);
@@ -449,7 +453,7 @@ const MapView3DContainer = forwardRef(({
       handleCountrySelection(selectedCountryId);
     } else if (selectedCountryId === null && resetWorldTrigger > 0) {
       setSelectedCountry(null);
-      setTargetCoords(null);
+      setTargetCoords(DEFAULT_COORDS);
       setIdentifiedZone(null);
       setIsZoomingToZone(false);
     }
@@ -597,7 +601,7 @@ const MapView3DContainer = forwardRef(({
       listings,
       activeFilter: filter,
       searchQuery,
-      userLocation: targetCoords,
+      userLocation: safeTargetCoords,
       proximityPreference,
       isDiscreetMode
     });
@@ -1017,10 +1021,10 @@ const MapView3DContainer = forwardRef(({
           />
         ) : (
           <Urbano3D
-            centroLat={targetCoords?.lat ?? selectedCountry?.lat}
-            centroLng={targetCoords?.lng ?? selectedCountry?.lng}
-            lat={targetCoords?.lat ?? selectedCountry?.lat}
-            lng={targetCoords?.lng ?? selectedCountry?.lng}
+            centroLat={safeTargetCoords.lat}
+            centroLng={safeTargetCoords.lng}
+            lat={safeTargetCoords.lat}
+            lng={safeTargetCoords.lng}
             onBazarSelect={handleBuildingSelect}
             countryName={selectedCountry?.name || 'Territorio'}
             isFullscreen={isFullscreenMap}
@@ -1385,8 +1389,8 @@ const MapView3DContainer = forwardRef(({
         onClose={() => setIsAdModalOpen(false)}
         onAddSponsoredBusiness={handleAddSponsoredBusiness}
         currentLocation={{
-          lat: targetCoords?.lat ?? selectedCountry?.lat,
-          lng: targetCoords?.lng ?? selectedCountry?.lng,
+          lat: safeTargetCoords.lat,
+          lng: safeTargetCoords.lng,
           city: selectedCountry?.name || '',
           region: selectedCountry?.name || '',
           countryCode: selectedCountry?.code || '',
@@ -1590,10 +1594,10 @@ const MapView3DContainer = forwardRef(({
           </div>
           <div className="h-[calc(100vh-60px)]">
             <Urbano3D
-              centroLat={targetCoords?.lat ?? selectedCountry?.lat}
-              centroLng={targetCoords?.lng ?? selectedCountry?.lng}
-              lat={targetCoords?.lat ?? selectedCountry?.lat}
-              lng={targetCoords?.lng ?? selectedCountry?.lng}
+              centroLat={safeTargetCoords.lat}
+              centroLng={safeTargetCoords.lng}
+              lat={safeTargetCoords.lat}
+              lng={safeTargetCoords.lng}
               onBazarSelect={handleBuildingSelect}
               countryName={selectedCountry?.name || 'Territorio'}
               isFullscreen={isFullscreenMap}
@@ -1702,8 +1706,8 @@ const MapView3DContainer = forwardRef(({
           onClose={handleCloseSatelliteModal}
           onAddSponsoredBusiness={handleAddSponsoredBusiness}
           currentLocation={{
-            lat: targetCoords?.lat ?? selectedCountry?.lat,
-            lng: targetCoords?.lng ?? selectedCountry?.lng,
+            lat: safeTargetCoords.lat,
+            lng: safeTargetCoords.lng,
             city: selectedCountry?.name || '',
             region: selectedCountry?.name || '',
             countryCode: selectedCountry?.code || '',

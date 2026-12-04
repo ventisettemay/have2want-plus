@@ -58,7 +58,7 @@ import {
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud } from '@/lib/firestoreService';
+import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
@@ -1095,12 +1095,7 @@ function Have2WantPlusMain() {
   const [activeCategoryKey, setActiveCategoryKey] = useState('ALL');
 
   // publishCreatorPromoToCloud è fornito da firestoreService.ts (Firestore reale)
-
-  // Stub per upvoteGuideInCloud (non esportato da firestoreService.ts)
-  const upvoteGuideInCloud = async (guideId, userId) => {
-    console.log('[UPVOTE GUIDE] Stub:', guideId, userId);
-    return false;
-  };
+  // upvoteGuideInCloud è importato da firestoreService.ts (Firestore reale)
 
   const PAGE_ORDER = [
     // SINISTRA (indici 0-4) - da home verso sinistra: chat → defiance → pubblicita → vetrina_pin → soccorso

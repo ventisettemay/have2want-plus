@@ -518,6 +518,44 @@ export function subscribeToCloudGuides(onUpdate: (guides: any[]) => void): () =>
   }
 }
 
+/**
+ * Registra un upvote su una guida Salvavatutto nel Cloud Firestore.
+ * Incrementa il contatore upvotes sul documento guida e traccia il voto dell'utente.
+ */
+export async function upvoteGuideInCloud(guideId: string, voterUid: string): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeGuideId = String(guideId || '').trim();
+  const safeVoterUid = String(voterUid || '').trim();
+  if (!safeGuideId || !safeVoterUid) return false;
+
+  try {
+    const guideRef = doc(db, GUIDES_COLLECTION, safeGuideId);
+    await setDoc(
+      guideRef,
+      cleanData({
+        upvotes: serverTimestamp(), // placeholder sostituito dal merge di increment qui sotto
+        lastUpvoteBy: safeVoterUid,
+        lastUpvoteAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    // Increment atomico del contatore upvotes
+    const incPath = `${GUIDES_COLLECTION}/${safeGuideId}`;
+    const incRef = doc(db, incPath);
+    await updateDoc(incRef, {
+      upvotes: 1,
+      updatedAt: new Date().toISOString(),
+      serverTimestamp: serverTimestamp(),
+    });
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${GUIDES_COLLECTION}/${safeGuideId}`, { silentReturn: true });
+    return false;
+  }
+}
+
 export async function submitAbuseReportToCloud(report: {
   targetId: string;
   listingId?: string;

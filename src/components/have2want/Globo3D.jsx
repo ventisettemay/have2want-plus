@@ -18,6 +18,9 @@ import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weat
 import { satelliteTelemetryStore, computeInstantaneousOrbitTrack, altitudeKmToGlobeRadius } from '@/lib/satelliteTrackingService';
 
 // Database unificato ad altissima copertura per il raycasting su qualsiasi territorio del pianeta
+// Coordinate di default per proteggere da valori lat/lng non definiti
+const DEFAULT_COORDS = { lat: 41.9028, lng: 12.4964 };
+
 const ALL_COUNTRIES_DATA = (() => {
   const map = new Map();
 
@@ -1320,8 +1323,10 @@ const Globo3D = forwardRef(({
     // Conversione Coordinate Geografiche (Lat, Lng) in Coordinate Cartesiane 3D
     // Matematica esatta per texture equirettangolare su Three.js SphereGeometry:
     function convertiCoordinate(lat, lng, raggio) {
-      const theta = (90 - lat) * (Math.PI / 180);
-      const phi = (lng + 180) * (Math.PI / 180);
+      const safeLat = typeof lat === 'number' && !Number.isNaN(lat) ? lat : DEFAULT_COORDS.lat;
+      const safeLng = typeof lng === 'number' && !Number.isNaN(lng) ? lng : DEFAULT_COORDS.lng;
+      const theta = (90 - safeLat) * (Math.PI / 180);
+      const phi = (safeLng + 180) * (Math.PI / 180);
       return new THREE.Vector3(
         -raggio * Math.cos(phi) * Math.sin(theta),
         raggio * Math.cos(theta),
