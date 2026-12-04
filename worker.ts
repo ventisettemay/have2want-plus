@@ -32,11 +32,21 @@ import {
   type WalletSyncEnv,
 } from './server/firestoreWalletSync';
 import { getGoogleDatastoreAccessToken } from './server/firebaseAuthToken';
+const _origFetch = (globalThis as any).fetch;
+async function safeFetch(input: any, init?: any) {
+  try {
+    return await _origFetch(input, init);
+  } catch (err) {
+    console.error("fetch error:", err);
+    throw err;
+  }
+}
 
 export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, WalletSyncEnv {
   PI_API_KEY?: string;
   VITE_PI_SANDBOX?: string;
   ALLOWED_ORIGINS?: string;
+  PI_VALIDATION_KEY?: string;
   DB?: D1DatabaseLike;
   ASSETS?: { fetch: (req: Request) => Promise<Response> };
 }
@@ -95,8 +105,6 @@ export interface WorkerRequestHooks {
   horizonSigner?: HorizonSignerFn;
 }
 
-const VALIDATION_KEY =
-  '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const RAINVIEWER_MAPS_URL = 'https://api.rainviewer.com/public/weather-maps.json';
 
@@ -300,7 +308,7 @@ export async function handleWorkerRequest(
     method === 'GET' &&
     (pathname === '/validation-key.txt' || pathname === '/.well-known/validation-key.txt')
   ) {
-    return new Response(VALIDATION_KEY, {
+    return new Response(env.PI_VALIDATION_KEY || '', {
       status: 200,
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
@@ -363,7 +371,7 @@ export async function handleWorkerRequest(
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
         redirect: 'error',
@@ -433,7 +441,7 @@ export async function handleWorkerRequest(
     }
 
     try {
-      const upstream = await fetch(RAINVIEWER_MAPS_URL, { redirect: 'error' });
+      const upstream = await safeFetch(RAINVIEWER_MAPS_URL, { redirect: 'error' });
       if (!upstream.ok) {
         return jsonResponse({ error: `RainViewer HTTP ${upstream.status}` }, upstream.status);
       }
@@ -470,7 +478,7 @@ export async function handleWorkerRequest(
     }
 
     try {
-      const upstream = await fetch(targetUrl, { redirect: 'error' });
+      const upstream = await safeFetch(targetUrl, { redirect: 'error' });
       if (!upstream.ok) {
         return new Response(null, { status: upstream.status, headers: PUBLIC_CORS_HEADERS });
       }
@@ -560,7 +568,7 @@ export async function handleWorkerRequest(
     }
 
     try {
-      const upstream = await fetch(
+      const upstream = await safeFetch(
         `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`,
         {
           method: 'POST',
@@ -728,7 +736,7 @@ export async function handleWorkerRequest(
     }
 
     try {
-      const upstream = await fetch(
+      const upstream = await safeFetch(
         `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
         {
           method: 'POST',
@@ -895,7 +903,7 @@ export async function handleWorkerRequest(
       }
 
       try {
-        const meRes = await fetch(`${PI_API_BASE}/me`, {
+        const meRes = await safeFetch(`${PI_API_BASE}/me`, {
           method: 'GET',
           headers: { Authorization: `Bearer ${accessToken}` },
           redirect: 'error',
@@ -1225,7 +1233,7 @@ export async function handleWorkerRequest(
     }
 
     try {
-      const upstream = await fetch('https://overpass-api.de/api/interpreter', {
+      const upstream = await safeFetch('https://overpass-api.de/api/interpreter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
@@ -1279,7 +1287,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const callerUid = meData?.uid;
@@ -1289,7 +1297,7 @@ export async function handleWorkerRequest(
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       const chatId = [callerUid, participant2Uid].sort().join('_');
-      const existingRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
+      const existingRes = await safeFetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
         method: 'GET', headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error',
       });
 
@@ -1310,7 +1318,7 @@ export async function handleWorkerRequest(
         ...(listingId ? { listingId: { stringValue: listingId } } : {}),
       };
 
-      const createRes = await fetch(`${baseUrl}/chats?documentId=${encodeURIComponent(chatId)}`, {
+      const createRes = await safeFetch(`${baseUrl}/chats?documentId=${encodeURIComponent(chatId)}`, {
         method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: fieldsPayload }), redirect: 'error',
       });
@@ -1332,7 +1340,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1345,8 +1353,8 @@ export async function handleWorkerRequest(
       const url2 = `${baseUrl}/chats?where=participant2Uid==${encodeURIComponent(uid)}&orderBy=lastMessageAt desc`;
 
       const [res1, res2] = await Promise.all([
-        fetch(url1, { headers: { Authorization: `Bearer ${accessToken}` } }),
-        fetch(url2, { headers: { Authorization: `Bearer ${accessToken}` } }),
+        safeFetch(url1, { headers: { Authorization: `Bearer ${accessToken}` } }),
+        safeFetch(url2, { headers: { Authorization: `Bearer ${accessToken}` } }),
       ]);
       const [data1, data2] = await Promise.all([res1.json().catch(() => ({})), res2.json().catch(() => ({}))]);
       const chats = [...(data1?.documents || []), ...(data2?.documents || [])].map(doc => ({ id: doc.name.split('/').pop(), ...doc.fields }));
@@ -1367,7 +1375,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1376,14 +1384,14 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const chatRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const chatRes = await safeFetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!chatRes.ok) return jsonResponse({ success: false, error: 'Chat non trovata' }, 404, {}, piCors.headers);
       const chat = await chatRes.json();
       const p1 = chat.fields?.participant1Uid?.stringValue;
       const p2 = chat.fields?.participant2Uid?.stringValue;
       if (p1 !== uid && p2 !== uid) return jsonResponse({ success: false, error: 'Accesso negato' }, 403, {}, piCors.headers);
 
-      const msgRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?orderBy=timestamp desc`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const msgRes = await safeFetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?orderBy=timestamp desc`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!msgRes.ok) return jsonResponse({ success: true, messages: [] }, 200, {}, piCors.headers);
       const msgData = await msgRes.json();
       const messages = (msgData.documents || []).map(doc => ({ id: doc.name.split('/').pop(), ...doc.fields }));
@@ -1407,7 +1415,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1416,7 +1424,7 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const chatRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const chatRes = await safeFetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!chatRes.ok) return jsonResponse({ success: false, error: 'Chat non trovata' }, 404, {}, piCors.headers);
       const chat = await chatRes.json();
       const p1 = chat.fields?.participant1Uid?.stringValue;
@@ -1432,14 +1440,14 @@ export async function handleWorkerRequest(
         ...(voiceDurationSec ? { voiceDurationSec: { integerValue: String(voiceDurationSec) } } : {}),
       };
 
-      const msgRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?documentId=${encodeURIComponent(messageId)}`, {
+      const msgRes = await safeFetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?documentId=${encodeURIComponent(messageId)}`, {
         method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: msgFields }), redirect: 'error',
       });
 
       if (!msgRes.ok) return jsonResponse({ success: false, error: 'Errore invio messaggio' }, 500, {}, piCors.headers);
 
-      await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}?updateMask.fieldPaths=lastMessageAt&updateMask.fieldPaths=lastMessagePreview`, {
+      await safeFetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}?updateMask.fieldPaths=lastMessageAt&updateMask.fieldPaths=lastMessagePreview`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: { lastMessageAt: { timestampValue: now }, lastMessagePreview: { stringValue: content.slice(0, 200) } } }), redirect: 'error',
       });
@@ -1464,7 +1472,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const callerUid = meData?.uid;
@@ -1481,7 +1489,7 @@ export async function handleWorkerRequest(
         ...(listingId ? { listingId: { stringValue: listingId } } : {}),
       };
 
-      const createRes = await fetch(`${baseUrl}/calls?documentId=${encodeURIComponent(callId)}`, {
+      const createRes = await safeFetch(`${baseUrl}/calls?documentId=${encodeURIComponent(callId)}`, {
         method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: fieldsPayload }), redirect: 'error',
       });
@@ -1508,7 +1516,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1517,7 +1525,7 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const callRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const callRes = await safeFetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!callRes.ok) return jsonResponse({ success: false, error: 'Chiamata non trovata' }, 404, {}, piCors.headers);
       const call = await callRes.json();
       const caller = call.fields?.callerUid?.stringValue;
@@ -1532,7 +1540,7 @@ export async function handleWorkerRequest(
         timestamp: { timestampValue: now },
       };
 
-      const signalRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?documentId=${encodeURIComponent(signalId)}`, {
+      const signalRes = await safeFetch(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?documentId=${encodeURIComponent(signalId)}`, {
         method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: signalFields }), redirect: 'error',
       });
@@ -1555,7 +1563,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1564,14 +1572,14 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const callRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const callRes = await safeFetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!callRes.ok) return jsonResponse({ success: false, error: 'Chiamata non trovata' }, 404, {}, piCors.headers);
       const call = await callRes.json();
       const caller = call.fields?.callerUid?.stringValue;
       const callee = call.fields?.calleeUid?.stringValue;
       if (caller !== uid && callee !== uid) return jsonResponse({ success: false, error: 'Accesso negato' }, 403, {}, piCors.headers);
 
-      const sigRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?orderBy=timestamp`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const sigRes = await safeFetch(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?orderBy=timestamp`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!sigRes.ok) return jsonResponse({ success: true, signals: [] }, 200, {}, piCors.headers);
       const sigData = await sigRes.json();
       const signals = (sigData.documents || []).map(doc => ({ id: doc.name.split('/').pop(), ...doc.fields }));
@@ -1596,7 +1604,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1605,7 +1613,7 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const callRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const callRes = await safeFetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!callRes.ok) return jsonResponse({ success: false, error: 'Chiamata non trovata' }, 404, {}, piCors.headers);
       const call = await callRes.json();
       const caller = call.fields?.callerUid?.stringValue;
@@ -1619,7 +1627,7 @@ export async function handleWorkerRequest(
         if (durationSec) updateFields.durationSec = { integerValue: String(durationSec) };
       }
 
-      const updateRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
+      const updateRes = await safeFetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
         method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: updateFields }), redirect: 'error',
       });
@@ -1646,7 +1654,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1667,7 +1675,7 @@ export async function handleWorkerRequest(
         lastUpdated: { stringValue: now },
       };
 
-      const createRes = await fetch(`${baseUrl}/guides?documentId=${encodeURIComponent(guideId)}`, {
+      const createRes = await safeFetch(`${baseUrl}/guides?documentId=${encodeURIComponent(guideId)}`, {
         method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: fieldsPayload }), redirect: 'error',
       });
@@ -1689,7 +1697,7 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const res1 = await fetch(`${baseUrl}/guides?orderBy=lastUpdated desc&limit=50`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const res1 = await safeFetch(`${baseUrl}/guides?orderBy=lastUpdated desc&limit=50`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!res1.ok) return jsonResponse({ success: false, error: 'Errore recupero guide' }, 500, {}, piCors.headers);
       const data = await res1.json();
       const guides = (data.documents || []).map(doc => ({ id: doc.name.split('/').pop(), ...doc.fields }));
@@ -1712,7 +1720,7 @@ export async function handleWorkerRequest(
     if (!sa) return jsonResponse({ success: false, error: 'FIREBASE_SERVICE_ACCOUNT non configurato' }, 503, {}, piCors.headers);
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
+      const meRes = await safeFetch(`${PI_API_BASE}/me`, { method: 'GET', headers: { Authorization: `Bearer ${piAccessToken}` }, redirect: 'error' });
       if (!meRes.ok) return jsonResponse({ success: false, error: 'Token Pi non valido' }, 401, {}, piCors.headers);
       const meData: any = await meRes.json().catch(() => ({}));
       const uid = meData?.uid;
@@ -1721,18 +1729,18 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const guideRes = await fetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+      const guideRes = await safeFetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
       if (!guideRes.ok) return jsonResponse({ success: false, error: 'Guida non trovata' }, 404, {}, piCors.headers);
       const guide = await guideRes.json();
       if (guide.fields?.authorUid?.stringValue === uid) return jsonResponse({ success: false, error: 'Non puoi votare la tua guida' }, 403, {}, piCors.headers);
 
       for (let attempt = 0; attempt < 3; attempt++) {
-        const getRes = await fetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
+        const getRes = await safeFetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, { headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error' });
         if (!getRes.ok) return jsonResponse({ success: false, error: 'Errore lettura guida' }, 500, {}, piCors.headers);
         const existing = await getRes.json();
         const currentUpvotes = Number(existing.fields?.upvotes?.integerValue || '1');
         const updateTime = existing.updateTime;
-        const patchRes = await fetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`, {
+        const patchRes = await safeFetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`, {
           method: 'PATCH', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ fields: { upvotes: { integerValue: String(currentUpvotes + 1) } } }), redirect: 'error',
         });
@@ -1888,7 +1896,7 @@ export async function handleWorkerRequest(
 }
 
 export default {
-  async fetch(
+  async safeFetch(
     request: Request,
     env: WorkerEnv,
     ctx: WorkerExecutionContext

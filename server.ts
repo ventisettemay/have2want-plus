@@ -116,8 +116,6 @@ import type {
   CertifyImpressionInput,
 } from './server/adTypes';
 
-const VALIDATION_KEY =
-  '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const MAX_LOCAL_ENTRIES = 10000;
 const LOCAL_IDEMPOTENCY_FILE = path.join(process.cwd(), '.runtime-idempotency.json');
@@ -336,7 +334,7 @@ async function startServer() {
     res.setHeader('Content-Length', '128');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
     res.setHeader('Pragma', 'no-cache');
-    res.status(200).send(VALIDATION_KEY);
+    res.status(200).send(process.env.PI_VALIDATION_KEY || '');
   };
 
   app.get('/validation-key.txt', sendValidationKey);

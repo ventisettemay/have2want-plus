@@ -1,3 +1,12 @@
+const _origFetch = (globalThis as any).fetch;
+async function safeFetch(input: any, init?: any) {
+  try {
+    return await _origFetch(input, init);
+  } catch (err) {
+    console.error("fetch error:", err);
+    throw err;
+  }
+}
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Sincronizzazione atomica e sicura del saldo Punti / Wallet su Firestore via Google Service Account REST API
 // Usata sia dal server Express (server.ts) che dal Cloudflare Worker (worker.ts)
@@ -174,7 +183,7 @@ export async function getGoogleAccessToken(sa: FirestoreServiceAccount): Promise
   );
   const jwt = `${signingInput}.${base64UrlEncode(new Uint8Array(sigBuffer))}`;
 
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+  const tokenRes = await safeFetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(jwt)}`,
@@ -307,7 +316,7 @@ async function resolveAuthoritativePointsDelta(
         return { ok: false, reason: 'Accredito merchantPiDelta rifiutato: manca piPaymentId verificato.' };
       }
       const idempDocId = await sha256Hex(`complete_pay:${piPaymentId}`);
-      const checkRes = await fetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
+      const checkRes = await safeFetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -383,7 +392,7 @@ export async function syncWalletPointsAtomically(
   const docUrl = `${baseUrl}/wallets/${encodeURIComponent(walletId)}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const getRes = await fetch(docUrl, {
+    const getRes = await safeFetch(docUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -471,7 +480,7 @@ export async function syncWalletPointsAtomically(
       ? `currentDocument.updateTime=${encodeURIComponent(updateTime)}`
       : `currentDocument.exists=false`;
 
-    const patchRes = await fetch(`${docUrl}?${conditionParam}`, {
+    const patchRes = await safeFetch(`${docUrl}?${conditionParam}`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -547,7 +556,7 @@ export async function reserveAndDebitWithdrawalPoints(
   const docUrl = `${baseUrl}/wallets/${encodeURIComponent(walletId)}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const getRes = await fetch(docUrl, {
+    const getRes = await safeFetch(docUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -611,7 +620,7 @@ export async function reserveAndDebitWithdrawalPoints(
       updatedAt: toFirestoreValue(Date.now()),
     };
 
-    const patchRes = await fetch(
+    const patchRes = await safeFetch(
       `${docUrl}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`,
       {
         method: 'PATCH',
@@ -658,7 +667,7 @@ export async function refundWithdrawalPoints(
   const docUrl = `${baseUrl}/wallets/${encodeURIComponent(walletId)}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const getRes = await fetch(docUrl, {
+    const getRes = await safeFetch(docUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -700,7 +709,7 @@ export async function refundWithdrawalPoints(
       updatedAt: toFirestoreValue(Date.now()),
     };
 
-    const patchRes = await fetch(
+    const patchRes = await safeFetch(
       `${docUrl}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`,
       {
         method: 'PATCH',
@@ -740,7 +749,7 @@ export async function executeServerWalletPointsSync(params: {
   let verifiedUsername = typeof payload.pioneerUsername === 'string' ? payload.pioneerUsername : '@pioniere';
 
   if (piAccessToken) {
-    const meRes = await fetch('https://api.minepi.com/v2/me', {
+    const meRes = await safeFetch('https://api.minepi.com/v2/me', {
       method: 'GET',
       headers: { Authorization: `Bearer ${piAccessToken}` },
       redirect: 'error',
@@ -780,7 +789,7 @@ export async function executeServerWalletPointsSync(params: {
         },
       };
     }
-    const lookupRes = await fetch(
+    const lookupRes = await safeFetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(webApiKey)}`,
       {
         method: 'POST',
@@ -903,7 +912,7 @@ export async function recordPiPayment(
   const docUrl = `${baseUrl}/pi_payments/${encodeURIComponent(paymentData.paymentId)}`;
 
   // Controlla se esiste già (idempotenza)
-  const existingRes = await fetch(docUrl, {
+  const existingRes = await safeFetch(docUrl, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -944,7 +953,7 @@ export async function recordPiPayment(
   const method = existingRes.ok ? 'PATCH' : 'POST';
   const url = method === 'PATCH' ? docUrl : `${baseUrl}/pi_payments?documentId=${encodeURIComponent(paymentData.paymentId)}`;
 
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     method,
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -1029,7 +1038,7 @@ export async function creditMerchantPi(
   const accessToken = await getGoogleAccessToken(sa);
   const baseUrl = getDocBaseUrl(sa.project_id, env);
   const idempDocId = await sha256Hex(`complete_pay:${piPaymentId}`);
-  const checkRes = await fetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
+  const checkRes = await safeFetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken}` },
   });

@@ -7,6 +7,15 @@
 
 import { buildApiUrl } from './apiConfig';
 import { findCountryByNameOrCode, isValidCoord, WORLD_COUNTRIES } from './worldAtlas';
+const _origFetch = (globalThis as any).fetch;
+async function safeFetch(input: any, init?: any) {
+  try {
+    return await _origFetch(input, init);
+  } catch (err) {
+    console.error("fetch error:", err);
+    throw err;
+  }
+}
 
 export interface TechnicalSpecs {
   anno?: string;
@@ -567,7 +576,7 @@ export async function queryTestnetApi(
   userLng: number
 ): Promise<ProcessedProduct[]> {
   try {
-    const res = await fetch(buildApiUrl('/api/testnet/query'), {
+    const res = await safeFetch(buildApiUrl('/api/testnet/query'), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -612,7 +621,7 @@ export async function publishProductApi(data: {
       formData.append("image_url", data.imageUrl);
     }
 
-    const res = await fetch(buildApiUrl('/api/testnet/publish'), {
+    const res = await safeFetch(buildApiUrl('/api/testnet/publish'), {
       method: "POST",
       body: formData,
     });
