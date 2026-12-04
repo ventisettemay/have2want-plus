@@ -726,7 +726,7 @@ const HomePage = ({
           currentProfile={currentUser}
           filter={activeFilter}
           searchQuery={searchQuery}
-          viewMode={viewMode}
+          viewMode="GLOBO"
           onViewModeChange={setViewMode}
           onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
           resetWorldTrigger={resetWorldCount}
