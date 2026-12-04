@@ -3,7 +3,7 @@
 // Usa fuzzyGeocode da fuzzyGeocoding.ts, HaveWantListing, ConcreteExchangeSpec da types
 
 import React, { useState, useEffect } from 'react';
-import { X, RotateCcw, ArrowRight, MapPin, Coins, Loader2, CheckCircle2, Sparkles } from 'lucide-react';
+import { X, RotateCcw, ArrowRight, MapPin, Coins, Loader2, CheckCircle2, Sparkles, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { fuzzyGeocode, GeocodingResult } from '@/lib/fuzzyGeocoding';
@@ -74,9 +74,7 @@ export function ExchangeProposalModal({
     setGeocoding(true);
     try {
       const results = await fuzzyGeocode(query);
-      if (results.length > 0) {
-        setGeocodingResult(results[0]);
-      }
+        setGeocodingResult(results);
     } catch (err) {
       console.warn('[ExchangeProposal] Geocoding failed:', err);
     } finally {
@@ -276,7 +274,7 @@ export function ExchangeProposalModal({
                         step="0.1"
                         min="0"
                         value={offeredValuePi}
-                        onChange={(e) => setOfferedValuePi(e.target.value)}
+                        onChange={(e) => setOfferedValuePi(e.target.value ? Number(e.target.value) : '')}
                         placeholder="Es. 50"
                         className="w-full bg-gray-800 border border-gray-700 rounded-xl p-3 text-white placeholder-gray-500 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                       />
@@ -293,7 +291,7 @@ export function ExchangeProposalModal({
                           step="0.1"
                           min="0"
                           value={piCompensation}
-                          onChange={(e) => setPiCompensation(e.target.value)}
+                          onChange={(e) => setPiCompensation(e.target.value ? Number(e.target.value) : '')}
                           placeholder="Es. 5"
                           className="w-full bg-gray-800 border border-gray-700 rounded-xl p-3 text-white placeholder-gray-500 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none pl-8"
                         />

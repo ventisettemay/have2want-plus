@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getCachedPiRealPrice } from '@/lib/piRealPriceService';
+import { applyGeoPrivacy } from '@/lib/geoPrivacy';
 import { ListingDetailItem } from '@/types';
 
 interface ListingDetailModalProps {

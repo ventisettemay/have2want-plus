@@ -75,11 +75,17 @@ export function AbuseReportModal({
     setSubmitting(true);
     try {
       const payload: AbuseReportPayload = {
+        id: `abuse-${Date.now()}`,
+        reporterUsername: 'utente',
+        targetUsername: '',
         targetId,
         listingId,
         targetType,
         reason: selectedReason,
+        reasonLabel: REASONS.find(r => r.value === selectedReason)?.label || selectedReason,
         details: details.trim(),
+        timestamp: new Date().toISOString(),
+        status: 'inviata',
       };
 
       const success = await submitAbuseReportToCloud(payload);
@@ -171,7 +177,12 @@ export function AbuseReportModal({
                           onChange={() => setSelectedReason(reason.value)}
                           className="sr-only"
                         />
-                        <reason.icon className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: selectedReason === reason.value ? '#ef4444' : '#9ca3af' }} />
+                        {(() => {
+                          const Icon = reason.icon as unknown as React.ComponentType<any>;
+                          return (
+                            <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: selectedReason === reason.value ? '#ef4444' : '#9ca3af' }} />
+                          );
+                        })()}
                         <div className="flex-1 min-w-0">
                           <div className="font-medium text-white">{reason.label}</div>
                           <div className="text-xs text-gray-400 mt-0.5">{reason.description}</div>

@@ -10,7 +10,7 @@ import { calculateEcoFee } from './solidarityEconomy';
 import { createOrderLogistics, updateLogisticsStatus, confirmPickup } from './orderLogisticsService';
 import { executeH2WPayment, calculateH2WPaymentBreakdown, PaymentItemRequest } from './piSdkService';
 import { updateListingInCloud } from './firestoreService';
-import { ListingVisibilityLevel } from '@/types';
+import { ListingVisibilityLevel, Order } from '@/types';
 
 export type MarketplaceOrderStatus = 'pending_payment' | 'paid' | 'cancelled';
 
@@ -315,7 +315,7 @@ export async function executeCommercialBan(
 
 export function createOrderWithLogistics(input: MarketplaceOrderInput) {
   const baseOrder = createMarketplaceOrder(input);
-  return createOrderLogistics(baseOrder);
+  return createOrderLogistics(baseOrder as unknown as Order);
 }
 
 export function updateOrderLogistics(
@@ -327,8 +327,8 @@ export function updateOrderLogistics(
   const index = orders.findIndex((order) => order.id === orderId);
   if (index < 0) return null;
 
-  const updated = updateLogisticsStatus(orders[index], newStatus, extra);
-  orders[index] = updated;
+  const updated = updateLogisticsStatus(orders[index] as unknown as Order, newStatus, extra);
+  orders[index] = updated as unknown as MarketplaceOrder;
   writeOrders(orders);
   return updated;
 }
@@ -338,10 +338,10 @@ export function confirmOrderQRPickup(orderId: string, qrCode: string) {
   const index = orders.findIndex((order) => order.id === orderId);
   if (index < 0) return null;
 
-  const updated = confirmPickup(orders[index]);
+  const updated = confirmPickup(orders[index] as unknown as Order);
   if (!updated.qrPickupValidated) return null;
 
-  orders[index] = updated;
+  orders[index] = updated as unknown as MarketplaceOrder;
   writeOrders(orders);
   return updated;
 }

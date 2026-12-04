@@ -196,6 +196,7 @@ export interface HaveWantListing {
   tags: string[];
   status: "active" | "matched" | "completed";
   channelId?: string; // Canale territoriale reale
+  mode?: string; // Modalità di scambio/esposizione (es. "VENDO", "SCAMBIO", "CERCO")
   // Indicatori di provenienza: portale esterno (es. Subito, Facebook, eBay) o demo/illustrativo
   isExternal?: boolean;
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
@@ -206,6 +207,8 @@ export interface HaveWantListing {
   sourceMarketplace?: string; // Name of source marketplace if external
   city?: string; // Specific city for the listing
   interactionForm?: InteractionForm9; // Forma di interazione (9 tipi)
+  have_description?: string; // Descrizione dell'oggetto offerto (scambio)
+  want_description?: string; // Descrizione dell'oggetto cercato (scambio)
 }
 
 // ListingDetailItem for ListingDetailModal compatibility
@@ -232,6 +235,8 @@ export interface ListingDetailItem {
   wantsInExchange?: string;
   acceptsPi?: boolean;
   piPrice?: number;
+  lat?: number;
+  lng?: number;
   deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
 }
 
@@ -289,6 +294,7 @@ export interface CommerceShop {
   type: "bottega_artigiana" | "bazar_usato" | "emporio_bio" | "ciclofficina" | "libreria_saperi" | "servizi_consulenza" | "pescheria" | "gelateria" | "supermercato";
   description: string;
   acceptsPi: boolean;
+  acceptsEuro: boolean;
   acceptsBarter: boolean;
   barterConditions?: string;
   isKYCVerified: boolean;
@@ -437,7 +443,7 @@ export interface LegalShieldAgreement {
 // Base44 BaaS Schemas & Re-exports
 export type ProfileCategory = "CITADINO_PRIVATO" | "PROFESSIONISTA_SOCIALE" | "AZIENDA_STABILE";
 export type ListingVisibilityLevel = "STANDARD" | "PREMIUM_ILLUMINATO" | "OFF_SPENTO";
-export type ReportTargetType = "listing" | "user";
+export type ReportTargetType = "listing" | "user" | "shop";
 
 export interface Base44Profile {
   id: string;
@@ -481,6 +487,11 @@ export interface Base44Report {
 
 // Abuse Report & Moderation Types
 export type AbuseReportReason =
+  | "spam"
+  | "fake_listing"
+  | "offensive"
+  | "scam"
+  | "other"
   | "richiesta_valuta_fiat_euro"
   | "categoria_illegale_proibita"
   | "molestie_comportamento_inappropriato"
@@ -499,6 +510,7 @@ export interface AbuseReportPayload {
   details: string;
   timestamp: string;
   status: "inviata" | "in_esame" | "confermata_ban";
+  listingId?: string;
 }
 
 // Banned Accounts & Auto-Purge Record
@@ -530,6 +542,10 @@ export interface Order {
   qrPickupCode?: string;
   qrPickupValidated: boolean;
   handshakeTxId?: string;
+  carrier?: string;
+  estimatedDelivery?: string;
+  currentLocation?: string;
+  trackingEvents?: Array<{ timestamp: string; status: string; location?: string; description: string }>;
   createdAt: string;
   updatedAt: string;
 }

@@ -4,7 +4,7 @@ import { LedIndicatorPro } from "../ui/LedIndicatorPro";
 
 interface EtichettaEsercenteProps {
   acceptsPi?: boolean;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
   className?: string;
 }
 
@@ -24,7 +24,7 @@ export function EtichettaEsercente({
       `}
     >
       <LedIndicatorPro
-        size={size === "sm" ? "sm" : "md"}
+        size={size === "xs" ? "xs" : size === "sm" ? "sm" : "md"}
         color="amber"
         pulse={true}
       />

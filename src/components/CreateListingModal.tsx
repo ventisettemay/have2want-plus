@@ -500,8 +500,8 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setNewCategory("libri_scuola_cultura");
-                setNewSubcategory("libri_scolastici");
+                setNewCategory("libri_scuola_cultura" as RealCategoryKey);
+                setNewSubcategory("libri_scolastici" as RealSubcategoryKey);
                 if (!newTitle) setNewTitle("Libri Scolastici Usati");
                 toast.info("Impostata categoria: Libri Scolastici e Cultura");
               }}
@@ -873,7 +873,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 // BusinessSponsorModal e VideoCreator.
 // ============================================================================
 import ListingGuidePanel from "./have2want/ListingGuidePanel";
-import { AdBannerSlot, useRewardedAd } from "./ads/AdBannerSlot";
+import { AdBannerSlot } from "./ads/AdBannerSlot";
 
 // Regola creatore:
 // - Utente (costo 0): sblocca ogni passaggio (1..6) guardando 1 pubblicità +
@@ -881,8 +881,8 @@ import { AdBannerSlot, useRewardedAd } from "./ads/AdBannerSlot";
 // - Commerciante: pacchetto a pagamento con pubblicazione VIP (nessun ad).
 function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
   // Tutti gli hook sono chiamati in modo incondizionato al top-level (nessun return anticipato).
-  const unlockedAd = useRewardedAd("creator-step-unlock");
-  const finalAd = useRewardedAd("creator-final-publish");
+  const unlockedAd = useRewardedAd({ placement: "creator-step-unlock" });
+  const finalAd = useRewardedAd({ placement: "creator-final-publish" });
   const [unlocked, setUnlocked] = useState(false);
   const [published, setPublished] = useState(false);
 

@@ -1,5 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { CloudSun, X, Wind, Droplets, CloudRain, Clock, RefreshCw, Calendar, Radio, Activity, Check, Waves, CloudLightning, CloudSnow, AlertTriangle } from 'lucide-react';
 import { getLocalTimeString } from '@/lib/worldAtlas';
 import { getRealtimeWeather, getRealtimeMarineWeather } from '@/lib/weatherService';

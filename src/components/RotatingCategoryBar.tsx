@@ -170,7 +170,7 @@ const INTENT_COLORS: Record<InteractionIntent, string> = {
   cerco: '#3b82f6',     // blue
 };
 
-const INTENT_ICONS: Record<InteractionIntent, React.ComponentType<{ className?: string }>> = {
+const INTENT_ICONS: Record<InteractionIntent, React.ComponentType<any>> = {
   vendo: Tag,
   baratto: RotateCcw,
   cerco: Search,
@@ -286,7 +286,7 @@ export const RotatingCategoryBar: React.FC<RotatingCategoryBarProps> = ({
                     />
                     <Icon
                       className={`text-2xl transition-all duration-300 ${isActive ? 'scale-110 drop-shadow-[0_0_8px_currentColor]' : 'opacity-70'}`}
-                      style={{ color }}
+                      style={{ color: color ?? 'currentColor' }}
                     />
                   </div>
 

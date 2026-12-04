@@ -48,7 +48,8 @@ export interface IntentResult {
   text_response: string;
   intent_type: "product_lookup" | "catalog_list" | "general_query" | 
     "navigate_city" | "navigate_weather" | "navigate_emergency" | "navigate_ads" | 
-    "navigate_km0" | "navigate_marketplace" | "navigate_chat" | "navigate_profile";
+    "navigate_km0" | "navigate_marketplace" | "navigate_chat" | "navigate_profile" |
+    "navigate_defiance" | "navigate_vetrina_pin" | "navigate_actionflow" | "navigate_market_esterni";
   // Dati opzionali per navigazione
   targetCoords?: { lat: number; lng: number };
   targetCountry?: string;

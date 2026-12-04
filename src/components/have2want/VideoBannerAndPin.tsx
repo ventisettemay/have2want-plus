@@ -105,11 +105,11 @@ export const VideoBannerAndPin: React.FC<VideoBannerAndPinProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown as EventListener);
+      window.addEventListener('keydown', handleKeyDown as unknown as EventListener);
       document.body.style.overflow = 'hidden';
     }
     return () => {
-      window.removeEventListener('keydown', handleKeyDown as EventListener);
+      window.removeEventListener('keydown', handleKeyDown as unknown as EventListener);
       document.body.style.overflow = '';
     };
   }, [isOpen]);

@@ -13,7 +13,7 @@ export default function VetrinaAgenziePaywall({ currentUser }) {
 
   const handlePayAndPublish = (e) => {
     e.preventDefault();
-    const success = deductMerchantSubscription(acceptsPi ? `${newLocandina.tariffaPeriodo}_SCONTO` : newLocandina.tariffaPeriodo);
+    const success = deductMerchantSubscription((acceptsPi ? `${newLocandina.tariffaPeriodo}_SCONTO` : newLocandina.tariffaPeriodo) as "DAILY" | "WEEKLY" | "MONTHLY" | "DAILY_SCONTO" | "WEEKLY_SCONTO" | "MONTHLY_SCONTO");
     if (!success) {
       toast.error("Saldo insufficiente sul tuo conto Pi per l'abbonamento.");
       return;

@@ -211,6 +211,7 @@ export function useLanguage(): LanguageContextValue {
       lang: 'it',
       selection: 'auto',
       setLang: () => {},
+      setGeoCountry: () => {},
       t: (key: string) => DICT[key]?.it || key,
       detectedLang: 'it',
     };

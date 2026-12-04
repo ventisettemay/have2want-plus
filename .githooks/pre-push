@@ -1,0 +1,10 @@
+#!/bin/sh
+# .git/hooks/pre-push — blocca il push se guard-check fallisce
+cd "$(git rev-parse --show-toplevel)"
+node scripts/guard-check.mjs
+if [ $? -ne 0 ]; then
+  echo ""
+  echo "🛑 Push bloccato: guard-check.mjs ha rilevato errori. Correggili prima di pusare."
+  exit 1
+fi
+exit 0

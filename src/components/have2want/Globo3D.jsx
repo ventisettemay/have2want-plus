@@ -278,8 +278,8 @@ const Globo3D = forwardRef(({
   const setSelectedSatelliteSynced = (satId) => {
     selectedSatelliteIdRef.current = satId;
     setSelectedSatelliteId(satId);
-    if (onSelectSatelliteRef.current) {
-      onSelectSatelliteRef.current(satId);
+    if (selectedSatelliteIdRef.current) {
+      selectedSatelliteIdRef.current(satId);
     }
   };
   const [satelliteTelemetryMap, setSatelliteTelemetryMap] = useState(() =>

@@ -10,11 +10,13 @@ interface PiChatUnifiedHubProps {
   isOpen?: boolean;
   onClose?: () => void;
   currentUserId?: string;
+  currentUser?: { id: string; name: string; avatar?: string } | null;
   recipientName?: string;
   recipientRole?: string;
   listingId?: string;
   initialVoiceIntro?: string | null;
-  onSendVoiceNote?: (msg: any) => void;
+  onSendVoiceNote?: () => void;
+  onOpenChat?: (merchantId: string) => void;
   chatId?: string;
   participantUid?: string;
 }

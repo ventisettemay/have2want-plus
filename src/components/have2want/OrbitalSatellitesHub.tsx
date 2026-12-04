@@ -43,6 +43,7 @@ interface ChannelWrapperProps {
   icon: string;
   color: string;
   onClose: () => void;
+  inline?: boolean;
 }
 
 const ChannelWrapper: React.FC<ChannelWrapperProps> = ({ children, title, icon, color, onClose, inline }) => {
@@ -399,11 +400,7 @@ export default function OrbitalSatellitesHub({
             weather={null}
             place={null}
             country={country || null}
-            weatherEffectsEnabled={isWeatherActive}
-            onToggleWeatherEffects={() => {
-              satelliteEngine.setSatelliteActive('METEO_SAT', !isWeatherActive);
-              if (onToggleWeather) onToggleWeather();
-            }}
+            onAlertToEmergency={() => {}}
           />
         </ChannelWrapper>
       )}

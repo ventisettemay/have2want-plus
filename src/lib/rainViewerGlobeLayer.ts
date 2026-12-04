@@ -8,6 +8,7 @@ import { buildApiUrl } from './apiConfig';
 export interface RainViewerFrame {
   time: number;
   path: string;
+  kind?: 'past' | 'nowcast' | 'satellite';
 }
 
 export interface RainViewerRadarPayload {

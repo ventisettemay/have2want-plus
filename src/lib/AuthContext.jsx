@@ -41,7 +41,7 @@ function buildSyncedUser(baseUser, rewardsState) {
 
 const AuthContext = createContext({
   user: buildSyncedUser(DEFAULT_USER_BASE, getPioneerRewardsState()),
-  login: () => {},
+  login: (userData) => {},
   logout: () => {},
   updateUser: () => {},
 });
@@ -107,7 +107,7 @@ export function useAuth() {
   if (!context) {
     return {
       user: buildSyncedUser(DEFAULT_USER_BASE, getPioneerRewardsState()),
-      login: () => {},
+      login: (userData) => {},
       logout: () => {},
       updateUser: () => {},
     };
