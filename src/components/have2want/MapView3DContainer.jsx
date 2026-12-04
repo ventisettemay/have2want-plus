@@ -324,6 +324,7 @@ const MapView3DContainer = forwardRef(({
   hideOverlayBars = false,
   globeAction = null,
   initialGlobeSubMode = '3D',
+  isActiveLevel = true,
 }, ref) => {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -866,13 +867,13 @@ const MapView3DContainer = forwardRef(({
             isGeoMode={globeSubMode === 'GEO'}
             isFullscreen={isFullscreenMap}
             onToggleFullscreen={handleToggleFullscreen}
+            isActiveLevel={isActiveLevel}
             onOpenSatellite={(satIdentifier) => {
               if (satIdentifier === 'FLEET_CONTROLS') {
                 setInspectorTab('CONTROLS');
                 setScientificSatellite('METEO_SAT');
                 return;
               }
-
               // COMANDO OPERATIVO DIRETTO A TOCCO SINGOLO (Zero finestre intermedie)
               // 1 tocco = attiva il filtro specifico. 2° tocco = disattiva e ripristina la visuale.
               switch (satIdentifier) {

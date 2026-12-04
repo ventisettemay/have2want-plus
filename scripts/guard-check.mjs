@@ -875,10 +875,12 @@ async function blockRuntime() {
 
             const client = await page.context().newCDPSession(page);
 
-            const startX = box.x + box.width * 0.85;
-            const endX = box.x + box.width * 0.15;
+            const startX = box.x + box.width * 0.15;  // left side
+            const endX = box.x + box.width * 0.85;    // right side
             const y = box.y + box.height * 0.5;
 
+            // 'left' = swipe right (finger moves right) → advances carousel to next page
+            // 'right' = swipe left (finger moves left) → goes back to previous page
             const fromX = direction === 'left' ? startX : endX;
             const toX = direction === 'left' ? endX : startX;
 
