@@ -837,70 +837,91 @@ async function blockRuntime() {
             await page.waitForTimeout(800);
           } catch {}
 
-          // --- Test swipe touch orizzontale e navigazione su tutte le 11 pagine orizzontali (0..10) ---
-          const startX = cx + 200;
-          const endX = cx - 200;
+          // --- Test navigazione carousel orizzontale su tutte le 11 pagine (0..10) ---
+          // Andata 0→10 e ritorno 10→0: scrolla il container, lancia evento scroll per aggiornare React,
+          // verifica che la pagina sia attiva (currentPageIndex) e cliccabile.
+          const scrollContainerSelector = '.overflow-x-auto.snap-x.snap-mandatory';
 
-          for (let pageIdx = 0; pageIdx <= 10; pageIdx++) {
+          async function goToPageAndTest(idx) {
+            // Scrolla il container alla pagina idx
+            await page.evaluate((index) => {
+              const container = document.querySelector('.overflow-x-auto.snap-x.snap-mandatory');
+              if (!container) return;
+              const child = container.children[index];
+              if (!child) return;
+              container.scrollLeft = child.offsetLeft;
+              container.dispatchEvent(new Event('scroll', { bubbles: true }));
+            }, idx);
+            await page.waitForTimeout(300);
+
+            // Verifica che la pagina idx sia ora attiva (currentPageIndex === idx)
+            const isActive = await page.evaluate((index) => {
+              const activePage = document.querySelector(`[data-page-index="${index}"]`);
+              if (!activePage) return false;
+              return activePage.classList.contains('pointer-events-auto') && !activePage.classList.contains('invisible');
+            }, idx);
+
+            if (!isActive) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `pagina ${idx} non diventata attiva dopo scroll`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+
+            if (pageErrors.length > 0) {
+              for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${idx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+            }
+            if (consoleErrs.length > 0) {
+              for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${idx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+            }
+
             try {
-              await dispatchTouch('touchStart', startX, cy);
-              await dispatchTouch('touchMove', endX, cy);
-              await dispatchTouch('touchEnd', endX, cy);
-              await page.waitForTimeout(500);
-
-              // Centra la pagina corrente nel carosello orizzontale prima di testare la cliccabilità
-              try {
-                await page.evaluate((idx) => {
-                  const container = document.querySelector('.overflow-x-auto.snap-x.snap-mandatory');
-                  if (!container) return;
-                  const child = container.children[idx];
-                  if (!child) return;
-                  container.scrollLeft = child.offsetLeft - (container.clientWidth - child.clientWidth) / 2;
-                }, pageIdx);
-                await page.waitForTimeout(300);
-              } catch {}
-
-              if (pageErrors.length > 0) {
-                for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
-              }
-              if (consoleErrs.length > 0) {
-                for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
-              }
-
-              try {
-                const rec = await page.locator('text=Recupero Sessione, text=Recupero sessione').count();
-                if (rec > 0) {
-                  error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `schermata "Recupero Sessione" rilevata dopo navigazione pagina ${pageIdx}`, `viewport ${vp.name} / ${sm.name}`);
-                  hasErrors = true;
-                }
-              } catch (err) {
-                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile verificare schermata Recupero Sessione pagina ${pageIdx}: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
-                hasErrors = true;
-              }
-
-              const overlays = await page.locator('[role="dialog"], .modal-overlay, .backdrop, [aria-modal="true"]').count();
-              if (overlays > 0) {
-                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `${overlays} overlay/modal rilevati che possono bloccare i click`, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`);
-                hasErrors = true;
-              }
-
-              const clickables = await page.locator('button, a, [role="button"]').all();
-              let cliccati = 0;
-              for (const el of clickables.slice(0, 5)) {
-                try {
-                  if (await el.isVisible()) {
-                    await el.click({ timeout: 2000 });
-                    await page.waitForTimeout(200);
-                    cliccati++;
-                  }
-                } catch {}
-              }
-              if (cliccati === 0 && clickables.length > 0) {
-                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', 'nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili)', `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`);
+              const rec = await page.locator('text=Recupero Sessione, text=Recupero sessione').count();
+              if (rec > 0) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `schermata "Recupero Sessione" rilevata dopo navigazione pagina ${idx}`, `viewport ${vp.name} / ${sm.name}`);
                 hasErrors = true;
               }
             } catch (err) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile verificare schermata Recupero Sessione pagina ${idx}: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+
+            const overlays = await page.locator('[role="dialog"], .modal-overlay, .backdrop, [aria-modal="true"]').count();
+            if (overlays > 0) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `${overlays} overlay/modal rilevati che possono bloccare i click`, `pagina ${idx} / viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+
+            const clickables = await page.locator('button, a, [role="button"]').all();
+            let cliccati = 0;
+            for (const el of clickables.slice(0, 5)) {
+              try {
+                if (await el.isVisible()) {
+                  await el.click({ timeout: 2000 });
+                  await page.waitForTimeout(200);
+                  cliccati++;
+                }
+              } catch {}
+            }
+            if (cliccati === 0 && clickables.length > 0) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', 'nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili)', `pagina ${idx} / viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+          }
+
+          // Andata 0→10
+          for (let pageIdx = 0; pageIdx <= 10; pageIdx++) {
+            try {
+              await goToPageAndTest(pageIdx);
+            } catch (err) {
               error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione pagina ${pageIdx} fallita: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+          }
+          // Ritorno 10→0
+          for (let pageIdx = 10; pageIdx >= 0; pageIdx--) {
+            try {
+              await goToPageAndTest(pageIdx);
+            } catch (err) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione inversa pagina ${pageIdx} fallita: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
               hasErrors = true;
             }
           }
