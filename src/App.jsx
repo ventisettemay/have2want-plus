@@ -1889,6 +1889,7 @@ function Have2WantPlusMain() {
       <div
         ref={scrollContainerRef}
         className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x snap-x snap-mandatory"
+        style={{ scrollSnapType: 'x mandatory' }}
         onScroll={syncPageFromScroll}
       >
         {PAGE_ORDER.map((page, index) => (
