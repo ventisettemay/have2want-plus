@@ -27,6 +27,7 @@ import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
+import { TerritorialAdBanner } from '@/components/have2want/TerritorialAdBanner';
 import { SATELLITE_TO_CHANNEL, CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
 import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
