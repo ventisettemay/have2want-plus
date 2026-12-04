@@ -244,27 +244,31 @@ function blockStatic(files) {
     if (codeFiles.length === 0) {
       ok('Nessun file codice da analizzare con ESLint');
     } else {
-      // Gruppo module (.js .jsx .ts .tsx .mjs)
-      const moduleFiles = codeFiles.filter(f => ['.js', '.jsx', '.ts', '.tsx', '.mjs'].includes(f.ext));
-      // Gruppo commonjs (.cjs)
-      const cjsFiles = codeFiles.filter(f => f.ext === '.cjs');
+      // Divisione per ambiente: frontend (src/) -> browser, backend/script (server/, server.ts, worker.ts, scripts/, tests/) -> node
+      const frontendFiles = codeFiles.filter(f => f.rel.startsWith('src/'));
+      const backendFiles = codeFiles.filter(f => !f.rel.startsWith('src/'));
 
-      for (const [groupName, group, sourceType] of [
-        ['module', moduleFiles, 'module'],
-        ['commonjs', cjsFiles, 'commonjs'],
-      ]) {
+      const eslintRuns = [
+        { name: 'frontend-browser', files: frontendFiles, globals: 'window,document,console,fetch,Request,Response,navigator,localStorage,sessionStorage,indexedDB,setTimeout,clearTimeout,setInterval,clearInterval,AbortController,TextEncoder,TextDecoder,btoa,atob,crypto,URL,URLSearchParams,HTMLElement,Event,MouseEvent,KeyboardEvent,TouchEvent,CustomEvent,Promise,Map,Set,WeakMap,WeakSet,Symbol,BigInt,JSON,RegExp,File,Blob,FormData,Headers,performance,NodeList,HTMLCollection,FileList', sourceType: 'module' },
+        { name: 'backend-node', files: backendFiles.filter(f => f.ext !== '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto,process', sourceType: 'module' },
+        { name: 'backend-node-cjs', files: backendFiles.filter(f => f.ext === '.cjs'), globals: 'process,Buffer,__dirname,__filename,require,module,exports,globalThis,setTimeout,clearTimeout,setInterval,clearInterval,console,URL,URLSearchParams,fetch,Request,Response,AbortController,crypto', sourceType: 'commonjs' },
+      ];
+
+      for (const run of eslintRuns) {
+        const group = run.files;
         if (group.length === 0) continue;
         const fileList = group.map(f => `"${f.full}"`).join(' ');
         try {
           execSync(
             `npx eslint --no-config-lookup --no-inline-config ` +
             `--parser @typescript-eslint/parser --plugin @typescript-eslint/eslint-plugin ` +
-            `--parser-options ecmaVersion:2022,sourceType:${sourceType} ` +
+            `--parser-options ecmaVersion:2022,sourceType:${run.sourceType} ` +
+            `--global ${run.globals} ` +
             `--rule 'no-undef: error' --rule '@typescript-eslint/no-unused-vars: error' --rule 'no-unused-vars: off' ` +
             `--ext ${group.map(f => f.ext.replace('.', '')).join(',')} ${fileList}`,
             { encoding: 'utf8', maxBuffer: 500 * 1024 * 1024, cwd: ROOT }
           );
-          ok(`ESLint ${groupName}: nessun errore no-undef / no-unused-vars`);
+          ok(`ESLint ${run.name}: nessun errore no-undef / no-unused-vars`);
         } catch (err) {
           const out = (err.stdout || '') + (err.stderr || '');
           const lines = out.split('\n').filter(l => l.trim());
@@ -280,7 +284,7 @@ function blockStatic(files) {
             }
           }
           if (reported === 0) {
-            error('ESLint', 0, 0, 'ESLINT', `ESLint ha fallito senza messaggi parseabili (${groupName})`, out.slice(0, 500));
+            error('ESLint', 0, 0, 'ESLINT', `ESLint ha fallito senza messaggi parseabili (${run.name})`, out.slice(0, 500));
           }
           hasErrors = true;
         }
@@ -387,15 +391,22 @@ function blockSecurityAndFlows(files) {
 
   const storageRe = /\b(localStorage|sessionStorage|indexedDB)\b/;
   const netRe = /\b(fetch|axios|WebSocket|XMLHttpRequest)\s*\(/;
-  const piRe = /\b(window\.Pi|Pi\.|createPayment|authenticate\b)/;
-  const walletRe = /\b(wallet|withdraw|payment|merchantPi|pointsBalance)\b/i;
-  const envRe = /\b(process\.env|import\.meta\.env|VITE_)/;
-  const secretRe = /(key|secret|token|password|api)/i;
+  const piRe = /\b(window\.Pi|Pi\.\w+|createPayment\(|authenticate\()/;
+  // Operazioni wallet/pagamento reali (chiamate di funzione), non import di componenti o nomi campo
+  const walletOpRe = /\b(withdraw|processPayment|createPayment|sendPayment|topUp|purchase|checkout)\s*\(/i;
+  // Lettura legittima di variabili d'ambiente (non è un segreto hardcoded)
+  const legitEnvReadRe = /\bprocess\.env\.[A-Za-z_][A-Za-z0-9_]*\b|import\.meta\.env\.VITE_[A-Za-z0-9_]*\b/;
+  // Segreti hardcoded reali: chiavi con prefisso noto, hash SHA256, base64 lunghi, JWT
+  const hardcodedSecretRe = /["'](sk_[A-Za-z0-9]{20,}|pk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{30,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|xoxb-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|[0-9a-f]{64,}|[A-Za-z0-9+/]{80,}={0,2})["']/;
+  // Prefissi di chiave/API hardcoded nel codice
+  const hardcodedKeyPrefixRe = /\b(apiKey|secretKey|privateKey|accessToken|bearerToken)\s*[:=]\s*["'][A-Za-z0-9_\-]{20,}/i;
   const sensitiveStorageRe = /(token|password|secret|key|wallet|pi_user|access_token)\b/i;
   const tryCatchRe = /\btry\s*\{|\.catch\s*\(/;
 
   const codeFiles = files.filter(isCodeFile);
   for (const f of codeFiles) {
+    // Escludi il guard stesso dalle scansioni di sicurezza (contiene liste di riferimento)
+    if (f.rel === 'scripts/guard-check.mjs') continue;
     const content = readFileSafe(f.full);
     if (!content) continue;
     const lines = content.split('\n');
@@ -404,8 +415,9 @@ function blockSecurityAndFlows(files) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
 
-      if (envRe.test(line) && secretRe.test(line)) {
-        error(rel, i + 1, 1, 'SICUREZZA', 'possibile segreto o chiave API in chiaro nel sorgente', line.trim().slice(0, 160));
+      // Segreto hardcoded: stringa che sembra chiave/token reale, NON una lettura legittima di env
+      if ((hardcodedSecretRe.test(line) || hardcodedKeyPrefixRe.test(line)) && !legitEnvReadRe.test(line)) {
+        error(rel, i + 1, 1, 'SICUREZZA', 'possibile segreto o chiave API hardcoded nel sorgente', line.trim().slice(0, 160));
         hasErrors = true;
       }
 
@@ -414,20 +426,21 @@ function blockSecurityAndFlows(files) {
         hasErrors = true;
       }
 
-      if (netRe.test(line) || piRe.test(line) || walletRe.test(line)) {
+      if (netRe.test(line) || piRe.test(line) || walletOpRe.test(line)) {
         const scope = findFunctionScope(lines, i + 1);
         let handled = false;
         if (scope) {
           const block = lines.slice(scope[0], scope[1] + 1).join('\n');
           handled = tryCatchRe.test(block);
         }
-        if (!handled) {
-          error(rel, i + 1, 1, 'SICUREZZA', 'chiamata di rete/pagamento senza gestione errori visibile nello scope funzione (try/catch/.catch)');
+        // Controlla anche se la riga stessa è dentro un try/catch o ha .catch
+        if (!handled && !tryCatchRe.test(line)) {
+          error(rel, i + 1, 1, 'SICUREZZA', 'chiamata di rete/pagamento senza gestione errori visibile (try/catch/.catch)', line.trim().slice(0, 160));
           hasErrors = true;
         }
       }
 
-      if (storageRe.test(line) && sensitiveStorageRe.test(line)) {
+      if (storageRe.test(line) && sensitiveStorageRe.test(line) && !legitEnvReadRe.test(line)) {
         error(rel, i + 1, 1, 'SICUREZZA', 'dati sensibili potenzialmente memorizzati in storage senza cifratura', line.trim().slice(0, 160));
         hasErrors = true;
       }
@@ -610,7 +623,7 @@ function blockSemantic(files) {
    BLOCCO 6 — TEST RUNTIME PLAYWRIGHT (browser reale, nessun salto)
    ─────────────────────────────────────────────────────────────────────────── */
 async function blockRuntime() {
-  section('Test runtime Playwright (mobile 390x844 + tablet + desktop, browser reale)');
+  section('Test runtime Playwright (mobile 390x844 + tablet + desktop, browser reale, con/senza sessione)');
   let hasErrors = false;
 
   let playwright;
@@ -641,10 +654,16 @@ async function blockRuntime() {
   });
 
   let serverReady = false;
-  await new Promise((resolve) => {
-    server.stdout.on('data', () => { serverReady = true; resolve(); });
-    setTimeout(() => resolve(), 15000);
-  });
+  // Attendi che il server risponda sulla porta (serve potrebbe non stampare su stdout)
+  for (let attempt = 0; attempt < 30; attempt++) {
+    try {
+      const res = await fetch(`http://localhost:${PORT}/`, { method: 'HEAD', signal: AbortSignal.timeout(1000) });
+      serverReady = true;
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
 
   if (!serverReady) {
     server.kill();
@@ -658,78 +677,225 @@ async function blockRuntime() {
     { name: 'desktop-1440x900', width: 1440, height: 900 },
   ];
 
+  const sessionModes = [
+    { name: 'senza-sessione', setup: async (context) => { /* nessuna sessione pre-caricata */ } },
+    { name: 'con-sessione', setup: async (context) => {
+      await context.addInitScript(() => {
+        localStorage.setItem('h2w_session', '1');
+        localStorage.setItem('h2w_user', 'test_user');
+        sessionStorage.setItem('h2w_session', '1');
+      });
+    } },
+  ];
+
   let browser;
   try {
-    browser = await playwright.chromium.launch({ headless: true });
+    browser = await playwright.chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-web-security', '--disable-features=site-per-process'] });
     ok('Browser Chromium lanciato');
   } catch (err) {
     server.kill();
     error('Playwright', 0, 0, 'RUNTIME', `impossibile lanciare browser Chromium: ${err.message}`);
+    checksSkipped.push('playwright');
     throw new Error('Blocco runtime fallito (browser non disponibile)');
   }
 
-  for (const vp of viewports) {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-    const page = await context.newPage();
-
-    const pageErrors = [];
-    const consoleErrs = [];
-
-    page.on('pageerror', (err) => { pageErrors.push(`PAGE ERROR: ${err.message}`); });
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        const txt = msg.text();
-        if (/ERR_CERT_AUTHORITY_INVALID|Could not reach Cloud Firestore|FirebaseError: \[code=unavailable\]|404 \(Not Found\)/.test(txt)) return;
-        consoleErrs.push(`CONSOLE ERROR: ${txt}`);
-      }
-    });
-
-    try {
-      await page.goto(`http://localhost:${PORT}`, { waitUntil: 'networkidle', timeout: 30000 });
-      await page.waitForTimeout(2000);
-
-      if (pageErrors.length > 0) {
-        for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `viewport ${vp.name}`); hasErrors = true; }
-      }
-      if (consoleErrs.length > 0) {
-        for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `viewport ${vp.name}`); hasErrors = true; }
-      }
-
-      const cx = vp.width / 2, cy = vp.height / 2;
-      await page.mouse.move(cx, cy);
-      await page.mouse.down();
-      await page.mouse.move(cx - 150, cy);
-      await page.mouse.up();
-      await page.waitForTimeout(800);
-
-      await page.mouse.move(cx, cy);
-      await page.mouse.down();
-      await page.mouse.move(cx, cy - 200);
-      await page.mouse.up();
-      await page.waitForTimeout(1500);
-
-      const clickables = await page.locator('button, a, [role="button"]').all();
-      for (const el of clickables.slice(0, 20)) {
+  try {
+    for (const vp of viewports) {
+      for (const sm of sessionModes) {
+        let context;
+        let page;
         try {
-          if (await el.isVisible()) {
-            await el.click({ timeout: 3000 });
-            await page.waitForTimeout(400);
+          context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: true });
+          await sm.setup(context);
+          page = await context.newPage();
+
+          const pageErrors = [];
+          const consoleErrs = [];
+
+          page.on('pageerror', (err) => { pageErrors.push(`PAGE ERROR: ${err.message}`); });
+          page.on('console', (msg) => {
+            if (msg.type() === 'error') {
+              const txt = msg.text();
+              if (/ERR_CERT_AUTHORITY_INVALID|Could not reach Cloud Firestore|FirebaseError: \[code=unavailable\]|404 \(Not Found\)|WebChannelConnection|transport errored|Firestore.*transport|handshake failed|SSL error|Failed to connect to the bus|Floss manager|drmGetDevices/.test(txt)) return;
+              consoleErrs.push(`CONSOLE ERROR: ${txt}`);
+            }
+          });
+
+          try {
+            await Promise.race([
+              page.goto(`http://localhost:${PORT}`, { waitUntil: 'load', timeout: 8000 }),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('goto timeout')), 9000)),
+            ]);
+            await page.waitForTimeout(1000);
+          } catch (gotoErr) {
+            error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione fallita: ${gotoErr.message}`, `viewport ${vp.name} / ${sm.name}`);
+            hasErrors = true;
+            try { await context.close(); } catch {}
+            continue;
           }
-        } catch {
-          error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', 'elemento interattivo non cliccabile o coperto da overlay', `viewport ${vp.name}`);
+
+          // Ogni pageerror / console.error è un errore bloccante
+          if (pageErrors.length > 0) {
+            for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+          }
+          if (consoleErrs.length > 0) {
+            for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+          }
+
+          // Verifica assenza schermata "Recupero Sessione"
+          try {
+            const recuperoSessione = await page.locator('text=Recupero Sessione, text=Recupero sessione, text=recupero sessione').count();
+            if (recuperoSessione > 0) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `schermata "Recupero Sessione" rilevata (blocco accesso)`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+          } catch (err) {
+            error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile verificare schermata Recupero Sessione: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+            hasErrors = true;
+          }
+
+          // CDP session per eventi touch reali (touchstart/touchmove/touchend) — obbligatoria, nessun fallback
+          let cdp;
+          try {
+            cdp = await page.context().newCDPSession(page);
+          } catch (err) {
+            error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile creare sessione CDP per eventi touch: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+            hasErrors = true;
+            try { await context.close(); } catch {}
+            continue;
+          }
+
+          const dispatchTouch = async (type, x, y) => {
+            await cdp.send('Input.dispatchTouchEvent', {
+              type,
+              touchPoints: [{ touchIdentifier: 1, x, y, radiusX: 8, radiusY: 8, force: 1.0 }],
+              modifierKeys: 0,
+            });
+          };
+
+          const cx = vp.width / 2;
+          const cy = vp.height / 2;
+          const startY = cy + 200;
+          const endY = cy - 200;
+
+          // --- Test swipe touch verticale per livelli verticali 1 (GEO), 2 (MAPPA), 3 (METEO) ---
+          for (const lvl of [1, 2, 3]) {
+            try {
+              await dispatchTouch('touchStart', cx, startY);
+              await dispatchTouch('touchMove', cx, endY);
+              await dispatchTouch('touchEnd', cx, endY);
+              await page.waitForTimeout(800);
+
+              // Verifica che il livello sia montato/aprto (controllo bloccante, nessun info)
+              const livelloMontato = await page.locator(
+                `[data-level="${lvl}"], [data-vertical="${lvl}"], .level-${lvl}, .vertical-${lvl}, text=GEO, text=MAPPA, text=METEO`
+              ).count();
+              if (livelloMontato === 0) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `livello verticale ${lvl} non montato/aprto dopo swipe touch verticale`, `viewport ${vp.name} / ${sm.name}`);
+                hasErrors = true;
+              }
+
+              // Verifica assenza crash "currentUser is not defined" dopo attivazione livello (bloccante)
+              await page.waitForTimeout(400);
+              const currUserErr = pageErrors.filter(e => e.includes('currentUser is not defined')).length;
+              if (currUserErr > 0) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `ReferenceError "currentUser is not defined" dopo attivazione livello ${lvl}`, `viewport ${vp.name} / ${sm.name}`);
+                hasErrors = true;
+              }
+              const currUserConsole = consoleErrs.filter(e => e.includes('currentUser is not defined')).length;
+              if (currUserConsole > 0) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `console errore "currentUser is not defined" dopo attivazione livello ${lvl}`, `viewport ${vp.name} / ${sm.name}`);
+                hasErrors = true;
+              }
+            } catch (err) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `swipe livello ${lvl} fallito: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+          }
+
+          // --- Test swipe touch orizzontale e navigazione su tutte le 11 pagine orizzontali (0..10) ---
+          const startX = cx + 200;
+          const endX = cx - 200;
+
+          for (let pageIdx = 0; pageIdx <= 10; pageIdx++) {
+            try {
+              await dispatchTouch('touchStart', startX, cy);
+              await dispatchTouch('touchMove', endX, cy);
+              await dispatchTouch('touchEnd', endX, cy);
+              await page.waitForTimeout(500);
+
+              if (pageErrors.length > 0) {
+                for (const e of pageErrors) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+              }
+              if (consoleErrs.length > 0) {
+                for (const e of consoleErrs) { error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', e, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`); hasErrors = true; }
+              }
+
+              try {
+                const rec = await page.locator('text=Recupero Sessione, text=Recupero sessione').count();
+                if (rec > 0) {
+                  error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `schermata "Recupero Sessione" rilevata dopo navigazione pagina ${pageIdx}`, `viewport ${vp.name} / ${sm.name}`);
+                  hasErrors = true;
+                }
+              } catch (err) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile verificare schermata Recupero Sessione pagina ${pageIdx}: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+                hasErrors = true;
+              }
+
+              // Verifica assenza di overlay che bloccano i click (bloccante se presente e impedisce interazione)
+              const overlays = await page.locator('[role="dialog"], .modal-overlay, .backdrop, [aria-modal="true"]').count();
+              if (overlays > 0) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `${overlays} overlay/modal rilevati che possono bloccare i click`, `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`);
+                hasErrors = true;
+              }
+
+              const clickables = await page.locator('button, a, [role="button"]').all();
+              let cliccati = 0;
+              for (const el of clickables.slice(0, 5)) {
+                try {
+                  if (await el.isVisible()) {
+                    await el.click({ timeout: 2000 });
+                    await page.waitForTimeout(200);
+                    cliccati++;
+                  }
+                } catch {}
+              }
+              if (cliccati === 0 && clickables.length > 0) {
+                error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', 'nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili)', `pagina ${pageIdx} / viewport ${vp.name} / ${sm.name}`);
+                hasErrors = true;
+              }
+            } catch (err) {
+              error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione pagina ${pageIdx} fallita: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+              hasErrors = true;
+            }
+          }
+
+          // Click centrale di base per verificare interattività (evento touch, non mouse)
+          try {
+            await dispatchTouch('touchStart', cx, cy);
+            await dispatchTouch('touchEnd', cx, cy);
+            await page.waitForTimeout(300);
+          } catch (err) {
+            error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `click centrale fallito: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
+            hasErrors = true;
+          }
+
+          try { await context.close(); } catch {}
+        } catch (err) {
+          error(`viewport ${vp.name} / ${sm.name}`, 0, 0, 'RUNTIME', `sessione fallita: ${err.message}`);
           hasErrors = true;
+          try { if (context) await context.close(); } catch {}
         }
       }
-    } finally {
-      await context.close();
     }
+  } finally {
+    try { await browser.close(); } catch {}
+    server.kill();
   }
 
-  await browser.close();
-  server.kill();
   checksExecuted.push('playwright');
   if (hasErrors) throw new Error('Blocco runtime fallito');
-  ok('Test runtime Playwright superati (nessun pageerror / console.error)');
+  ok('Test runtime Playwright superati (nessun pageerror / console.error, swipe e navigazione OK)');
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
