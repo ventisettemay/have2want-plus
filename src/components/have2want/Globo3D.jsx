@@ -680,7 +680,9 @@ const Globo3D = forwardRef(({
     // 2. TELECAMERA ORBITALE (Centratura elevata: il globo è sollevato verticalmente per liberare la parte inferiore)
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
     const isInitialPortrait = width < height;
-    const initialMobileRatio = isInitialPortrait ? Math.max(1.15, (height / width) * 0.6) : 1.0;
+    // Allontana la telecamera su schermo verticale così il Globo (raggio 60) e i satelliti orbitali
+    // (raggio fino a ~100 = 60 * 1.66) stanno interi dentro i bordi dello schermo senza tagli.
+    const initialMobileRatio = isInitialPortrait ? Math.max(1.8, (height / width) * 0.9) : 1.0;
     // Puntamento leggermente abbassato sul target (0, -8, 0) o sollevamento camera per mostrare il globo alto e chiaro
     const defaultCameraPos = new THREE.Vector3(20, 36, 155 * initialMobileRatio);
     const defaultCameraTarget = new THREE.Vector3(0, -6, 0);
@@ -2774,7 +2776,7 @@ const Globo3D = forwardRef(({
 
       // Aggiorna la vista globale proporzionale su orientamento o ridimensionamento
       const port = width < height;
-      const ratio = port ? Math.max(1.15, (height / width) * 0.6) : 1.0;
+      const ratio = port ? Math.max(1.8, (height / width) * 0.9) : 1.0;
       defaultCameraPos.set(20, 36, 155 * ratio);
       defaultCameraTarget.set(0, -6, 0);
     };
