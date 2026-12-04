@@ -1882,7 +1882,7 @@ function Have2WantPlusMain() {
       <div
         ref={scrollContainerRef}
         className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x snap-x snap-mandatory"
-        onScroll={() => { clearTimeout(window.__h2wScrollT); window.__h2wScrollT = setTimeout(syncPageFromScroll, 90); }}
+        onScroll={syncPageFromScroll}
       >
         {PAGE_ORDER.map((page, index) => (
           <div
