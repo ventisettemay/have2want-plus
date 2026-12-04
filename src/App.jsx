@@ -1164,15 +1164,9 @@ function Have2WantPlusMain() {
   };
 
   const syncPageFromScroll = () => {
-    console.log('[SWIPE DEBUG] syncPageFromScroll chiamata');
     const c = scrollContainerRef.current;
-    if (!c) {
-      console.log('[SWIPE DEBUG] container ref NULLO');
-      return;
-    }
-    console.log('[SWIPE DEBUG] scrollLeft:', c.scrollLeft, 'clientWidth:', c.clientWidth);
+    if (!c) return;
     const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
-    console.log('[SWIPE DEBUG] nuovo indice:', i);
     setCurrentPageIndex((prev) => (prev === i ? prev : i));
   };
 
