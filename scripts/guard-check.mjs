@@ -705,32 +705,34 @@ async function blockRuntime() {
     // e timeout a 180s. Lo stato di sessione viene applicato via page.evaluate (non
     // context.addInitScript) così non si accumula sul context e può essere riusato.
     const context = await browser.newContext({ hasTouch: true });
-    const page = await context.newPage();
 
     try {
       for (const vp of viewports) {
-        await page.setViewportSize({ width: vp.width, height: vp.height });
-
         for (const sm of sessionModes) {
-          let pageErrors = [];
-          let consoleErrs = [];
+          // Nuova pagina per ogni scenario (3 viewport × 2 sessioni = 6)
+          // per liberare la memoria WebGL e evitare blocchi su tablet/desktop.
+          const page = await context.newPage();
+          await page.setViewportSize({ width: vp.width, height: vp.height });
 
-          page.removeAllListeners('pageerror');
-          page.removeAllListeners('console');
-          page.on('pageerror', (err) => { pageErrors.push(`PAGE ERROR: ${err.message}`); });
-          page.on('console', (msg) => {
-            if (msg.type() === 'error') {
-              const txt = msg.text();
-              if (/ERR_CERT_AUTHORITY_INVALID|Could not reach Cloud Firestore|FirebaseError: \[code=unavailable\]|404 \(Not Found\)|WebChannelConnection|transport errored|Firestore.*transport|handshake failed|SSL error|Failed to connect to the bus|Floss manager|drmGetDevices/.test(txt)) return;
-              consoleErrs.push(`CONSOLE ERROR: ${txt}`);
-            }
-          });
+            let pageErrors = [];
+            let consoleErrs = [];
 
-          try {
-            await Promise.race([
-              page.goto(`http://localhost:${PORT}`, { waitUntil: 'load', timeout: 8000 }),
-              new Promise((_, rej) => setTimeout(() => rej(new Error('goto timeout')), 9000)),
-            ]);
+            page.removeAllListeners('pageerror');
+            page.removeAllListeners('console');
+            page.on('pageerror', (err) => { pageErrors.push(`PAGE ERROR: ${err.message}`); });
+            page.on('console', (msg) => {
+              if (msg.type() === 'error') {
+                const txt = msg.text();
+                if (/ERR_CERT_AUTHORITY_INVALID|Could not reach Cloud Firestore|FirebaseError: \[code=unavailable\]|404 \(Not Found\)|WebChannelConnection|transport errored|Firestore.*transport|handshake failed|SSL error|Failed to connect to the bus|Floss manager|drmGetDevices/.test(txt)) return;
+                consoleErrs.push(`CONSOLE ERROR: ${txt}`);
+              }
+            });
+
+            try {
+              await Promise.race([
+                page.goto(`http://localhost:${PORT}`, { waitUntil: 'domcontentloaded', timeout: 8000 }),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('goto timeout')), 9000)),
+              ]);
             await page.waitForTimeout(1000);
 
           // Applica stato di sessione direttamente sulla pagina (DOPO il goto,
@@ -750,6 +752,7 @@ async function blockRuntime() {
           } catch (gotoErr) {
             error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `navigazione fallita: ${gotoErr.message}`, `viewport ${vp.name} / ${sm.name}`);
             hasErrors = true;
+            await page.close();
             continue;
           }
 
@@ -777,6 +780,7 @@ async function blockRuntime() {
           } catch (err) {
             error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `impossibile creare sessione CDP per eventi touch: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
             hasErrors = true;
+            await page.close();
             continue;
           }
 
@@ -897,6 +901,7 @@ async function blockRuntime() {
             error(`http://localhost:${PORT}`, 0, 0, 'RUNTIME', `click centrale fallito: ${err.message}`, `viewport ${vp.name} / ${sm.name}`);
             hasErrors = true;
           }
+          await page.close();
         }
       }
     } finally {
