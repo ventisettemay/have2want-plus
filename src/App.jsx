@@ -1955,7 +1955,7 @@ function Have2WantPlusMain() {
       {/* Colonna verticale sopra la Home: 1° livello GEO, 2° livello MAPPA, 3° livello METEO */}
       {verticalLevel > 0 && (
         <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
-          {verticalLevel >= 1 && (
+          {verticalLevel === 1 && (
             <div className="absolute inset-0 z-50">
               {PageShell({
                 onBack: goVerticalDown,
@@ -2000,7 +2000,7 @@ function Have2WantPlusMain() {
               })}
             </div>
           )}
-          {verticalLevel >= 2 && (
+          {verticalLevel === 2 && (
             <div data-vertical-level={verticalLevel} className="absolute inset-0 z-45">
               <PageShell
                 onBack={() => setVerticalLevel(1)}
@@ -2044,7 +2044,7 @@ function Have2WantPlusMain() {
               </PageShell>
             </div>
           )}
-          {verticalLevel >= 3 && (
+          {verticalLevel === 3 && (
             <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
               <PageShell
                 onBack={() => setVerticalLevel(2)}

@@ -182,6 +182,7 @@ const Globo3D = forwardRef(({
   onSelectChatUser = null,
   disableWeatherLayer = false,
   hideGlobeDock = false,
+  isActiveLevel = true,
 }, ref) => {
   const containerRef = useRef(null);
   const onSelectSponsorRef = useRef(onSelectSponsor);
@@ -2570,9 +2571,11 @@ const Globo3D = forwardRef(({
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
 
-    domEl.addEventListener('touchstart', onTouchStart, { passive: true });
-    domEl.addEventListener('touchmove', onTouchMove, { passive: true });
-    domEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    if (isActiveLevel) {
+      domEl.addEventListener('touchstart', onTouchStart, { passive: true });
+      domEl.addEventListener('touchmove', onTouchMove, { passive: true });
+      domEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    }
 
     // 14. ANIMATION LOOP & ROTAZIONE FLUIDA
     let animationId;
@@ -2804,9 +2807,11 @@ const Globo3D = forwardRef(({
       window.removeEventListener('mouseup', onMouseUp);
 
       domEl.removeEventListener('mousedown', onMouseDown);
-      domEl.removeEventListener('touchstart', onTouchStart);
-      domEl.removeEventListener('touchmove', onTouchMove);
-      domEl.removeEventListener('touchend', onTouchEnd);
+      if (isActiveLevel) {
+        domEl.removeEventListener('touchstart', onTouchStart);
+        domEl.removeEventListener('touchmove', onTouchMove);
+        domEl.removeEventListener('touchend', onTouchEnd);
+      }
 
       controls.dispose();
       renderer.dispose();
