@@ -269,7 +269,7 @@ export type MerchantPinCategory = 'DOUBLE_RING' | 'PI_ACCEPTED' | 'AD_ONLY';
 
 | # | Gap | Specifica | Stato Codice | Azione Richiesta |
 |---|-----|-----------|--------------|------------------|
-| 1 | **Marketplace Esterno = Solo Mock** | §4C: "Ricerca esterna, identificazione piattaforma, link originali, affiliate, commissioni" | `fetchExternal` ritorna template statici. Nessuna HTTP request. | Decidere: integrare API reali (eBay, Amazon, Subito, ecc.) o mantenere come placeholder? |
+| 1 | **Marketplace Esterno = Solo Mock** | §4C: "Ricerca esterna, identificazione piattaforma, link originali, affiliate, commissioni" | `fetchExternal` ritorna template statici. Nessuna HTTP request. | Decidere: integrare API reali (eBay, Amazon, Subito, ecc.) o mantenere in fase di definizione? |
 | 2 | **Eco-fee: 2% vs 1.5% spec** | §9 solidarityEconomy: "Eco-fee 1.5% (50/30/20 split)" | `ECO_FEE_PERCENT = 0.02` (2% flat). Nessuno split 50/30/20 implementato. | Allineare a 1.5% + implementare split? O aggiornare spec a 2%? |
 | 3 | **Conferma di Acquisto: Nome UI** | §8: "Deve essere identificata con il nome: CONFERMA DI ACQUISTO" | Rinominato in "CONFERMA DI ACQUISTO" | Verificare allineamento componente `StrettaDiMano` al nome canale |
 | 4 | **Merchant Pins = Mock in Urbano3D** | §6-7: "Attività commerciali geolocalizzate reali" | `merchantPins` prop è mock. Nessun backend geolocalizzato. | Implementare backend merchant geolocalizzati + integrazione BusinessSponsorModal → pins |

@@ -188,6 +188,15 @@ Commercianti: registrarsi inserzionisti, creare campagne, scegliere cosa pubblic
 
 ---
 
+## LAVORI DA DEFINIRE (elementi in sospeso)
+I seguenti elementi sono predisposti nel codice ma non ancora completati; restano in fase di definizione e non vanno cancellati:
+- Collegamenti wallet esterni (pagamenti verso wallet terzi): predisposti, da definire.
+- Test reali su Pi Browser (ambiente Pi Network): predisposti, da definire.
+- Link mancanti (collegamenti a moduli/risorse non ancora pubblicati): predisposti, da definire.
+- Filiera Reale OEM-EAN (catalogo prodotti con codici OEM/EAN reali): predisposta, da definire.
+
+---
+
 ## NOTA PER KILO: TRASFERIMENTO MEMORIA
 Questo documento unifica tre fonti sequenziali senza sostituzioni:
 1. Specifiche funzionali originali (10 sezioni) — base architetturale

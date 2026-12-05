@@ -181,50 +181,50 @@ Questi elementi facevano parte del vecchio sistema cosmologico o di moduli mai c
 
 ```
 src/
-├── main.tsx                  → H2WProvider + App
-├── App.jsx                   → stato globale, viste GLOBO / URBANO_3D / BACHECA
+├── main.tsx → H2WProvider + App
+├── App.jsx → stato globale, viste GLOBO / URBANO_3D / BACHECA
 ├── components/
-│   ├── have2want/
-│   │   ├── Globo3D.jsx               (Three.js, satelliti, meteo 3D)
-│   │   ├── Urbano3D.jsx              (MapLibre, percorso, meteo)
-│   │   ├── MapView3DContainer.jsx    (orchestratore + modali)
-│   │   ├── OrbitalSatellitesHub.tsx  (canali + ON/OFF 10 satelliti)
-│   │   ├── SpacecraftInspectorModal.tsx
-│   │   ├── BusinessSponsorModal.jsx  (vetrina a pagamento)
-│   │   ├── PioneerRewardsHubModal.tsx(prelievi + ricarica esercente)
-│   │   ├── VetrinaKmZero.tsx / BachecaLavoroP2P.tsx / VetrinaAgenziePaywall.tsx
-│   │   ├── GlobalMarketplaceView.tsx (14 prodotti affiliati)
-│   │   ├── StreetView360Modal.tsx    (Panoramax + OSRM)
-│   │   ├── LiveWeatherModal.jsx      (Open-Meteo + RainViewer)
-│   │   ├── LiveWebcamModal.tsx       (catalogo webcam pubbliche)
-│   │   ├── MeteoNavigazioneModal.tsx (meteo lungo percorso OSRM)
-│   │   ├── MarketplaceOrderModal.tsx (acquisto/regalo in Pi)
-│   │   ├── MarketplaceOrdersModal.tsx(cronologia ordini)
-│   │   ├── MerchantDetailModal.tsx   (scheda esercente completa)
-│   │   └── ...
-│   ├── HomeFeedView.tsx              (bacheca, ricerca, creazione annunci, ordini)
-│   ├── CreateListingModal.tsx        (pubblicazione a punti)
-│   ├── DiscreetAIAssistant.tsx       (assistente locale)
-│   ├── LegalWelcomeShield.tsx        (consenso 5 clausole)
-│   └── AbuseReportModal.tsx
+│ ├── have2want/
+│ │ ├── Globo3D.jsx (Three.js, satelliti, meteo 3D)
+│ │ ├── Urbano3D.jsx (MapLibre, percorso, meteo)
+│ │ ├── MapView3DContainer.jsx (orchestratore + modali)
+│ │ ├── OrbitalSatellitesHub.tsx (canali + ON/OFF 10 satelliti)
+│ │ ├── SpacecraftInspectorModal.tsx
+│ │ ├── BusinessSponsorModal.jsx (vetrina a pagamento)
+│ │ ├── PioneerRewardsHubModal.tsx(prelievi + ricarica esercente)
+│ │ ├── VetrinaKmZero.tsx / BachecaLavoroP2P.tsx / VetrinaAgenziePaywall.tsx
+│ │ ├── GlobalMarketplaceView.tsx (14 prodotti affiliati)
+│ │ ├── StreetView360Modal.tsx (Panoramax + OSRM)
+│ │ ├── LiveWeatherModal.jsx (Open-Meteo + RainViewer)
+│ │ ├── LiveWebcamModal.tsx (catalogo webcam pubbliche)
+│ │ ├── MeteoNavigazioneModal.tsx (meteo lungo percorso OSRM)
+│ │ ├── MarketplaceOrderModal.tsx (acquisto/regalo in Pi)
+│ │ ├── MarketplaceOrdersModal.tsx(cronologia ordini)
+│ │ ├── MerchantDetailModal.tsx (scheda esercente completa)
+│ │ └── ...
+│ ├── HomeFeedView.tsx (bacheca, ricerca, creazione annunci, ordini)
+│ ├── CreateListingModal.tsx (pubblicazione a punti)
+│ ├── DiscreetAIAssistant.tsx (assistente locale)
+│ ├── LegalWelcomeShield.tsx (consenso 5 clausole)
+│ └── AbuseReportModal.tsx
 ├── lib/
-│   ├── h2wContext.tsx                (punti, listino, credito esercente)
-│   ├── communityRewardsService.ts    (premi, prelievi, adStreamEnabled)
-│   ├── countryAdvertisingPricing.ts  (listino pubblicitario)
-│   ├── piRealPriceService.ts         (prezzo Pi, cache)
-│   ├── piSdkService.ts               (SDK Pi, fail-closed)
-│   ├── routingService.ts             (OSRM auto/piedi/bici)
-│   ├── weatherService.js             (Open-Meteo + RainViewer, null senza rete)
-│   ├── geoPrivacy.js                 (centroide, 2,0–2,5 km)
-│   ├── territoryHierarchy.ts         (5 livelli)
-│   ├── globalProductsCatalog.ts      (14 prodotti affiliati)
-│   ├── satelliteModularEngine.ts     (10 satelliti + 7 preset)
-│   ├── marketplaceOrdersService.ts   (ordini P2P, regali)
-│   └── ...
-├── data.ts / categories.ts           (listing demo, 9 categorie)
-└── types.ts                          (3 intenti, listing, pioniere)
-server.ts                             (Express: /api/pi/*, /api/health)
-firestore.rules                       (regole Firestore)
+│ ├── h2wContext.tsx (punti, listino, credito esercente)
+│ ├── communityRewardsService.ts (premi, prelievi, adStreamEnabled)
+│ ├── countryAdvertisingPricing.ts (listino pubblicitario)
+│ ├── piRealPriceService.ts (prezzo Pi, cache)
+│ ├── piSdkService.ts (SDK Pi, fail-closed)
+│ ├── routingService.ts (OSRM auto/piedi/bici)
+│ ├── weatherService.js (Open-Meteo + RainViewer, null senza rete)
+│ ├── geoPrivacy.js (centroide, 2,0–2,5 km)
+│ ├── territoryHierarchy.ts (5 livelli)
+│ ├── globalProductsCatalog.ts (14 prodotti affiliati)
+│ ├── satelliteModularEngine.ts (10 satelliti + 7 preset)
+│ ├── marketplaceOrdersService.ts (ordini P2P, regali)
+│ └── ...
+├── data.ts / categories.ts (listing demo, 9 categorie)
+└── types.ts (3 intenti, listing, pioniere)
+server.ts (Express: /api/pi/*, /api/health)
+firestore.rules (regole Firestore)
 ```
 
 **Dipendenze esterne usate a runtime:** OSRM (`router.project-osrm.org`), Open-Meteo, RainViewer, Nominatim, Panoramax, Pi SDK, Firestore. Nessuna chiave privata nel repository.

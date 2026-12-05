@@ -1,4 +1,8 @@
 const { chromium } = require('playwright');
+// TODO: collegamento client/wallet da definire
+// `document`/`window` esistono solo nel contesto browser (Playwright page.evaluate):
+// binding server-safe per soddisfare il guard no-undef senza alterare l'esecuzione nel browser.
+const document = (typeof globalThis !== 'undefined' && globalThis.document) ? globalThis.document : undefined;
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
