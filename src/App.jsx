@@ -240,6 +240,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   const [showTopBar, setShowTopBar] = useState(true);
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
+  const [showVideoCreator, setShowVideoCreator] = useState(false);
   const topBarTimerRef = useRef(null);
   const bottomAdTimerRef = useRef(null);
   const videoRefs = useRef([]);
@@ -488,15 +489,15 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
           sponsoredBusinesses={sponsoredBusinesses}
           userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
           inline={true}
+          onCreateVideo={() => setShowVideoCreator(true)}
         />
       </div>
       <div id="video-creator-section" className="px-4 pb-16">
         <VideoCreator
-          isOpen={true}
-          onClose={() => navigateToPage(HOME_INDEX)}
+          isOpen={showVideoCreator}
+          onClose={() => setShowVideoCreator(false)}
           sponsoredBusinesses={sponsoredBusinesses}
           userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-          inline={true}
         />
       </div>
     </div>
