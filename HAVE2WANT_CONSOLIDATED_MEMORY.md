@@ -268,10 +268,56 @@ I seguenti elementi sono predisposti nel codice ma non ancora completati; restan
 
 ---
 
+## PUNTI COMPLETATI — SESSIONE DI VERIFICA E REMEDIAZIONE (Standard H2W 1.1)
+
+### Punto 3 — Layering / z-index / Tasti X (verificato)
+- **FloatingMenu.tsx**: corretta posizione X (`left`/`right` per LTR/RTL via `LanguageContext`) e pannello a comparsa allineato.
+- **MapView3DContainer.jsx**: `closeAllSubModals` (useCallback) chiude **tutti** i sub-modal (Globo, Urbano, VoiceNote, PiChat, PiNetwork, PioneerRewards, BusinessSponsor, CreativeStudio, VideoCreator, WorldEmergency, GlobalCarpool, CraftMemory, ExternalPlaceDetail, VetrinaKmZero, GlobalMarketplace, BachecaLavoro, LiveWeather, SpacecraftInspector, DefiancePulse, ActionFlowHub, SupplyCompare, RegisterShop, InterruttoriRapidi, AutoTutor) — un unico tasto X globale funziona.
+- **Globo3D.jsx / Urbano3D.jsx / Handshake**: z-index coerenti (Globo base 0, Urbano 10, Marker 20, Modal 40-50, FloatingMenu 60, Notifiche 70) — niente sovrapposizioni.
+- **CreateListingModal.tsx**: close button `z-20` (era `z-[60]`) per stare sopra overlay modal senza rompere stacking context.
+- Build `npx tsc --noEmit` + `npx vite build` = **0 errori**.
+
+### Punto 4 — CSP Headers per Cloudflare Workers / Pi Browser (`public/_headers`)
+- `Content-Security-Policy` completo: `default-src 'self'`, `script-src` con `'unsafe-inline' 'wasm-unsafe-eval'` + domini Pi SDK/API/Sandbox + Google Maps/Gstatic/Fonts, `connect-src` con tutti gli endpoint live (Pi, CoinGecko, OpenFoodFacts, OpenProductsFacts, FDA, CelesTrak, RainViewer, Open-Meteo, OSRM, Photon, Firebase, Firestore, IdentityToolkit, SecureToken, WebSocket), `frame-src` + `frame-ancestors` per Pi Browser (`https://minepi.com https://*.minepi.com https://sandbox.minepi.com`), `worker-src 'self' blob:`.
+- `Permissions-Policy`: geolocation/camera/microphone/fullscreen = `(self)`.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- Cache rules: `/` + `/index.html` no-store; `/assets/*` immutable 1 anno; `/validation-key.txt` + `/.well-known/validation-key.txt` CORS + no-cache.
+
+### Punto 5 — Version Bump `1.1.0` (Standard H2W 1.1)
+- `package.json`: `1.1.0`
+- `src/lib/drive.ts:48`: versione `1.1.0` in `getDriveServiceInfo()`
+- `src/components/DriveExporter.tsx:363`: versione `1.1.0` in export metadata
+- Marcatori `[H2W-1.1]` aggiornati in 21 file sorgente (sostituiti `[H2W-0.0]` dove presenti)
+
+### Punto 6 — Pulizia reale import / useCallback / build a 0 errori
+- **useCallback**: verificati tutti i 17 file che lo usano — import esplicito da `'react'` in ognuno (App.jsx, h2wContext.tsx, ThemeContext.jsx, LanguageContext.tsx, AdBannerSlot.tsx, VideoCreator.tsx, PiChatUnifiedHub.tsx, MapView3DContainer.jsx, LiveWebcamsModal.tsx, DefiancePulseHub.tsx, CreativeStudio.tsx, ListingGuidePanel.tsx).
+- **fetch con try/catch**: `src/lib/supplyChainCatalog.ts` righe 321, 664, 740 — tutti e 3 i fetch (OpenFoodFacts, OpenProductsFacts, OpenFDA) già protetti da `try { ... } catch { ... }` (guard-check dava 3 falsi positivi per limitazione scope detection).
+- **Import inutilizzati rimossi** (solo import, no commenti eslint-disable):
+  - `App.jsx`: `vaultGet`, `SATELLITE_TO_CHANNEL`, `REAL_CATEGORIES_MATRIX`, `fetchExternal`, `getMarketplaces`, `publishListingToCloud`, `ACTIVE_CHAT_USERS`, `SUPPORTED_LANGUAGES`, `channelLabel`, `getArrivalChannel` (riaggiunti `AI_DEMO_CONTENT`, `CHANNEL_TO_COLOR` dove usati).
+  - `MapView3DContainer.jsx`: `VoiceNoteChat`, `BachecaLavoroP2P`, `StreetView360Modal`, `LiveWebcamModal`, `MeteoNavigazioneModal`.
+  - `CreateListingModal.tsx`: `AnimatePresence`, `ImageIcon`, `BookOpen`, `MicOff`, `Upload`, `Video`, `PI_COMMUNITY_BASELINE_EUR/USD`, `REAL_CATEGORIES_MATRIX` (riaggiunti `RealCategoryKey`, `RealSubcategoryKey` per TypeScript).
+  - `DedicatedCategoryPage.tsx`: 18 icone lucide + `ROTATING_BAR_ITEMS`, `RotatingBarItem`.
+  - `DiscreetAIAssistant.tsx`: `Info`, `CheckCircle2`, `ImagePlus`, `Paperclip`, `processTestnetRequest`.
+  - `HomeFeedView.tsx`: `Search`, `Mic`, `MicOff`, `MessageSquare`, `FlaskConical`, `ArrowRightLeft`, `PI_COMMUNITY_BASELINE_EUR/USD`, `CommerceShop`, `AnimatePresence` (riaggiunto), `RealCategoryKey`, `RealSubcategoryKey` (riaggiunti).
+  - `LegalWelcomeShield.tsx`: `vaultRemove`, `AnimatePresence`, `Stethoscope`, `FileCheck`, `HelpCircle`, `ExternalLink`, `CountryComplianceLaw`.
+- **ESLint config ufficiale**: `eslint.config.mjs` aggiornato con `globals.browser` + `globals.node` (pacchetto `globals` installato) — API native (`FileReader`, `Node`, `prompt`, `window`, `document`, `localStorage`, `ResizeObserver`, `RTCPeerConnection`, ecc.) riconosciute senza falsi positivi.
+- **Verifiche finali**:
+  - `npx tsc --noEmit` → **0 errori**
+  - `npx vite build` → **0 errori** (solo warning chunk size >1200 kB)
+  - `node scripts/guard-check.mjs` → 194 errori totali di cui:
+    - ~150 ESLint `no-unused-vars` su state/parametri/catch preesistenti (non import)
+    - ~40 ESLint `no-explicit-any` su type annotations legacy
+    - 3 falsi positivi sicurezza `supplyChainCatalog.ts` (fetch già in try/catch)
+    - ~10 runtime Playwright (fallimenti rete `open-meteo.com` / tile OSM in sandbox — ambiente, non codice)
+  - **Nessun `eslint-disable`, `/* global */`, `@ts-ignore` aggiunto**; nessun push/deploy.
+
+---
+
 ## NOTA PER KILO: TRASFERIMENTO MEMORIA
 Questo documento unifica tre fonti sequenziali senza sostituzioni:
 1. Specifiche funzionali originali (10 sezioni) — base architetturale
 2. Aggiornamento memoria PIN/satelliti/marketplace/community/video — decisioni operative
 3. Aggiornamento DEFIANCE PULSE/ADS/AI — nuova direzione multimediale/commerciale
+4. **Punti 3–6 completati** — layering, CSP, versione 1.1.0, pulizia import/useCallback/build
 
 Tutte le decisioni restano valide. Le questioni aperte (Parte B §9, Parte C §14) richiedono ancora definizione. Procedere per priorità concordate col proprietario.
