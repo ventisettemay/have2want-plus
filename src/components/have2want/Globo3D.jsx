@@ -1,5 +1,5 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useCallback, useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
+import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
@@ -8,10 +8,10 @@ import { WORLD_COUNTRIES, findNearestCountry, findCountryByNameOrCode, isValidCo
 import { createPoliticalGlobeTexture } from '@/lib/politicalGlobeTexture';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
-import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun, SlidersHorizontal } from 'lucide-react';
+import { RefreshCw, ArrowRight, Layers, X, Maximize2, Minimize2, CloudRain, CloudSun, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { INITIAL_SATELLITES_CATALOG, satelliteEngine, CHANNEL_TO_COLOR, resolveChannelColor } from '@/lib/satelliteModularEngine';
+import { INITIAL_SATELLITES_CATALOG, satelliteEngine } from '@/lib/satelliteModularEngine';
 import { buildEngineeredSpacecraft, createSharedAerospaceMaterials } from '@/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
 import { collectRainViewerTimelineFrames, composeRainViewerGlobeCanvas } from '@/lib/rainViewerGlobeLayer';
 import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weatherService';

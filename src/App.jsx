@@ -6,13 +6,9 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
 import Urbano3D from '@/components/have2want/Urbano3D';
-import StrettaDiMano from '@/components/have2want/StrettaDiMano';
-import AdRewardHub from '@/components/have2want/AdRewardHub';
 import { CreativeStudio } from '@/components/have2want/CreativeStudio';
 import { VideoCreator } from '@/components/have2want/VideoCreator';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
-import { HomeFeedView } from '@/components/HomeFeedView';
-import { ClassicEssentialView } from '@/components/have2want/ClassicEssentialView';
 import { CreateListingModal } from '@/components/CreateListingModal';
 import { CertifiedMeetingPointsModal } from '@/components/CertifiedMeetingPointsModal';
 import ListingDetailModal from '@/components/have2want/ListingDetailModal';
@@ -23,25 +19,17 @@ import { LegalWelcomeShield } from '@/components/LegalWelcomeShield';
 import { AuthorshipCertificateModal } from '@/components/AuthorshipCertificateModal';
 import { PiVerificationModal } from '@/components/PiVerificationModal';
 import WorldEmergencyModal from '@/components/have2want/WorldEmergencyModal';
-import GlobalCarpoolModal from '@/components/have2want/GlobalCarpoolModal';
-import CraftMemoryModal from '@/components/have2want/CraftMemoryModal';
-import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { TerritorialAdBanner } from '@/components/have2want/TerritorialAdBanner';
 import { SATELLITE_TO_CHANNEL, CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
-import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
-import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import PiChatUnifiedHub from '@/components/have2want/PiChatUnifiedHub';
 import DefiancePulseHub, { AI_DEMO_CONTENT } from '@/components/have2want/DefiancePulseHub';
 import BusinessSponsorModal from '@/components/have2want/BusinessSponsorModal';
 import VetrinaKmZero from '@/components/have2want/VetrinaKmZero';
 import { GlobalMarketplaceView } from '@/components/have2want/GlobalMarketplaceView';
-import { ExternalListings } from '@/components/have2want/ExternalListings';
-import ActionFlowHubModal from '@/components/have2want/ActionFlowHubModal';
 import PioneerRewardsHubModal from '@/components/have2want/PioneerRewardsHubModal';
-import PiNetworkHub from '@/components/have2want/PiNetworkHub';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
 import {
   findCountryByNameOrCode,
@@ -88,39 +76,16 @@ import {
   Globe2,
   Languages,
   Building2,
-  LayoutGrid,
   Plus,
-  Sparkles,
-  ShieldCheck,
   Archive,
   Shield,
   BookOpen,
   CloudUpload,
-  Scale,
-  X,
-  Lock,
-  Eye,
-  EyeOff,
-  Compass,
-  CheckCircle2,
   MapPin,
-  Handshake,
   SlidersHorizontal,
-  ChevronDown,
-  Award,
-  Store,
-  Mic,
-  Search,
-  Car,
-  Wrench,
-  Zap,
   ExternalLink,
   ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowDown,
   CloudSun,
-  CloudRain,
   Sun,
   Moon,
   MessageSquare,
@@ -130,8 +95,6 @@ import {
   Megaphone,
   AlertTriangle,
   Wallet,
-  Users,
-  Settings,
   Map,
   TreePine,
   ShoppingBag,
@@ -749,6 +712,7 @@ const HomePage = ({
           onTriggerHandshake={handleTriggerHandshake}
           onSelectListing={handleBuildingSelect}
           onOpenAdHub={handleOpenAdHub}
+          onOpenCreateListing={() => setShowCreateModal(true)}
           onOpenTutor={() => setShowTutorModal(true)}
           activeSatelliteChannel={activeSatelliteChannel}
           onActiveSatelliteChannelChange={setActiveSatelliteChannel}
@@ -2092,6 +2056,8 @@ function Have2WantPlusMain() {
                     onTriggerHandshake={handleTriggerHandshake}
                     onSelectListing={handleBuildingSelect}
                     onOpenAdHub={handleOpenAdHub}
+                    onOpenCreateListing={() => setShowCreateModal(true)}
+                    onOpenGuides={() => setShowGuides(true)}
                     onOpenTutor={() => setShowTutorModal(true)}
                     activeSatelliteChannel={activeSatelliteChannel}
                     onActiveSatelliteChannelChange={setActiveSatelliteChannel}
@@ -2138,6 +2104,8 @@ function Have2WantPlusMain() {
                   onTriggerHandshake={handleTriggerHandshake}
                   onSelectListing={handleBuildingSelect}
                   onOpenAdHub={handleOpenAdHub}
+                  onOpenCreateListing={() => setShowCreateModal(true)}
+                  onOpenGuides={() => setShowGuides(true)}
                   onOpenTutor={() => setShowTutorModal(true)}
                   activeSatelliteChannel="MAP"
                   onActiveSatelliteChannelChange={setActiveSatelliteChannel}
@@ -2183,6 +2151,8 @@ function Have2WantPlusMain() {
                   onTriggerHandshake={handleTriggerHandshake}
                   onSelectListing={handleBuildingSelect}
                   onOpenAdHub={handleOpenAdHub}
+                  onOpenCreateListing={() => setShowCreateModal(true)}
+                  onOpenGuides={() => setShowGuides(true)}
                   onOpenTutor={() => setShowTutorModal(true)}
                   activeSatelliteChannel="WEATHER"
                   onActiveSatelliteChannelChange={setActiveSatelliteChannel}
@@ -2231,6 +2201,14 @@ function Have2WantPlusMain() {
           { id: 'lang', label: t('nav.language'), icon: <Languages className="w-5 h-5" />, accent: '#a855f7', onClick: () => setShowLangModal(true) },
         ];
         if (isHome) {
+          // Collegamento handler/trigger già pronti ai controlli dell'interfaccia
+          menuActions.push(
+            { id: 'pihub', label: 'Pi Hub', icon: <Wallet className="w-5 h-5" />, accent: '#a855f7', onClick: handleOpenPiHub },
+            { id: 'admodal', label: 'Pubblicità', icon: <Megaphone className="w-5 h-5" />, accent: '#f59e0b', onClick: handleOpenAdModal },
+            { id: 'voicechat', label: 'Chat Vocale', icon: <MessageCircle className="w-5 h-5" />, accent: '#22d3ee', onClick: handleOpenVoiceChatForStore },
+            { id: 'focusitaly', label: 'Vai in Italia', icon: <MapPin className="w-5 h-5" />, accent: '#00ff66', onClick: handleFocusItaly },
+            { id: 'fullscreen', label: isFullscreenMap ? 'Riduci mappa' : 'Schermo intero', icon: <Map className="w-5 h-5" />, accent: '#38bdf8', onClick: handleToggleFullscreen },
+          );
           const handleGeoLocate = () => {
             // 1. Priorità: città salvata nel profilo (Pi Browser / sessione)
             // 2. Fallback: paese selezionato sul globo

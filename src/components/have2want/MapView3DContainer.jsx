@@ -34,41 +34,24 @@ import {
   WORLD_ATLAS_LOOKUP,
   findCountryByNameOrCode,
   handleCountrySelection as selectAtlasCountryTarget,
-  formatLocalPrice,
   isValidCoord,
 } from '@/lib/worldAtlas';
 import { getCachedPiRealPrice, PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
-import { getDisplayCoordinates, filterVisibleListings, applyGeoPrivacy, setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
+import { filterVisibleListings, setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 import { publishShopToCloud, subscribeToCloudShops } from '@/lib/firestoreService';
-import { SATELLITE_TO_CHANNEL, SATELLITE_TO_COMPONENT } from '@/lib/satelliteModularEngine';
+import { SATELLITE_TO_CHANNEL } from '@/lib/satelliteModularEngine';
 import MerchantDetailModal from './MerchantDetailModal';
 import StrettaDiMano from './StrettaDiMano';
 import { toast } from 'sonner';
 import {
   Globe2,
   Building2,
-  Sparkles,
   ChevronUp,
   ChevronDown,
   X,
-  Zap,
-  MapPin,
-  MessageCircle,
-  Handshake,
-  CheckCircle2,
-  ShieldCheck,
-  EyeOff,
-  Eye,
-  Compass,
-  Mic,
-  Store,
-  Megaphone,
-  Car,
-  BookOpen,
   GraduationCap,
   Maximize2,
   Minimize2,
-  Satellite,
 } from 'lucide-react';
 
 import { httpRequest } from '@/lib/httpClient';
@@ -1435,6 +1418,41 @@ const MapView3DContainer = forwardRef(({
                   className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
                   title="Apri Tutor"
                 >🎓 TUTOR</button>
+              )}
+              {onOpenAdHub && (
+                <button
+                  onClick={onOpenAdHub}
+                  className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
+                  title="Apri Centro Pubblicità / Ad Hub"
+                >📢 ADS</button>
+              )}
+              {onToggleDiscreetMode && (
+                <button
+                  onClick={onToggleDiscreetMode}
+                  className={`px-2.5 py-1 rounded text-[10px] font-black cursor-pointer flex items-center gap-1 border ${isDiscreetMode ? 'bg-[#00ff66] text-black border-[#00ff66]' : 'bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border-zinc-800'}`}
+                  title="Attiva/Disattiva Modalità Discreta (geoprivacy)"
+                >🕵️ DISCRETA</button>
+              )}
+              {onProximityPreferenceChange && (
+                <button
+                  onClick={() => onProximityPreferenceChange(proximityPreference === 'EVERYWHERE' ? 'NEAR' : proximityPreference === 'NEAR' ? 'COMMUNITY' : 'EVERYWHERE')}
+                  className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
+                  title="Cambia preferenza di prossimità (Everywhere / Near / Community)"
+                >📍 {proximityPreference}</button>
+              )}
+              {onOpenCreateListing && (
+                <button
+                  onClick={onOpenCreateListing}
+                  className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
+                  title="Crea un nuovo annuncio"
+                >➕ CREA</button>
+              )}
+              {onOpenGuides && (
+                <button
+                  onClick={onOpenGuides}
+                  className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
+                  title="Apri Salvavatutto / Guide"
+                >📖 GUIDE</button>
               )}
             </div>
           )}
