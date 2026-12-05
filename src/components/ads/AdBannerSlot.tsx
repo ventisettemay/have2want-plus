@@ -1,7 +1,7 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // AdBannerSlot.tsx — Spazi banner non invasivi collegati ai circuiti reali
-// - Pi Ads: window.Pi.Ads (rewarded / interstitial) quando disponibile.
+// - Pi Ads: bridge pubblicitario Pi (rewarded / interstitial) quando disponibile.
 // - H2W Ads: circuito interno di promozioni house (dati reali dell'app).
 // - Supporto pubblicità a ricompensa (rewarded) per i passaggi di creazione.
 // - Priorità: 1) SponsoredBusinesses attivi (spot commerciante), 2) Pi Ads, 3) H2W Ads fallback
@@ -184,7 +184,7 @@ interface UseRewardedAdOptions {
 /**
  * Hook per pubblicità a ricompensa con priorità:
  * 1. SponsoredBusiness attivi (spot commerciante interno con countdown)
- * 2. Pi Ads (window.Pi.Ads.showRewardedVideo)
+ * 2. Pi Ads (bridge video rewarded)
  * 3. H2W Ads fallback (promozione interna house)
  */
 export function useRewardedAd(options: UseRewardedAdOptions = {}): RewardedAdHandle {

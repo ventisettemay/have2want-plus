@@ -1,6 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio di integrazione e ponte per Pi Network SDK 2.0 (Autenticazione e Pagamenti)
-// Compatibile con Pi Browser nativo (window.Pi), backend Express (/api/pi/*) e Cloudflare Workers
+// Compatibile con Pi Browser nativo, backend Express (/api/pi/*) e Cloudflare Workers
 
 import { buildApiUrl } from './apiConfig';
 import { signInWithFirebaseCustomToken, signOutFirebase } from './firebase';
@@ -380,7 +380,7 @@ export async function executePiSdkPayment(options: {
       return {
         success: false,
         sandbox: isSandbox,
-        error: 'Pagamento reale non eseguibile fuori dal Pi Browser (window.Pi assente).',
+        error: 'Pagamento reale non eseguibile fuori dal Pi Browser (bridge Pi assente).',
       };
     } else {
       // Preview web senza Pi Browser: NESSUN pagamento simulato

@@ -616,7 +616,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Il pagamento viene processato con window.Pi.createPayment.</span>
+                  <span className="text-slate-400">Il pagamento viene processato tramite il bridge Pi.</span>
                   <button
                     onClick={() => setActiveTab("pi_sdk")}
                     className="px-3 py-1 rounded-xl bg-purple-400 hover:bg-purple-300 text-slate-950 font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0"
@@ -671,7 +671,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Invoca <code>window.Pi.authenticate(['username', 'payments'])</code> per identificare l'utente Pioneer in modo sicuro senza password.
+                        Invoca il metodo di autenticazione Pi per identificare l'utente Pioneer in modo sicuro senza password.
                       </p>
                       <button
                         onClick={handleTestPiAuth}
@@ -693,7 +693,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Invoca <code>window.Pi.createPayment</code> con callback server approval e completion senza toccare la chiave privata dell'utente.
+                        Invoca il metodo di pagamento Pi con callback server approval e completion senza toccare la chiave privata dell'utente.
                       </p>
                       <button
                         onClick={handleTestPiPayment}
