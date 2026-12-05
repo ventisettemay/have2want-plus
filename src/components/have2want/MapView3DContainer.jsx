@@ -52,8 +52,6 @@ import {
 } from 'lucide-react';
 
 import { httpRequest } from '@/lib/httpClient';
-// Coordinate di default per proteggere targetCoords da valori null/undefined
-const DEFAULT_COORDS = { lat: 41.9028, lng: 12.4964 };
 
 function getInitialTargetCoords(selectedCountry) {
   if (
@@ -358,8 +356,8 @@ const MapView3DContainer = forwardRef(({
 
   // Modulo Geografico: Paese selezionato per il popup informativo (null di default per non applicare fallback silenziosi)
   const [selectedCountry, setSelectedCountry] = useState(() => resolveCountryData(selectedCountryId));
-  const [targetCoords, setTargetCoords] = useState(() => getInitialTargetCoords(resolveCountryData(selectedCountryId)) || DEFAULT_COORDS);
-  const safeTargetCoords = useMemo(() => targetCoords || DEFAULT_COORDS, [targetCoords]);
+  const [targetCoords, setTargetCoords] = useState(() => getInitialTargetCoords(resolveCountryData(selectedCountryId)));
+  const safeTargetCoords = useMemo(() => targetCoords, [targetCoords]);
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const [handshakeListing, setHandshakeListing] = useState(null);
@@ -475,7 +473,7 @@ const MapView3DContainer = forwardRef(({
       handleCountrySelection(selectedCountryId);
     } else if (selectedCountryId === null && resetWorldTrigger > 0) {
       setSelectedCountry(null);
-      setTargetCoords(DEFAULT_COORDS);
+      setTargetCoords(null);
       setIdentifiedZone(null);
       setIsZoomingToZone(false);
     }

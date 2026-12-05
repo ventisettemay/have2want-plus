@@ -33,7 +33,6 @@ type ChannelId =
   | 'CHAT'
   | 'SUPERMARKET'
   | 'EXTERNAL'
-  | 'BUSINESS_ADS'
   | 'MAP'
   | 'EMERGENCY'
   | 'ACTIONFLOW'
@@ -167,8 +166,8 @@ export default function OrbitalSatellitesHub({
       badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     },
     {
-      id: 'BUSINESS_ADS' as const,
-      satId: 'BUSINESS_ADS_SAT' as SatelliteId,
+      id: 'CREATOR_ADS' as const,
+      satId: 'CREATOR_ADS_SAT' as SatelliteId,
       name: 'CREAZIONE PUBBLICITÀ — Vetrine Sponsorizzate',
       desc: 'Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi (anche con AI)',
       icon: Megaphone,
@@ -215,26 +214,6 @@ export default function OrbitalSatellitesHub({
       color: 'from-violet-500 to-purple-600',
       badge: 'Missioni',
       badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
-    },
-    {
-      id: 'EXTERNAL' as const,
-      satId: 'EXTERNAL_MARKET_SAT' as SatelliteId,
-      name: 'MARKETPLACE ESTERNI — Canali Esterni',
-      desc: 'Market globali filtrati per Paese, partner convenzionati, card prepagate e link di affiliazione',
-      icon: Globe,
-      color: 'from-amber-500 to-yellow-600',
-      badge: 'Mercato Esterno',
-      badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    },
-    {
-      id: 'CREATOR_ADS' as const,
-      satId: 'CREATOR_ADS_SAT' as SatelliteId,
-      name: 'CREATOR ADS — Pubblicità VIP a Pagamento',
-      desc: 'Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi (anche con AI)',
-      icon: MegaphoneIcon,
-      color: 'from-amber-500 to-yellow-600',
-      badge: 'Pubblicità VIP',
-      badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
     },
     {
       id: 'PUBLISH_STORE' as const,
@@ -448,13 +427,13 @@ export default function OrbitalSatellitesHub({
       )}
 
       {/* CANALE: CREAZIONE PUBBLICITÀ */}
-      {activeChannel === 'BUSINESS_ADS' && (
+      {activeChannel === 'CREATOR_ADS' && (
         <ChannelWrapper title="CREAZIONE PUBBLICITÀ — VETRINE SPONSORIZZATE" icon="🏪" color="purple" onClose={() => setActiveChannel(null)} inline={inline}>
           <BusinessSponsorModal
             isOpen={true}
             onClose={() => setActiveChannel(null)}
             onAddSponsoredBusiness={() => setActiveChannel(null)}
-            currentLocation={{ lat: country?.lat || 0, lng: country?.lng || 0, city: country?.name || '', region: country?.name || '', countryCode: country?.code || '' }}
+            currentLocation={{ lat: country?.lat ?? 0, lng: country?.lng ?? 0, city: country?.name || '', region: country?.name || '', countryCode: country?.code || '' }}
           />
         </ChannelWrapper>
       )}
@@ -464,10 +443,10 @@ export default function OrbitalSatellitesHub({
         <ChannelWrapper title="MAPPA 3D — NAVIGAZIONE & TERRITORIO" icon="🗺️" color="cyan" onClose={() => setActiveChannel(null)} inline={inline}>
           <div className="h-[70vh] w-full overflow-hidden rounded-xl">
             <Urbano3D
-              centroLat={country?.lat || 41.9028}
-              centroLng={country?.lng || 12.4964}
-              lat={country?.lat || 41.9028}
-              lng={country?.lng || 12.4964}
+              centroLat={country?.lat ?? null}
+              centroLng={country?.lng ?? null}
+              lat={country?.lat ?? null}
+              lng={country?.lng ?? null}
               countryName={country?.name || 'Territorio'}
               activeChannel="MAP"
               onLocationChange={() => {}}

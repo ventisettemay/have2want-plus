@@ -18,8 +18,9 @@ import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weat
 import { satelliteTelemetryStore, computeInstantaneousOrbitTrack, altitudeKmToGlobeRadius } from '@/lib/satelliteTrackingService';
 
 // Database unificato ad altissima copertura per il raycasting su qualsiasi territorio del pianeta
-// Coordinate di default per proteggere da valori lat/lng non definiti
-const DEFAULT_COORDS = { lat: 41.9028, lng: 12.4964 };
+// Coordinate neutre (0,0) - Golfo di Guinea - per proteggere da valori lat/lng non definiti
+// (non Roma, per evitare fallback silenzioso su una località specifica)
+const NEUTRAL_COORDS = { lat: 0, lng: 0 };
 
 const ALL_COUNTRIES_DATA = (() => {
   const map = new Map();
@@ -1288,8 +1289,8 @@ const Globo3D = forwardRef(({
     // Conversione Coordinate Geografiche (Lat, Lng) in Coordinate Cartesiane 3D
     // Matematica esatta per texture equirettangolare su Three.js SphereGeometry:
     function convertiCoordinate(lat, lng, raggio) {
-      const safeLat = typeof lat === 'number' && !Number.isNaN(lat) ? lat : DEFAULT_COORDS.lat;
-      const safeLng = typeof lng === 'number' && !Number.isNaN(lng) ? lng : DEFAULT_COORDS.lng;
+      const safeLat = typeof lat === 'number' && !Number.isNaN(lat) ? lat : NEUTRAL_COORDS.lat;
+      const safeLng = typeof lng === 'number' && !Number.isNaN(lng) ? lng : NEUTRAL_COORDS.lng;
       const theta = (90 - safeLat) * (Math.PI / 180);
       const phi = (safeLng + 180) * (Math.PI / 180);
       return new THREE.Vector3(
@@ -1489,10 +1490,19 @@ const Globo3D = forwardRef(({
           sat.nadirFootprint.visible = true;
         }
 
-        // Badge billboard
+        // Badge billboard (originale)
         if (sat.badgeSprite) {
           sat.badgeSprite.position.copy(sat.craftGroup.position.clone().add(new THREE.Vector3(0, 14.5, 0)));
           sat.badgeSprite.visible = true;
+        }
+
+        // PIN satellite badge (nuovo - figlio di craftGroup)
+        const pinGroup = sat.craftGroup.getObjectByName(`satellite-pin-${sat.id}`);
+        if (pinGroup) {
+          const badgeSprite = pinGroup.children.find((c) => c.userData?.isBadge);
+          if (badgeSprite) {
+            badgeSprite.visible = isSelected;
+          }
         }
 
         if (sat.strobeBeacons && sat.strobeBeacons.length > 0) {
@@ -1685,56 +1695,111 @@ const Globo3D = forwardRef(({
     // 1. VIOLA E ORO LAMPEGGIANTE: Attività che accettano e utilizzano Pi
     // 2. ORO PURO: Attività che pubblicizzano il proprio esercizio
     // 3. DOPPIO ANELLO: Attività che utilizzano Pi E pubblicizzano
-    // --- INIZIO: PIN SATELLITI 3D (stessa palette colori di badge/LED/satelliti) ---
-    // Ogni satellite ufficiale ha un colore di riferimento (sat.color) usato anche per
-    // le ali su SpacecraftModelsBuilder, i LED nella barra Orbitale e i testi correlati.
-    // I PIN sul Globo usano lo stesso colore così l'utente associa immediatamente il satellite
-    // al suo colore rappresentativo ovunque nell'app.
-    INITIAL_SATELLITES_CATALOG.forEach((sat) => {
-      if (!sat.isActive || !isValidCoord(sat.altitudeKm ?? 0, 0)) return;
-      const satelliteColor = new THREE.Color(sat.color);
+    // --- INIZIO: PIN SATELLITI 3D (creati come figli di craftGroup per seguire l'orbita reale) ---
+    // I PIN vengono creati solo per satelliti fisici reali (isPhysicalSpacecraft === true)
+    // e aggiunti come figli del craftGroup così seguono automaticamente la posizione orbitale SGP4.
+    activeSatellites.forEach((satEntry) => {
+      const satMeta = INITIAL_SATELLITES_CATALOG.find((s) => s.id === satEntry.id);
+      if (!satMeta || !satMeta.isPhysicalSpacecraft) return; // Solo satelliti fisici reali
+      const satelliteColor = new THREE.Color(satMeta.color);
 
-      // Coordinate satellite in orbita (usiamo altitudeKm come altezza fissa per il pin)
-      const satPos = convertiCoordinate(sat.altitudeKm ?? 0, 0, raggioGlobo);
-      const satNormal = satPos.clone().normalize();
+      // Crea il gruppo PIN come figlio del craftGroup del satellite
+      const pinGroup = new THREE.Group();
+      pinGroup.name = `satellite-pin-${satEntry.id}`;
+      satEntry.craftGroup.add(pinGroup);
 
-      const stemHeight = 2.5;
-      const stemGeo = new THREE.CylinderGeometry(0.1, 0.1, stemHeight, 8);
+      // 1. Perno verticale (relativo al satellite, punta verso la Terra)
+      const stemHeight = 8.0; // Lunghezza perno in unità Three.js (satellite è a ~60-100 unità dal centro)
+      const stemGeo = new THREE.CylinderGeometry(0.15, 0.15, stemHeight, 8);
       const stemMat = new THREE.MeshBasicMaterial({
         color: satelliteColor,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.9,
       });
       const stemMesh = new THREE.Mesh(stemGeo, stemMat);
-      const stemPos = satPos.clone().add(satNormal.clone().multiplyScalar(stemHeight * 0.5));
-      stemMesh.position.copy(stemPos);
-      stemMesh.userData = { isSatellitePin: true, satelliteId: sat.id, satelliteColor: sat.color };
-      nationalMarkersGroup.add(stemMesh);
+      // Posiziona il perno sotto il satellite (verso -Y locale = nadir)
+      stemMesh.position.set(0, -stemHeight * 0.5, 0);
+      stemMesh.userData = { isSatellitePin: true, satelliteId: satEntry.id, satelliteColor: satMeta.color };
+      pinGroup.add(stemMesh);
+      clickableNodes.push(stemMesh);
+      createdResources.push({ geo: stemGeo, mat: stemMat });
 
-      // 2. Testa del PIN (sfera colorata in cima)
-      const headGeo = new THREE.SphereGeometry(0.5, 12, 12);
+      // 2. Testa del PIN (sfera colorata all'estremità nadir)
+      const headGeo = new THREE.SphereGeometry(0.6, 12, 12);
       const headMat = new THREE.MeshBasicMaterial({
         color: satelliteColor,
         transparent: true,
         opacity: 1.0,
       });
       const headMesh = new THREE.Mesh(headGeo, headMat);
-      headMesh.position.copy(satPos.clone().add(satNormal.clone().multiplyScalar(stemHeight)));
-      headMesh.userData = { isSatellitePin: true, satelliteId: sat.id, satelliteColor: sat.color };
-      nationalMarkersGroup.add(headMesh);
+      headMesh.position.set(0, -stemHeight, 0);
+      headMesh.userData = { isSatellitePin: true, satelliteId: satEntry.id, satelliteColor: satMeta.color };
+      pinGroup.add(headMesh);
+      clickableNodes.push(headMesh);
+      createdResources.push({ geo: headGeo, mat: headMat });
 
-      // 3. Anello sottile alla base
-      const ringGeo = new THREE.RingGeometry(0.35, 0.6, 16);
+      // 3. Anello alla base (sul satellite)
+      const ringGeo = new THREE.RingGeometry(0.4, 0.8, 16);
       const ringMat = new THREE.MeshBasicMaterial({
         color: satelliteColor,
         transparent: true,
-        opacity: 0.8,
+        opacity: 0.7,
         side: THREE.DoubleSide,
+        depthWrite: false,
       });
       const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-      ringMesh.position.copy(satPos.clone().add(satNormal.clone().multiplyScalar(0.2)));
-      ringMesh.userData = { isSatellitePin: true, satelliteId: sat.id, satelliteColor: sat.color };
-      nationalMarkersGroup.add(ringMesh);
+      ringMesh.position.set(0, 0.5, 0); // Leggermente sopra il centro del satellite
+      ringMesh.rotation.x = -Math.PI / 2; // Orizzontale
+      ringMesh.userData = { isSatellitePin: true, satelliteId: satEntry.id, satelliteColor: satMeta.color };
+      pinGroup.add(ringMesh);
+      clickableNodes.push(ringMesh);
+      createdResources.push({ geo: ringGeo, mat: ringMat });
+
+      // 4. Badge billboard con nome satellite (visibile quando selezionato)
+      const canvas = document.createElement('canvas');
+      canvas.width = 200;
+      canvas.height = 48;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = satMeta.color;
+      ctx.lineWidth = 2;
+      const x = 2, y = 2, w = 196, h = 44, r = 8;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '18px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(satMeta.icon || '🛰️', 10, 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+      ctx.fillText(satMeta.name, 42, 24);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearFilter;
+      const spriteMat = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: true,
+        depthWrite: false,
+        opacity: 0.95,
+      });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(4, 1, 1);
+      sprite.position.set(0, stemHeight + 2, 0); // Sopra il satellite
+      sprite.visible = false; // Nascosto di default, mostrato quando satellite selezionato
+      sprite.userData = { isSatellitePin: true, satelliteId: satEntry.id, isBadge: true };
+      pinGroup.add(sprite);
+      createdResources.push({ texture, mat: spriteMat });
     });
     // --- FINE PIN SATELLITI ---
 
@@ -2297,6 +2362,24 @@ const Globo3D = forwardRef(({
             });
             if (onOpenSatelliteRef.current) {
               onOpenSatelliteRef.current(sat.id || sat.satelliteType);
+            }
+            return;
+          }
+
+          // Se è un PIN satellite 3D (nuovo sistema: figlio di craftGroup)
+          if (markerObj.userData && markerObj.userData.isSatellitePin) {
+            const satId = markerObj.userData.satelliteId;
+            const satMeta = INITIAL_SATELLITES_CATALOG.find((s) => s.id === satId);
+            if (satMeta) {
+              toast.info(`🛰️ ${satMeta.name}`, {
+                description: `${satMeta.codeName} • ${satMeta.h2wRole}`,
+              });
+            }
+            // Seleziona il satellite per mostrare il badge e la telemetria
+            selectedSatelliteIdRef.current = satId;
+            setSatelliteTelemetryMap(satelliteTelemetryStore.getSnapshot(new Date()));
+            if (onOpenSatelliteRef.current) {
+              onOpenSatelliteRef.current(satId);
             }
             return;
           }

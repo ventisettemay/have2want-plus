@@ -1090,7 +1090,8 @@ function Have2WantPlusMain() {
   const METEO_NAV = 3;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
-  const [targetCoords, setTargetCoords] = useState({ lat: 41.9028, lng: 12.4964 });
+  /** @type {{ lat: number; lng: number } | null} */
+  const [targetCoords, setTargetCoords] = useState(null);
   // Allerte meteo inoltrate al canale EMERGENCY / Soccorso (pagina 0)
   const [weatherAlerts, setWeatherAlerts] = useState([]);
   // Azione comando per il Globo (eseguita da MapView3DContainer)
@@ -1109,6 +1110,22 @@ function Have2WantPlusMain() {
   const isProgrammaticScrollRef = useRef(false);
   const programmaticScrollTimerRef = useRef(null);
   const globeRef = React.useRef(null);
+
+  // Geolocalizzazione reale dell'utente (sostituisce fallback silenzioso su Roma)
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setTargetCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        },
+        (err) => {
+          console.info('[Geolocation] Non disponibile o negata:', err.message);
+          // Non impostiamo fallback - l'utente selezionerà il paese dal globo o dal profilo
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5 * 60 * 1000 }
+      );
+    }
+  }, []);
 
   // Touch swipe state (funziona su tutte le pagine)
   const [touchStart, setTouchStart] = useState(null);
@@ -2185,42 +2202,43 @@ function Have2WantPlusMain() {
                 onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
                 active={true}
               >
-                <MapView3DContainer
-                  ref={globeRef}
-                  hideOverlayBars={true}
-                  globeAction={globeAction}
-                  listings={listings}
-                  currentProfile={user}
+                <Urbano3D
+                  centroLat={targetCoords?.lat ?? selectedCountry?.lat ?? null}
+                  centroLng={targetCoords?.lng ?? selectedCountry?.lng ?? null}
+                  lat={targetCoords?.lat ?? selectedCountry?.lat ?? null}
+                  lng={targetCoords?.lng ?? selectedCountry?.lng ?? null}
+                  onBazarSelect={handleBuildingSelect}
+                  countryName={selectedCountry?.name || 'Territorio'}
+                  isFullscreen={isFullscreenMap}
+                  onToggleFullscreen={handleToggleFullscreen}
+                  activeChannel={activeSatelliteChannel}
+                  placeData={selectedCountry ? {
+                    name: selectedCountry.capital || selectedCountry.name,
+                    displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+                    countryName: selectedCountry.name,
+                    countryCode: selectedCountry.code || 'GLOBO',
+                    flag: selectedCountry.flag,
+                    language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+                    currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+                    lat: selectedCountry.lat,
+                    lng: selectedCountry.lng,
+                    timezone: selectedCountry.timezone,
+                  } : null}
+                  onLocationChange={(place) => {
+                    if (place && isValidCoord(place.lat, place.lng)) {
+                      if (onLocationChange) onLocationChange(place);
+                    }}
+                  }
+                  pendingRoute={null}
                   filter={activeFilter}
-                  searchQuery={searchQuery}
-                  viewMode="GLOBO"
-                  onViewModeChange={setViewMode}
-                  onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-                  resetWorldTrigger={resetWorldCount}
-                  onResetToWorld={handleResetToWorld}
-                  focusItalyTrigger={focusItalyCount}
-                  selectedCountryId={selectedCountry?.id || null}
-                  countrySelectTrigger={countrySelectCount}
-                  onSelectCountry={setSelectedCountry}
-                  openPiHubTrigger={openPiHubCount}
-                  openAdModalTrigger={openAdModalCount}
-                  openVoiceChatTrigger={openVoiceChatCount}
-                  isDiscreetMode={isDiscreetMode}
-                  onToggleDiscreetMode={handleToggleDiscreetMode}
-                  proximityPreference={proximityPreference}
-                  onProximityPreferenceChange={setProximityPreference}
-                  onTriggerHandshake={handleTriggerHandshake}
+                  filteredListings={listings}
                   onSelectListing={handleBuildingSelect}
-                  onOpenAdHub={handleOpenAdHub}
-                  onOpenCreateListing={() => setShowCreateModal(true)}
-                  onOpenGuides={() => setShowGuides(true)}
-                  onOpenTutor={() => setShowTutorModal(true)}
-                  activeSatelliteChannel="MAP"
-                  onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-                  focusedSatelliteId={focusedSatelliteId}
-                  focusSatelliteTrigger={focusSatelliteTrigger}
-                  initialGlobeSubMode="3D"
-                  isActiveLevel={verticalLevel === 2}
+                  selectedListing={null}
+                  onBackToGlobe={() => { setVerticalLevel(1); }}
+                  sponsoredBusinesses={sponsoredBusinesses}
+                  creatorPromos={creatorPromos}
+                  onOpenVoiceChat={handleOpenVoiceChatForStore}
+                  onSelectExternalPlace={setSelectedExternalPlace}
                 />
               </PageShell>
             </div>

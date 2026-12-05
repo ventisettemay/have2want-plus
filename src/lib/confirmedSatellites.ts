@@ -101,6 +101,14 @@ export const CONFIRMED_SATELLITES: ConfirmedSatellite[] = [
     color: '#8b5cf6',
     shortDescription: 'Vetrina pubblica per negozi e professionisti',
   },
+  {
+    id: 'SUPPLY_COMPARE_SAT',
+    name: 'Prodotti & Servizi / Fornitori & Filiere',
+    shortName: 'Supply Compare',
+    icon: '🏭',
+    color: '#14b8a6',
+    shortDescription: 'Confronto fornitori diretti, filiere e stabilimenti',
+  },
 ];
 
 export function getConfirmedSatelliteById(id: string): ConfirmedSatellite | undefined {
