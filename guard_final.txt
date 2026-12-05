@@ -1148,3 +1148,52 @@
 ❌ [RUNTIME] http://localhost:5199:0:0 — pagina 3 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
 ❌ [RUNTIME] http://localhost:5199:0:0 — pagina 3 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
 ❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 3 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 4 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 4 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 4 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 5 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 5 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 6 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 6 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 6 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 7 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 7 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 7 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 8 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 8 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 8 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 9 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 9 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 9 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 10 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 10 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 10 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 9 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 9 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 9 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 8 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 8 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 8 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 7 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 7 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 7 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 6 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 6 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 6 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 5 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 5 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 5 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 4 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 4 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 4 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 3 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 3 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 2 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 2 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 2 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 1 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 1 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 1 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 0 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 0 non ha classe active dopo swipe right | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 0 / viewport tablet-768x1024 / senza-sessione
