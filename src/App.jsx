@@ -1137,6 +1137,10 @@ function Have2WantPlusMain() {
   const touchStartXRef = useRef(null);
   const touchLastXRef = useRef(null);
   const currentPageIndexRef = useRef(currentPageIndex);
+  // Lock durante lo scorrimento smooth programmatico: evita che i listener di scroll
+  // (syncPageFromScroll / handleScroll) sovrascrivano l'indice a metà animazione.
+  const isProgrammaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef(null);
   const globeRef = React.useRef(null);
 
   // Touch swipe state (funziona su tutte le pagine)
@@ -1170,6 +1174,7 @@ function Have2WantPlusMain() {
   };
 
   const syncPageFromScroll = () => {
+    if (isProgrammaticScrollRef.current) return;
     const c = scrollContainerRef.current;
     if (!c) return;
     const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
@@ -1202,9 +1207,15 @@ function Have2WantPlusMain() {
     if (scrolledIdx === cur) {
       const targetIdx = deltaX > 0 ? Math.min(10, cur + 1) : Math.max(0, cur - 1);
       if (targetIdx !== cur) {
-        c.scrollLeft = targetIdx * c.clientWidth;
+        // Scorrimento SEMPRE fluido (mai a scatto): nessuna assegnazione diretta di scrollLeft.
+        isProgrammaticScrollRef.current = true;
+        c.scrollTo({ left: targetIdx * c.clientWidth, behavior: 'smooth' });
         currentPageIndexRef.current = targetIdx;
         setCurrentPageIndex(targetIdx);
+        window.clearTimeout(programmaticScrollTimerRef.current);
+        programmaticScrollTimerRef.current = window.setTimeout(() => {
+          isProgrammaticScrollRef.current = false;
+        }, 500);
       }
     }
   };
@@ -1217,6 +1228,7 @@ function Have2WantPlusMain() {
     const c = scrollContainerRef.current;
     if (!c) return;
     const handleScroll = () => {
+      if (isProgrammaticScrollRef.current) return;
       const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
       setCurrentPageIndex(prev => prev === i ? prev : i);
     };
