@@ -27,7 +27,7 @@ L'Ideatore rivendica la paternità e il diritto d'autore esclusivo sulle seguent
 
 1. **Navigatore Territoriale Gerarchico Universale a 4 Livelli:**
    Architettura di geolocalizzazione a cascata `Stato ➔ Regione ➔ Provincia ➔ Comune/Città`, con passaggio immediato dal Globo macroscopico planetario alla vista volumetrica 3D urbana (`URBANO_3D`).
-2. **Protocollo "Stretta di Mano Digitale" (Digital Handshake):**
+2. **Protocollo "CONFERMA DI ACQUISTO" (Digital Handshake):**
    Metodo di verifica e finalizzazione sul posto degli scambi fisici P2P tra utenti (Pionieri) tramite generazione di PIN segreto a 4 cifre, conferma bilaterale e firma crittografica.
 3. **Architettura di Geo-Privacy Territoriale (Centroidi Municipali Sfocati):**
    Sistema "Privacy by Design" conforme al GDPR: divieto di memorizzazione e pubblicazione del numero civico o via privata; posizionamento automatico dell'annuncio sul centroide generico del comune con raggio protettivo (~2.5 km).

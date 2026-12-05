@@ -273,7 +273,8 @@ export default function Urbano3D({
 
   activeRouteRef.current = activeRoute;
 
-  // Unisci sempre INITIAL_PI_MERCHANTS + prop sponsoredBusinesses + Firestore senza duplicati
+  // Unisci sempre INITIAL_PI_MERCHANTS + prop sponsoredBusinesses + Firestore senza duplicati,
+  // poi escludi i PIN territoriali/commerciali nelle viste satellitari prioritarie dedicate.
   const allMerchants = useMemo(() => {
     const merged = new Map();
     INITIAL_PI_MERCHANTS.forEach((b) => {
@@ -287,8 +288,19 @@ export default function Urbano3D({
     cloudMerchants.forEach((b) => {
       if (b && b.id) merged.set(b.id, b);
     });
-    return Array.from(merged.values());
-  }, [sponsoredBusinesses, cloudMerchants]);
+    let list = Array.from(merged.values());
+    const ch = (activeChannel || '').toUpperCase();
+    const noMerchantChannels = ['WEATHER', 'METEO', 'EMERGENCY', 'CHAT', 'DEFIANCE_PULSE', 'ACTIONFLOW', 'EXTERNAL'];
+    if (noMerchantChannels.includes(ch)) {
+      list = [];
+    } else if (ch === 'KMZERO' || ch === 'KM0') {
+      list = list.filter((b) => {
+        const t = ((b?.category || b?.type || '') + ' ' + (b?.name || '') + ' ' + (b?.categoryLabel || '')).toLowerCase();
+        return t.includes('km0') || t.includes('km 0') || t.includes('agricol') || t.includes('produttore') || t.includes('bottega') || b?.isKm0;
+      });
+    }
+    return list;
+  }, [sponsoredBusinesses, cloudMerchants, activeChannel]);
 
   // Ricerca immediata di vie, città, piazze o commercianti direttamente dalla barra in Urbano 3D
   useEffect(() => {

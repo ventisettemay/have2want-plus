@@ -6,6 +6,15 @@ import SpacecraftInspectorModal from './SpacecraftInspectorModal';
 import WorldEmergencyModal from './WorldEmergencyModal';
 import PiChatUnifiedHub from './PiChatUnifiedHub';
 import MerchantDetailModal from './MerchantDetailModal';
+import VetrinaKmZero from './VetrinaKmZero';
+import { GlobalMarketplaceView } from './GlobalMarketplaceView';
+import { ExternalListings } from './ExternalListings';
+import BusinessSponsorModal from './BusinessSponsorModal';
+import CreativeStudio from './CreativeStudio';
+import DefiancePulseHub from './DefiancePulseHub';
+import { ActionFlowHubModal } from './ActionFlowHubModal';
+import { RegisterShopModal } from '@/components/RegisterShopModal';
+import Urbano3D from './Urbano3D';
 import { SatelliteId, satelliteEngine, SATELLITE_TO_CHANNEL, SATELLITE_TO_COMPONENT } from '@/lib/satelliteModularEngine';
 
 interface OrbitalSatellitesHubProps {
@@ -408,30 +417,21 @@ export default function OrbitalSatellitesHub({
       {/* CANALE: VETRINA KM ZERO */}
       {activeChannel === 'KMZERO' && (
         <ChannelWrapper title="KM 0 — FILIERA CORTA" icon="🌾" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-zinc-400 text-sm text-center py-8">
-            <p>Contenuto canale KM 0 — gestito tramite satellite engine</p>
-            <p className="text-xs mt-2">Integrazione con VetrinaKmZero in arrivo</p>
-          </div>
+          <VetrinaKmZero isOpen={true} onClose={() => setActiveChannel(null)} currentUser={currentUser} />
         </ChannelWrapper>
       )}
 
       {/* CANALE: PRODOTTI DEL MONDO (Marketplace Interno) */}
       {activeChannel === 'SUPERMARKET' && (
         <ChannelWrapper title="PRODOTTI DEL MONDO — MARKETPLACE INTERNO" icon="🛒" color="amber" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-zinc-400 text-sm text-center py-8">
-            <p>Marketplace interno HAVE2WANT — annunci P2P, pagamenti Pi</p>
-            <p className="text-xs mt-2">Integrazione con GlobalMarketplaceView in arrivo</p>
-          </div>
+          <GlobalMarketplaceView onBack={() => setActiveChannel(null)} currentUser={currentUser} />
         </ChannelWrapper>
       )}
 
       {/* CANALE: MARKETPLACE ESTERNI */}
       {activeChannel === 'EXTERNAL' && (
         <ChannelWrapper title="MARKETPLACE ESTERNI — CANALI ESTERNI" icon="🌐" color="amber" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-zinc-400 text-sm text-center py-8">
-            <p>Ricerca prodotti Amazon/eBay, link affiliati, commissioni crypto</p>
-            <p className="text-xs mt-2">Integrazione con ExternalListings in arrivo</p>
-          </div>
+          <ExternalListings country={country?.code || 'GLOBAL'} query="" />
         </ChannelWrapper>
       )}
 
@@ -445,22 +445,33 @@ export default function OrbitalSatellitesHub({
       {/* CANALE: CREAZIONE PUBBLICITÀ */}
       {activeChannel === 'BUSINESS_ADS' && (
         <ChannelWrapper title="CREAZIONE PUBBLICITÀ — VETRINE SPONSORIZZATE" icon="🏪" color="purple" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-center py-12 text-zinc-400">
-            <Megaphone className="w-16 h-16 mx-auto mb-4 text-purple-500/50" />
-            <p className="text-sm">BusinessSponsorModal — Vetrine 7gg Pi-paid + AI Creator</p>
-            <p className="text-xs mt-2">Genera copy, headline, script vocale, storyboard video con AI</p>
-          </div>
+          <BusinessSponsorModal
+            isOpen={true}
+            onClose={() => setActiveChannel(null)}
+            onAddSponsoredBusiness={() => setActiveChannel(null)}
+            currentLocation={{ lat: country?.lat || 0, lng: country?.lng || 0, city: country?.name || '', region: country?.name || '', countryCode: country?.code || '' }}
+          />
         </ChannelWrapper>
       )}
 
       {/* CANALE: MAPPA 3D — Navigazione Unificata */}
       {activeChannel === 'MAP' && (
         <ChannelWrapper title="MAPPA 3D — NAVIGAZIONE & TERRITORIO" icon="🗺️" color="cyan" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-center py-12 text-zinc-400">
-            <Map className="w-16 h-16 mx-auto mb-4 text-cyan-500/50" />
-            <p className="text-sm">MapView3DContainer — GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
-            <p className="text-xs mt-2">Giunzioni: Urbano3D • StreetView360Modal • LiveWebcamsModal • Google3DUrbanLayer • RadarProximityModal (interno)</p>
-            <p className="text-xs mt-1">Layer: Commerciali 3-tier • Meteo su Percorsi • Webcam Live • Radar Prossimità</p>
+          <div className="h-[70vh] w-full overflow-hidden rounded-xl">
+            <Urbano3D
+              centroLat={country?.lat || 41.9028}
+              centroLng={country?.lng || 12.4964}
+              lat={country?.lat || 41.9028}
+              lng={country?.lng || 12.4964}
+              countryName={country?.name || 'Territorio'}
+              activeChannel="MAP"
+              onLocationChange={() => {}}
+              onBazarSelect={() => {}}
+              onSelectListing={() => {}}
+              selectedListing={null}
+              onHandshake={() => {}}
+              onBackToGlobe={() => {}}
+            />
           </div>
         </ChannelWrapper>
       )}
@@ -468,54 +479,50 @@ export default function OrbitalSatellitesHub({
       {/* CANALE: SOCCORSO — Emergenze */}
       {activeChannel === 'EMERGENCY' && (
         <ChannelWrapper title="SOCCORSO — EMERGENZE & MUTUO AIUTO" icon="🚨" color="red" onClose={() => setActiveChannel(null)} inline={inline}>
-          <WorldEmergencyModal
-            isOpen={true}
-            onClose={() => setActiveChannel(null)}
-          />
+          <WorldEmergencyModal isOpen={true} onClose={() => setActiveChannel(null)} />
         </ChannelWrapper>
       )}
 
       {/* CANALE: ACTIONFLOW HUB */}
       {activeChannel === 'ACTIONFLOW' && (
         <ChannelWrapper title="ACTIONFLOW HUB — MISSIONI & AIRDROP" icon="🎮" color="violet" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-center py-12 text-zinc-400">
-            <Zap className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
-            <p className="text-sm">ActionFlowHubModal — Centro missioni, attività AI, ricompense</p>
-            <p className="text-xs mt-2">Portal per applicazioni esterne dell'ecosistema</p>
-          </div>
+          <ActionFlowHubModal
+            isOpen={true}
+            onClose={() => setActiveChannel(null)}
+            sponsoredBusinesses={[]}
+            userCoords={country?.lat ? { lat: country.lat, lng: country.lng } : null}
+          />
         </ChannelWrapper>
       )}
 
       {/* CANALE: DEFIANCE PULSE */}
       {activeChannel === 'DEFIANCE_PULSE' && (
         <ChannelWrapper title="DEFIANCE PULSE — MULTIMEDIA AI (4 AREE)" icon="⚡" color="violet" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-center py-12 text-zinc-400">
-            <Cpu className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
-            <p className="text-sm">DefiancePulseHub — CREATOR • MUSIC • VIDEO • PROMOTION</p>
-            <p className="text-xs mt-2">Generazione client-side (CPU utente), no API esterne, no costi</p>
-          </div>
+          <DefiancePulseHub
+            isOpen={true}
+            onClose={() => setActiveChannel(null)}
+            currentUser={currentUser}
+            inline={true}
+          />
         </ChannelWrapper>
       )}
 
       {/* CANALE: CREATOR ADS — Pubblicità VIP a Pagamento */}
       {activeChannel === 'CREATOR_ADS' && (
         <ChannelWrapper title="CREATOR ADS — PUBBLICITÀ VIP A PAGAMENTO" icon="📢" color="rose" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-center py-12 text-zinc-400">
-            <MegaphoneIcon className="w-16 h-16 mx-auto mb-4 text-rose-500/50" />
-            <p className="text-sm">BusinessSponsorModal — Area VIP a pagamento per creare pubblicità, volantini e PIN luminosi</p>
-            <p className="text-xs mt-2">Collegato a server/ad*.ts (campagne, ordini, ledger, wallet, provider AI Gemini)</p>
-          </div>
+          <CreativeStudio
+            isOpen={true}
+            onClose={() => setActiveChannel(null)}
+            currentUserId={currentUser?.id || 'current_user'}
+            onExport={() => setActiveChannel(null)}
+          />
         </ChannelWrapper>
       )}
 
       {/* CANALE: PUBLISH & STORE — Vetrina Pubblica */}
       {activeChannel === 'PUBLISH_STORE' && (
         <ChannelWrapper title="PUBLISH & STORE — VETRINA PUBBLICA" icon="🏪" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
-          <div className="text-center py-12 text-zinc-400">
-            <Building2Icon className="w-16 h-16 mx-auto mb-4 text-emerald-500/50" />
-            <p className="text-sm">MerchantDetailModal — Vetrina pubblica per visionare negozi, professionisti e attività sul globo</p>
-            <p className="text-xs mt-2">Negozi, professionisti e servizi geolocalizzati sul globo 3D</p>
-          </div>
+          <RegisterShopModal isOpen={true} onClose={() => setActiveChannel(null)} onRegister={() => setActiveChannel(null)} />
         </ChannelWrapper>
       )}
 

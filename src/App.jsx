@@ -1105,15 +1105,15 @@ function Have2WantPlusMain() {
   const PAGE_ORDER = [
     // SINISTRA (indici 0-4) - da home verso sinistra: chat → defiance → pubblicita → vetrina_pin → soccorso
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
-    { id: 'vetrina_pin', label: 'Visualizzazione Pubblicità & PIN', icon: MapPin, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
-    { id: 'pubblicita', label: 'Creatore Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'vetrina_pin', label: 'Pubblicità sul Territorio', icon: MapPin, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'pubblicita', label: 'Crea Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
     // CENTRO (indice 5)
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
     // DESTRA (indici 6-10)
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
-    { id: 'market_esterni', label: 'Marketplace Territorio & Card', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
+    { id: 'market_esterni', label: 'Marketplace Esterno', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
     { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
     { id: 'actionflow', label: 'ActionFlow Hub', icon: Gamepad2, color: '#8b5cf6', channel: 'ACTIONFLOW', branch: 'right' },
     { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'right' },
@@ -2226,7 +2226,7 @@ function Have2WantPlusMain() {
           { id: 'home', label: t('nav.home'), icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
           { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
           { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(3); } },
-          { id: 'tutor', label: 'Tutor', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
+          { id: 'tutor', label: 'Guida App', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
           { id: 'theme', label: resolvedTheme === 'dark' ? t('nav.theme_light') : t('nav.theme_dark'), icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
           { id: 'lang', label: t('nav.language'), icon: <Languages className="w-5 h-5" />, accent: '#a855f7', onClick: () => setShowLangModal(true) },
         ];

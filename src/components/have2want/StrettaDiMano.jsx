@@ -51,19 +51,19 @@ export default function StrettaDiMano({
             handshake_timestamp: new Date().toISOString(),
           });
           if (!updated) {
-            toast.error('Impossibile completare la Conferma & Scambio su Firestore. Verifica l\'autenticazione Pi/Firebase.');
+            toast.error('Impossibile completare la Conferma di Acquisto su Firestore. Verifica l\'autenticazione Pi/Firebase.');
             return;
           }
         } else {
           if (!currentUid) {
-            toast.error('Accedi prima con Pi Network per avviare la Conferma & Scambio a due parti.');
+            toast.error('Accedi prima con Pi Network per avviare la Conferma di Acquisto a due parti.');
             return;
           }
           const propRes = await submitHandshakeProposalToCloud(listing.id, {
             listingId: listing.id,
             ownerUid: listing.ownerUid,
             buyerUsername: requesterName,
-            note: 'Proposta Conferma & Scambio inviata dal ritirante',
+            note: 'Proposta Conferma di Acquisto inviata dal ritirante',
             status: 'pending',
           });
           if (!propRes.ok) {

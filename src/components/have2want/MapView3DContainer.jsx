@@ -24,6 +24,9 @@ import LiveWebcamModal from './LiveWebcamModal';
 import MeteoNavigazioneModal from './MeteoNavigazioneModal';
 import SpacecraftInspectorModal from './SpacecraftInspectorModal';
 import { ExternalListings } from './ExternalListings';
+import { ActionFlowHubModal } from './ActionFlowHubModal';
+import DefiancePulseHub from './DefiancePulseHub';
+import { RegisterShopModal } from '@/components/RegisterShopModal';
 import { COUNTRIES } from '@/data/countries';
 import { SPONSORED_BUSINESSES, ITALIAN_REGIONS } from '@/data/regions';
 import {
@@ -681,6 +684,23 @@ const MapView3DContainer = forwardRef(({
     return result;
   }, [listings, filter, searchQuery, targetCoords, proximityPreference, isDiscreetMode, activeSatellite]);
 
+  // Esclusione dei PIN territoriali/commerciali nelle viste satellitari prioritarie dedicate.
+  // Canali non commerciali (METEO/WEATHER, EMERGENCY, CHAT, DEFIANCE_PULSE, ACTIONFLOW, EXTERNAL) → nessun merchant.
+  // KM0 → solo produttori/mercanti KM0. Viste generali (MONDO, BUSINESS_ADS, MAP, SUPERMARKET, null) → tutti.
+  const visibleSponsoredBusinesses = useMemo(() => {
+    const ch = (activeSatellite || '').toUpperCase();
+    const noMerchantChannels = ['WEATHER', 'METEO', 'EMERGENCY', 'CHAT', 'DEFIANCE_PULSE', 'ACTIONFLOW', 'EXTERNAL'];
+    const list = Array.isArray(sponsoredBusinesses) ? sponsoredBusinesses : [];
+    if (noMerchantChannels.includes(ch)) return [];
+    if (ch === 'KMZERO' || ch === 'KM0') {
+      return list.filter((b) => {
+        const t = ((b?.category || b?.type || '') + ' ' + (b?.name || '') + ' ' + (b?.categoryLabel || '')).toLowerCase();
+        return t.includes('km0') || t.includes('km 0') || t.includes('agricol') || t.includes('produttore') || t.includes('bottega') || b?.isKm0;
+      });
+    }
+    return list;
+  }, [sponsoredBusinesses, activeSatellite]);
+
   // 1. Individuazione della zona (dal tap sul marker 3D o dalla barra rapida)
   const handleZoneIdentified = (countryData) => {
     if (!countryData) return;
@@ -854,7 +874,7 @@ const MapView3DContainer = forwardRef(({
             listings={filteredListings}
             allListings={listings}
             onSelectListing={handleBuildingSelect}
-            sponsoredBusinesses={sponsoredBusinesses}
+            sponsoredBusinesses={visibleSponsoredBusinesses}
             onSelectSponsor={(biz) => {
               setSelectedMerchantModal(biz);
               toast.success(`🏪 Scheda Commerciante: ${biz.name}`);
@@ -1036,6 +1056,32 @@ const MapView3DContainer = forwardRef(({
 
 
 
+                case 'CREATOR_ADS_SAT':
+                case 'CREATOR_ADS':
+                  if (activeSatellite === 'CREATOR_ADS') {
+                    setActiveSatellite(null);
+                    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
+                    toast.info('📢 CREATOR-ADS: Area Pubblicità Disattivata', { duration: 1800 });
+                  } else {
+                    setActiveSatellite('CREATOR_ADS');
+                    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('CREATOR_ADS');
+                    toast.success('📢 CREATOR-ADS: Area Pubblicità VIP Attiva');
+                  }
+                  break;
+
+                case 'PUBLISH_STORE_SAT':
+                case 'PUBLISH_STORE':
+                  if (activeSatellite === 'PUBLISH_STORE') {
+                    setActiveSatellite(null);
+                    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
+                    toast.info('🏪 PUBLISH-STORE: Vetrina Pubblica Disattivata', { duration: 1800 });
+                  } else {
+                    setActiveSatellite('PUBLISH_STORE');
+                    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('PUBLISH_STORE');
+                    toast.success('🏪 PUBLISH-STORE: Vetrina Pubblica Attiva');
+                  }
+                  break;
+
                 default:
                   setInspectorTab('INSPECTOR');
                   setScientificSatellite(satIdentifier);
@@ -1076,7 +1122,7 @@ const MapView3DContainer = forwardRef(({
             onSelectListing={handleBuildingSelect}
             selectedListing={selectedListing}
             onBackToGlobe={() => setLodLevel('GLOBO')}
-            sponsoredBusinesses={sponsoredBusinesses}
+            sponsoredBusinesses={visibleSponsoredBusinesses}
             onOpenVoiceChat={handleOpenVoiceChatForStore}
             onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
           />
@@ -1649,7 +1695,7 @@ const MapView3DContainer = forwardRef(({
               onSelectListing={handleBuildingSelect}
               selectedListing={selectedListing}
               onBackToGlobe={() => { setLodLevel('GLOBO'); handleCloseSatelliteModal(); }}
-              sponsoredBusinesses={sponsoredBusinesses}
+              sponsoredBusinesses={visibleSponsoredBusinesses}
               onOpenVoiceChat={handleOpenVoiceChatForStore}
               onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
             />
@@ -1664,58 +1710,40 @@ const MapView3DContainer = forwardRef(({
         />
       )}
       {activeSatellite === 'ACTIONFLOW' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🎮</span>
-              <span className="text-xs font-black text-violet-400 uppercase tracking-wider">
-                ACTIONFLOW HUB — PORTAL APP ESTERNE
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleCloseSatelliteModal}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
-          </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <Zap className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
-              <p className="text-sm">ActionFlowHubModal — Centro missioni, attività AI, ricompense</p>
-              <p className="text-xs mt-2">Portal per applicazioni esterne dell'ecosistema</p>
-            </div>
-          </div>
-        </div>
+        <ActionFlowHubModal
+          isOpen={true}
+          onClose={handleCloseSatelliteModal}
+          sponsoredBusinesses={visibleSponsoredBusinesses}
+          userCoords={safeTargetCoords}
+        />
       )}
       {activeSatellite === 'DEFIANCE_PULSE' && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-          <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">⚡</span>
-              <span className="text-xs font-black text-violet-400 uppercase tracking-wider">
-                DEFIANCE PULSE — MULTIMEDIA AI (4 AREE)
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleCloseSatelliteModal}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-              <span>Chiudi</span>
-            </button>
-          </div>
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="text-center py-12 text-zinc-400">
-              <Zap className="w-16 h-16 mx-auto mb-4 text-violet-500/50" />
-              <p className="text-sm">DefiancePulseHub — CREATOR • MUSIC • VIDEO • PROMOTION</p>
-              <p className="text-xs mt-2">Generazione client-side (CPU utente), no API esterne, no costi</p>
-            </div>
-          </div>
-        </div>
+        <DefiancePulseHub
+          isOpen={true}
+          onClose={handleCloseSatelliteModal}
+          currentUser={currentProfile}
+          sponsoredBusinesses={visibleSponsoredBusinesses}
+          userCoords={safeTargetCoords}
+          inline={false}
+        />
+      )}
+      {activeSatellite === 'CREATOR_ADS' && (
+        <CreativeStudio
+          isOpen={true}
+          onClose={handleCloseSatelliteModal}
+          currentUserId={currentProfile?.id || 'current_user'}
+          onExport={() => handleCloseSatelliteModal()}
+        />
+      )}
+      {activeSatellite === 'PUBLISH_STORE' && (
+        <RegisterShopModal
+          isOpen={true}
+          onClose={handleCloseSatelliteModal}
+          onRegister={(shop) => {
+            publishShopToCloud(shop);
+            handleCloseSatelliteModal();
+          }}
+        />
       )}
       {(activeSatellite === 'WEATHER' || activeSatellite === 'METEO') && (
         <LiveWeatherModal
