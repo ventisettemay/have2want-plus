@@ -36,6 +36,45 @@ export interface PartnerWalletConfig {
 
 const STORAGE_PREF_NAME = 'h2w_partner_wallet_config';
 
+// [H2W-1.1] Validazione rigorosa indirizzi wallet self-custody (solo Browser Esterno).
+// TRC20 (Tron): ^T[1-9A-HJ-NP-Za-km-z]{33}$  ·  EVM/Polygon: ^0x[a-fA-F0-9]{40}$
+export const TRC20_ADDRESS_REGEX = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+export const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
+
+export type WalletNetwork = PartnerWalletConfig['network'];
+
+/** Valida un indirizzo wallet in base alla rete selezionata. */
+export function isValidWalletAddress(address: string, network: WalletNetwork): boolean {
+  const value = (address || '').trim();
+  if (!value) return false;
+  switch (network) {
+    case 'USDT_TRC20':
+      return TRC20_ADDRESS_REGEX.test(value);
+    case 'USDT_POLYGON':
+      return EVM_ADDRESS_REGEX.test(value);
+    case 'PI_NETWORK':
+      // Chiave pubblica Pi Network (Ed25519 strkey) — lunghezza 56, prefisso 'G'.
+      return /^G[A-Z2-7]{55}$/.test(value);
+    default:
+      return false;
+  }
+}
+
+/** Ritorna un messaggio di errore leggibile, oppure null se l'indirizzo è valido. */
+export function getWalletAddressError(address: string, network: WalletNetwork): string | null {
+  if (isValidWalletAddress(address, network)) return null;
+  switch (network) {
+    case 'USDT_TRC20':
+      return 'Indirizzo TRC20 non valido: deve iniziare con T e avere 34 caratteri.';
+    case 'USDT_POLYGON':
+      return 'Indirizzo EVM/Polygon non valido: deve iniziare con 0x e avere 40 caratteri esadecimali.';
+    case 'PI_NETWORK':
+      return 'Chiave pubblica Pi Network non valida: deve iniziare con G e avere 56 caratteri.';
+    default:
+      return 'Rete wallet non valida.';
+  }
+}
+
 export function getPartnerWalletConfig(): PartnerWalletConfig {
   try {
     const saved = vaultGet(STORAGE_PREF_NAME);

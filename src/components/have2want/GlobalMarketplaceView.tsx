@@ -27,10 +27,13 @@ import {
   getPartnerWalletConfig,
   savePartnerWalletConfig,
   buildMonetizedProductUrl,
-  PartnerWalletConfig
+  PartnerWalletConfig,
+  isValidWalletAddress,
+  getWalletAddressError,
 } from '@/lib/globalProductsCatalog';
 import { HaveWantListing, PioneerUser, RealCategoryKey, RealSubcategoryKey } from '@/types';
 import { calculateRealPiEquivalent, getCachedPiRealPrice } from '@/lib/piRealPriceService';
+import { checkIsPiBrowser } from '@/lib/piSdkService';
 
 interface GlobalMarketplaceViewProps {
   onBack?: () => void;
@@ -51,6 +54,13 @@ export function GlobalMarketplaceView({
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [tempWalletAddress, setTempWalletAddress] = useState(walletConfig.payoutWalletAddress);
   const [tempPartnerId, setTempPartnerId] = useState(walletConfig.partnerTrackingId);
+  // [H2W-1.1] Separazione netta Pi Browser vs Browser Esterno.
+  // In Pi Browser sono consentiti SOLO pagamenti/wallet Pi Network (conformità Pi Browser).
+  // Fuori da Pi Browser sono abilitati anche i wallet self-custody USDT (TRC20/Polygon).
+  const isPiBrowser = useMemo(() => checkIsPiBrowser(), []);
+  const walletAddressError = tempWalletAddress
+    ? getWalletAddressError(tempWalletAddress, walletConfig.network)
+    : null;
 
   const categories = [
     { id: 'ALL', label: 'Tutti i Prodotti', icon: '🌐' },
@@ -68,16 +78,27 @@ export function GlobalMarketplaceView({
 
   const handleSaveWalletConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    // [H2W-1.1] In Pi Browser i wallet crypto esterni non-Pi sono disabilitati.
+    if (isPiBrowser) {
+      toast.info('In Pi Browser è consentito solo Pi Network. I wallet USDT esterni sono disponibili nel browser web standard.');
+      return;
+    }
+    const address = tempWalletAddress?.trim() || '';
+    const addressError = getWalletAddressError(address, walletConfig.network);
+    if (addressError) {
+      toast.error('Indirizzo wallet non valido', { description: addressError });
+      return;
+    }
     const updated: PartnerWalletConfig = {
       ...walletConfig,
-      payoutWalletAddress: tempWalletAddress?.trim() || walletConfig.payoutWalletAddress,
+      payoutWalletAddress: address,
       partnerTrackingId: tempPartnerId?.trim() || walletConfig.partnerTrackingId,
     };
     savePartnerWalletConfig(updated);
     setWalletConfig(updated);
     setShowWalletModal(false);
     toast.success('✅ Configurazione Wallet e Codice Partner salvata con successo!', {
-      description: `Indirizzo accredito commissioni: ${updated.payoutWalletAddress.slice(0, 14)}...`,
+      description: `Indirizzo accredito commissioni: ${updated.payoutWalletAddress?.slice(0, 14)}...`,
       duration: 3500,
     });
   };
@@ -149,18 +170,26 @@ export function GlobalMarketplaceView({
           </div>
         </div>
 
-        {/* Pulsante Impostazioni Wallet Partner Crypto */}
-        <button
-          onClick={() => setShowWalletModal(true)}
-          className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-zinc-900 hover:bg-amber-200 dark:hover:bg-zinc-850 border border-amber-300 dark:border-zinc-700 hover:border-amber-400 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95"
-          title="Imposta il tuo indirizzo wallet USDT per ricevere le commissioni degli ordini"
-        >
-          <Wallet className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-          <span className="truncate max-w-[200px]">
-            Wallet: {walletConfig.payoutWalletAddress.slice(0, 8)}...{walletConfig.payoutWalletAddress.slice(-4)}
-          </span>
-          <Settings className="w-3.5 h-3.5 text-amber-500 dark:text-zinc-400" />
-        </button>
+        {/* Pulsante Impostazioni Wallet Partner Crypto — solo Browser Esterno (non-Pi) */}
+        {!isPiBrowser && (
+          <button
+            onClick={() => setShowWalletModal(true)}
+            className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-zinc-900 hover:bg-amber-200 dark:hover:bg-zinc-850 border border-amber-300 dark:border-zinc-700 hover:border-amber-400 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95"
+            title="Imposta il tuo indirizzo wallet crypto esterno (USDT TRC20/Polygon) per ricevere le commissioni degli ordini"
+          >
+            <Wallet className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+            <span className="truncate max-w-[200px]">
+              Wallet: {(walletConfig.payoutWalletAddress || '').slice(0, 8)}...{(walletConfig.payoutWalletAddress || '').slice(-4)}
+            </span>
+            <Settings className="w-3.5 h-3.5 text-amber-500 dark:text-zinc-400" />
+          </button>
+        )}
+        {isPiBrowser && (
+          <div className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-2">
+            <ShieldCheck className="w-4 h-4" />
+            <span>Pi Browser · Solo pagamenti Pi Network</span>
+          </div>
+        )}
       </div>
 
       {/* Area Ricerca e Filtri per Categoria */}
@@ -414,13 +443,23 @@ export function GlobalMarketplaceView({
                   type="text"
                   value={tempWalletAddress}
                   onChange={(e) => setTempWalletAddress(e.target.value)}
-                  placeholder="Es. TFrw8xP2qM3Zk1B5vE8nH7yJ4cL9wD6sA1..."
-                  className="w-full p-2.5 rounded-xl bg-black border border-zinc-800 text-white font-mono text-xs focus:border-amber-400 focus:outline-none"
+                  placeholder={
+                    walletConfig.network === 'USDT_TRC20'
+                      ? 'Es. TFrw8xP2qM3Zk1B5vE8nH7yJ4cL9wD6sA1...'
+                      : 'Es. 0x71C7656EC7ab88b098defB751B64401f5f6d8976...'
+                  }
+                  className={`w-full p-2.5 rounded-xl bg-black border text-white font-mono text-xs focus:outline-none ${
+                    walletAddressError ? 'border-red-500 focus:border-red-400' : 'border-zinc-800 focus:border-amber-400'
+                  }`}
                   required
                 />
-                <p className="text-[10px] text-zinc-400">
-                  Inserisci l'indirizzo pubblico del tuo Trust Wallet, TronLink o wallet non-custodial.
-                </p>
+                {walletAddressError ? (
+                  <p className="text-[10px] text-red-400">{walletAddressError}</p>
+                ) : (
+                  <p className="text-[10px] text-zinc-400">
+                    Inserisci l&apos;indirizzo pubblico del tuo wallet non-custodial (TRC20 richiede formato T…34, Polygon/EVM richiede 0x…40).
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">

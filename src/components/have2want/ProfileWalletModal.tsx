@@ -278,7 +278,8 @@ export default function ProfileWalletModal({
             {activeTab === 'PI_ADS' && (
               <div className="space-y-2">
                 <p className="text-xs text-zinc-400 text-center">
-                  Questa è l&apos;area ufficiale <strong>Pi Network Ads SDK</strong> per accumulare punti sul tuo Wallet (separata dalle pubblicità commerciali delle attività H2W).
+                  Area <strong>Pi Network Ads SDK</strong> (separata dalle pubblicità commerciali delle attività H2W).
+                  La visualizzazione di annunci non genera punti né conversioni in Pi.
                 </p>
                 <AdRewardHub />
               </div>

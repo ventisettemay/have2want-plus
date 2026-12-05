@@ -22,7 +22,7 @@ import { getCurrentPiAccessToken } from './piSdkService';
 import { httpRequest } from '@/lib/httpClient';
 export interface RewardTransaction {
   id: string;
-  type: 'EARN_REAL_LISTING' | 'EARN_AD_VIEW' | 'EARN_COMMUNITY_ENGAGE' | 'WITHDRAW_PI';
+  type: 'EARN_REAL_LISTING' | 'EARN_COMMUNITY_ENGAGE' | 'WITHDRAW_PI';
   description: string;
   pointsDelta: number;
   piEquivalent?: number;
@@ -50,8 +50,8 @@ export const REWARDS_CONFIG = {
   MIN_WITHDRAWAL_POINTS: 500,
   BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
   EARN_RATES: {
-    QUICK_SPONSOR_AD: 4,
-    BANNER_CLICK: 2,
+    // [H2W-1.1] Nessun punto/ricompensa per la visualizzazione di pubblicità.
+    // La pubblicazione annunci resta completamente gratuita (zero deduzioni punti).
     COMMUNITY_SHARING: 5,
     REAL_LISTING_BASIC: 60,
     REAL_LISTING_VERIFIED: 120,
@@ -389,13 +389,8 @@ export function awardPoints(
   const state = getPioneerRewardsState();
   state.pointsBalance += points;
   state.totalPointsEarned += points;
-  if (actionType === 'QUICK_SPONSOR_AD') {
-    state.adCompletedStreak = (state.adCompletedStreak || 0) + 1;
-  }
 
   const descMap: Record<string, string> = {
-    QUICK_SPONSOR_AD: 'Visione sponsor rapido partner',
-    BANNER_CLICK: 'Interazione con banner territoriale',
     COMMUNITY_SHARING: 'Condivisione con la community locale',
     REAL_LISTING_BASIC: 'Pubblicazione nuovo annuncio reale P2P',
     REAL_LISTING_VERIFIED: 'Pubblicazione annuncio reale verificato con foto e geo',
@@ -406,8 +401,6 @@ export function awardPoints(
     id: 'rew_' + Math.random().toString(36).substring(2, 9),
     type: actionType.startsWith('REAL_LISTING')
       ? 'EARN_REAL_LISTING'
-      : actionType === 'QUICK_SPONSOR_AD'
-      ? 'EARN_AD_VIEW'
       : 'EARN_COMMUNITY_ENGAGE',
     description: customDescription || descMap[actionType] || 'Azione comunitaria completata',
     pointsDelta: points,
@@ -425,7 +418,6 @@ export function awardPoints(
     description: newTx.description,
     txId: newTx.id,
     piEquivalent: newTx.piEquivalent,
-    adCompletedStreakDelta: actionType === 'QUICK_SPONSOR_AD' ? 1 : 0,
   });
 
   return {

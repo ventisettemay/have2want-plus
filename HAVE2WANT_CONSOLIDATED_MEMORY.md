@@ -188,6 +188,29 @@ Commercianti: registrarsi inserzionisti, creare campagne, scegliere cosa pubblic
 
 ---
 
+## REGOLE DEFINITIVE — WALLET & PUBBLICITÀ (architettura Have2Want Plus)
+
+1. **Nessuna ricompensa in punti per la visualizzazione di pubblicità.**
+   - Rimossa la logica di accumulo punti e la conversione `1000 pt = 1π` legata agli ads
+     (`AdRewardHub.tsx`, `TerritorialAdBanner.tsx`, rate `QUICK_SPONSOR_AD`/`BANNER_CLICK` in
+     `communityRewardsService.ts`).
+   - La pubblicazione annunci resta **completamente gratuita** (zero deduzioni punti).
+
+2. **Prelievi / trasferimenti ActionFlow & Compensi — INTATTI.**
+   - Restano attivi `server/piA2uService.ts`, `server/firestoreWalletSync.ts`,
+     `server/idempotencyStore.ts` e `PiNetworkHub.jsx` per trasferire/ricevere i compensi reali
+     generati via ActionFlow e collaborazioni.
+
+3. **Separazione netta Pi Browser vs Browser Esterno.**
+   - `checkIsPiBrowser()` (`piSdkService.ts`) governa i flussi wallet/pagamenti
+     (`PiNetworkHub.jsx`, `GlobalMarketplaceView.tsx`).
+   - **Pi Browser = true**: solo Pi Network; opzioni/wallet crypto esterni non-Pi nascosti/disabilitati.
+   - **Browser Esterno = false**: abilitati anche wallet self-custody USDT con validazione rigorosa:
+     TRC20 `^T[1-9A-HJ-NP-Za-km-z]{33}$` · EVM/Polygon `^0x[a-fA-F0-9]{40}$`
+     (helper `isValidWalletAddress`/`getWalletAddressError` in `globalProductsCatalog.ts`).
+
+---
+
 ## LAVORI DA DEFINIRE (elementi in sospeso)
 I seguenti elementi sono predisposti nel codice ma non ancora completati; restano in fase di definizione e non vanno cancellati:
 - Collegamenti wallet esterni (pagamenti verso wallet terzi): predisposti, da definire.
