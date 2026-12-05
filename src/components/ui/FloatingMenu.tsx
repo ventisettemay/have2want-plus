@@ -53,11 +53,11 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, onExit, ena
 
   return (
     <>
-      {/* X di uscita rapida auto-hide (48x48, z-78 sopra ogni contenuto) */}
+      {/* X di uscita rapida auto-hide — posizionata a sinistra (top-3 left-3) per non sovrapporsi alle X dei modali (top-3 right-3) */}
       <button
         onClick={onExit}
         aria-label="Esci"
-        className={`fixed top-3 right-3 z-[10002] w-12 h-12 rounded-full flex items-center justify-center bg-red-500/90 hover:bg-red-500 text-white shadow-2xl border border-red-400/50 transition-all duration-300 cursor-pointer pointer-events-auto ${
+        className={`fixed top-3 left-3 z-[10002] w-12 h-12 rounded-full flex items-center justify-center bg-red-500/90 hover:bg-red-500 text-white shadow-2xl border border-red-400/50 transition-all duration-300 cursor-pointer pointer-events-auto ${
           exitVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'
         }`}
         title="Esci / Torna alla Home"

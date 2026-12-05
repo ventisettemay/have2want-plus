@@ -394,6 +394,23 @@ const MapView3DContainer = forwardRef(({
     () => resolveCountryData(selectedCountryId)?.code || 'GLOBAL'
   );
 
+  // Chiude tutti i sub-modali aperti prima di aprirne uno nuovo (evita stack 15+ modali z-50)
+  const closeAllSubModals = useCallback(() => {
+    setIsPiHubOpen(false);
+    setIsRewardsHubOpen(false);
+    setIsAdModalOpen(false);
+    setIsVoiceChatOpen(false);
+    setIsEmergencyModalOpen(false);
+    setIsCarpoolModalOpen(false);
+    setIsCraftMemoryOpen(false);
+    setSelectedExternalPlace(null);
+    setScientificSatellite(null);
+    setSelectedMerchantModal(null);
+    setShowCreativeStudio(false);
+    setShowVideoCreator(false);
+    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
+  }, [onActiveSatelliteChannelChange]);
+
   useEffect(() => {
     const unsubscribe = subscribeToCloudShops((cloudShops) => {
       if (cloudShops && cloudShops.length > 0) {
@@ -932,6 +949,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🌦️ METEOSAT-3G: Telemetria e Nubi Disattivate', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('WEATHER');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('WEATHER');
                     toast.success('🌦️ METEOSAT-3G: Telemetria Meteo e Nubi Attivate');
@@ -945,6 +963,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🗺️ MAP-COMPOSITE: Navigazione Unificata Disattivata', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('MAP');
                     setLodLevel('URBANO_3D');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('MAP');
@@ -959,6 +978,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🎮 ACTIONFLOW-CORE: ActionFlow Hub Disattivato', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('ACTIONFLOW');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('ACTIONFLOW');
                     toast.success('🎮 ACTIONFLOW-CORE: ActionFlow Hub Attivato');
@@ -972,6 +992,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🌾 SENTINEL-2: Filtro Produttori Km 0 Disattivato', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('KMZERO');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('KMZERO');
                     toast.success('🌾 SENTINEL-2: Botteghe e Produttori Km 0 Attivati');
@@ -987,6 +1008,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🎙️ STARLINK-COMM: Canale Chat Pioneer Disattivato', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('CHAT');
                     setIsVoiceChatOpen(true);
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('CHAT');
@@ -1000,6 +1022,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🌐 TELSTAR 19V: Marketplace Interno Chiuso', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('SUPERMARKET');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('SUPERMARKET');
                     toast.success('🌐 TELSTAR 19V: PRODOTTI DEL MONDO — Marketplace Interno Attivo');
@@ -1012,6 +1035,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🛒 GATEWAY-RELAIS: Marketplace Esterni Chiusi', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('EXTERNAL');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('EXTERNAL');
                     toast.success('🛒 GATEWAY-RELAIS: MARKETPLACE ESTERNI — eBay/Amazon Attivi');
@@ -1025,6 +1049,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🏪 INTELSAT-40E: Creazione Pubblicità Disattivata', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('BUSINESS_ADS');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('BUSINESS_ADS');
                     toast.success('🏪 INTELSAT-40E: CREAZIONE PUBBLICITÀ — Vetrine Sponsorizzate + AI Attive');
@@ -1040,6 +1065,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🆘 COSPAS-SARSAT: Soccorso Disattivato', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('EMERGENCY');
                     setIsEmergencyModalOpen(true);
                     setIsCarpoolModalOpen(false);
@@ -1055,6 +1081,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('⚡ DEFIANCE-CORE: Defiance Pulse Disattivato', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('DEFIANCE_PULSE');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('DEFIANCE_PULSE');
                     toast.success('⚡ DEFIANCE-CORE: DEFIANCE PULSE — Creator, Music, Video, Promotion Attivo');
@@ -1070,6 +1097,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('📢 CREATOR-ADS: Area Pubblicità Disattivata', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('CREATOR_ADS');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('CREATOR_ADS');
                     toast.success('📢 CREATOR-ADS: Area Pubblicità VIP Attiva');
@@ -1083,6 +1111,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🏪 PUBLISH-STORE: Vetrina Pubblica Disattivata', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('PUBLISH_STORE');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('PUBLISH_STORE');
                     toast.success('🏪 PUBLISH-STORE: Vetrina Pubblica Attiva');
@@ -1096,6 +1125,7 @@ const MapView3DContainer = forwardRef(({
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
                     toast.info('🏭 SUPPLY-COMPARE: Confronto Fornitori Disattivato', { duration: 1800 });
                   } else {
+                    closeAllSubModals();
                     setActiveSatellite('SUPPLY_COMPARE');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('SUPPLY_COMPARE');
                     toast.success('🏭 SUPPLY-COMPARE: Prodotti, Servizi, Filiere e Fornitori a Confronto Attivo');
@@ -1220,7 +1250,7 @@ const MapView3DContainer = forwardRef(({
           <div className="relative">
             <button
               onClick={() => setHandshakeListing(null)}
-              className="absolute -top-3 -right-3 z-10 p-2 rounded-full bg-[#070b19] hover:bg-slate-800 text-slate-200 border border-slate-700 shadow-xl cursor-pointer"
+              className="absolute -top-3 -right-3 z-30 p-2 rounded-full bg-[#070b19] hover:bg-slate-800 text-slate-200 border border-slate-700 shadow-xl cursor-pointer"
             >
               ✕
             </button>

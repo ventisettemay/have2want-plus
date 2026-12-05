@@ -887,7 +887,7 @@ function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
   const [published, setPublished] = useState(false);
 
   return isMerchant ? (
-    <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-amber-500/40 bg-gradient-to-br from-amber-950/90 to-zinc-950/95 p-3 shadow-2xl">
+    <div className="fixed top-12 right-4 z-20 w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-amber-500/40 bg-gradient-to-br from-amber-950/90 to-zinc-950/95 p-3 shadow-2xl">
       <div className="flex items-center gap-1.5 mb-1">
         <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-amber-300 border border-amber-500/40">VIP</span>
         <span className="text-[10px] text-amber-200/80 uppercase tracking-wider">Commerciante</span>
@@ -897,7 +897,7 @@ function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
     </div>
   ) : (
     <>
-      <div className="fixed top-12 right-4 z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl space-y-2">
+      <div className="fixed top-12 right-4 z-20 w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-black text-white">Accesso Creatore · Gratis</span>
           <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${unlocked ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-zinc-800 text-zinc-400 border-zinc-700'}`}>
@@ -932,7 +932,7 @@ function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
           </>
         )}
       </div>
-      <AdBannerSlot placement="creator-access" variant="inline" className="fixed bottom-4 left-4 z-[60] w-72 max-w-[calc(100vw-2rem)]" />
+      <AdBannerSlot placement="creator-access" variant="inline" className="fixed bottom-4 left-4 z-20 w-72 max-w-[calc(100vw-2rem)]" />
       {unlockedAd.overlay}
       {finalAd.overlay}
     </>
