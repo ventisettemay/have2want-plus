@@ -1,7 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useMemo } from "react";
 import {
-  Search,
   Plus,
   MapPin,
   Sparkles,
@@ -11,35 +10,28 @@ import {
   ArrowRight,
   ArrowLeft,
   X,
-  Mic,
-  MicOff,
   GraduationCap,
   Wrench,
   Car,
   Home,
   Laptop,
   Shirt,
-  MessageSquare,
   Globe,
   ChevronDown,
-  FlaskConical,
   CheckCircle2,
   Filter,
+  FlaskConical,
   ArrowRightLeft
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  getCachedPiMarketData,
-  PI_COMMUNITY_BASELINE_EUR,
-  PI_COMMUNITY_BASELINE_USD
-} from "@/lib/piRealPriceService";
+import { getCachedPiMarketData, PI_COMMUNITY_BASELINE_EUR } from "@/lib/piRealPriceService";
 import {
   HaveWantListing,
   InteractionIntent,
+  PioneerUser,
   RealCategoryKey,
   RealSubcategoryKey,
-  PioneerUser,
   AbuseReportPayload,
   ListingDetailItem
 } from "../types";
@@ -57,7 +49,6 @@ import MarketplaceOrderModal from "@/components/have2want/MarketplaceOrderModal"
 import MarketplaceOrdersModal from "@/components/have2want/MarketplaceOrdersModal";
 import { ListingExpiryManager } from "@/components/have2want/ListingExpiryManager";
 import { GlobalSearchBar } from "@/components/GlobalSearchBar";
-import { CommerceShop } from "@/types";
 
 export type SectionKey = 'VENDO' | 'SCAMBIO' | 'CERCO' | 'TRASFERTE' | 'SERVIZI' | 'LIBRI' | 'ESTERNI' | 'ALL';
 

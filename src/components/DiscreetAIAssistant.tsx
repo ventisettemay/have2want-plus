@@ -9,16 +9,12 @@ import {
   MicOff,
   Navigation,
   ArrowRight,
-  Info,
-  CheckCircle2,
   AlertCircle,
   Camera,
-  ImagePlus,
-  X,
-  Paperclip
+  X
 } from "lucide-react";
 import { HaveWantListing, SalvavatuttoGuide } from "../types";
-import { classifyIntent, processTestnetRequest, ProcessedProduct, IntentResult } from "../lib/testnetEngine";
+import { classifyIntent, ProcessedProduct, IntentResult } from "../lib/testnetEngine";
 
 import { httpRequest } from '@/lib/httpClient';
 interface DiscreetAIAssistantProps {

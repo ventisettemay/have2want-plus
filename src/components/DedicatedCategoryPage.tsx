@@ -3,30 +3,15 @@ import React, { useState, useMemo } from 'react';
 import {
   ArrowLeft,
   Search,
-  Filter,
   Plus,
   MapPin,
-  ShieldCheck,
   Coins,
   HeartHandshake,
-  Sparkles,
-  SlidersHorizontal,
-  X,
-  CheckCircle2,
-  Calendar,
-  Layers,
-  Wrench,
-  Hammer,
-  Store,
-  Home,
-  Car,
-  Laptop,
-  Shirt,
-  GraduationCap
+  Sparkles
 } from 'lucide-react';
 import { HaveWantListing, PioneerUser } from '../types';
 import { REAL_CATEGORIES_MATRIX, getCategoryDefinition } from '../categories';
-import { RotatingCategoryBar, ROTATING_BAR_ITEMS, RotatingBarItem } from './RotatingCategoryBar';
+import { RotatingCategoryBar } from './RotatingCategoryBar';
 
 interface DedicatedCategoryPageProps {
   categoryKey: string;

@@ -1,17 +1,15 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
+import { vaultGet, vaultSet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
   ShieldAlert,
   ShieldCheck,
   Scale,
-  Stethoscope,
   Lock,
   Globe2,
   CheckCircle2,
   AlertTriangle,
-  FileCheck,
   Sparkles,
   ArrowRight,
   UserCheck,
@@ -21,8 +19,6 @@ import {
   Mic,
   Building2,
   Handshake,
-  HelpCircle,
-  ExternalLink,
   ChevronRight,
   Info,
   Smartphone,
@@ -33,7 +29,6 @@ import { LegalShieldAgreement } from "../types";
 import { AuthorshipCertificateModal, AUTHORSHIP_DATA } from "./AuthorshipCertificateModal";
 import {
   INTERNATIONAL_COMPLIANCE_COUNTRIES,
-  CountryComplianceLaw,
   getCountryCompliance
 } from "../data/internationalCompliance";
 import {

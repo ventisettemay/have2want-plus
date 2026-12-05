@@ -1,6 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useRef } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
   Plus,
   X,
@@ -9,35 +9,26 @@ import {
   Sparkles,
   MapPin,
   GraduationCap,
-  Image as ImageIcon,
   CheckCircle2,
-  BookOpen,
   Mic,
-  MicOff,
-  Upload,
   Camera,
   Trash2,
   FlaskConical,
   Globe,
-  ArrowRightLeft,
-  Video
+  ArrowRightLeft
 } from "lucide-react";
 import {
   HaveWantListing,
   InteractionIntent,
+  PioneerUser,
   RealCategoryKey,
-  RealSubcategoryKey,
-  PioneerUser
+  RealSubcategoryKey
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
 import { publishProductApi } from "../lib/testnetEngine";
 import { publishListingToCloud } from "../lib/firestoreService";
-import {
-  getCachedPiMarketData,
-  PI_COMMUNITY_BASELINE_EUR,
-  PI_COMMUNITY_BASELINE_USD
-} from "../lib/piRealPriceService";
+import { getCachedPiMarketData } from "../lib/piRealPriceService";
 import { findCountryByNameOrCode, isValidCoord, WORLD_COUNTRIES } from "../lib/worldAtlas";
 import { useRewardedAd } from "../components/ads/AdBannerSlot";
 import type { SponsoredBusiness } from "../components/ads/AdBannerSlot";

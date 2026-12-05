@@ -1,4 +1,4 @@
-import { vaultGet, vaultSet } from '@/lib/vaultStorage';
+import { vaultSet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -23,7 +23,7 @@ import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiMo
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { TerritorialAdBanner } from '@/components/have2want/TerritorialAdBanner';
-import { CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
+
 import PiChatUnifiedHub from '@/components/have2want/PiChatUnifiedHub';
 import DefiancePulseHub, { AI_DEMO_CONTENT } from '@/components/have2want/DefiancePulseHub';
 import BusinessSponsorModal from '@/components/have2want/BusinessSponsorModal';
@@ -31,6 +31,7 @@ import VetrinaKmZero from '@/components/have2want/VetrinaKmZero';
 import { GlobalMarketplaceView } from '@/components/have2want/GlobalMarketplaceView';
 import PioneerRewardsHubModal from '@/components/have2want/PioneerRewardsHubModal';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
+import { CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
 import {
   findCountryByNameOrCode,
   WORLD_COUNTRIES,
