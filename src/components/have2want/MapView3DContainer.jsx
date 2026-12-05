@@ -40,6 +40,8 @@ import { getCachedPiRealPrice, PI_REAL_PRICE_EUR } from '@/lib/piRealPriceServic
 import { filterVisibleListings, setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 import { publishShopToCloud, subscribeToCloudShops } from '@/lib/firestoreService';
 import { SATELLITE_TO_CHANNEL } from '@/lib/satelliteModularEngine';
+import { SupplyCompareHub } from './SupplyCompareHub';
+import { getPhysicalSupplyNodes } from '@/lib/supplyChainCatalog';
 import MerchantDetailModal from './MerchantDetailModal';
 import StrettaDiMano from './StrettaDiMano';
 import { toast } from 'sonner';
@@ -662,6 +664,28 @@ const MapView3DContainer = forwardRef(({
         const txt = ((item.category || '') + ' ' + (item.title || '')).toLowerCase();
         return txt.includes('missione') || txt.includes('ricompens') || txt.includes('azione') || txt.includes('premio');
       });
+    } else if (activeSatellite === 'SUPPLY_COMPARE') {
+      // SUPPLY_COMPARE: escludi negozi tradizionali e annunci del Marketplace Interno.
+      // Mostra SOLO fabbriche, stabilimenti e distributori diretti nel mondo.
+      // Le aree digitali (Assicurazioni/Banche/Carte, Energia/Bollette/Telefonia) non hanno nodi fisici → [].
+      result = getPhysicalSupplyNodes().map((node) => ({
+        id: node.id,
+        title: node.realManufacturerOrProvider,
+        description: node.referenceComparison,
+        have_description: node.referenceComparison,
+        want_description: node.categoryLabel,
+        category: 'supply_compare',
+        subcategory: node.branch,
+        source: 'SUPPLY_CHAIN',
+        originType: 'SUPPLY_CHAIN',
+        intent: 'FORNITORE_DIRETTO',
+        action_type: 'vendo',
+        isSupplyNode: true,
+        lat: node.lat,
+        lng: node.lng,
+        city: node.countryOfOrigin,
+        author: { name: node.realManufacturerOrProvider, city: node.countryOfOrigin },
+      }));
     }
 
     return result;
@@ -672,7 +696,7 @@ const MapView3DContainer = forwardRef(({
   // KM0 → solo produttori/mercanti KM0. Viste generali (MONDO, BUSINESS_ADS, MAP, SUPERMARKET, null) → tutti.
   const visibleSponsoredBusinesses = useMemo(() => {
     const ch = (activeSatellite || '').toUpperCase();
-    const noMerchantChannels = ['WEATHER', 'METEO', 'EMERGENCY', 'CHAT', 'DEFIANCE_PULSE', 'ACTIONFLOW', 'EXTERNAL'];
+    const noMerchantChannels = ['WEATHER', 'METEO', 'EMERGENCY', 'CHAT', 'DEFIANCE_PULSE', 'ACTIONFLOW', 'EXTERNAL', 'SUPPLY_COMPARE'];
     const list = Array.isArray(sponsoredBusinesses) ? sponsoredBusinesses : [];
     if (noMerchantChannels.includes(ch)) return [];
     if (ch === 'KMZERO' || ch === 'KM0') {
@@ -1062,6 +1086,19 @@ const MapView3DContainer = forwardRef(({
                     setActiveSatellite('PUBLISH_STORE');
                     if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('PUBLISH_STORE');
                     toast.success('🏪 PUBLISH-STORE: Vetrina Pubblica Attiva');
+                  }
+                  break;
+
+                case 'SUPPLY_COMPARE_SAT':
+                case 'SUPPLY_COMPARE':
+                  if (activeSatellite === 'SUPPLY_COMPARE') {
+                    setActiveSatellite(null);
+                    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange(null);
+                    toast.info('🏭 SUPPLY-COMPARE: Confronto Fornitori Disattivato', { duration: 1800 });
+                  } else {
+                    setActiveSatellite('SUPPLY_COMPARE');
+                    if (onActiveSatelliteChannelChange) onActiveSatelliteChannelChange('SUPPLY_COMPARE');
+                    toast.success('🏭 SUPPLY-COMPARE: Prodotti, Servizi, Filiere e Fornitori a Confronto Attivo');
                   }
                   break;
 
@@ -1557,6 +1594,7 @@ const MapView3DContainer = forwardRef(({
             BUSINESS_ADS: 'BUSINESS_ADS',
             ACTIONFLOW: 'ACTIONFLOW',
             DEFIANCE_PULSE: 'DEFIANCE_PULSE',
+            SUPPLY_COMPARE: 'SUPPLY_COMPARE',
           };
           const targetChannel = CHANNEL_MAP[satId] || satId;
           setActiveSatellite(targetChannel);
@@ -1761,6 +1799,12 @@ const MapView3DContainer = forwardRef(({
             publishShopToCloud(shop);
             handleCloseSatelliteModal();
           }}
+        />
+      )}
+      {activeSatellite === 'SUPPLY_COMPARE' && (
+        <SupplyCompareHub
+          onBack={handleCloseSatelliteModal}
+          currentUser={currentProfile}
         />
       )}
       {(activeSatellite === 'WEATHER' || activeSatellite === 'METEO') && (

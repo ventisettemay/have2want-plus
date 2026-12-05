@@ -183,6 +183,16 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     isPhysicalSpacecraft: false,
     nonPhysicalReason:
       'Canale logico HAVE2WANT (Vetrina Pubblica): nessun satellite fisico associato su NORAD/CelesTrak.',
+  },
+  SUPPLY_COMPARE_SAT: {
+    satelliteId: 'SUPPLY_COMPARE_SAT',
+    noradId: null,
+    officialName: 'SUPPLY-COMPARE (Prodotti & Servizi / Fornitori & Filiere)',
+    operator: 'HAVE2WANT Network',
+    orbitRegime: 'LOGICAL',
+    isPhysicalSpacecraft: false,
+    nonPhysicalReason:
+      'Canale logico HAVE2WANT (Confronto Fornitori & Filiere): nessun satellite fisico associato su NORAD/CelesTrak.',
   }
 };
 

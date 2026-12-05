@@ -188,6 +188,30 @@ Commercianti: registrarsi inserzionisti, creare campagne, scegliere cosa pubblic
 
 ---
 
+## SATELLITE SUPPLY_COMPARE — Prodotti & Servizi / Fornitori & Filiere
+
+- Nuovo satellite **`SUPPLY_COMPARE_SAT`** (relay logico, colore teal `#14b8a6`, orbita dedicata,
+  separato da `KM0_SAT` e `EXTERNAL_MARKET_SAT`) registrato in `satelliteModularEngine.ts`
+  (`SatelliteId`, `INITIAL_SATELLITES_CATALOG`, `SATELLITE_TO_CHANNEL`, `SATELLITE_TO_COMPONENT`,
+  `CHANNEL_TO_COLOR`, preset `SOLO_MERCATI`) e in `satelliteTrackingService.ts`
+  (`TRACKABLE_SATELLITES_METADATA`). Visibile/cliccabile sul globo (`Globo3D.jsx`, data-driven)
+  e nel selettore orbitale (`OrbitalSatellitesHub.tsx`).
+- Motore dati dedicato `src/lib/supplyChainCatalog.ts`: tipo `RealIdentityComparisonItem`
+  (dati oggettivi/verificabili, zero prezzi inventati, zero termini diffamatori) con
+  `branch` (5 Aree), `sourceType`, `countryOfOrigin`, `realManufacturerOrProvider`,
+  `technicalCodeOrId`, `referenceComparison`, `requiresPiCompliantOnly`. Lookup EAN on-demand
+  `lookupOpenFoodFactsByEan()` (Open Food Facts, cache 24h, zero peso dispositivo).
+- Pagina `src/components/have2want/SupplyCompareHub.tsx` (titolo/subtitle multi-lingua via
+  `LanguageContext`): selettore 5 Aree, ricerca EAN/OEM/Servizio, scheda *Reale Identità a
+  Confronto*, form *Richiedi Confronto Diretto*. Rispetta `checkIsPiBrowser()` (in Pi Browser
+  solo servizi conformi Pi; servizi bancari/carte/crypto non-Pi nascosti).
+- Regola PIN: con `SUPPLY_COMPARE` attivo il globo mostra solo fabbriche/stabilimenti/distributori
+  diretti (`getPhysicalSupplyNodes`); aree digitali (Assicurazioni/Banche/Carte, Energia/Bollette/
+  Telefonia) → `[]`. Esclusi negozi tradizionali e annunci Marketplace Interno
+  (`MapView3DContainer.jsx`, `Urbano3D.jsx`).
+
+---
+
 ## REGOLE DEFINITIVE — WALLET & PUBBLICITÀ (architettura Have2Want Plus)
 
 1. **Nessuna ricompensa in punti per la visualizzazione di pubblicità.**

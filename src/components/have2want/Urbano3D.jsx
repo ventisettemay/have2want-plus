@@ -290,7 +290,7 @@ export default function Urbano3D({
     });
     let list = Array.from(merged.values());
     const ch = (activeChannel || '').toUpperCase();
-    const noMerchantChannels = ['WEATHER', 'METEO', 'EMERGENCY', 'CHAT', 'DEFIANCE_PULSE', 'ACTIONFLOW', 'EXTERNAL'];
+    const noMerchantChannels = ['WEATHER', 'METEO', 'EMERGENCY', 'CHAT', 'DEFIANCE_PULSE', 'ACTIONFLOW', 'EXTERNAL', 'SUPPLY_COMPARE'];
     if (noMerchantChannels.includes(ch)) {
       list = [];
     } else if (ch === 'KMZERO' || ch === 'KM0') {
@@ -1506,6 +1506,7 @@ export default function Urbano3D({
       { id: 'CHAT', label: 'Chat', icon: '💬', color: CHANNEL_TO_COLOR.CHAT || '#22c55e' },
       { id: 'EXTERNAL', label: 'Mercato Esterno', icon: '🌐', color: CHANNEL_TO_COLOR.EXTERNAL || '#f97316' },
       { id: 'PUBLISH_STORE', label: 'Vetrine', icon: '🏪', color: CHANNEL_TO_COLOR.PUBLISH_STORE || '#8b5cf6' },
+      { id: 'SUPPLY_COMPARE', label: 'Fornitori & Filiere', icon: '🏭', color: CHANNEL_TO_COLOR.SUPPLY_COMPARE || '#14b8a6' },
     ];
 
     // Pulisci marker satelliti esistenti

@@ -13,6 +13,7 @@ import BusinessSponsorModal from './BusinessSponsorModal';
 import CreativeStudio from './CreativeStudio';
 import DefiancePulseHub from './DefiancePulseHub';
 import { ActionFlowHubModal } from './ActionFlowHubModal';
+import { SupplyCompareHub } from './SupplyCompareHub';
 import { RegisterShopModal } from '@/components/RegisterShopModal';
 import Urbano3D from './Urbano3D';
 import { SatelliteId, satelliteEngine, SATELLITE_TO_CHANNEL, SATELLITE_TO_COMPONENT } from '@/lib/satelliteModularEngine';
@@ -44,6 +45,7 @@ type ChannelId =
   | 'DEFIANCE_PULSE'
   | 'CREATOR_ADS'
   | 'PUBLISH_STORE'
+  | 'SUPPLY_COMPARE'
   | null;
 
 interface ChannelWrapperProps {
@@ -251,6 +253,16 @@ export default function OrbitalSatellitesHub({
       badge: 'VETRINA PUBBLICA',
       badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
     },
+    {
+      id: 'SUPPLY_COMPARE' as const,
+      satId: 'SUPPLY_COMPARE_SAT' as SatelliteId,
+      name: 'Prodotti & Servizi / Fornitori & Filiere',
+      desc: 'Confronto oggettivo di prodotti, servizi, filiere e fornitori diretti nel mondo (fabbriche, stabilimenti, distributori diretti)',
+      icon: Building2Icon,
+      color: 'from-teal-500 to-emerald-600',
+      badge: 'Fornitori Diretti',
+      badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+    },
   ];
 
   const handleChannelClick = (chan: typeof channels[0]) => {
@@ -274,7 +286,7 @@ export default function OrbitalSatellitesHub({
               ? 'bg-[#00ff66] text-black border-[#00ff66] shadow-[#00ff66]/20'
               : 'bg-zinc-950/90 hover:bg-zinc-900 text-white border-zinc-700/80 hover:border-zinc-500'
           }`}
-          title="Canali Territoriali: 11 Satelliti Ufficiali"
+          title="Canali Territoriali: 12 Satelliti Ufficiali"
         >
           <span className="relative flex h-2.5 w-2.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00ff66] opacity-75"></span>
@@ -291,7 +303,7 @@ export default function OrbitalSatellitesHub({
                 <span className="text-base">🌐</span>
                 <div>
                   <h4 className="text-xs font-black text-white uppercase tracking-wider">Canali & Servizi Territoriali</h4>
-                  <p className="text-[10px] text-zinc-400">11 Satelliti Ufficiali</p>
+                  <p className="text-[10px] text-zinc-400">12 Satelliti Ufficiali</p>
                 </div>
               </div>
               <button
@@ -320,7 +332,7 @@ export default function OrbitalSatellitesHub({
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-black text-white">CONTROLLO FLOTTA 11 SATELLITI</span>
+                      <span className="text-xs font-black text-white">CONTROLLO FLOTTA 12 SATELLITI</span>
                       <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-emerald-400 text-black">9 PRESET</span>
                     </div>
                     <p className="text-[10px] text-zinc-300">Interruttori ON/OFF, Ispezione 3D, orbite ed azionamenti</p>
@@ -523,6 +535,13 @@ export default function OrbitalSatellitesHub({
       {activeChannel === 'PUBLISH_STORE' && (
         <ChannelWrapper title="PUBLISH & STORE — VETRINA PUBBLICA" icon="🏪" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
           <RegisterShopModal isOpen={true} onClose={() => setActiveChannel(null)} onRegister={() => setActiveChannel(null)} />
+        </ChannelWrapper>
+      )}
+
+      {/* CANALE: SUPPLY_COMPARE — Prodotti & Servizi / Fornitori & Filiere */}
+      {activeChannel === 'SUPPLY_COMPARE' && (
+        <ChannelWrapper title="PRODOTTI & SERVIZI / FORNITORI & FILIERE" icon="🏭" color="teal" onClose={() => setActiveChannel(null)} inline={inline}>
+          <SupplyCompareHub onBack={() => setActiveChannel(null)} currentUser={currentUser} />
         </ChannelWrapper>
       )}
 
