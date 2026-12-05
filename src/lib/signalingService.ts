@@ -7,6 +7,7 @@ import { buildApiUrl } from './apiConfig';
 import { getDynamicIceServers } from './turnService';
 import { getCurrentPiAccessToken, setCurrentPiAccessToken } from './piSdkService';
 
+import { httpRequest } from '@/lib/httpClient';
 export type SignalType = 'offer' | 'answer' | 'ice-candidate';
 
 export interface SignalPayload {
@@ -71,7 +72,7 @@ export async function createCall(
 ): Promise<CreateCallResponse> {
   let res: Response;
   try {
-    res = await fetch(buildApiUrl('/api/calls'), {
+    res = await httpRequest(buildApiUrl('/api/calls'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -101,7 +102,7 @@ export async function sendSignal(
 ): Promise<SignalResponse> {
   let res: Response;
   try {
-    res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signal`), {
+    res = await httpRequest(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signal`), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -129,7 +130,7 @@ export async function getSignals(
 ): Promise<GetSignalsResponse> {
   let res: Response;
   try {
-    res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signaling`), {
+    res = await httpRequest(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}/signaling`), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${piAccessToken}`,
@@ -157,7 +158,7 @@ export async function updateCallStatus(
 ): Promise<CallStatusResponse> {
   let res: Response;
   try {
-    res = await fetch(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}`), {
+    res = await httpRequest(buildApiUrl(`/api/calls/${encodeURIComponent(callId)}`), {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',

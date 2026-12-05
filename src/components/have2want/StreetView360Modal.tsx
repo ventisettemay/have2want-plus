@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { isValidCoord } from '@/lib/worldAtlas';
 import { calculateRealRoute } from '@/lib/routingService';
 
+import { httpRequest } from '@/lib/httpClient';
 interface StreetView360ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -70,7 +71,7 @@ export default function StreetView360Modal({
       try {
         const delta = 0.002;
         const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
-        const res = await fetch(
+        const res = await httpRequest(
           `https://graph.mapillary.com/images?access_token=${mapillaryToken}&fields=id&bbox=${bbox}&limit=1`,
           { headers: { Accept: 'application/json' } }
         );
@@ -108,7 +109,7 @@ export default function StreetView360Modal({
       try {
         const delta = 0.002;
         const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
-        const res = await fetch(`https://api.panoramax.xyz/api/search?bbox=${bbox}&limit=1`, {
+        const res = await httpRequest(`https://api.panoramax.xyz/api/search?bbox=${bbox}&limit=1`, {
           headers: { Accept: 'application/json' },
         });
         if (res.ok) {
@@ -139,7 +140,7 @@ export default function StreetView360Modal({
     let isMounted = true;
     async function resolveRealStreet() {
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, {
+        const res = await httpRequest(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, {
           headers: { 'Accept': 'application/json' }
         });
         if (res.ok) {

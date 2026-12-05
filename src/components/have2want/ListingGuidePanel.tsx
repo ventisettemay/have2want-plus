@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+import { httpRequest } from '@/lib/httpClient';
 export type GuideMode = 'beginner' | 'expert';
 
 export interface GuideStep {
@@ -59,7 +60,7 @@ const DEFAULT_DRAFT_KEY = 'h2w_listing_draft';
 
 async function defaultConfirmBackend(): Promise<boolean> {
   try {
-    const res = await fetch('/api/health', { method: 'GET' });
+    const res = await httpRequest('/api/health', { method: 'GET' });
     return !!res && res.ok;
   } catch {
     return false;

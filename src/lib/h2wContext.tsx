@@ -39,7 +39,7 @@ interface H2WProviderProps {
   children: React.ReactNode;
 }
 
-const STORAGE_KEYS = {
+const STORAGE_PREF_NAMES = {
   DAILY: "h2w_daily",
   WEEKLY: "h2w_weekly",
   MONTHLY: "h2w_monthly",
@@ -122,14 +122,14 @@ export function H2WProvider({ children }: H2WProviderProps) {
 
   const [h2wDaily, setH2wDaily] = useState<number>(() => {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEYS.DAILY);
-      const resetTs = parseInt(localStorage.getItem(STORAGE_KEYS.DAILY_RESET) || "0", 10);
+      const stored = localStorage.getItem(STORAGE_PREF_NAMES.DAILY);
+      const resetTs = parseInt(localStorage.getItem(STORAGE_PREF_NAMES.DAILY_RESET) || "0", 10);
       if (stored && resetTs && !isNewDay(resetTs)) {
         return parseInt(stored, 10);
       }
       if (resetTs && isNewDay(resetTs)) {
-        localStorage.setItem(STORAGE_KEYS.DAILY, "0");
-        localStorage.setItem(STORAGE_KEYS.DAILY_RESET, getNowTs().toString());
+        localStorage.setItem(STORAGE_PREF_NAMES.DAILY, "0");
+        localStorage.setItem(STORAGE_PREF_NAMES.DAILY_RESET, getNowTs().toString());
       }
       return 0;
     }
@@ -138,14 +138,14 @@ export function H2WProvider({ children }: H2WProviderProps) {
 
   const [h2wWeekly, setH2wWeekly] = useState<number>(() => {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEYS.WEEKLY);
-      const resetTs = parseInt(localStorage.getItem(STORAGE_KEYS.WEEKLY_RESET) || "0", 10);
+      const stored = localStorage.getItem(STORAGE_PREF_NAMES.WEEKLY);
+      const resetTs = parseInt(localStorage.getItem(STORAGE_PREF_NAMES.WEEKLY_RESET) || "0", 10);
       if (stored && resetTs && !isNewWeek(resetTs)) {
         return parseInt(stored, 10);
       }
       if (resetTs && isNewWeek(resetTs)) {
-        localStorage.setItem(STORAGE_KEYS.WEEKLY, "0");
-        localStorage.setItem(STORAGE_KEYS.WEEKLY_RESET, getNowTs().toString());
+        localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY, "0");
+        localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY_RESET, getNowTs().toString());
       }
       return 0;
     }
@@ -154,14 +154,14 @@ export function H2WProvider({ children }: H2WProviderProps) {
 
   const [h2wMonthly, setH2wMonthly] = useState<number>(() => {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEYS.MONTHLY);
-      const resetTs = parseInt(localStorage.getItem(STORAGE_KEYS.MONTHLY_RESET) || "0", 10);
+      const stored = localStorage.getItem(STORAGE_PREF_NAMES.MONTHLY);
+      const resetTs = parseInt(localStorage.getItem(STORAGE_PREF_NAMES.MONTHLY_RESET) || "0", 10);
       if (stored && resetTs && !isNewMonth(resetTs)) {
         return parseInt(stored, 10);
       }
       if (resetTs && isNewMonth(resetTs)) {
-        localStorage.setItem(STORAGE_KEYS.MONTHLY, "0");
-        localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, getNowTs().toString());
+        localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY, "0");
+        localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY_RESET, getNowTs().toString());
       }
       return 0;
     }
@@ -185,43 +185,43 @@ export function H2WProvider({ children }: H2WProviderProps) {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.DAILY, h2wDaily.toString());
-    localStorage.setItem(STORAGE_KEYS.DAILY_RESET, getNowTs().toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.DAILY, h2wDaily.toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.DAILY_RESET, getNowTs().toString());
   }, [h2wDaily]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.WEEKLY, h2wWeekly.toString());
-    localStorage.setItem(STORAGE_KEYS.WEEKLY_RESET, getNowTs().toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY, h2wWeekly.toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY_RESET, getNowTs().toString());
   }, [h2wWeekly]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.MONTHLY, h2wMonthly.toString());
-    localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, getNowTs().toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY, h2wMonthly.toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY_RESET, getNowTs().toString());
   }, [h2wMonthly]);
 
   useEffect(() => {
     const interval = setInterval(() => {
       const now = getNowTs();
 
-      const dailyResetTs = parseInt(localStorage.getItem(STORAGE_KEYS.DAILY_RESET) || "0", 10);
+      const dailyResetTs = parseInt(localStorage.getItem(STORAGE_PREF_NAMES.DAILY_RESET) || "0", 10);
       if (dailyResetTs && isNewDay(dailyResetTs)) {
         setH2wDaily(0);
-        localStorage.setItem(STORAGE_KEYS.DAILY, "0");
-        localStorage.setItem(STORAGE_KEYS.DAILY_RESET, now.toString());
+        localStorage.setItem(STORAGE_PREF_NAMES.DAILY, "0");
+        localStorage.setItem(STORAGE_PREF_NAMES.DAILY_RESET, now.toString());
       }
 
-      const weeklyResetTs = parseInt(localStorage.getItem(STORAGE_KEYS.WEEKLY_RESET) || "0", 10);
+      const weeklyResetTs = parseInt(localStorage.getItem(STORAGE_PREF_NAMES.WEEKLY_RESET) || "0", 10);
       if (weeklyResetTs && isNewWeek(weeklyResetTs)) {
         setH2wWeekly(0);
-        localStorage.setItem(STORAGE_KEYS.WEEKLY, "0");
-        localStorage.setItem(STORAGE_KEYS.WEEKLY_RESET, now.toString());
+        localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY, "0");
+        localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY_RESET, now.toString());
       }
 
-      const monthlyResetTs = parseInt(localStorage.getItem(STORAGE_KEYS.MONTHLY_RESET) || "0", 10);
+      const monthlyResetTs = parseInt(localStorage.getItem(STORAGE_PREF_NAMES.MONTHLY_RESET) || "0", 10);
       if (monthlyResetTs && isNewMonth(monthlyResetTs)) {
         setH2wMonthly(0);
-        localStorage.setItem(STORAGE_KEYS.MONTHLY, "0");
-        localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, now.toString());
+        localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY, "0");
+        localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY_RESET, now.toString());
       }
     }, 60000);
 
@@ -259,20 +259,20 @@ export function H2WProvider({ children }: H2WProviderProps) {
 
   const resetDaily = useCallback(() => {
     setH2wDaily(0);
-    localStorage.setItem(STORAGE_KEYS.DAILY, "0");
-    localStorage.setItem(STORAGE_KEYS.DAILY_RESET, getNowTs().toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.DAILY, "0");
+    localStorage.setItem(STORAGE_PREF_NAMES.DAILY_RESET, getNowTs().toString());
   }, []);
 
   const resetWeekly = useCallback(() => {
     setH2wWeekly(0);
-    localStorage.setItem(STORAGE_KEYS.WEEKLY, "0");
-    localStorage.setItem(STORAGE_KEYS.WEEKLY_RESET, getNowTs().toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY, "0");
+    localStorage.setItem(STORAGE_PREF_NAMES.WEEKLY_RESET, getNowTs().toString());
   }, []);
 
   const resetMonthly = useCallback(() => {
     setH2wMonthly(0);
-    localStorage.setItem(STORAGE_KEYS.MONTHLY, "0");
-    localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, getNowTs().toString());
+    localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY, "0");
+    localStorage.setItem(STORAGE_PREF_NAMES.MONTHLY_RESET, getNowTs().toString());
   }, []);
 
   // Aggiunge Pi al saldo commerciante in modo sincrono e persistente

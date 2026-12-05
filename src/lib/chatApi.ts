@@ -7,6 +7,7 @@
 import { buildApiUrl } from './apiConfig';
 import { getCurrentPiAccessToken } from './piSdkService';
 
+import { httpRequest } from '@/lib/httpClient';
 export interface ChatSummary {
   id: string;
   participant1Uid?: string;
@@ -73,7 +74,7 @@ function hasToken(): boolean {
 export async function listChats(): Promise<ChatSummary[]> {
   if (!hasToken()) return [];
   try {
-    const res = await fetch(buildApiUrl('/api/chats'), {
+    const res = await httpRequest(buildApiUrl('/api/chats'), {
       method: 'GET',
       headers: authHeaders(),
     });
@@ -97,7 +98,7 @@ export async function createChat(
   if (!hasToken()) return { success: false, error: 'Token Pi assente' };
   if (!participant2Uid) return { success: false, error: 'participant2Uid mancante' };
   try {
-    const res = await fetch(buildApiUrl('/api/chats'), {
+    const res = await httpRequest(buildApiUrl('/api/chats'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ participant2Uid, listingId }),
@@ -116,7 +117,7 @@ export async function createChat(
 export async function listMessages(chatId: string): Promise<ChatMessage[]> {
   if (!hasToken() || !chatId) return [];
   try {
-    const res = await fetch(buildApiUrl(`/api/chats/${encodeURIComponent(chatId)}/messages`), {
+    const res = await httpRequest(buildApiUrl(`/api/chats/${encodeURIComponent(chatId)}/messages`), {
       method: 'GET',
       headers: authHeaders(),
     });
@@ -150,7 +151,7 @@ export async function sendChatMessage(
   if (!hasToken()) return { success: false, error: 'Token Pi assente' };
   if (!chatId || !content?.trim()) return { success: false, error: 'Contenuto mancante' };
   try {
-    const res = await fetch(buildApiUrl(`/api/chats/${encodeURIComponent(chatId)}/messages`), {
+    const res = await httpRequest(buildApiUrl(`/api/chats/${encodeURIComponent(chatId)}/messages`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({

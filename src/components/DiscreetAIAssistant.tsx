@@ -20,6 +20,7 @@ import {
 import { HaveWantListing, SalvavatuttoGuide } from "../types";
 import { classifyIntent, processTestnetRequest, ProcessedProduct, IntentResult } from "../lib/testnetEngine";
 
+import { httpRequest } from '@/lib/httpClient';
 interface DiscreetAIAssistantProps {
   listings: HaveWantListing[];
   guides: SalvavatuttoGuide[];
@@ -243,7 +244,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
       : ["/api/testnet/query"];
     for (const url of endpoints) {
       try {
-        const res = await fetch(url, {
+        const res = await httpRequest(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query_text: text, user_lat: lat, user_lng: lng })
@@ -303,7 +304,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
           : ["/api/testnet/publish"];
         for (const ep of endpoints) {
           try {
-            await fetch(ep, { method: "POST", body: formData });
+            await httpRequest(ep, { method: "POST", body: formData });
             break;
           } catch (e) {}
         }

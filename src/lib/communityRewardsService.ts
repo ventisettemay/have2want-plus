@@ -18,6 +18,7 @@ import { buildApiUrl } from './apiConfig';
 import { auth } from './firebase';
 import { getCurrentPiAccessToken } from './piSdkService';
 
+import { httpRequest } from '@/lib/httpClient';
 export interface RewardTransaction {
   id: string;
   type: 'EARN_REAL_LISTING' | 'EARN_AD_VIEW' | 'EARN_COMMUNITY_ENGAGE' | 'WITHDRAW_PI';
@@ -62,7 +63,7 @@ export const WITHDRAWAL_CONFIG = {
   BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
 };
 
-const STORAGE_KEY = 'have2want_pioneer_rewards_v1';
+const STORAGE_PREF_NAME = 'have2want_pioneer_rewards_v1';
 const WALLET_USER_KEY = 'have2want_active_wallet_id';
 
 type RewardsListener = (state: PioneerRewardsState) => void;
@@ -199,7 +200,7 @@ export async function syncWalletDeltaToCloud(params: {
       headers['X-Firebase-Token'] = firebaseIdToken;
     }
 
-    const res = await fetch(buildApiUrl('/api/wallet/points'), {
+    const res = await httpRequest(buildApiUrl('/api/wallet/points'), {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -264,7 +265,7 @@ export function getPioneerRewardsState(): PioneerRewardsState {
   }
 
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_PREF_NAME);
     if (raw) {
       return normalizeState(JSON.parse(raw));
     }
@@ -288,7 +289,7 @@ export function savePioneerRewardsState(
 
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(normalized));
     } catch (err) {
       console.error('Errore salvataggio rewards state:', err);
     }
@@ -616,7 +617,7 @@ export async function executePiWithdrawal(
       if (accessToken) {
         headers.Authorization = `Bearer ${accessToken}`;
       }
-      const response = await fetch(buildApiUrl('/api/pi/withdraw'), {
+      const response = await httpRequest(buildApiUrl('/api/pi/withdraw'), {
         method: 'POST',
         headers,
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { httpRequest } from '@/lib/httpClient';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Google Drive API integration helper using Google Identity Services (GIS) token client
 // Scopes: https://www.googleapis.com/auth/drive.file
@@ -61,7 +62,7 @@ export async function uploadFileToGoogleDrive({
 
   let res: Response;
   try {
-    res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", {
+    res = await httpRequest("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,

@@ -35,7 +35,7 @@ export interface UsdtAccountingState {
   payoutWalletAddress: string;
 }
 
-const STORAGE_KEY = "have2want_usdt_accounting_v1";
+const STORAGE_PREF_NAME = "have2want_usdt_accounting_v1";
 
 // Tasso di conversione Pi -> USD RIMOSSO: usare esclusivamente piRealPriceService
 // export const PI_TO_USD_RATE = 0.0751; // RIMOSSO - placeholder hardcoded non conforme
@@ -45,7 +45,7 @@ export function getUsdtAccountingState(): UsdtAccountingState {
     return initUsdtAccountingState();
   }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_PREF_NAME);
     if (!raw) {
       return initUsdtAccountingState();
     }
@@ -71,7 +71,7 @@ function initUsdtAccountingState(): UsdtAccountingState {
 export function saveUsdtAccountingState(state: UsdtAccountingState): void {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(state));
   } catch {
     // ignore
   }

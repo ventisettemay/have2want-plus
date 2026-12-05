@@ -40,12 +40,12 @@ export interface MarketplaceOrder extends MarketplaceOrderInput {
   pickupConfirmedBy?: string;
 }
 
-const STORAGE_KEY = 'h2w_marketplace_orders_v1';
+const STORAGE_PREF_NAME = 'h2w_marketplace_orders_v1';
 
 function readOrders(): MarketplaceOrder[] {
   if (typeof localStorage === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_PREF_NAME);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -58,7 +58,7 @@ function readOrders(): MarketplaceOrder[] {
 function writeOrders(orders: MarketplaceOrder[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(orders));
   } catch (err) {
     console.error('[MarketplaceOrders] Impossibile salvare gli ordini:', err);
   }

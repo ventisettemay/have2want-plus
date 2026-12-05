@@ -1,3 +1,4 @@
+import { httpRequest } from './httpClient';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Orchestratore e signer Ed25519/XDR ufficiale per il ciclo App-to-User (A2U) Pi Platform API v2.
 // Implementa tutte le 5 fasi reali richieste da Pi Network in Mainnet/Testnet:
@@ -321,7 +322,7 @@ export async function buildSignedPiPaymentEnvelopeXdr(params: {
 export const submitPiHorizonPayment: HorizonSignerFn = async (params) => {
   const baseHorizon = params.horizonUrl.replace(/\/+$/, '');
 
-  const accountRes = await fetch(
+  const accountRes = await httpRequest(
     `${baseHorizon}/accounts/${encodeURIComponent(params.sourcePublicKey.trim())}`,
     {
       method: 'GET',
@@ -348,7 +349,7 @@ export const submitPiHorizonPayment: HorizonSignerFn = async (params) => {
     accountSequence: String(accountData.sequence),
   });
 
-  const submitRes = await fetch(`${baseHorizon}/transactions`, {
+  const submitRes = await httpRequest(`${baseHorizon}/transactions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `tx=${encodeURIComponent(signed.envelopeBase64)}`,
@@ -442,7 +443,7 @@ export async function executeServerA2uPayout(params: {
   const signer: HorizonSignerFn = params.horizonSigner || submitPiHorizonPayment;
 
   // 1. Verifica eventuali pagamenti server-to-user incompleti su Pi Platform API
-  const incompleteRes = await fetch(`${PI_API_BASE}/payments/incomplete_server_payments`, {
+  const incompleteRes = await httpRequest(`${PI_API_BASE}/payments/incomplete_server_payments`, {
     method: 'GET',
     headers: { Authorization: `Key ${params.apiKey}` },
     redirect: 'error',
@@ -479,7 +480,7 @@ export async function executeServerA2uPayout(params: {
   }
 
   // 2. Crea l'oggetto pagamento A2U su Pi Platform API
-  const createRes = await fetch(`${PI_API_BASE}/payments`, {
+  const createRes = await httpRequest(`${PI_API_BASE}/payments`, {
     method: 'POST',
     headers: {
       Authorization: `Key ${params.apiKey}`,
@@ -545,7 +546,7 @@ export async function executeServerA2uPayout(params: {
   }
 
   // 4. Completamento ufficiale A2U su Pi Platform API con il txid reale
-  const completeRes = await fetch(
+  const completeRes = await httpRequest(
     `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
     {
       method: 'POST',

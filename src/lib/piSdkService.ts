@@ -5,6 +5,7 @@
 import { buildApiUrl } from './apiConfig';
 import { signInWithFirebaseCustomToken, signOutFirebase } from './firebase';
 
+import { httpRequest } from '@/lib/httpClient';
 // Pi Ads SDK Types - defined in src/types/global.d.ts
 interface PiAdsInterface {
   showRewardedVideo: (options: {
@@ -151,7 +152,7 @@ export async function exchangePiTokenForFirebaseSession(
     return { authenticated: false, reason: 'missing_access_token' };
   }
   try {
-    const response = await fetch(buildApiUrl('/api/auth/firebase-token'), {
+    const response = await httpRequest(buildApiUrl('/api/auth/firebase-token'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -243,7 +244,7 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
 async function notifyServerApproval(paymentId: string): Promise<{ ok: boolean; error?: string }> {
   if (typeof fetch !== 'function') return { ok: true };
   try {
-    const res = await fetch(buildApiUrl('/api/pi/approve'), {
+    const res = await httpRequest(buildApiUrl('/api/pi/approve'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paymentId }),
@@ -265,7 +266,7 @@ async function notifyServerApproval(paymentId: string): Promise<{ ok: boolean; e
 async function notifyServerCompletion(paymentId: string, txid: string): Promise<{ ok: boolean; error?: string }> {
   if (typeof fetch !== 'function') return { ok: true };
   try {
-    const res = await fetch(buildApiUrl('/api/pi/complete'), {
+    const res = await httpRequest(buildApiUrl('/api/pi/complete'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paymentId, txid }),

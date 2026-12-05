@@ -67,6 +67,7 @@ import {
   Satellite,
 } from 'lucide-react';
 
+import { httpRequest } from '@/lib/httpClient';
 // Coordinate di default per proteggere targetCoords da valori null/undefined
 const DEFAULT_COORDS = { lat: 41.9028, lng: 12.4964 };
 
@@ -519,7 +520,7 @@ const MapView3DContainer = forwardRef(({
       const token = (currentProfile?.accessToken) || localStorage.getItem('access_token') || localStorage.getItem('pi_access_token');
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch(resolveApiUrl('/api/campaigns'), {
+      const res = await httpRequest(resolveApiUrl('/api/campaigns'), {
         method: 'POST',
         headers,
         body: JSON.stringify({

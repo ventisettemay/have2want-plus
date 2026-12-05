@@ -33,11 +33,11 @@ export interface PartnerWalletConfig {
   lastUpdated?: string;
 }
 
-const STORAGE_KEY = 'h2w_partner_wallet_config';
+const STORAGE_PREF_NAME = 'h2w_partner_wallet_config';
 
 export function getPartnerWalletConfig(): PartnerWalletConfig {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(STORAGE_PREF_NAME);
     if (saved) {
       return JSON.parse(saved);
     }
@@ -55,7 +55,7 @@ export function getPartnerWalletConfig(): PartnerWalletConfig {
 export function savePartnerWalletConfig(config: PartnerWalletConfig): void {
   try {
     config.lastUpdated = new Date().toISOString();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(config));
   } catch (e) {
     console.error('Errore salvataggio config wallet partner:', e);
   }

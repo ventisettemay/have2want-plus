@@ -1,3 +1,4 @@
+import { httpRequest } from '@/lib/httpClient';
 // [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // ============================================================================
 // HAVE2WANT PLUS - SERVIZIO CENTRALIZZATO DEI CAMBI VALUTARI REALI (FOREX)
@@ -70,7 +71,7 @@ export function getCachedForexRates(): ExchangeRateData {
 export async function fetchLiveForexRates(): Promise<ExchangeRateData> {
   try {
     // Frankfurter API: Gratuita, open source, tracciata direttamente sui tassi BCE (nessuna API key richiesta)
-    const res = await fetch('https://api.frankfurter.app/latest?from=EUR', {
+    const res = await httpRequest('https://api.frankfurter.app/latest?from=EUR', {
       headers: { Accept: 'application/json' },
     });
 

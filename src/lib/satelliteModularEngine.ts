@@ -334,7 +334,7 @@ export function resolveSatelliteChannel(satId: SatelliteId): string {
   return SATELLITE_TO_CHANNEL[satId];
 }
 
-const STORAGE_KEY = 'h2w_satellites_modular_state_v4';
+const STORAGE_PREF_NAME = 'h2w_satellites_modular_state_v4';
 
 class SatelliteModularEngine {
   private state: Record<SatelliteId, boolean>;
@@ -352,7 +352,7 @@ class SatelliteModularEngine {
 
     if (typeof window !== 'undefined') {
       try {
-        const stored = localStorage.getItem(STORAGE_KEY);
+        const stored = localStorage.getItem(STORAGE_PREF_NAME);
         if (stored) {
           const parsed = JSON.parse(stored);
           INITIAL_SATELLITES_CATALOG.forEach((sat) => {
@@ -371,7 +371,7 @@ class SatelliteModularEngine {
   private saveState() {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(this.state));
       } catch (err) {
         console.warn('Impossibile salvare stato satelliti su localStorage:', err);
       }

@@ -8,6 +8,7 @@
 
 import { buildApiUrl } from './apiConfig';
 
+import { httpRequest } from '@/lib/httpClient';
 const weatherCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minuti di cache
 
@@ -179,7 +180,7 @@ export async function getRainViewerRadarData() {
 
   for (const endpoint of urlsToTry) {
     try {
-      const res = await fetch(endpoint);
+      const res = await httpRequest(endpoint);
       if (!res.ok) continue;
       const data = await res.json();
       radarCache = {
@@ -234,7 +235,7 @@ export async function getRealtimeMarineWeather(lat, lng) {
 
   try {
     const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${roundedLat}&longitude=${roundedLng}&current=wave_height,wave_direction,wave_period,wind_wave_height,swell_wave_height&hourly=wave_height,wave_period&forecast_days=2&timezone=auto`;
-    const res = await fetch(url);
+    const res = await httpRequest(url);
     if (!res.ok) {
       throw new Error(`Open-Meteo Marine HTTP ${res.status}`);
     }
@@ -334,7 +335,7 @@ export async function getGlobalHubWeatherSnapshots() {
     const lats = GLOBAL_WEATHER_HUBS.map((h) => h.lat).join(',');
     const lngs = GLOBAL_WEATHER_HUBS.map((h) => h.lng).join(',');
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=temperature_2m,weather_code,rain,snowfall,wind_speed_10m,wind_direction_10m,is_day`;
-    const res = await fetch(url);
+    const res = await httpRequest(url);
     if (!res.ok) throw new Error(`Open-Meteo Batch HTTP ${res.status}`);
     const json = await res.json();
     const list = Array.isArray(json) ? json : [json];
@@ -422,7 +423,7 @@ export async function getRealtimeWeather(lat, lng) {
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&forecast_days=14&timezone=auto`;
 
-    const res = await fetch(url);
+    const res = await httpRequest(url);
     if (!res.ok) {
       throw new Error(`Open-Meteo HTTP ${res.status}`);
     }
@@ -543,7 +544,7 @@ export async function getRouteWeatherForecast(coordinates) {
     const lats = sampled.map((s) => s.lat.toFixed(4)).join(',');
     const lngs = sampled.map((s) => s.lng.toFixed(4)).join(',');
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=temperature_2m,precipitation,weather_code,wind_speed_10m,is_day`;
-    const res = await fetch(url);
+    const res = await httpRequest(url);
     if (!res.ok) throw new Error(`Open-Meteo Route HTTP ${res.status}`);
     const json = await res.json();
     const list = Array.isArray(json) ? json : [json];

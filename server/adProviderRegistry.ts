@@ -15,6 +15,7 @@
 import crypto from 'crypto';
 import type { AdCreativeType } from './adTypes';
 
+import { httpRequest } from './httpClient';
 // ========== Tipi ==========
 
 export type AdProviderAction = 'moderate' | 'analyze' | 'generate-asset' | 'health';
@@ -161,7 +162,7 @@ export class GeminiAdapter implements AdProviderAdapter {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
-      const res = await fetch(`${GEMINI_BASE}?key=${apiKey}`, {
+      const res = await httpRequest(`${GEMINI_BASE}?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

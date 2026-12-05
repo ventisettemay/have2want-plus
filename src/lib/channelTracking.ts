@@ -9,7 +9,7 @@
 export const ARRIVAL_CHANNELS = ['tg1', 'tg2', 'wa1', 'wa2', 'wechat'] as const;
 export type ArrivalChannel = (typeof ARRIVAL_CHANNELS)[number];
 
-const STORAGE_KEY = 'h2w_arrival_channel';
+const STORAGE_PREF_NAME = 'h2w_arrival_channel';
 const DEFAULT_CHANNEL: ArrivalChannel = 'tg1';
 
 export function isPiBrowser(): boolean {
@@ -36,7 +36,7 @@ export function captureArrivalChannel(search?: string): ArrivalChannel | null {
     const params = new URLSearchParams(search ?? window.location.search);
     const ch = normalizeChannel(params.get('ch'));
     if (ch) {
-      localStorage.setItem(STORAGE_KEY, ch);
+      localStorage.setItem(STORAGE_PREF_NAME, ch);
       return ch;
     }
   } catch {
@@ -49,7 +49,7 @@ export function captureArrivalChannel(search?: string): ArrivalChannel | null {
 export function getArrivalChannel(): ArrivalChannel {
   if (typeof window === 'undefined') return DEFAULT_CHANNEL;
   try {
-    const stored = normalizeChannel(localStorage.getItem(STORAGE_KEY));
+    const stored = normalizeChannel(localStorage.getItem(STORAGE_PREF_NAME));
     return stored ?? DEFAULT_CHANNEL;
   } catch {
     return DEFAULT_CHANNEL;

@@ -10,7 +10,7 @@ export interface ActionFlowAppSlot {
   isConfigured: boolean;
 }
 
-const STORAGE_KEY = 'h2w_actionflow_slots_v1';
+const STORAGE_PREF_NAME = 'h2w_actionflow_slots_v1';
 
 export const DEFAULT_ACTIONFLOW_APPS: ActionFlowAppSlot[] = [
   {
@@ -48,7 +48,7 @@ export const DEFAULT_ACTIONFLOW_APPS: ActionFlowAppSlot[] = [
 export function loadActionFlowSlots(): ActionFlowAppSlot[] {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_ACTIONFLOW_APPS;
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_PREF_NAME);
     if (!raw) return DEFAULT_ACTIONFLOW_APPS;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length !== 3) return DEFAULT_ACTIONFLOW_APPS;
@@ -73,7 +73,7 @@ export function loadActionFlowSlots(): ActionFlowAppSlot[] {
 export function saveActionFlowSlots(slots: ActionFlowAppSlot[]): void {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
+      localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(slots));
     }
   } catch {
     // ignore storage quota errors

@@ -152,7 +152,7 @@ export interface SuspendedMealState {
   donations: SuspendedMealDonation[];
 }
 
-const STORAGE_KEY = "have2want_suspended_meals_v1";
+const STORAGE_PREF_NAME = "have2want_suspended_meals_v1";
 
 export function getSuspendedMealState(): SuspendedMealState {
   if (typeof localStorage === "undefined") {
@@ -165,7 +165,7 @@ export function getSuspendedMealState(): SuspendedMealState {
     };
   }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_PREF_NAME);
     if (!raw) {
       return initSuspendedMealState();
     }
@@ -188,7 +188,7 @@ function initSuspendedMealState(): SuspendedMealState {
 export function saveSuspendedMealState(state: SuspendedMealState): void {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(state));
   } catch {
     // ignore
   }

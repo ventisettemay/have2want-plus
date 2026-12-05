@@ -1,3 +1,4 @@
+import { httpRequest } from '@/lib/httpClient';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio di Routing Stradale Reale con OSRM (Open Source Routing Machine) & OpenStreetMap
 // Calcolo percorsi reali A-B per Auto, Pedoni e Biciclette con indicazioni svolta per svolta e tracciato GeoJSON
@@ -135,7 +136,7 @@ export async function calculateRealRoute(
       ? envBase.trim().replace(/\/+$/, '')
       : 'https://router.project-osrm.org';
     const url = `${osrmBase}/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await httpRequest(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
 
     const json = await res.json();
@@ -294,7 +295,7 @@ export async function getAlternativeRoutes(
   
   try {
     const url = `https://router.project-osrm.org/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true&alternatives=true&number_of_alternatives=${maxAlternatives}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await httpRequest(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
     
     const json = await res.json();

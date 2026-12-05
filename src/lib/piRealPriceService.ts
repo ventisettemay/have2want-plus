@@ -1,3 +1,4 @@
+import { httpRequest } from '@/lib/httpClient';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT PLUS - MOTORE ECONOMICO E PREZZO REALE PI NETWORK (CMC / COINGECKO)
@@ -99,7 +100,7 @@ export async function fetchLivePiMarketData(): Promise<PiMarketData> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd,eur&include_24hr_vol=true&include_24hr_change=true', {
+    const res = await httpRequest('https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd,eur&include_24hr_vol=true&include_24hr_change=true', {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });

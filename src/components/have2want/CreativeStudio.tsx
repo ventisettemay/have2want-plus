@@ -28,6 +28,7 @@ import { VisualPreset, ContentTemplate, getContentTemplate } from '@/config/crea
 import { useRewardedAd } from '@/components/ads/AdBannerSlot';
 import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
 
+import { httpRequest } from '@/lib/httpClient';
 export type CreativeFormat = '300x250' | '728x90' | '320x50' | '1080x1080' | '1200x628' | 'custom';
 
 const FORMAT_DIMENSIONS: Record<CreativeFormat, { w: number; h: number }> = {
@@ -297,7 +298,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   const saveProjectToBackend = async (dataUrl: string, mimeType: string) => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await fetch(resolveApiUrl('/api/ads/creative/projects'), {
+      const res = await httpRequest(resolveApiUrl('/api/ads/creative/projects'), {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({
@@ -344,7 +345,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
     const uid = currentUserId || (user as any)?.id || 'local_user';
     setIsSaving(true);
     try {
-      const res = await fetch(resolveApiUrl('/api/ads/creative/projects'), {
+      const res = await httpRequest(resolveApiUrl('/api/ads/creative/projects'), {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({
@@ -389,7 +390,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   const loadProjects = async () => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await fetch(resolveApiUrl(`/api/ads/creative/projects?advertiserId=${uid}`), {
+      const res = await httpRequest(resolveApiUrl(`/api/ads/creative/projects?advertiserId=${uid}`), {
         headers: getAuthHeaders(),
       });
       if (res.ok) {
@@ -431,7 +432,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   const loadMedia = async () => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await fetch(resolveApiUrl(`/api/ads/creative/media?advertiserId=${uid}`), {
+      const res = await httpRequest(resolveApiUrl(`/api/ads/creative/media?advertiserId=${uid}`), {
         headers: getAuthHeaders(),
       });
       if (res.ok) {

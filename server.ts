@@ -116,6 +116,7 @@ import type {
   CertifyImpressionInput,
 } from './server/adTypes';
 
+import { httpRequest } from "./server/httpClient";
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const MAX_LOCAL_ENTRIES = 10000;
 const LOCAL_IDEMPOTENCY_FILE = path.join(process.cwd(), '.runtime-idempotency.json');
@@ -414,7 +415,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
         redirect: 'error',
@@ -463,7 +464,7 @@ async function startServer() {
       if (rainViewerJsonCache && now - rainViewerJsonCache.timestamp < 2 * 60 * 1000) {
         return res.status(200).json(rainViewerJsonCache.data);
       }
-      const upstream = await fetch('https://api.rainviewer.com/public/weather-maps.json', {
+      const upstream = await httpRequest('https://api.rainviewer.com/public/weather-maps.json', {
         redirect: 'error',
       });
       if (!upstream.ok) {
@@ -492,7 +493,7 @@ async function startServer() {
         return res.status(400).json({ error: 'URL tile RainViewer non valido' });
       }
 
-      const upstream = await fetch(targetUrl, { redirect: 'error' });
+      const upstream = await httpRequest(targetUrl, { redirect: 'error' });
       if (!upstream.ok) {
         return res.status(upstream.status).end();
       }
@@ -557,7 +558,7 @@ async function startServer() {
     }
 
     try {
-      const upstream = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {
+      const upstream = await httpRequest(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {
         method: 'POST',
         headers: {
           Authorization: `Key ${apiKey}`,
@@ -679,7 +680,7 @@ async function startServer() {
     }
 
     try {
-      const upstream = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`, {
+      const upstream = await httpRequest(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`, {
         method: 'POST',
         headers: {
           Authorization: `Key ${apiKey}`,
@@ -795,7 +796,7 @@ async function startServer() {
       }
 
       try {
-        const meRes = await fetch(`${PI_API_BASE}/me`, {
+        const meRes = await httpRequest(`${PI_API_BASE}/me`, {
           method: 'GET',
           headers: { Authorization: `Bearer ${accessToken}` },
           redirect: 'error',
@@ -1050,7 +1051,7 @@ async function startServer() {
 
     try {
       // Verifica identità caller via Pi
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1072,7 +1073,7 @@ async function startServer() {
       const chatDocUrl = `${baseUrl}/chats/${encodeURIComponent(chatId)}`;
 
       // Controlla se chat esiste già
-      const existingRes = await fetch(chatDocUrl, {
+      const existingRes = await httpRequest(chatDocUrl, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -1095,7 +1096,7 @@ async function startServer() {
         ...(listingId ? { listingId: { stringValue: listingId } } : {}),
       };
 
-      const createRes = await fetch(`${baseUrl}/chats?documentId=${encodeURIComponent(chatId)}`, {
+      const createRes = await httpRequest(`${baseUrl}/chats?documentId=${encodeURIComponent(chatId)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: fieldsPayload }),
@@ -1127,7 +1128,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1150,8 +1151,8 @@ async function startServer() {
       const url2 = `${baseUrl}/chats?where=participant2Uid==${encodeURIComponent(uid)}&orderBy=lastMessageAt desc`;
 
       const [res1, res2] = await Promise.all([
-        fetch(url1, { headers: { Authorization: `Bearer ${accessToken}` } }),
-        fetch(url2, { headers: { Authorization: `Bearer ${accessToken}` } }),
+        httpRequest(url1, { headers: { Authorization: `Bearer ${accessToken}` } }),
+        httpRequest(url2, { headers: { Authorization: `Bearer ${accessToken}` } }),
       ]);
 
       const [data1, data2] = await Promise.all([res1.json().catch(() => ({})), res2.json().catch(() => ({}))]);
@@ -1181,7 +1182,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1199,7 +1200,7 @@ async function startServer() {
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       // Verifica che l'utente sia partecipante della chat
-      const chatRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
+      const chatRes = await httpRequest(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!chatRes.ok) {
@@ -1213,7 +1214,7 @@ async function startServer() {
       }
 
       // Recupera messaggi
-      const msgRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?orderBy=timestamp desc`, {
+      const msgRes = await httpRequest(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?orderBy=timestamp desc`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!msgRes.ok) {
@@ -1245,7 +1246,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1263,7 +1264,7 @@ async function startServer() {
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       // Verifica partecipante
-      const chatRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
+      const chatRes = await httpRequest(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!chatRes.ok) {
@@ -1290,7 +1291,7 @@ async function startServer() {
         ...(voiceDurationSec ? { voiceDurationSec: { integerValue: String(voiceDurationSec) } } : {}),
       };
 
-      const msgRes = await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?documentId=${encodeURIComponent(messageId)}`, {
+      const msgRes = await httpRequest(`${baseUrl}/chats/${encodeURIComponent(chatId)}/messages?documentId=${encodeURIComponent(messageId)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: msgFields }),
@@ -1303,7 +1304,7 @@ async function startServer() {
 
       // Aggiorna lastMessageAt e preview nella chat
       try {
-        await fetch(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
+        await httpRequest(`${baseUrl}/chats/${encodeURIComponent(chatId)}`, {
           method: 'PATCH',
           headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1343,7 +1344,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1372,7 +1373,7 @@ async function startServer() {
         ...(listingId ? { listingId: { stringValue: listingId } } : {}),
       };
 
-      const createRes = await fetch(`${baseUrl}/calls?documentId=${encodeURIComponent(callId)}`, {
+      const createRes = await httpRequest(`${baseUrl}/calls?documentId=${encodeURIComponent(callId)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: fieldsPayload }),
@@ -1409,7 +1410,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1427,7 +1428,7 @@ async function startServer() {
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       // Verifica partecipante
-      const callRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
+      const callRes = await httpRequest(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!callRes.ok) {
@@ -1452,7 +1453,7 @@ async function startServer() {
         timestamp: { timestampValue: now },
       };
 
-      const signalRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?documentId=${encodeURIComponent(signalId)}`, {
+      const signalRes = await httpRequest(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?documentId=${encodeURIComponent(signalId)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: signalFields }),
@@ -1485,7 +1486,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1503,7 +1504,7 @@ async function startServer() {
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       // Verifica partecipante
-      const callRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
+      const callRes = await httpRequest(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!callRes.ok) {
@@ -1516,7 +1517,7 @@ async function startServer() {
         return res.status(403).json({ success: false, error: 'Accesso negato' });
       }
 
-      const sigRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?orderBy=timestamp`, {
+      const sigRes = await httpRequest(`${baseUrl}/calls/${encodeURIComponent(callId)}/signaling?orderBy=timestamp`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!sigRes.ok) {
@@ -1551,7 +1552,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1569,7 +1570,7 @@ async function startServer() {
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       // Verifica partecipante
-      const callRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
+      const callRes = await httpRequest(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!callRes.ok) {
@@ -1589,7 +1590,7 @@ async function startServer() {
         if (durationSec) updateFields.durationSec = { integerValue: String(durationSec) };
       }
 
-      const updateRes = await fetch(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
+      const updateRes = await httpRequest(`${baseUrl}/calls/${encodeURIComponent(callId)}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: updateFields }),
@@ -1625,7 +1626,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1659,7 +1660,7 @@ async function startServer() {
         lastUpdated: { stringValue: now },
       };
 
-      const createRes = await fetch(`${baseUrl}/guides?documentId=${encodeURIComponent(guideId)}`, {
+      const createRes = await httpRequest(`${baseUrl}/guides?documentId=${encodeURIComponent(guideId)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: fieldsPayload }),
@@ -1688,7 +1689,7 @@ async function startServer() {
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const res1 = await fetch(`${baseUrl}/guides?orderBy=lastUpdated desc&limit=50`, {
+      const res1 = await httpRequest(`${baseUrl}/guides?orderBy=lastUpdated desc&limit=50`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!res1.ok) {
@@ -1719,7 +1720,7 @@ async function startServer() {
     }
 
     try {
-      const meRes = await fetch(`${PI_API_BASE}/me`, {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${piAccessToken}` },
         redirect: 'error',
@@ -1737,7 +1738,7 @@ async function startServer() {
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
       // Controlla se l'utente è l'autore (non può votare la propria)
-      const guideRes = await fetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, {
+      const guideRes = await httpRequest(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!guideRes.ok) {
@@ -1751,7 +1752,7 @@ async function startServer() {
       // Atomic increment via FieldValue.increment non supportato in REST, usiamo transazione logica
       // Per semplicità: leggi, incrementa, scrivi (con retry su conflitto)
       for (let attempt = 0; attempt < 3; attempt++) {
-        const getRes = await fetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, {
+        const getRes = await httpRequest(`${baseUrl}/guides/${encodeURIComponent(guideId)}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         if (!getRes.ok) return res.status(500).json({ success: false, error: 'Errore lettura guida' });
@@ -1760,7 +1761,7 @@ async function startServer() {
         const currentUpvotes = Number(existing.fields?.upvotes?.integerValue || '1');
         const updateTime = existing.updateTime;
         
-        const patchRes = await fetch(`${baseUrl}/guides/${encodeURIComponent(guideId)}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`, {
+        const patchRes = await httpRequest(`${baseUrl}/guides/${encodeURIComponent(guideId)}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`, {
           method: 'PATCH',
           headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({

@@ -35,6 +35,7 @@ import { VisualPreset, ContentTemplate, getContentTemplate } from '@/config/crea
 import { useRewardedAd } from '@/components/ads/AdBannerSlot';
 import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
 
+import { httpRequest } from '@/lib/httpClient';
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
 const FORMAT_DIMENSIONS: Record<VideoFormat, { w: number; h: number }> = {
@@ -459,7 +460,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const saveProjectToBackend = async (blobUrl: string, mimeType: string) => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await fetch(resolveApiUrl('/api/ads/creative/projects'), {
+      const res = await httpRequest(resolveApiUrl('/api/ads/creative/projects'), {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({
@@ -495,7 +496,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const handleSaveProject = async () => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await fetch(resolveApiUrl('/api/ads/creative/projects'), {
+      const res = await httpRequest(resolveApiUrl('/api/ads/creative/projects'), {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({

@@ -104,11 +104,11 @@ export const INITIAL_FLAT_DATABASE: FlatProduct[] = [
   },
 ];
 
-const STORAGE_KEY = "h2w_testnet_flat_db";
+const STORAGE_PREF_NAME = "h2w_testnet_flat_db";
 
 export function loadFlatDatabase(): FlatProduct[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_PREF_NAME);
     if (raw) {
       return JSON.parse(raw);
     }
@@ -120,7 +120,7 @@ export function loadFlatDatabase(): FlatProduct[] {
 
 export function saveFlatDatabase(db: FlatProduct[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(db));
   } catch (e) {
     // localstorage fail-safe
   }

@@ -5,6 +5,7 @@
 
 import { PI_REAL_PRICE_EUR } from './piRealPriceService';
 
+import { httpRequest } from '@/lib/httpClient';
 export { PI_REAL_PRICE_EUR };
 
 export function computeRealPiRate(rateToEur: number): number {
@@ -2707,7 +2708,7 @@ export async function searchAnyWorldPlace(query: string): Promise<WorldPlaceResu
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(cleanQ)}&limit=8`, {
+    const res = await httpRequest(`https://photon.komoot.io/api/?q=${encodeURIComponent(cleanQ)}&limit=8`, {
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
@@ -2844,7 +2845,7 @@ export async function lookupLocationFromCoords(lat: number, lng: number): Promis
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-    const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`, {
+    const res = await httpRequest(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`, {
       signal: controller.signal,
     });
     clearTimeout(timeoutId);

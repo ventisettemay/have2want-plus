@@ -1889,7 +1889,11 @@ export async function handleWorkerRequest(
 
   // Serve static assets for non-API routes (SPA fallback)
   if (!pathname.startsWith('/api/') && env.ASSETS) {
-    return env.ASSETS.fetch(request);
+    try {
+      return env.ASSETS.fetch(request);
+    } catch (err) {
+      throw err;
+    }
   }
 
   return jsonResponse({ error: 'Not Found' }, 404);

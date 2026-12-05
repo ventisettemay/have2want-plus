@@ -1,3 +1,4 @@
+import { httpRequest } from '@/lib/httpClient';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * TURN Service per HAVE2WANT PLUS
@@ -20,7 +21,7 @@ async function fetchTurnCredentials() {
   }
 
   try {
-    const res = await fetch('https://api.minepi.com/v2/turn/credentials', {
+    const res = await httpRequest('https://api.minepi.com/v2/turn/credentials', {
       headers: { 'Authorization': 'Bearer ' + import.meta.env.METERED_API_KEY }
     });
     
