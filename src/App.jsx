@@ -1131,6 +1131,8 @@ function Have2WantPlusMain() {
     setGlobeAction({ id, seq: globeActionSeq.current });
   };
   const scrollContainerRef = useRef(null);
+  const touchStartXRef = useRef(null);
+  const touchLastXRef = useRef(null);
   const globeRef = React.useRef(null);
 
   // Touch swipe state (funziona su tutte le pagine)
@@ -1168,6 +1170,37 @@ function Have2WantPlusMain() {
     if (!c) return;
     const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
     setCurrentPageIndex((prev) => (prev === i ? prev : i));
+  };
+
+  const handleCarouselTouchStart = (e) => {
+    if (e.touches && e.touches[0]) {
+      touchStartXRef.current = e.touches[0].clientX;
+      touchLastXRef.current = e.touches[0].clientX;
+    }
+  };
+
+  const handleCarouselTouchMove = (e) => {
+    if (e.touches && e.touches[0]) {
+      touchLastXRef.current = e.touches[0].clientX;
+    }
+  };
+
+  const handleCarouselTouchEnd = () => {
+    if (touchStartXRef.current === null || touchLastXRef.current === null) return;
+    const deltaX = touchStartXRef.current - touchLastXRef.current;
+    touchStartXRef.current = null;
+    touchLastXRef.current = null;
+    if (Math.abs(deltaX) < 40) return;
+    const c = scrollContainerRef.current;
+    if (!c) return;
+    const scrolledIdx = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
+    if (scrolledIdx === currentPageIndex) {
+      const targetIdx = deltaX > 0 ? Math.min(10, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
+      if (targetIdx !== currentPageIndex) {
+        c.scrollTo({ left: targetIdx * c.clientWidth, behavior: 'auto' });
+        setCurrentPageIndex(targetIdx);
+      }
+    }
   };
 
   useEffect(() => {
@@ -1910,6 +1943,10 @@ function Have2WantPlusMain() {
         className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x snap-x snap-mandatory"
         style={{ scrollSnapType: 'x mandatory' }}
         onScroll={syncPageFromScroll}
+        onTouchStart={handleCarouselTouchStart}
+        onTouchMove={handleCarouselTouchMove}
+        onTouchEnd={handleCarouselTouchEnd}
+        onTouchCancel={handleCarouselTouchEnd}
       >
         {PAGE_ORDER.map((page, index) => (
           <div
