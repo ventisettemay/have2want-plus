@@ -1295,9 +1295,16 @@ function Have2WantPlusMain() {
     if (country) setSelectedCountry(country);
   };
 
-  // METEO_NAV: collega il PIN/destinazione del Livello 3 (WEATHER) ai dati meteo e al percorso meteo
+  // METEO_NAV: collega il PIN/destinazione del Livello 3 (WEATHER) ai dati meteo e al percorso meteo.
+  // Aggiorna solo targetCoords (il PIN) per non ri-triggerare l'effetto [selectedCountryId] (no loop di render).
   const handleMeteoNav = (place) => {
-    handleMapLocationChange(place);
+    if (!place || !isValidCoord(place.lat, place.lng)) return;
+    setTargetCoords({
+      lat: place.lat,
+      lng: place.lng,
+      countryName: place.countryName || place.name || '',
+      countryCode: place.countryCode || 'GLOBAL',
+    });
     setCurrentPageIndex(HOME_INDEX);
     setVerticalLevel(METEO_NAV);
   };
