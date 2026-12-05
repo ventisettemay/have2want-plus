@@ -680,7 +680,14 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             </div>
 
             {/* BANNER PRODOTTI DAL MONDO & BARATTO PI NETWORK */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-zinc-950 via-zinc-900 to-emerald-950/70 border-2 border-emerald-500/50 flex flex-col md:flex-row items-center justify-between gap-5 shadow-2xl relative overflow-hidden group">
+            <div className="relative rounded-3xl overflow-hidden shadow-2xl group">
+              <img
+                src="https://images.unsplash.com/photo-1526976668912-1a811878dd37?w=1200&auto=format&fit=crop&q=60"
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-emerald-950/40" />
+              <div className="relative z-10 p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-5">
               <div className="space-y-2 text-left relative z-10 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-[#00ff66]/15 border border-[#00ff66]/40 text-[#00ff66] text-[11px] font-mono font-black uppercase tracking-wider">
@@ -709,6 +716,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
+              </div>
             </div>
 
             {/* LE 3 GRANDI SCHEDE REGINE: VENDO • SCAMBIO • CERCO */}
@@ -716,7 +724,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {/* 1. VENDO */}
               <button
                 onClick={() => handleSelectSection('VENDO')}
-                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0c1f13] border-2 border-emerald-500/40 hover:border-[#00ff66] transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-[#00ff66]/10"
+                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0c1f13] border border-emerald-500/40 hover:border-[#00ff66] transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-[#00ff66]/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-950 border border-emerald-500/40 text-[#00ff66] flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -750,7 +758,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {/* 2. SCAMBIO */}
               <button
                 onClick={() => handleSelectSection('SCAMBIO')}
-                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#1f190a] border-2 border-amber-500/40 hover:border-amber-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-amber-400/10"
+                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#1f190a] border border-amber-500/40 hover:border-amber-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-amber-400/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-2xl bg-amber-950 border border-amber-500/40 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -784,7 +792,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {/* 3. CERCO */}
               <button
                 onClick={() => handleSelectSection('CERCO')}
-                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0a1526] border-2 border-blue-500/40 hover:border-blue-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-blue-400/10"
+                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0a1526] border border-blue-500/40 hover:border-blue-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-blue-400/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-2xl bg-blue-950 border border-blue-500/40 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">

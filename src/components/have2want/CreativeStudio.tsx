@@ -677,8 +677,8 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
         </div>
 
         {/* Anteprima / Canvas */}
-        <div className="flex-1 flex items-center justify-center bg-zinc-950/50 p-4 relative overflow-auto">
-          <div className="bg-white/5 border border-zinc-800 rounded-xl shadow-xl overflow-hidden relative">
+        <div className="flex-1 flex items-center justify-center bg-zinc-950 p-4 relative overflow-auto">
+          <div className="relative w-full overflow-hidden">
             <canvas
               ref={canvasRef}
               width={dimensions.w}

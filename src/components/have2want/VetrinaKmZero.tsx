@@ -108,7 +108,7 @@ export default function VetrinaKmZero({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl flex flex-col text-white overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl bg-zinc-950 shadow-2xl flex flex-col text-white overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-zinc-800 bg-zinc-950 shrink-0">
           <div className="flex items-center gap-3">
@@ -141,7 +141,7 @@ export default function VetrinaKmZero({
             {onClose && (
               <button
                 onClick={onClose}
-                className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer border border-zinc-800"
+                className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -152,7 +152,7 @@ export default function VetrinaKmZero({
         {/* Corpo scorrevole */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {showUploadForm && (
-            <form onSubmit={handlePayAndPublish} className="bg-zinc-900 p-4 sm:p-5 rounded-2xl border border-zinc-800 space-y-4">
+            <form onSubmit={handlePayAndPublish} className="bg-zinc-900 p-4 sm:p-5 rounded-2xl space-y-4">
               <h3 className="text-sm font-black text-[#00ff66] uppercase">
                 Inserisci Locandina di Vendita Diretta dal Produttore
               </h3>
@@ -194,7 +194,7 @@ export default function VetrinaKmZero({
                 />
               </div>
 
-              <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800 text-xs">
+              <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl text-xs">
                 <span className="font-bold text-zinc-300">Accetti pagamenti diretti in Pi Network? (Tariffa agevolata)</span>
                 <input
                   type="checkbox"
@@ -227,17 +227,17 @@ export default function VetrinaKmZero({
             {products.map(product => (
               <div
                 key={product.id}
-                className="bg-zinc-900 border border-zinc-800 hover:border-zinc-700 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
+                className="bg-zinc-900 hover:border-zinc-700 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
               >
-                <div className="flex items-start sm:items-center gap-3">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
                       alt={product.name}
-                      className="w-14 h-14 rounded-xl object-cover border border-emerald-500/30 shrink-0"
+                      className="w-full sm:w-32 h-24 object-cover rounded-xl shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0">
+                    <div className="w-full sm:w-32 h-24 rounded-xl bg-emerald-950/60 flex items-center justify-center text-xl shrink-0">
                       🌱
                     </div>
                   )}

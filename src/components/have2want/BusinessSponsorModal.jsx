@@ -176,28 +176,31 @@ export default function BusinessSponsorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl bg-black border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-white">
-        {/* Header Modale Sponsor */}
-        <div className="px-6 py-4 bg-black border-b border-zinc-900 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-[#00ff66]">
-              <Megaphone className="w-5 h-5" />
-            </div>
+      <div className="relative w-full max-w-xl bg-black rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-white">
+        {/* Header fotografico edge-to-edge (stile AdBannerSlot) */}
+        <div className="relative w-full h-32 overflow-hidden">
+          <img
+            src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&auto=format&fit=crop&q=60"
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
+          <div className="absolute inset-0 flex items-end justify-between gap-3 p-4">
             <div>
-              <h3 className="text-base font-black text-white uppercase tracking-wide">
+              <h3 className="text-base font-black text-white uppercase tracking-wide drop-shadow">
                 Promuovi Attività o Bottega 3D
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-zinc-300 drop-shadow">
                 Punto d'interesse visibile sulla mappa 3D
               </p>
             </div>
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg bg-black/50 text-zinc-300 hover:text-white cursor-pointer transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800 cursor-pointer transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Form Sponsorizzazione */}
@@ -210,7 +213,7 @@ export default function BusinessSponsorModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Es. Officina del Legno & Restauro"
-              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
+              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
               required
             />
           </div>
@@ -221,7 +224,7 @@ export default function BusinessSponsorModal({
               <select
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white cursor-pointer focus:outline-none focus:border-[#00ff66]"
+                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white cursor-pointer focus:outline-none focus:border-[#00ff66]"
               >
                 {WORLD_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -237,7 +240,7 @@ export default function BusinessSponsorModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white cursor-pointer focus:outline-none focus:border-[#00ff66]"
+                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white cursor-pointer focus:outline-none focus:border-[#00ff66]"
               >
                 <option value="artigianato">Artigianato & Riparazioni</option>
                 <option value="ristorazione">Ristorazione & Bar</option>
@@ -254,7 +257,7 @@ export default function BusinessSponsorModal({
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="Città"
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
+                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white focus:outline-none focus:border-[#00ff66]"
               />
             </div>
           </div>
@@ -269,7 +272,7 @@ export default function BusinessSponsorModal({
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Via, numero civico, CAP"
-              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
+              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
             />
             <button
               type="button"
@@ -294,7 +297,7 @@ export default function BusinessSponsorModal({
           </div>
 
           {/* Box Prezzo per zona + Anti-Frode (testi semplici) */}
-          <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+          <div className="p-3.5 rounded-xl bg-zinc-950 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold text-white text-xs flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-[#00ff66]" /> {t('price.title')}
@@ -344,7 +347,7 @@ export default function BusinessSponsorModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Cosa offri alla comunità locale o ai viaggiatori?"
               rows={2}
-              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
+              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
               required
             />
           </div>
@@ -358,7 +361,7 @@ export default function BusinessSponsorModal({
               value={promo}
               onChange={(e) => setPromo(e.target.value)}
               placeholder="Es. Sconto 15% pagando in Pi Coin (π)"
-              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
+              className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-[#00ff66]"
             />
           </div>
 
@@ -370,7 +373,7 @@ export default function BusinessSponsorModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+39 333 1234567"
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
+                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white focus:outline-none focus:border-[#00ff66]"
               />
             </div>
             <div className="space-y-1.5">
@@ -380,12 +383,12 @@ export default function BusinessSponsorModal({
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
                 placeholder="Lun-Sab: 09:00 - 19:30"
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
+                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white focus:outline-none focus:border-[#00ff66]"
               />
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="p-3.5 rounded-xl bg-zinc-950 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-black border border-purple-500/50 text-purple-300 font-black flex items-center justify-center text-sm">
@@ -449,7 +452,7 @@ export default function BusinessSponsorModal({
           </div>
 
           {/* Nota privacy semplice (tradotta con la lingua selezionata) */}
-          <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-1">
+          <div className="p-3 rounded-xl bg-zinc-950/60 space-y-1">
             <p className="text-[11px] text-zinc-300 flex items-start gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
               <span>{t('privacy.location_use')}</span>
@@ -461,7 +464,7 @@ export default function BusinessSponsorModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-zinc-300 text-xs font-bold cursor-pointer transition-colors border border-zinc-800"
+              className="px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-zinc-300 text-xs font-bold cursor-pointer transition-colors"
             >
               Annulla
             </button>

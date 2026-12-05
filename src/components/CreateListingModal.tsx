@@ -430,7 +430,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "VENDO"
                     ? "bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20 ring-2 ring-emerald-300"
-                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
+                    : "bg-slate-950 text-slate-400 hover:bg-slate-800"
                 }`}
               >
                 <Coins className="w-4 h-4" />
@@ -443,7 +443,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "BARATTO_SCAMBIO"
                     ? "bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 ring-2 ring-amber-300"
-                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
+                    : "bg-slate-950 text-slate-400 hover:bg-slate-800"
                 }`}
               >
                 <HeartHandshake className="w-4 h-4" />
@@ -456,7 +456,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "ACQUISTO_CERCO"
                     ? "bg-sky-400 text-slate-950 shadow-md shadow-sky-500/20 ring-2 ring-sky-300"
-                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
+                    : "bg-slate-950 text-slate-400 hover:bg-slate-800"
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
@@ -491,7 +491,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
               placeholder="Es: Libri di Matematica 3° Superiore, Trapano Bosch, Bicicletta..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -526,7 +526,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                     setNewSubcategory(catObj.subcategories[0].key as RealSubcategoryKey);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
               >
                 {REAL_CATEGORIES_MATRIX.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -537,13 +537,13 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             </div>
 
             {newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO" ? (
-              <div className="col-span-1 sm:col-span-2 p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5">
+              <div className="col-span-1 sm:col-span-2 p-3.5 rounded-2xl bg-slate-900 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <label className="block text-xs font-bold text-slate-200">
                     {newIntent === "VENDO" ? "Prezzo di Vendita" : "Budget / Prezzo d'Acquisto"} (Conversione Automatica)
                   </label>
                   {/* Riferimento Reale CoinMarketCap */}
-                  <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800 text-[10px] text-emerald-400 font-mono">
+                  <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-xl text-[10px] text-emerald-400 font-mono">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     CoinMarketCap Live: 1 π ≈ {currentRate} {selectedCurrency}
                   </div>
@@ -633,7 +633,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                   placeholder="Es: Libri di narrativa, attrezzi..."
                   value={newDesiredExchange}
                   onChange={(e) => setNewDesiredExchange(e.target.value)}
-                  className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
             )}
@@ -665,7 +665,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
               placeholder="Descrivi dettagli, condizioni d'uso, disponibilità per lo scambio in presenza..."
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+              className="w-full px-3.5 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
             />
           </div>
 
@@ -679,7 +679,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 value={newCity}
                 onChange={(e) => setNewCity(e.target.value)}
                 placeholder="Es. Roma, Paris, Madrid, New York..."
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400"
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400"
               />
             </div>
             <div>
@@ -690,7 +690,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 value={newProvince}
                 onChange={(e) => setNewProvince(e.target.value.toUpperCase())}
                 placeholder="Es. RM, 75, NY, 28..."
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 uppercase font-mono"
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400 uppercase font-mono"
               />
             </div>
           </div>
@@ -715,11 +715,11 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             />
 
             {imagePreview || newImageUrl ? (
-              <div className="relative rounded-2xl border border-slate-800 overflow-hidden bg-slate-950 p-2 flex items-center gap-3">
+              <div className="relative rounded-2xl overflow-hidden bg-slate-950">
                 <img
                   src={imagePreview || newImageUrl}
                   alt="Anteprima"
-                  className="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0"
+                  className="w-full h-36 object-cover"
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-slate-200 truncate">Immagine allegata</p>
@@ -754,7 +754,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                     : "border-slate-800 hover:border-slate-700 bg-slate-950/60 hover:bg-slate-950"
                 }`}
               >
-                <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-amber-400">
+                <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-amber-400">
                   <Camera className="w-4 h-4" />
                 </div>
                 <div>
@@ -778,13 +778,13 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                   setNewImageUrl(e.target.value);
                   setImagePreview(e.target.value || null);
                 }}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-white text-[11px] focus:outline-none focus:border-amber-400 placeholder-slate-500"
+                className="w-full px-3 py-1.5 rounded-xl bg-slate-950/60/80 text-white text-[11px] focus:outline-none focus:border-amber-400 placeholder-slate-500"
               />
             </div>
           </div>
 
           {/* Natura dell'Annuncio: Trasparenza Community (Reale vs Di Prova) */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+          <div className="p-3.5 rounded-2xl bg-slate-950/80 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-amber-400" />
@@ -836,7 +836,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
           </div>
 
           {/* Privacy Note */}
-          <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start gap-2 text-[11px] text-slate-400">
+          <div className="p-2.5 rounded-xl bg-slate-950/60 flex items-start gap-2 text-[11px] text-slate-400">
             <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
             <span>
               <strong>Protezione Privacy:</strong> La posizione viene posizionata come baricentro urbano fuzzy per proteggere l'indirizzo privato. L'incontro avverrà nei Punti Certificati.
