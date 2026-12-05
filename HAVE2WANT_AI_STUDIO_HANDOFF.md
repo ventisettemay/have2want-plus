@@ -128,7 +128,7 @@ Questi elementi facevano parte del vecchio sistema cosmologico o di moduli mai c
 - `SupermarketGlobaleH2W`, `SupermarketMondo`
 - `AdPublishModal`, `EmergencyBeacon`, `BazaarInteriorView`
 - `base44` / `base44Client`
-- `DigitalHandshakeModal` (sostituito da `StrettaDiMano`)
+- `DigitalHandshakeModal` (sostituito da `StrettaDiMano` — Conferma di Acquisto)
 - `MicroWorldModal` (eliminato in questo intervento)
 
 **Il centro del progetto è il Globo 3D territoriale. Non reintrodurre pianeti, soli o alberi.**

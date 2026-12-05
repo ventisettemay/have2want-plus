@@ -160,9 +160,9 @@ Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
    Rigenerare anziché gettare. Guide pratiche comunitarie di autoproduzione, riparazione, ecologia applicata e conservazione dei saperi artigiani locali.
 
 5. SICUREZZA REALE & GEOPRIVACY ASSOLUTA
-   Nessun indirizzo privato esposto (sfocatura centroide protetto ~2.5km). Punti d'incontro pubblici certificati, firma della Conferma & Scambio e codice PIN a 4 cifre per la massima serenità.
+   Nessun indirizzo privato esposto (sfocatura centroide protetto ~2.5km). Punti d'incontro pubblici certificati, firma della Conferma di Acquisto e codice PIN a 4 cifre per la massima serenità.
 
----\nSpecifiche Moduli di Sicurezza e Privacy:\n- geoPrivacy: Posizionamento su centroide comunale (~2.5km) in Modalità Discreta.\n- Visibility Manager: Filtro moderazione integrato + preferenze di vicinanza (Near You / Community / Everywhere).\n- Conferma & Scambio: Accordo sicuro e riservato con protocollo crittografico, PIN e conferma dal vivo.`;
+---\nSpecifiche Moduli di Sicurezza e Privacy:\n- geoPrivacy: Posizionamento su centroide comunale (~2.5km) in Modalità Discreta.\n- Visibility Manager: Filtro moderazione integrato + preferenze di vicinanza (Near You / Community / Everywhere).\n- Conferma di Acquisto: Accordo sicuro e riservato con protocollo crittografico, PIN e conferma dal vivo.`;
 
 // ============================================================================
 // COMPONENTI PAGINA A LIVELLO SUPERIORE (estritti da Have2WantPlusMain)
@@ -1725,7 +1725,7 @@ function Have2WantPlusMain() {
 
   const handleTriggerHandshake = (listing) => {
     setSelectedHandshakeListing(listing);
-    toast.info('🤝 Inizializzazione Consegna a Mano Protetta', {
+    toast.info('🤝 Inizializzazione Conferma di Acquisto Protetta', {
       description: `Accordo sicuro di persona con ${listing?.author?.name || "l'offerente"}.`,
     });
   };
@@ -1768,7 +1768,7 @@ function Have2WantPlusMain() {
       }));
     } catch {}
     toast.info(profile === 'walking' ? '🚶 Apertura percorso a piedi' : '🚗 Apertura percorso in auto', {
-      description: isHandshakeConfirmed ? 'Coordinate esatte autorizzate (Conferma & Scambio confermata)' : 'Posizione approssimata (centroide ~2.5km - Privacy attiva)',
+      description: isHandshakeConfirmed ? 'Coordinate esatte autorizzate (Conferma di Acquisto completata)' : 'Posizione approssimata (centroide ~2.5km - Privacy attiva)',
     });
   };
 

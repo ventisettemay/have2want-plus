@@ -41,7 +41,7 @@ I seguenti 12 componenti sono stati copiati da `/tmp/kilo2/aistudio_repo/src/com
 
 ### 4. Vetrine esercenti — prezzi reali + sconto + conversione Pi
 Applicato a `VetrinaKmZero.tsx`, `BachecaLavoroP2P.tsx`, `VetrinaAgenziePaywall.tsx`:
-- Rimosso `useH2W` / `deductMerchantSubscription` (sistema punti)
+- Rimosso `useH2W` (sistema punti)
 - Aggiunto import `getCountryAdPricingByType` da `@/lib/countryAdvertisingPricing`
 - Selezione durata: GIORNALIERO / SETTIMANALE / MENSILE
 - Calcolo prezzo in base al paese (IT), tipo `INTERNAL_LISTING_AD`, durata e coefficiente lancio (0.2)

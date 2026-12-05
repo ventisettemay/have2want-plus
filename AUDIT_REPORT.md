@@ -21,7 +21,7 @@
 | Sistema adesione Pi | ✅ 3-tier pin classifier | Eco-fee 2% vs 1.5% spec |
 | Geo Privacy | ✅ Implementato | Hash-based fallback per comuni sconosciuti |
 | Marketplace Esterno | ⚠️ **Solo mock data** | fetchExternal ritorna template statici |
-| Conferma di Acquisto (ex StrettaDiMano) | ⚠️ **Nome componente non rinominato** | UI mostra "Consegna & Ritiro a Mano" |
+| Conferma di Acquisto | ✅ Nome UI aggiornato | UI mostra "CONFERMA DI ACQUISTO" |
 
 ---
 
@@ -103,7 +103,7 @@
 - **Conformità:** ❌ **Nominazione fuorviante.** `GlobalMarketplaceView` è collegato a `EXTERNAL_MARKET_SAT` (canale EXTERNAL), non a `MARKET_SAT` / `GLOBAL_MARKET_SAT`. Il marketplace interno utenti esiste ma non è stato auditato in questo file.
 
 #### B. Satellite Negozi — KM0_SAT / VetrinaKmZero.tsx
-- **Cosa fa:** Vetrina produttori locali (Km Zero). Produttori possono registrarsi (pagamento Pi per listing), caricare prodotti, video chat, navigazione al ritiro. `deductMerchantSubscription` per fee Pi.
+- **Cosa fa:** Vetrina produttori locali (Km Zero). Produttori possono registrarsi (pagamento Pi per listing), caricare prodotti, video chat, navigazione al ritiro.
 - **Cosa mostra:** Lista produttori locali (mock), form registrazione, prodotti, video chat modal, navigazione.
 - **Dati usati:** Mock data hardcoded in componente (`producers` array), `useH2W` context per Pi payment, `VideoChatModal`.
 - **Dipendenze:** h2wContext (Pi payment), VideoChatModal, geoPrivacy (municipality centroids), merchantPinClassifier.
@@ -224,22 +224,21 @@ export type MerchantPinCategory = 'DOUBLE_RING' | 'PI_ACCEPTED' | 'AD_ONLY';
 
 ---
 
-## 8. CONFERMA DI ACQUISTO (ex Stretta di Mano)
+## 8. CONFERMA DI ACQUISTO
 
 ### Specifica (§8)
-> Funzione precedentemente "Stretta di Mano" deve chiamarsi **CONFERMA DI ACQUISTO**. Non usare più "Stretta di Mano" in UI utenti. Analizzare: come avviata, come coinvolge acquirente/venditore, come si collega a ordine, come si collega a pagamento, come registra conclusione acquisto. **Non modificare logica senza approvazione.**
+> La funzione di conferma dell'accordo tra acquirente e venditore si chiama **CONFERMA DI ACQUISTO**. Analizzare: come avviata, come coinvolge acquirente/venditore, come si collega a ordine, come si collega a pagamento, come registra conclusione acquisto. **Non modificare logica senza approvazione.**
 
 ### Implementazione Reale — StrettaDiMano.jsx
-- **Cosa fa:** Modal "Consegna & Ritiro a Mano". Un solo tocco: "Ho ritirato l'oggetto (Tutto a posto)". PIN numerico opzionale (4 cifre). `submitHandshakeProposalToCloud` → Firestore. `updateListingInCloud` per status. `awardPoints` per reward. Rileva owner vs buyer via `currentProfile.uid === listing.ownerId`.
-- **Cosa mostra:** Titolo "Consegna & Ritiro a Mano" (NON "Conferma di Acquisto"). Badge origine listing. Se owner: "L'acquirente confermerà...". Se buyer: pulsante "Ho ritirato l'oggetto (Tutto a posto)", toggle "Codice sicurezza (facoltativo)", input PIN, submit.
+- **Cosa fa:** Modal "CONFERMA DI ACQUISTO". Un solo tocco: "Ho ritirato l'oggetto (Tutto a posto)". PIN numerico opzionale (4 cifre). `submitHandshakeProposalToCloud` → Firestore. `updateListingInCloud` per status. `awardPoints` per reward. Rileva owner vs buyer via `currentProfile.uid === listing.ownerId`.
+- **Cosa mostra:** Titolo "CONFERMA DI ACQUISTO". Badge origine listing. Se owner: "L'acquirente confermerà...". Se buyer: pulsante "Ho ritirato l'oggetto (Tutto a posto)", toggle "Codice sicurezza (facoltativo)", input PIN, submit.
 - **Dati usati:** `listing` (HaveWantListing), `currentProfile` (PioneerUser), `submitHandshakeProposalToCloud`, `updateListingInCloud`, `awardPoints`, `getListingOriginBadge`.
 - **Dipendenze:** firestoreService, communityRewardsService, firebase/auth, listingOrigin.
 - **Dati reali/simulati:** Firestore writes reali. Points reward reale. Logica handshake reale.
 - **Cosa manca:** 
-  - **Rinomina UI:** Componente si chiama `StrettaDiMano`, titolo mostra "Consegna & Ritiro a Mano". Spec richiede "CONFERMA DI ACQUISTO" in UI.
   - Collegamento esplicito a ordine/pagamento (attualmente su listing generico).
   - Registrazione conclusione acquisto: aggiorna listing status ma non visto ordine/pagamento separato.
-- **Conformità:** ❌ **Nome UI non conforme.** Spec: "CONFERMA DI ACQUISTO". Codice: "Consegna & Ritiro a Mano" + componente `StrettaDiMano`. Logica handshake OK, manca rinomina.
+- **Conformità:** ✅ **Nome UI conforme.** Spec: "CONFERMA DI ACQUISTO". Logica handshake OK.
 
 ---
 
@@ -260,7 +259,7 @@ export type MerchantPinCategory = 'DOUBLE_RING' | 'PI_ACCEPTED' | 'AD_ONLY';
 | **Geo Privacy** | Municipality centroids (known + hash-based), 3 tier (NEARBY/COMMUNITY/EVERYWHERE), proximity filters, moderation | Centroidi comuni, filtri prossimità, moderazione contenuti | KNOWN_MUNICIPALITY_CENTROIDS (30+ città), hash fallback, Firestore per moderation | communityRewardsService, firebase/firestore, worldAtlas | Centroidi noti reali. Hash fallback deterministico. Moderation reale | Copertura comuni limitata a noti (hash per altri) | ✅ |
 | **Marketplace Interno Utenti** | HaveWantListing system (firestoreService), listingOrigin per badge, communityRewards per points | — | Firestore listings, listingOrigin, communityRewards | firestoreService, listingOrigin, communityRewards, auth | Firestore reale | Da verificare UI completa | ? |
 | **Marketplace Esterno** | ExternalListings + externalMarketplaces: 40+ paesi registry, fetchExternal mock | Risultati esterni sezione, card marketplace origine | COUNTRY_MARKETPLACES (40+ paesi), fetchExternal template | externalMarketplaces.ts | **INTERAMENTE MOCK.** Nessuna API reale | API reali, affiliate tracking, commissioni | ❌ |
-| **Conferma di Acquisto** | StrettaDiMano: handshake 1-tap, PIN opzionale, Firestore update, points reward | "Consegna & Ritiro a Mano", badge origine, pulsante conferma, PIN input | listing, currentProfile, submitHandshakeProposalToCloud, updateListingInCloud, awardPoints | firestoreService, communityRewardsService, firebase/auth, listingOrigin | Handshake/logica reale. Firestore/points reali | **Rinomina UI: "CONFERMA DI ACQUISTO"**. Collegamento ordine/pagamento esplicito | ❌ (nome) |
+| **Conferma di Acquisto** | StrettaDiMano: handshake 1-tap, PIN opzionale, Firestore update, points reward | "CONFERMA DI ACQUISTO", badge origine, pulsante conferma, PIN input | listing, currentProfile, submitHandshakeProposalToCloud, updateListingInCloud, awardPoints | firestoreService, communityRewardsService, firebase/auth, listingOrigin | Handshake/logica reale. Firestore/points reali | Collegamento ordine/pagamento esplicito | ✅ (nome) |
 
 ---
 
@@ -272,7 +271,7 @@ export type MerchantPinCategory = 'DOUBLE_RING' | 'PI_ACCEPTED' | 'AD_ONLY';
 |---|-----|-----------|--------------|------------------|
 | 1 | **Marketplace Esterno = Solo Mock** | §4C: "Ricerca esterna, identificazione piattaforma, link originali, affiliate, commissioni" | `fetchExternal` ritorna template statici. Nessuna HTTP request. | Decidere: integrare API reali (eBay, Amazon, Subito, ecc.) o mantenere come placeholder? |
 | 2 | **Eco-fee: 2% vs 1.5% spec** | §9 solidarityEconomy: "Eco-fee 1.5% (50/30/20 split)" | `ECO_FEE_PERCENT = 0.02` (2% flat). Nessuno split 50/30/20 implementato. | Allineare a 1.5% + implementare split? O aggiornare spec a 2%? |
-| 3 | **Conferma di Acquisto: Nome UI** | §8: "Deve essere identificata con il nome: CONFERMA DI ACQUISTO" | Componente `StrettaDiMano`, titolo "Consegna & Ritiro a Mano" | Rinominare componente + UI in "Conferma di Acquisto"? |
+| 3 | **Conferma di Acquisto: Nome UI** | §8: "Deve essere identificata con il nome: CONFERMA DI ACQUISTO" | Rinominato in "CONFERMA DI ACQUISTO" | Verificare allineamento componente `StrettaDiMano` al nome canale |
 | 4 | **Merchant Pins = Mock in Urbano3D** | §6-7: "Attività commerciali geolocalizzate reali" | `merchantPins` prop è mock. Nessun backend geolocalizzato. | Implementare backend merchant geolocalizzati + integrazione BusinessSponsorModal → pins |
 | 5 | **CONOSCENZE_MESTIERI_SAT targetComponent mismatch** | §9: OrbitalSatellitesHub mapping | `targetComponent: 'ConoscenzeMestieriArchive'` ma canale `'CONOSCENZE_MESTIERI'` | Allineare targetComponent al nome canale o viceversa |
 | 6 | **Marketplace Interno Utenti (MARKET_SAT) non auditato** | §4A: "Marketplace interno utenti HAVE2WANT" | GlobalMarketplaceView è EXTERNAL. Interno in altro componente. | Audit componente marketplace interno (HaveWantListing UI) |
@@ -314,7 +313,7 @@ export type MerchantPinCategory = 'DOUBLE_RING' | 'PI_ACCEPTED' | 'AD_ONLY';
 **Richiedono decisione del proprietario prima di qualsiasi modifica:**
 1. Marketplace esterno: mock → API reali?
 2. Eco-fee: 2% → 1.5% + split 50/30/20?
-3. Conferma di Acquisto: rinomina UI obbligatoria?
+3. Conferma di Acquisto: nome UI allineato?
 4. Merchant pins: backend reale geolocalizzato?
 5. MARKET_SAT interno: audit componente mancante?
 

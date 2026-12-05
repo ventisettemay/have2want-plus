@@ -400,7 +400,7 @@ export interface CertifiedMeetingPoint {
   description: string;
 }
 
-// Digital Handshake (La Conferma & Scambio Digitale)
+// Digital Handshake (La Conferma di Acquisto)
 export interface DigitalHandshakeSession {
   id: string;
   listingId: string;

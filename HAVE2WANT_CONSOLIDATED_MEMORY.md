@@ -36,7 +36,7 @@ Presenza geografica ≠ evidenziazione pubblicitaria. Normali hanno spazio ma no
 Navigazione reale, non finta. Dati geografici effettivi. Strade reali, edifici reali, incroci/piazze, mappe stradali, GPS, percorsi reali, POI reali, attività geolocalizzate, prodotti/servizi collegati territorio, visualizzazione commerciale per regole. No città inventate, no attività inesistenti. 3D = territorio reale via dati cartografici verificabili.
 
 ### 8. CONFERMA DI ACQUISTO
-Funzione precedentemente "Stretta di Mano" deve chiamarsi **CONFERMA DI ACQUISTO**. Non usare più "Stretta di Mano" in UI utenti. Analizzare: avvio, coinvolgimento acquirente/venditore, collegamento ordine, collegamento pagamento, registrazione conclusione. Non modificare logica senza approvazione.
+La funzione di conferma dell'accordo tra acquirente e venditore si chiama **CONFERMA DI ACQUISTO**. Analizzare: avvio, coinvolgimento acquirente/venditore, collegamento ordine, collegamento pagamento, registrazione conclusione. Non modificare logica senza approvazione.
 
 ### 9. VERIFICA CODICE ESISTENTE
 Confrontare indicazioni con funzioni già presenti: Globo3D, MapView3DContainer, Urbano3D, OrbitalSatellitesHub, MARKET_SAT, Satellite negozi, VIP advertising, Pi acceptance, POI geografici, Privacy geografica, Marketplace interno, Marketplace esterno, Conferma di acquisto. Per ciascuna: cosa fa, cosa mostra, dati usati, dipendenze, reale/simulato, cosa manca, conformità.

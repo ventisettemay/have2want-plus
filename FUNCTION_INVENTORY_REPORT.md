@@ -139,7 +139,7 @@
 | `saveWalletToCloud(wallet)` | firestoreService.ts:239 | Write to `wallets` collection | ✅ | Used by rewards |
 | `loadWalletFromCloud(walletId)` | firestoreService.ts:299 | Read wallet | ✅ | — |
 | `subscribeToWalletCloud(walletId, onUpdate)` | firestoreService.ts:334 | Real-time wallet | ✅ | — |
-| `submitHandshakeProposalToCloud(proposal)` | firestoreService.ts:373 | Write to `handshakes` (Stretta di Mano) | ✅ | P2P commerce |
+| `submitHandshakeProposalToCloud(proposal)` | firestoreService.ts:373 | Write to `handshakes` (Conferma di Acquisto) | ✅ | P2P commerce |
 | `saveGuideToCloud(guide)` | firestoreService.ts:429 | Write to `guides` (Conoscenze & Mestieri) | ✅ | **Renamed collection ref** |
 | `subscribeToCloudGuides(onUpdate)` | firestoreService.ts:471 | Real-time guides | ✅ | — |
 | `submitAbuseReportToCloud(report)` | firestoreService.ts:493 | Write to `abuse_reports` | ✅ | Moderation |
@@ -383,7 +383,7 @@
 | `CommunityRewardsService` | communityRewardsService.ts | Backend (see §7) | ✅ |
 | `VideoChatModal` | VideoChatModal.tsx | WebRTC video | ✅ |
 | `VoiceNoteChat` | VoiceNoteChat.jsx | Voice messages | ✅ |
-| `StrettaDiMano` | StrettaDiMano.jsx | Digital handshake (P2P deal) | ✅ |
+| `StrettaDiMano` | StrettaDiMano.jsx | Conferma di Acquisto (P2P deal) | ✅ |
 | `WorldNavigatorModal` | WorldNavigatorModal.jsx | Country/region picker | ✅ |
 | `InterruttoriRapidiModal` | InterruttoriRapidiModal.tsx | Quick toggles (discreet mode, etc.) | ✅ |
 | `AutoTutorPill` | AutoTutorPill.jsx | Contextual help | ✅ |
@@ -455,7 +455,7 @@
 | "Salvavatutto → Conoscenze & Mestieri" | ✅ Renamed in UI, satellite ID, component export, blueprint descriptions |
 | "Economia solidale: eco-fee 1.5%, caffè sospeso, Pi/USDT" | ✅ All formulas in `solidarityEconomy.ts`, `usdtAccounting.ts` |
 | "Privacy: centroide comunale, prossimità" | ✅ `geoPrivacy.js` implements exactly this |
-| "Bacheca P2P + Stretta di Mano + Chat vocale" | ✅ `BachecaLavoroP2P`, `StrettaDiMano`, `VoiceNoteChat` |
+| "Bacheca P2P + Conferma di Acquisto + Chat vocale" | ✅ `BachecaLavoroP2P`, `StrettaDiMano`, `VoiceNoteChat` |
 | "AI discreta, locale, non cloud" | ✅ `DiscreetAIAssistant` + `testnetEngine` local-first |
 | "Meteo + marine + radar su globo" | ✅ `weatherService.js` + `rainViewerGlobeLayer.ts` → `Globo3D` overlay |
 

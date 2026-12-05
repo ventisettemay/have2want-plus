@@ -384,7 +384,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 <button
                   onClick={() => handleNavigateToMap('driving')}
                   className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer border border-cyan-500/40"
-                  title={`Portami lì in Auto ${authorizedCoords.isCentroid ? '(Centroide ~2.5km - Privacy Attiva)' : '(Coordinate Esatte - Conferma & Scambio Confermata)'}`}
+                  title={`Portami lì in Auto ${authorizedCoords.isCentroid ? '(Centroide ~2.5km - Privacy Attiva)' : '(Coordinate Esatte - Conferma di Acquisto Completata)'}`}
                 >
                   <Navigation className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Auto</span>
@@ -392,7 +392,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 <button
                   onClick={() => handleNavigateToMap('walking')}
                   className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer border border-emerald-500/40"
-                  title={`Portami lì a Piedi ${authorizedCoords.isCentroid ? '(Centroide ~2.5km - Privacy Attiva)' : '(Coordinate Esatte - Conferma & Scambio Confermata)'}`}
+                  title={`Portami lì a Piedi ${authorizedCoords.isCentroid ? '(Centroide ~2.5km - Privacy Attiva)' : '(Coordinate Esatte - Conferma di Acquisto Completata)'}`}
                 >
                   <Route className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">A Piedi</span>

@@ -82,7 +82,7 @@ export const CertifiedMeetingPointsModal: React.FC<CertifiedMeetingPointsModalPr
           "Illuminazione costante",
         ],
         recommendedHours: "08:30 - 19:30",
-        description: `Presidio civico centrale di ${cityName}. Punto neutro di massima affidabilità raccomandato per scambi di persona e Conferma & Scambio Digitale protetta.`,
+        description: `Presidio civico centrale di ${cityName}. Punto neutro di massima affidabilità raccomandato per scambi di persona e Conferma di Acquisto protetta.`,
       },
       {
         id: `cmp-${cityName.toLowerCase().replace(/\s+/g, '-')}-station`,
@@ -177,7 +177,7 @@ export const CertifiedMeetingPointsModal: React.FC<CertifiedMeetingPointsModalPr
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
-                Spazi pubblici reali e neutri per lo scambio fisico sicuro e Conferma & Scambio Digitale
+                Spazi pubblici reali e neutri per lo scambio fisico sicuro e Conferma di Acquisto
               </p>
             </div>
           </div>

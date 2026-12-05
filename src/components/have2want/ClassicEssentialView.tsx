@@ -327,7 +327,7 @@ export function ClassicEssentialView({
                     className="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95 transition-all"
                   >
                     <Handshake className="w-4 h-4 stroke-[2.5]" />
-                    <span>Conferma & Scambio</span>
+                    <span>Conferma di Acquisto</span>
                   </button>
                 </div>
               </div>

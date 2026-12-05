@@ -305,7 +305,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               }`}
             >
               <Mic className="w-3.5 h-3.5" />
-              <span>4. Note Vocali & Conferma & Scambio</span>
+              <span>4. Note Vocali & Conferma di Acquisto</span>
             </button>
 
             <button
@@ -530,7 +530,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm sm:text-base font-black text-teal-300">
-                        Come Interagire: Note Vocali Private e Conferma & Scambio con PIN
+                        Come Interagire: Note Vocali Private e Conferma di Acquisto con PIN
                       </h3>
                       <p className="text-xs text-slate-300">
                         Comunica a voce senza rivelare il tuo numero privato; sigilla l'accordo con il protocollo a doppio PIN.
@@ -552,10 +552,10 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
                       <div className="flex items-center gap-2 font-bold text-white">
                         <Handshake className="w-4 h-4 text-amber-400" />
-                        <span>Protocollo "Conferma & Scambio"</span>
+                        <span>Protocollo "Conferma di Acquisto"</span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Quando vi incontrate di persona per concludere lo scambio, attivate la <em>"Conferma & Scambio"</em>: un PIN di sicurezza a 4 cifre viene digitato da entrambe le parti per registrare l'onorabilità dello scambio e aggiornare il Trust Score comunitario.
+                        Quando vi incontrate di persona per concludere lo scambio, attivate la <em>"Conferma di Acquisto"</em>: un PIN di sicurezza a 4 cifre viene digitato da entrambe le parti per registrare l'onorabilità dello scambio e aggiornare il Trust Score comunitario.
                       </p>
                     </div>
                   </div>
@@ -960,7 +960,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center justify-between">
                           <h5 className="font-bold text-white text-xs sm:text-sm">
-                            5. Conferma & Scambio P2P, Verifica dei Beni & Esonero Medico/Clinico
+                            5. Conferma di Acquisto P2P, Verifica dei Beni & Esonero Medico/Clinico
                           </h5>
                           <span className="text-[9px] font-mono uppercase text-teal-400 bg-teal-500/15 px-2 py-0.5 rounded font-bold">
                             P2P & Salute

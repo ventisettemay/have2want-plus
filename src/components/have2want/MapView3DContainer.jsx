@@ -1162,7 +1162,7 @@ const MapView3DContainer = forwardRef(({
               listing={handshakeListing}
               currentProfile={currentProfile || { id: "pioneer_001", trust_rating: 4.9 }}
               onVerificationSuccess={() => {
-                toast.success("Conferma & Scambio registrata con successo!");
+                toast.success("Conferma di Acquisto registrata con successo!");
                 setHandshakeListing(null);
               }}
               onClose={() => setHandshakeListing(null)}
