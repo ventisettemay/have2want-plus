@@ -100,7 +100,7 @@ export function checkIsPiBrowser(): boolean {
   if (typeof window === 'undefined') return false;
   const ua = navigator.userAgent || '';
   const isPiUa = /PiBrowser|PiNetwork/i.test(ua);
-  return Boolean(window.Pi || isPiUa);
+  return Boolean((window as any)?.Pi || isPiUa);
 }
 
 const PI_SESSION_TOKEN_KEY = 'have2want_pi_access_token';
@@ -188,8 +188,8 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
   try {
     initPiSdk(isSandbox);
 
-    if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.authenticate === 'function') {
-      const authResult = await window.Pi.authenticate(
+    if (typeof window !== 'undefined' && (window as any)?.Pi && typeof (window as any)?.Pi?.authenticate === 'function') {
+      const _authFn = (window as any)?.Pi?.authenticate; const authResult = await _authFn(
         ['username', 'payments'],
         (incompletePayment) => {
           // Log informativo: l'approvazione incompleta viene gestita dal backend
@@ -304,11 +304,11 @@ export async function executePiSdkPayment(options: {
   try {
     initPiSdk(isSandbox);
 
-    if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.createPayment === 'function') {
+    if (typeof window !== 'undefined' && (window as any)?.Pi && typeof (window as any)?.Pi?.createPayment === 'function') {
       return new Promise((resolve) => {
         let approvalFailure: string | null = null;
         let approvalPromise: Promise<{ ok: boolean; error?: string }> | null = null;
-        window.Pi!.createPayment(
+        const _payFn = (window as any)?.Pi?.createPayment; _payFn(
           {
             amount: options.amount,
             memo: options.memo,

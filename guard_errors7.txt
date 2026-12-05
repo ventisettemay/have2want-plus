@@ -1,0 +1,1194 @@
+
+🔒 guard-check.mjs — UNIVERSAL GUARD SUPER HARD (unica modalità, sempre attiva, tolleranza zero)
+
+
+═══ CONTROLLO SUPER HARD: Integrazione obbligatoria (build + .githooks/pre-push + git config) ═══
+✅ script "build" collegato a guard-check.mjs
+✅ script "prebuild" collegato a guard-check.mjs
+✅ script "verify:1.1" collegato a guard-check.mjs
+✅ .githooks/pre-push esegue guard-check.mjs
+✅ .githooks/pre-push eseguibile
+✅ git config core.hooksPath = .githooks
+
+═══ CONTROLLO SUPER HARD: Scansione universale dinamica (ricorsiva, nessuna lista statica) ═══
+✅ File totali contabilizzati: 289
+✅   .ts: 108
+✅   .tsx: 76
+✅   .jsx: 21
+✅   .md: 13
+✅   .json: 12
+✅   .txt: 10
+✅   (nessuna): 6
+✅   .html: 6
+✅   .jpg: 6
+✅   .cjs: 5
+✅   .glb: 5
+✅   .log: 3
+✅   .png: 3
+✅   .mjs: 2
+✅   .pdf: 2
+✅   .css: 2
+✅   .js: 2
+✅   .example: 1
+✅   .lock: 1
+✅   .rules: 1
+✅   .py: 1
+✅   .yaml: 1
+✅   .svg: 1
+✅   .toml: 1
+✅ Nessun file baseline rilevato
+
+═══ CONTROLLO SUPER HARD: Controllo statico (ESLint no-undef/no-unused-vars + tsc --noEmit + blocco bypass effettivo) ═══
+✅ ESLint disponibile
+   8:8    error  'StrettaDiMano' is defined but never used                          @typescript-eslint/no-unused-vars
+   9:8    error  'AdRewardHub' is defined but never used                            @typescript-eslint/no-unused-vars
+   13:10   error  'HomeFeedView' is defined but never used                           @typescript-eslint/no-unused-vars
+   14:10   error  'ClassicEssentialView' is defined but never used                   @typescript-eslint/no-unused-vars
+   25:8    error  'GlobalCarpoolModal' is defined but never used                     @typescript-eslint/no-unused-vars
+   26:8    error  'CraftMemoryModal' is defined but never used                       @typescript-eslint/no-unused-vars
+   27:8    error  'AppTutorModal' is defined but never used                          @typescript-eslint/no-unused-vars
+   32:10   error  'SATELLITE_TO_CHANNEL' is defined but never used                   @typescript-eslint/no-unused-vars
+   33:10   error  'DedicatedCategoryPage' is defined but never used                  @typescript-eslint/no-unused-vars
+   34:10   error  'CountrySelectorModal' is defined but never used                   @typescript-eslint/no-unused-vars
+   40:10   error  'ExternalListings' is defined but never used                       @typescript-eslint/no-unused-vars
+   41:8    error  'ActionFlowHubModal' is defined but never used                     @typescript-eslint/no-unused-vars
+   43:8    error  'PiNetworkHub' is defined but never used                           @typescript-eslint/no-unused-vars
+   60:10   error  'REAL_CATEGORIES_MATRIX' is defined but never used                 @typescript-eslint/no-unused-vars
+   61:10   error  'fetchExternal' is defined but never used                          @typescript-eslint/no-unused-vars
+   61:25   error  'getMarketplaces' is defined but never used                        @typescript-eslint/no-unused-vars
+   62:36   error  'publishListingToCloud' is defined but never used                  @typescript-eslint/no-unused-vars
+   63:10   error  'ACTIVE_CHAT_USERS' is defined but never used                      @typescript-eslint/no-unused-vars
+   68:43   error  'getArrivalChannel' is defined but never used                      @typescript-eslint/no-unused-vars
+   68:92   error  'channelLabel' is defined but never used                           @typescript-eslint/no-unused-vars
+   72:41   error  'SUPPORTED_LANGUAGES' is defined but never used                    @typescript-eslint/no-unused-vars
+   90:3    error  'LayoutGrid' is defined but never used                             @typescript-eslint/no-unused-vars
+   92:3    error  'Sparkles' is defined but never used                               @typescript-eslint/no-unused-vars
+   93:3    error  'ShieldCheck' is defined but never used                            @typescript-eslint/no-unused-vars
+   98:3    error  'Scale' is defined but never used                                  @typescript-eslint/no-unused-vars
+   99:3    error  'X' is defined but never used                                      @typescript-eslint/no-unused-vars
+   100:3    error  'Lock' is defined but never used                                   @typescript-eslint/no-unused-vars
+   101:3    error  'Eye' is defined but never used                                    @typescript-eslint/no-unused-vars
+   102:3    error  'EyeOff' is defined but never used                                 @typescript-eslint/no-unused-vars
+   103:3    error  'Compass' is defined but never used                                @typescript-eslint/no-unused-vars
+   104:3    error  'CheckCircle2' is defined but never used                           @typescript-eslint/no-unused-vars
+   106:3    error  'Handshake' is defined but never used                              @typescript-eslint/no-unused-vars
+   108:3    error  'ChevronDown' is defined but never used                            @typescript-eslint/no-unused-vars
+   109:3    error  'Award' is defined but never used                                  @typescript-eslint/no-unused-vars
+   110:3    error  'Store' is defined but never used                                  @typescript-eslint/no-unused-vars
+   111:3    error  'Mic' is defined but never used                                    @typescript-eslint/no-unused-vars
+   112:3    error  'Search' is defined but never used                                 @typescript-eslint/no-unused-vars
+   113:3    error  'Car' is defined but never used                                    @typescript-eslint/no-unused-vars
+   114:3    error  'Wrench' is defined but never used                                 @typescript-eslint/no-unused-vars
+   115:3    error  'Zap' is defined but never used                                    @typescript-eslint/no-unused-vars
+   118:3    error  'ArrowRight' is defined but never used                             @typescript-eslint/no-unused-vars
+   119:3    error  'ArrowUp' is defined but never used                                @typescript-eslint/no-unused-vars
+   120:3    error  'ArrowDown' is defined but never used                              @typescript-eslint/no-unused-vars
+   122:3    error  'CloudRain' is defined but never used                              @typescript-eslint/no-unused-vars
+   132:3    error  'Users' is defined but never used                                  @typescript-eslint/no-unused-vars
+   133:3    error  'Settings' is defined but never used                               @typescript-eslint/no-unused-vars
+   142:7    error  'MASTER_SPEC_DOCUMENT' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   171:7    error  'MeteoPage' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+   171:39   error  'targetCoords' is defined but never used                           @typescript-eslint/no-unused-vars
+   171:53   error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   210:62   error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   241:10   error  'videoIndex' is assigned a value but never used                    @typescript-eslint/no-unused-vars
+   561:27   error  'currentUser' is defined but never used                            @typescript-eslint/no-unused-vars
+   561:40   error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   588:42   error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   615:24   error  'currentUser' is defined but never used                            @typescript-eslint/no-unused-vars
+   615:161  error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   688:3    error  'viewMode' is defined but never used                               @typescript-eslint/no-unused-vars
+   710:3    error  'setFocusedSatelliteId' is defined but never used                  @typescript-eslint/no-unused-vars
+   712:3    error  'setFocusSatelliteTrigger' is defined but never used               @typescript-eslint/no-unused-vars
+   713:3    error  'setShowCreateModal' is defined but never used                     @typescript-eslint/no-unused-vars
+   715:3    error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   762:7    error  'MappaPage' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+   847:112  error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   876:120  error  'selectedCategory' is defined but never used                       @typescript-eslint/no-unused-vars
+   876:159  error  'viewMode' is defined but never used                               @typescript-eslint/no-unused-vars
+   876:227  error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   927:30   error  'currentUser' is defined but never used                            @typescript-eslint/no-unused-vars
+   979:27   error  'sponsoredBusinesses' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   1006:22   error  'onBack' is defined but never used                                 @typescript-eslint/no-unused-vars
+   1006:30   error  'onHome' is defined but never used                                 @typescript-eslint/no-unused-vars
+   1006:48   error  'active' is assigned a value but never used                        @typescript-eslint/no-unused-vars
+   1012:14   error  'lang' is assigned a value but never used                          @typescript-eslint/no-unused-vars
+   1012:20   error  'selection' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+   1012:31   error  'setLang' is assigned a value but never used                       @typescript-eslint/no-unused-vars
+   1019:10   error  'showProximityMenu' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1019:29   error  'setShowProximityMenu' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   1020:10   error  'showFilterMenu' is assigned a value but never used                @typescript-eslint/no-unused-vars
+   1020:26   error  'setShowFilterMenu' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1035:10   error  'showCategoryDropdown' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   1035:32   error  'setShowCategoryDropdown' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   1036:10   error  'selectedDedicatedCategory' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   1036:37   error  'setSelectedDedicatedCategory' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   1038:25   error  'setIsClassicMode' is assigned a value but never used              @typescript-eslint/no-unused-vars
+   1041:18   error  'setGuides' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+   1061:9    error  'listingsCountsByCategory' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   1076:27   error  'setShowAIAssistant' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   1082:34   error  'setShowProfileWalletModal' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   1083:30   error  'setShowCreativeStudio' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   1084:28   error  'setShowVideoCreator' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   1085:21   error  'setShowPiAds' is assigned a value but never used                  @typescript-eslint/no-unused-vars
+   1087:30   error  'setShowEmergencyModal' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   1089:32   error  'setShowCraftMemoryModal' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   1097:10   error  'shops' is assigned a value but never used                         @typescript-eslint/no-unused-vars
+   1097:17   error  'setShops' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   1098:10   error  'activeCategoryKey' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1125:25   error  'setWeatherAlerts' is assigned a value but never used              @typescript-eslint/no-unused-vars
+   1140:10   error  'isSwiping' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+   1148:11   error  'theme' is assigned a value but never used                         @typescript-eslint/no-unused-vars
+   1148:33   error  'setTheme' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   1276:9    error  'handleMapLocationChange' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   1318:28   error  'index' is defined but never used                                  @typescript-eslint/no-unused-vars
+   1493:9    error  'handleFilterClick' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1508:11   error  'matchedListings' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   1508:28   error  'vendoCount' is assigned a value but never used                    @typescript-eslint/no-unused-vars
+   1508:40   error  'scambioCount' is assigned a value but never used                  @typescript-eslint/no-unused-vars
+   1508:54   error  'cercoCount' is assigned a value but never used                    @typescript-eslint/no-unused-vars
+   1538:9    error  'handlePublishTripToListing' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   1614:31   error  'setShowCountrySelector' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   1617:9    error  'handleSelectCountry' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   1629:9    error  'listingsCountsByCountry' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   1650:9    error  'handleFocusItaly' is assigned a value but never used              @typescript-eslint/no-unused-vars
+   1667:9    error  'handleOpenPiHub' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   1668:9    error  'handleOpenAdModal' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1670:10   error  'isFullscreenMap' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   1671:9    error  'handleToggleFullscreen' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   1672:9    error  'handleOpenVoiceChatForStore' is assigned a value but never used   @typescript-eslint/no-unused-vars
+   1673:10   error  'selectedExternalPlace' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   1673:33   error  'setSelectedExternalPlace' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   1767:9    error  'handleFlyToTarget' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1773:9    error  'handleCategorySelect' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   2264:15   error  'leftTab' is assigned a value but never used                       @typescript-eslint/no-unused-vars
+   2265:15   error  'rightTab' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   2266:15   error  'topTab' is assigned a value but never used                        @typescript-eslint/no-unused-vars
+   2:30  error  'RealCategoryKey' is defined but never used     @typescript-eslint/no-unused-vars
+   2:47  error  'RealSubcategoryKey' is defined but never used  @typescript-eslint/no-unused-vars
+   9:3  error  'ExternalLink' is defined but never used  @typescript-eslint/no-unused-vars
+   10:3  error  'Lock' is defined but never used          @typescript-eslint/no-unused-vars
+   16:3  error  'FileText' is defined but never used      @typescript-eslint/no-unused-vars
+   3:18  error  'AnimatePresence' is defined but never used  @typescript-eslint/no-unused-vars
+   6:3   error  'MapPin' is defined but never used           @typescript-eslint/no-unused-vars
+   8:3   error  'Building2' is defined but never used        @typescript-eslint/no-unused-vars
+   11:3   error  'Compass' is defined but never used          @typescript-eslint/no-unused-vars
+   12:3   error  'AlertCircle' is defined but never used      @typescript-eslint/no-unused-vars
+   14:3   error  'ExternalLink' is defined but never used     @typescript-eslint/no-unused-vars
+   2:10  error  'motion' is defined but never used               @typescript-eslint/no-unused-vars
+   12:3   error  'ArrowRight' is defined but never used           @typescript-eslint/no-unused-vars
+   13:3   error  'ShieldCheck' is defined but never used          @typescript-eslint/no-unused-vars
+   14:3   error  'CheckCircle2' is defined but never used         @typescript-eslint/no-unused-vars
+   15:3   error  'Info' is defined but never used                 @typescript-eslint/no-unused-vars
+   35:3   error  'onOpenGeographicMap' is defined but never used  @typescript-eslint/no-unused-vars
+   3:18  error  'AnimatePresence' is defined but never used             @typescript-eslint/no-unused-vars
+   12:12  error  'ImageIcon' is defined but never used                   @typescript-eslint/no-unused-vars
+   14:3   error  'BookOpen' is defined but never used                    @typescript-eslint/no-unused-vars
+   16:3   error  'MicOff' is defined but never used                      @typescript-eslint/no-unused-vars
+   17:3   error  'Upload' is defined but never used                      @typescript-eslint/no-unused-vars
+   23:3   error  'Video' is defined but never used                       @typescript-eslint/no-unused-vars
+   38:3   error  'PI_COMMUNITY_BASELINE_EUR' is defined but never used   @typescript-eslint/no-unused-vars
+   39:3   error  'PI_COMMUNITY_BASELINE_USD' is defined but never used   @typescript-eslint/no-unused-vars
+   84:42  error  'rewardedAdLoading' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   84:70  error  'rewardedAdOverlay' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   135:10  error  'hasUsedVoiceAI' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   136:31  error  'HTMLInputElement' is not defined                       no-undef
+   152:18  error  'e' is defined but never used                           @typescript-eslint/no-unused-vars
+   161:16  error  'e' is defined but never used                           @typescript-eslint/no-unused-vars
+   212:24  error  'FileReader' is not defined                             no-undef
+   6:3   error  'Filter' is defined but never used              @typescript-eslint/no-unused-vars
+   9:3   error  'ShieldCheck' is defined but never used         @typescript-eslint/no-unused-vars
+   13:3   error  'SlidersHorizontal' is defined but never used   @typescript-eslint/no-unused-vars
+   14:3   error  'X' is defined but never used                   @typescript-eslint/no-unused-vars
+   15:3   error  'CheckCircle2' is defined but never used        @typescript-eslint/no-unused-vars
+   16:3   error  'Calendar' is defined but never used            @typescript-eslint/no-unused-vars
+   17:3   error  'Layers' is defined but never used              @typescript-eslint/no-unused-vars
+   18:3   error  'Wrench' is defined but never used              @typescript-eslint/no-unused-vars
+   19:3   error  'Hammer' is defined but never used              @typescript-eslint/no-unused-vars
+   20:3   error  'Store' is defined but never used               @typescript-eslint/no-unused-vars
+   21:3   error  'Home' is defined but never used                @typescript-eslint/no-unused-vars
+   22:3   error  'Car' is defined but never used                 @typescript-eslint/no-unused-vars
+   23:3   error  'Laptop' is defined but never used              @typescript-eslint/no-unused-vars
+   24:3   error  'Shirt' is defined but never used               @typescript-eslint/no-unused-vars
+   25:3   error  'GraduationCap' is defined but never used       @typescript-eslint/no-unused-vars
+   29:31  error  'ROTATING_BAR_ITEMS' is defined but never used  @typescript-eslint/no-unused-vars
+   29:51  error  'RotatingBarItem' is defined but never used     @typescript-eslint/no-unused-vars
+   45:3   error  'currentUser' is defined but never used         @typescript-eslint/no-unused-vars
+   12:3   error  'Info' is defined but never used                   @typescript-eslint/no-unused-vars
+   13:3   error  'CheckCircle2' is defined but never used           @typescript-eslint/no-unused-vars
+   16:3   error  'ImagePlus' is defined but never used              @typescript-eslint/no-unused-vars
+   18:3   error  'Paperclip' is defined but never used              @typescript-eslint/no-unused-vars
+   21:26  error  'processTestnetRequest' is defined but never used  @typescript-eslint/no-unused-vars
+   94:31  error  'HTMLInputElement' is not defined                  no-undef
+   113:31  error  'HTMLInputElement' is not defined                  no-undef
+   115:51  error  'HTMLInputElement' is not defined                  no-undef
+   119:24  error  'FileReader' is not defined                        no-undef
+   216:18  error  'e' is defined but never used                      @typescript-eslint/no-unused-vars
+   226:16  error  'e' is defined but never used                      @typescript-eslint/no-unused-vars
+   231:16  error  'e' is defined but never used                      @typescript-eslint/no-unused-vars
+   255:16  error  'err' is defined but never used                    @typescript-eslint/no-unused-vars
+   309:20  error  'e' is defined but never used                      @typescript-eslint/no-unused-vars
+   11:3   error  'Download' is defined but never used                        @typescript-eslint/no-unused-vars
+   15:3   error  'Sparkles' is defined but never used                        @typescript-eslint/no-unused-vars
+   33:10  error  'isUploadingToDrive' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   33:30  error  'setIsUploadingToDrive' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   34:10  error  'driveAccessToken' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   115:16  error  'e' is defined but never used                               @typescript-eslint/no-unused-vars
+   127:25  error  'prompt' is not defined                                     no-undef
+   3:10  error  'ExternalLink' is defined but never used  @typescript-eslint/no-unused-vars
+   3:37  error  'AlertCircle' is defined but never used   @typescript-eslint/no-unused-vars
+   10:3   error  'Sparkles' is defined but never used  @typescript-eslint/no-unused-vars
+   12:3   error  'Compass' is defined but never used   @typescript-eslint/no-unused-vars
+   13:3   error  'Store' is defined but never used     @typescript-eslint/no-unused-vars
+   14:3   error  'Layers' is defined but never used    @typescript-eslint/no-unused-vars
+   15:3   error  'Zap' is defined but never used       @typescript-eslint/no-unused-vars
+   16:3   error  'Tag' is defined but never used       @typescript-eslint/no-unused-vars
+   76:31  error  'HTMLDivElement' is not defined       no-undef
+   91:18  error  'e' is defined but never used         @typescript-eslint/no-unused-vars
+   128:82  error  'Node' is not defined                 no-undef
+   227:49  error  'HTMLInputElement' is not defined     no-undef
+   4:3   error  'Search' is defined but never used                      @typescript-eslint/no-unused-vars
+   14:3   error  'Mic' is defined but never used                         @typescript-eslint/no-unused-vars
+   15:3   error  'MicOff' is defined but never used                      @typescript-eslint/no-unused-vars
+   22:3   error  'MessageSquare' is defined but never used               @typescript-eslint/no-unused-vars
+   35:3   error  'PI_COMMUNITY_BASELINE_USD' is defined but never used   @typescript-eslint/no-unused-vars
+   60:10  error  'CommerceShop' is defined but never used                @typescript-eslint/no-unused-vars
+   85:3   error  'onNavigate' is defined but never used                  @typescript-eslint/no-unused-vars
+   88:3   error  'onOpenCarpoolModal' is defined but never used          @typescript-eslint/no-unused-vars
+   104:9   error  'toggleVoiceSearch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   117:18  error  'e' is defined but never used                           @typescript-eslint/no-unused-vars
+   141:14  error  'err' is defined but never used                         @typescript-eslint/no-unused-vars
+   173:14  error  'err' is defined but never used                         @typescript-eslint/no-unused-vars
+   265:9   error  'getCategoryIcon' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   18:11  error  'lang' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   3:18  error  'AnimatePresence' is defined but never used       @typescript-eslint/no-unused-vars
+   8:3   error  'Stethoscope' is defined but never used           @typescript-eslint/no-unused-vars
+   13:3   error  'FileCheck' is defined but never used             @typescript-eslint/no-unused-vars
+   23:3   error  'HelpCircle' is defined but never used            @typescript-eslint/no-unused-vars
+   24:3   error  'ExternalLink' is defined but never used          @typescript-eslint/no-unused-vars
+   35:3   error  'CountryComplianceLaw' is defined but never used  @typescript-eslint/no-unused-vars
+   104:14  error  'e' is defined but never used                     @typescript-eslint/no-unused-vars
+   142:14  error  'e' is defined but never used                     @typescript-eslint/no-unused-vars
+   6:3   error  'AlertCircle' is defined but never used        @typescript-eslint/no-unused-vars
+   7:3   error  'ShieldCheck' is defined but never used        @typescript-eslint/no-unused-vars
+   14:3   error  'ExternalLink' is defined but never used       @typescript-eslint/no-unused-vars
+   29:10  error  'sdkReady' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   8:3   error  'Euro' is defined but never used                           @typescript-eslint/no-unused-vars
+   12:3   error  'Building' is defined but never used                       @typescript-eslint/no-unused-vars
+   13:3   error  'Info' is defined but never used                           @typescript-eslint/no-unused-vars
+   14:3   error  'Globe' is defined but never used                          @typescript-eslint/no-unused-vars
+   15:3   error  'Lock' is defined but never used                           @typescript-eslint/no-unused-vars
+   33:25  error  'setOwnerUsername' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   46:28  error  'setBarterConditions' is assigned a value but never used   @typescript-eslint/no-unused-vars
+   47:26  error  'setIsLocalSponsor' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   48:29  error  'setSponsorInitiative' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   2:46  error  'useCallback' is defined but never used             @typescript-eslint/no-unused-vars
+   3:50  error  'Sparkles' is defined but never used                @typescript-eslint/no-unused-vars
+   3:60  error  'Check' is defined but never used                   @typescript-eslint/no-unused-vars
+   4:10  error  'REAL_CATEGORIES_MATRIX' is defined but never used  @typescript-eslint/no-unused-vars
+   191:31  error  'HTMLDivElement' is not defined                     no-undef
+   259:38  error  'index' is defined but never used                   @typescript-eslint/no-unused-vars
+   13:3  error  'onAddGuide' is defined but never used  @typescript-eslint/no-unused-vars
+   12:10  error  'Sparkles' is defined but never used     @typescript-eslint/no-unused-vars
+   12:20  error  'Play' is defined but never used         @typescript-eslint/no-unused-vars
+   12:26  error  'Gift' is defined but never used         @typescript-eslint/no-unused-vars
+   12:32  error  'X' is defined but never used            @typescript-eslint/no-unused-vars
+   12:35  error  'ShieldCheck' is defined but never used  @typescript-eslint/no-unused-vars
+   2:38  error  'useRef' is defined but never used                            @typescript-eslint/no-unused-vars
+   7:3   error  'awardPoints' is defined but never used                       @typescript-eslint/no-unused-vars
+   11:10  error  'Button' is defined but never used                            @typescript-eslint/no-unused-vars
+   14:28  error  'Shield' is defined but never used                            @typescript-eslint/no-unused-vars
+   23:10  error  'isWatching' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   23:22  error  'setIsWatching' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   34:9   error  'handleEarnListingCredit' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   35:116  error  'channel' is defined but never used  @typescript-eslint/no-unused-vars
+   15:3  error  'BookOpen' is defined but never used           @typescript-eslint/no-unused-vars
+   16:3  error  'HelpCircle' is defined but never used         @typescript-eslint/no-unused-vars
+   19:3  error  'SlidersHorizontal' is defined but never used  @typescript-eslint/no-unused-vars
+   20:3  error  'Lock' is defined but never used               @typescript-eslint/no-unused-vars
+   21:3  error  'Layers' is defined but never used             @typescript-eslint/no-unused-vars
+   22:3  error  'Coins' is defined but never used              @typescript-eslint/no-unused-vars
+   8:3  error  'Sparkles' is defined but never used                 @typescript-eslint/no-unused-vars
+   9:3  error  'MessageCircle' is defined but never used            @typescript-eslint/no-unused-vars
+   10:3  error  'HelpCircle' is defined but never used               @typescript-eslint/no-unused-vars
+   17:3  error  'isDiscreetMode' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   2:27  error  'useEffect' is defined but never used  @typescript-eslint/no-unused-vars
+   40:31  error  'HTMLDivElement' is not defined  no-undef
+   4:37  error  'onCategoriaClick' is defined but never used   @typescript-eslint/no-unused-vars
+   12:11  error  'interval' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   3:46  error  'RefreshCw' is defined but never used            @typescript-eslint/no-unused-vars
+   31:19  error  'setWebsite' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   35:10  error  'isPaying' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   7:3   error  'Phone' is defined but never used                    @typescript-eslint/no-unused-vars
+   8:3   error  'Car' is defined but never used                      @typescript-eslint/no-unused-vars
+   9:3   error  'BookOpen' is defined but never used                 @typescript-eslint/no-unused-vars
+   10:3   error  'Eye' is defined but never used                      @typescript-eslint/no-unused-vars
+   11:3   error  'CheckCircle2' is defined but never used             @typescript-eslint/no-unused-vars
+   13:3   error  'ArrowRight' is defined but never used               @typescript-eslint/no-unused-vars
+   15:3   error  'ShieldCheck' is defined but never used              @typescript-eslint/no-unused-vars
+   16:3   error  'AlertTriangle' is defined but never used            @typescript-eslint/no-unused-vars
+   19:10  error  'SAMPLE_GLOBAL_CARPOOLS' is defined but never used   @typescript-eslint/no-unused-vars
+   20:10  error  'PRACTICAL_MEMORY_GUIDES' is defined but never used  @typescript-eslint/no-unused-vars
+   21:10  error  'toast' is defined but never used                    @typescript-eslint/no-unused-vars
+   38:3   error  'currentUser' is defined but never used              @typescript-eslint/no-unused-vars
+   39:3   error  'onSelectListing' is defined but never used          @typescript-eslint/no-unused-vars
+   9:3  error  'ArrowRight' is defined but never used     @typescript-eslint/no-unused-vars
+   11:3  error  'MessageCircle' is defined but never used  @typescript-eslint/no-unused-vars
+   13:3  error  'Compass' is defined but never used        @typescript-eslint/no-unused-vars
+   16:3  error  'CheckCircle2' is defined but never used   @typescript-eslint/no-unused-vars
+   13:3  error  'HeartHandshake' is defined but never used  @typescript-eslint/no-unused-vars
+   17:3   error  'Save' is defined but never used                              @typescript-eslint/no-unused-vars
+   20:3   error  'Layout' is defined but never used                            @typescript-eslint/no-unused-vars
+   21:3   error  'Filter' is defined but never used                            @typescript-eslint/no-unused-vars
+   24:8   error  'html2canvas' is defined but never used                       @typescript-eslint/no-unused-vars
+   85:10  error  'bgImageFile' is assigned a value but never used              @typescript-eslint/no-unused-vars
+   90:28  error  'HTMLCanvasElement' is not defined                            no-undef
+   91:9   error  'previewRef' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   91:29  error  'HTMLDivElement' is not defined                               no-undef
+   92:25  error  'HTMLImageElement' is not defined                             no-undef
+   130:10  error  'projects' is assigned a value but never used                 @typescript-eslint/no-unused-vars
+   133:42  error  'rewardedAdLoading' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   141:10  error  'selectedContentTemplate' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   217:34  error  'CanvasRenderingContext2D' is not defined                     no-undef
+   245:53  error  'HTMLInputElement' is not defined                             no-undef
+   255:21  error  'Image' is not defined                                        no-undef
+   299:11  error  'uid' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   345:11  error  'uid' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   409:9   error  'handleLoadProject' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   453:21  error  'Image' is not defined                                        no-undef
+   3:72  error  'FileText' is defined but never used                    @typescript-eslint/no-unused-vars
+   3:82  error  'Zap' is defined but never used                         @typescript-eslint/no-unused-vars
+   7:27  error  'getContentTemplate' is defined but never used          @typescript-eslint/no-unused-vars
+   7:47  error  'contentTemplatesForTag' is defined but never used      @typescript-eslint/no-unused-vars
+   129:3   error  'inline' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   134:42  error  'rewardedAdLoading' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   6:44  error  'Coins' is defined but never used                 @typescript-eslint/no-unused-vars
+   10:27  error  'ConcreteExchangeSpec' is defined but never used  @typescript-eslint/no-unused-vars
+   13:10  error  'loading' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   2:17  error  'useState' is defined but never used  @typescript-eslint/no-unused-vars
+   15:3   error  'Share2' is defined but never used    @typescript-eslint/no-unused-vars
+   5:3  error  'MapPin' is defined but never used        @typescript-eslint/no-unused-vars
+   13:3  error  'Coins' is defined but never used         @typescript-eslint/no-unused-vars
+   15:3  error  'CheckCircle2' is defined but never used  @typescript-eslint/no-unused-vars
+   16:3  error  'Share2' is defined but never used        @typescript-eslint/no-unused-vars
+   7:3   error  'Sparkles' is defined but never used              @typescript-eslint/no-unused-vars
+   8:3   error  'ArrowRight' is defined but never used            @typescript-eslint/no-unused-vars
+   9:3   error  'ShieldCheck' is defined but never used           @typescript-eslint/no-unused-vars
+   13:3   error  'CheckCircle2' is defined but never used          @typescript-eslint/no-unused-vars
+   15:3   error  'SlidersHorizontal' is defined but never used     @typescript-eslint/no-unused-vars
+   18:3   error  'Briefcase' is defined but never used             @typescript-eslint/no-unused-vars
+   19:3   error  'Handshake' is defined but never used             @typescript-eslint/no-unused-vars
+   21:3   error  'Map' is defined but never used                   @typescript-eslint/no-unused-vars
+   33:37  error  'getCachedPiRealPrice' is defined but never used  @typescript-eslint/no-unused-vars
+   42:3   error  'onBack' is defined but never used                @typescript-eslint/no-unused-vars
+   2:17   error  'useCallback' is defined but never used                           @typescript-eslint/no-unused-vars
+   11:10   error  'Globe' is defined but never used                                 @typescript-eslint/no-unused-vars
+   11:28   error  'Compass' is defined but never used                               @typescript-eslint/no-unused-vars
+   11:37   error  'ZoomIn' is defined but never used                                @typescript-eslint/no-unused-vars
+   11:45   error  'ZoomOut' is defined but never used                               @typescript-eslint/no-unused-vars
+   11:54   error  'Eye' is defined but never used                                   @typescript-eslint/no-unused-vars
+   11:59   error  'Sparkles' is defined but never used                              @typescript-eslint/no-unused-vars
+   11:69   error  'MapPin' is defined but never used                                @typescript-eslint/no-unused-vars
+   11:97   error  'Plus' is defined but never used                                  @typescript-eslint/no-unused-vars
+   11:103  error  'Minus' is defined but never used                                 @typescript-eslint/no-unused-vars
+   11:110  error  'Disc' is defined but never used                                  @typescript-eslint/no-unused-vars
+   14:55   error  'CHANNEL_TO_COLOR' is defined but never used                      @typescript-eslint/no-unused-vars
+   14:73   error  'resolveChannelColor' is defined but never used                   @typescript-eslint/no-unused-vars
+   204:10   error  'territoryTab' is assigned a value but never used                 @typescript-eslint/no-unused-vars
+   204:24   error  'setTerritoryTab' is assigned a value but never used              @typescript-eslint/no-unused-vars
+   215:10   error  'isMacroZoom' is assigned a value but never used                  @typescript-eslint/no-unused-vars
+   228:10   error  'isZoomingIn' is assigned a value but never used                  @typescript-eslint/no-unused-vars
+   259:10   error  'radarTimestamp' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   259:26   error  'setRadarTimestamp' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   260:10   error  'radarMeta' is assigned a value but never used                    @typescript-eslint/no-unused-vars
+   277:10   error  'selectedSatelliteId' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   279:9    error  'setSelectedSatelliteSynced' is assigned a value but never used   @typescript-eslint/no-unused-vars
+   286:10   error  'satelliteTelemetryMap' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   289:10   error  'isRefreshingSatellites' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   289:34   error  'setIsRefreshingSatellites' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   644:9    error  'toggleRadarAnimation' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   1008:9    error  'timelineFramesCache' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   1256:9    error  'cancelAnimationFrame' is not defined                             no-undef
+   1294:34   error  'requestAnimationFrame' is not defined                            no-undef
+   1319:30   error  'requestAnimationFrame' is not defined                            no-undef
+   1547:11   error  'unsubscribeTelemetry' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   1553:11   error  'telemetryOmmRefreshInterval' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   1556:11   error  'telemetryHudTicker' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   2101:28   error  'requestAnimationFrame' is not defined                            no-undef
+   2110:27   error  'cancelAnimationFrame' is not defined                             no-undef
+   2111:24   error  'requestAnimationFrame' is not defined                            no-undef
+   2171:42   error  'force' is assigned a value but never used                        @typescript-eslint/no-unused-vars
+   2586:21   error  'requestAnimationFrame' is not defined                            no-undef
+   2788:32   error  'ResizeObserver' is not defined                                   no-undef
+   2791:5    error  'requestAnimationFrame' is not defined                            no-undef
+   2799:7    error  'cancelAnimationFrame' is not defined                             no-undef
+   2800:27   error  'cancelAnimationFrame' is not defined                             no-undef
+   2801:33   error  'cancelAnimationFrame' is not defined                             no-undef
+   6:3  error  'Eye' is defined but never used           @typescript-eslint/no-unused-vars
+   8:3  error  'RefreshCw' is defined but never used     @typescript-eslint/no-unused-vars
+   13:3  error  'Handshake' is defined but never used     @typescript-eslint/no-unused-vars
+   18:3  error  'CheckCircle2' is defined but never used  @typescript-eslint/no-unused-vars
+   19:3  error  'Sparkles' is defined but never used      @typescript-eslint/no-unused-vars
+   20:3  error  'Zap' is defined but never used           @typescript-eslint/no-unused-vars
+   60:3  error  'onResetWorld' is defined but never used  @typescript-eslint/no-unused-vars
+   10:3   error  'Sparkles' is defined but never used             @typescript-eslint/no-unused-vars
+   11:3   error  'ShieldCheck' is defined but never used          @typescript-eslint/no-unused-vars
+   18:3   error  'AlertCircle' is defined but never used          @typescript-eslint/no-unused-vars
+   19:3   error  'Gift' is defined but never used                 @typescript-eslint/no-unused-vars
+   22:3   error  'Map' is defined but never used                  @typescript-eslint/no-unused-vars
+   52:10  error  'copiedLink' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   3:18  error  'AnimatePresence' is defined but never used  @typescript-eslint/no-unused-vars
+   8:3   error  'CheckCircle2' is defined but never used     @typescript-eslint/no-unused-vars
+   9:3   error  'Calendar' is defined but never used         @typescript-eslint/no-unused-vars
+   11:3   error  'ShieldCheck' is defined but never used      @typescript-eslint/no-unused-vars
+   12:3   error  'ToggleLeft' is defined but never used       @typescript-eslint/no-unused-vars
+   13:3   error  'ToggleRight' is defined but never used      @typescript-eslint/no-unused-vars
+   14:3   error  'Flame' is defined but never used            @typescript-eslint/no-unused-vars
+   16:3   error  'Coins' is defined but never used            @typescript-eslint/no-unused-vars
+   3:21  error  'Maximize2' is defined but never used             @typescript-eslint/no-unused-vars
+   3:32  error  'Minimize2' is defined but never used             @typescript-eslint/no-unused-vars
+   3:81  error  'WifiSync' is defined but never used              @typescript-eslint/no-unused-vars
+   4:10  error  'toast' is defined but never used                 @typescript-eslint/no-unused-vars
+   130:3   error  'countryCode' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   138:9   error  'canvasRef' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   138:28  error  'HTMLCanvasElement' is not defined                no-undef
+   3:40  error  'ArrowRightLeft' is defined but never used            @typescript-eslint/no-unused-vars
+   3:63  error  'Sparkles' is defined but never used                  @typescript-eslint/no-unused-vars
+   4:10  error  'formatLocalPrice' is defined but never used          @typescript-eslint/no-unused-vars
+   8:62  error  'onLanguageChange' is defined but never used          @typescript-eslint/no-unused-vars
+   8:80  error  'onCurrencyChange' is defined but never used          @typescript-eslint/no-unused-vars
+   10:22  error  'setLocalInput' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   11:10  error  'activeDirection' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   23:9   error  'calculatedPi' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   34:29  error  'SpeechSynthesisUtterance' is not defined             no-undef
+   45:14  error  'err' is defined but never used                       @typescript-eslint/no-unused-vars
+   5:8   error  'VoiceNoteChat' is defined but never used                   @typescript-eslint/no-unused-vars
+   19:8   error  'BachecaLavoroP2P' is defined but never used                @typescript-eslint/no-unused-vars
+   21:8   error  'StreetView360Modal' is defined but never used              @typescript-eslint/no-unused-vars
+   22:8   error  'LiveWebcamModal' is defined but never used                 @typescript-eslint/no-unused-vars
+   23:8   error  'MeteoNavigazioneModal' is defined but never used           @typescript-eslint/no-unused-vars
+   33:3   error  'formatLocalPrice' is defined but never used                @typescript-eslint/no-unused-vars
+   37:10  error  'getDisplayCoordinates' is defined but never used           @typescript-eslint/no-unused-vars
+   37:56  error  'applyGeoPrivacy' is defined but never used                 @typescript-eslint/no-unused-vars
+   39:32  error  'SATELLITE_TO_COMPONENT' is defined but never used          @typescript-eslint/no-unused-vars
+   46:3   error  'Sparkles' is defined but never used                        @typescript-eslint/no-unused-vars
+   51:3   error  'MapPin' is defined but never used                          @typescript-eslint/no-unused-vars
+   52:3   error  'MessageCircle' is defined but never used                   @typescript-eslint/no-unused-vars
+   53:3   error  'Handshake' is defined but never used                       @typescript-eslint/no-unused-vars
+   54:3   error  'CheckCircle2' is defined but never used                    @typescript-eslint/no-unused-vars
+   55:3   error  'ShieldCheck' is defined but never used                     @typescript-eslint/no-unused-vars
+   56:3   error  'EyeOff' is defined but never used                          @typescript-eslint/no-unused-vars
+   57:3   error  'Eye' is defined but never used                             @typescript-eslint/no-unused-vars
+   58:3   error  'Compass' is defined but never used                         @typescript-eslint/no-unused-vars
+   59:3   error  'Mic' is defined but never used                             @typescript-eslint/no-unused-vars
+   60:3   error  'Store' is defined but never used                           @typescript-eslint/no-unused-vars
+   61:3   error  'Megaphone' is defined but never used                       @typescript-eslint/no-unused-vars
+   62:3   error  'Car' is defined but never used                             @typescript-eslint/no-unused-vars
+   63:3   error  'BookOpen' is defined but never used                        @typescript-eslint/no-unused-vars
+   67:3   error  'Satellite' is defined but never used                       @typescript-eslint/no-unused-vars
+   297:3   error  'onOpenAdHub' is defined but never used                     @typescript-eslint/no-unused-vars
+   313:3   error  'onToggleDiscreetMode' is defined but never used            @typescript-eslint/no-unused-vars
+   315:3   error  'onProximityPreferenceChange' is defined but never used     @typescript-eslint/no-unused-vars
+   317:3   error  'onOpenCreateListing' is defined but never used             @typescript-eslint/no-unused-vars
+   318:3   error  'onOpenGuides' is defined but never used                    @typescript-eslint/no-unused-vars
+   352:10  error  'zoomMode' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   370:10  error  'isBottomSheetOpen' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   388:10  error  'communityModalMode' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   388:30  error  'setCommunityModalMode' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   562:10  error  'creativeExportResult' is assigned a value but never used   @typescript-eslint/no-unused-vars
+   19:3   error  'Video' is defined but never used          @typescript-eslint/no-unused-vars
+   24:29  error  'VideoPinPromo' is defined but never used  @typescript-eslint/no-unused-vars
+   3:33  error  'Truck' is defined but never used                @typescript-eslint/no-unused-vars
+   3:57  error  'Maximize2' is defined but never used            @typescript-eslint/no-unused-vars
+   3:68  error  'Minimize2' is defined but never used            @typescript-eslint/no-unused-vars
+   4:10  error  'toast' is defined but never used                @typescript-eslint/no-unused-vars
+   150:23  error  'newProfile' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   3:57   error  'Sparkles' is defined but never used                    @typescript-eslint/no-unused-vars
+   3:67   error  'MapPin' is defined but never used                      @typescript-eslint/no-unused-vars
+   3:92   error  'LifeBuoy' is defined but never used                    @typescript-eslint/no-unused-vars
+   3:124  error  'Compass' is defined but never used                     @typescript-eslint/no-unused-vars
+   3:133  error  'Shield' is defined but never used                      @typescript-eslint/no-unused-vars
+   3:164  error  'Music' is defined but never used                       @typescript-eslint/no-unused-vars
+   3:171  error  'Video' is defined but never used                       @typescript-eslint/no-unused-vars
+   3:206  error  'Radio' is defined but never used                       @typescript-eslint/no-unused-vars
+   8:8    error  'MerchantDetailModal' is defined but never used         @typescript-eslint/no-unused-vars
+   9:62   error  'SATELLITE_TO_COMPONENT' is defined but never used      @typescript-eslint/no-unused-vars
+   49:81   error  'color' is defined but never used                       @typescript-eslint/no-unused-vars
+   88:3    error  'onTogglePolitical' is defined but never used           @typescript-eslint/no-unused-vars
+   89:3    error  'isPoliticalActive' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   90:3    error  'onToggleWeather' is defined but never used             @typescript-eslint/no-unused-vars
+   93:3    error  'onOpenDefiancePulse' is defined but never used         @typescript-eslint/no-unused-vars
+   3:40  error  'Settings' is defined but never used  @typescript-eslint/no-unused-vars
+   37:48  error  'RTCIceServer' is not defined         no-undef
+   3:10  error  'Sparkles' is defined but never used      @typescript-eslint/no-unused-vars
+   3:27  error  'ShieldCheck' is defined but never used   @typescript-eslint/no-unused-vars
+   3:68  error  'ExternalLink' is defined but never used  @typescript-eslint/no-unused-vars
+   11:10  error  'toast' is defined but never used                     @typescript-eslint/no-unused-vars
+   31:24  error  'setRewardsState' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   3:50  error  'Settings' is defined but never used  @typescript-eslint/no-unused-vars
+   3:60  error  'Layers' is defined but never used    @typescript-eslint/no-unused-vars
+   1:17   error  'useState' is defined but never used      @typescript-eslint/no-unused-vars
+   2:13   error  'ExternalLink' is defined but never used  @typescript-eslint/no-unused-vars
+   2:58   error  'Globe' is defined but never used         @typescript-eslint/no-unused-vars
+   2:65   error  'Compass' is defined but never used       @typescript-eslint/no-unused-vars
+   2:113  error  'Layers' is defined but never used        @typescript-eslint/no-unused-vars
+   2:121  error  'Eye' is defined but never used           @typescript-eslint/no-unused-vars
+   9:3  error  'Satellite' is defined but never used        @typescript-eslint/no-unused-vars
+   13:3  error  'Compass' is defined but never used          @typescript-eslint/no-unused-vars
+   15:3  error  'ShieldCheck' is defined but never used      @typescript-eslint/no-unused-vars
+   17:3  error  'Layers' is defined but never used           @typescript-eslint/no-unused-vars
+   20:3  error  'Sparkles' is defined but never used         @typescript-eslint/no-unused-vars
+   21:3  error  'Check' is defined but never used            @typescript-eslint/no-unused-vars
+   27:3  error  'SatelliteConfig' is defined but never used  @typescript-eslint/no-unused-vars
+   5:3   error  'Compass' is defined but never used                     @typescript-eslint/no-unused-vars
+   15:3   error  'ArrowRight' is defined but never used                  @typescript-eslint/no-unused-vars
+   18:10  error  'isValidCoord' is defined but never used                @typescript-eslint/no-unused-vars
+   42:19  error  'setHeading' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   57:10  error  'hasMapillaryPhoto' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   154:16  error  'err' is defined but never used                         @typescript-eslint/no-unused-vars
+   8:24  error  'Lock' is defined but never used                   @typescript-eslint/no-unused-vars
+   8:83  error  'UserCheck' is defined but never used              @typescript-eslint/no-unused-vars
+   9:10  error  'getListingOriginBadge' is defined but never used  @typescript-eslint/no-unused-vars
+   3:43  error  'ExternalLink' is defined but never used  @typescript-eslint/no-unused-vars
+   3:57  error  'Award' is defined but never used         @typescript-eslint/no-unused-vars
+   8:3   error  'ZoomIn' is defined but never used                        @typescript-eslint/no-unused-vars
+   9:3   error  'ZoomOut' is defined but never used                       @typescript-eslint/no-unused-vars
+   10:3   error  'Layers' is defined but never used                        @typescript-eslint/no-unused-vars
+   14:3   error  'MessageCircle' is defined but never used                 @typescript-eslint/no-unused-vars
+   15:3   error  'Handshake' is defined but never used                     @typescript-eslint/no-unused-vars
+   17:3   error  'Sparkles' is defined but never used                      @typescript-eslint/no-unused-vars
+   18:3   error  'ChevronDown' is defined but never used                   @typescript-eslint/no-unused-vars
+   19:3   error  'ExternalLink' is defined but never used                  @typescript-eslint/no-unused-vars
+   24:3   error  'CloudSun' is defined but never used                      @typescript-eslint/no-unused-vars
+   25:3   error  'CloudRain' is defined but never used                     @typescript-eslint/no-unused-vars
+   26:3   error  'Sun' is defined but never used                           @typescript-eslint/no-unused-vars
+   27:3   error  'Wind' is defined but never used                          @typescript-eslint/no-unused-vars
+   28:3   error  'Droplets' is defined but never used                      @typescript-eslint/no-unused-vars
+   46:3   error  'formatLocalPrice' is defined but never used              @typescript-eslint/no-unused-vars
+   50:3   error  'WORLD_COUNTRIES' is defined but never used               @typescript-eslint/no-unused-vars
+   56:28  error  'SATELLITE_TO_CHANNEL' is defined but never used          @typescript-eslint/no-unused-vars
+   56:50  error  'INITIAL_SATELLITES_CATALOG' is defined but never used    @typescript-eslint/no-unused-vars
+   196:3   error  'onHandshake' is defined but never used                   @typescript-eslint/no-unused-vars
+   248:24  error  'setMapStyleMode' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   249:27  error  'setShowBuildings3D' is assigned a value but never used   @typescript-eslint/no-unused-vars
+   250:25  error  'setShowTerrain3D' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   267:10  error  'showRoutePlanner' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   267:28  error  'setShowRoutePlanner' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   268:10  error  'isUrbanToolsOpen' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   268:28  error  'setIsUrbanToolsOpen' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   608:11  error  'esriRoadsTiles' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   614:11  error  'esriPlacesTiles' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   631:11  error  'esriDarkLabelsTiles' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   637:11  error  'isNight3D' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   952:32  error  'ResizeObserver' is not defined                           no-undef
+   960:5   error  'requestAnimationFrame' is not defined                    no-undef
+   1713:9   error  'toggle3D' is assigned a value but never used             @typescript-eslint/no-unused-vars
+   1743:9   error  'zoomIn' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   1751:9   error  'zoomOut' is assigned a value but never used              @typescript-eslint/no-unused-vars
+   2:27  error  'useEffect' is defined but never used              @typescript-eslint/no-unused-vars
+   6:49  error  'currentUser' is defined but never used            @typescript-eslint/no-unused-vars
+   8:21  error  'setAcceptsPi' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   22:3   error  'onTriggerHandshake' is defined but never used         @typescript-eslint/no-unused-vars
+   29:10  error  'isSubscribed' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   30:25  error  'setShareLocation' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   3:58  error  'ChevronUp' is defined but never used  @typescript-eslint/no-unused-vars
+   33:27  error  'HTMLVideoElement' is not defined      no-undef
+   34:31  error  'HTMLDivElement' is not defined        no-undef
+   108:70  error  'EventListener' is not defined         no-undef
+   112:73  error  'EventListener' is not defined         no-undef
+   4:33  error  'Settings' is defined but never used         @typescript-eslint/no-unused-vars
+   4:64  error  'Volume2' is defined but never used          @typescript-eslint/no-unused-vars
+   4:73  error  'VolumeX' is defined but never used          @typescript-eslint/no-unused-vars
+   4:82  error  'Users' is defined but never used            @typescript-eslint/no-unused-vars
+   4:89  error  'MoreHorizontal' is defined but never used   @typescript-eslint/no-unused-vars
+   18:16  error  'RTCIceServer' is not defined                no-undef
+   26:3   error  'otherUserAvatar' is defined but never used  @typescript-eslint/no-unused-vars
+   31:50  error  'MediaStream' is not defined                 no-undef
+   32:52  error  'MediaStream' is not defined                 no-undef
+   37:56  error  'RTCPeerConnection' is not defined           no-undef
+   38:32  error  'HTMLVideoElement' is not defined            no-undef
+   39:33  error  'HTMLVideoElement' is not defined            no-undef
+   42:24  error  'RTCPeerConnection' is not defined           no-undef
+   46:48  error  'RTCIceServer' is not defined                no-undef
+   102:20  error  'RTCPeerConnection' is not defined           no-undef
+   112:47  error  'MediaStream' is not defined                 no-undef
+   119:37  error  'RTCPeerConnection' is not defined           no-undef
+   152:49  error  'RTCSessionDescription' is not defined       no-undef
+   158:51  error  'RTCSessionDescription' is not defined       no-undef
+   162:46  error  'RTCIceCandidate' is not defined             no-undef
+   20:3   error  'Download' is defined but never used                          @typescript-eslint/no-unused-vars
+   21:3   error  'Save' is defined but never used                              @typescript-eslint/no-unused-vars
+   23:12  error  'ImageIcon' is defined but never used                         @typescript-eslint/no-unused-vars
+   25:3   error  'Crop' is defined but never used                              @typescript-eslint/no-unused-vars
+   26:3   error  'Scissors' is defined but never used                          @typescript-eslint/no-unused-vars
+   27:3   error  'Link' is defined but never used                              @typescript-eslint/no-unused-vars
+   28:3   error  'ArrowLeft' is defined but never used                         @typescript-eslint/no-unused-vars
+   75:11  error  'VideoProject' is defined but never used                      @typescript-eslint/no-unused-vars
+   115:42  error  'rewardedAdLoading' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   123:10  error  'selectedContentTemplate' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   173:25  error  'setPreviewLoaded' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   174:10  error  'mediaOpen' is assigned a value but never used                @typescript-eslint/no-unused-vars
+   176:28  error  'HTMLCanvasElement' is not defined                            no-undef
+   177:9   error  'videoRef' is assigned a value but never used                 @typescript-eslint/no-unused-vars
+   177:27  error  'HTMLVideoElement' is not defined                             no-undef
+   178:9   error  'previewContainerRef' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   178:38  error  'HTMLDivElement' is not defined                               no-undef
+   181:35  error  'MediaRecorder' is not defined                                no-undef
+   236:29  error  'Image' is not defined                                        no-undef
+   273:26  error  'requestAnimationFrame' is not defined                        no-undef
+   279:24  error  'requestAnimationFrame' is not defined                        no-undef
+   285:27  error  'cancelAnimationFrame' is not defined                         no-undef
+   303:51  error  'HTMLInputElement' is not defined                             no-undef
+   344:9   error  'updateClip' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   347:9   error  'updateText' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   383:31  error  'MediaRecorder' is not defined                                no-undef
+   427:27  error  'Image' is not defined                                        no-undef
+   461:11  error  'uid' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   497:11  error  'uid' is assigned a value but never used                      @typescript-eslint/no-unused-vars
+   3:50  error  'Volume2' is defined but never used                     @typescript-eslint/no-unused-vars
+   3:59  error  'Sparkles' is defined but never used                    @typescript-eslint/no-unused-vars
+   12:3   error  'initialVoiceIntro' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   17:3   error  'participantUid' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   24:10  error  'playProgress' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   27:10  error  'isLoadingMessages' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   79:40  error  'MediaRecorder' is not defined                          no-undef
+   195:25  error  'Audio' is not defined                                  no-undef
+   128:27  error  'requestAnimationFrame' is not defined  no-undef
+   135:30  error  'cancelAnimationFrame' is not defined   no-undef
+   6:3   error  'MapPin' is defined but never used                        @typescript-eslint/no-unused-vars
+   10:3   error  'Sparkles' is defined but never used                      @typescript-eslint/no-unused-vars
+   11:3   error  'Building' is defined but never used                      @typescript-eslint/no-unused-vars
+   12:3   error  'Flag' is defined but never used                          @typescript-eslint/no-unused-vars
+   41:3   error  'currentCity' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   48:10  error  'isPending' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   112:16  error  'e' is defined but never used                             @typescript-eslint/no-unused-vars
+   124:9   error  'regioniItalia' is assigned a value but never used        @typescript-eslint/no-unused-vars
+   194:9   error  'handleSelectRegione' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   297:3  error  '_textureLoader' is defined but never used  @typescript-eslint/no-unused-vars
+   8:69  error  'getContentTemplate' is defined but never used  @typescript-eslint/no-unused-vars
+   44:11  error  'userData' is defined but never used  @typescript-eslint/no-unused-vars
+   110:15  error  'userData' is defined but never used  @typescript-eslint/no-unused-vars
+   68:12  error  'e' is defined but never used  @typescript-eslint/no-unused-vars
+   143:14  error  'e' is defined but never used  @typescript-eslint/no-unused-vars
+   169:14  error  'e' is defined but never used  @typescript-eslint/no-unused-vars
+   175:14  error  'e' is defined but never used  @typescript-eslint/no-unused-vars
+   79:10  error  'process' is not defined  no-undef
+   79:32  error  'process' is not defined  no-undef
+   155:43  error  'process' is not defined  no-undef
+   526:9  error  'authenticatedUid' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   57:12  error  'e' is defined but never used    @typescript-eslint/no-unused-vars
+   92:16  error  'err' is defined but never used  @typescript-eslint/no-unused-vars
+   9:15  error  'RTCIceServer' is not defined      no-undef
+   45:18  error  'BroadcastChannel' is not defined  no-undef
+   47:28  error  'BroadcastChannel' is not defined  no-undef
+   49:23  error  'BroadcastChannel' is not defined  no-undef
+   84:30  error  'MessageEvent' is not defined      no-undef
+   47:12  error  'e' is defined but never used    @typescript-eslint/no-unused-vars
+   58:12  error  'e' is defined but never used    @typescript-eslint/no-unused-vars
+   360:12  error  'err' is defined but never used  @typescript-eslint/no-unused-vars
+   390:12  error  'err' is defined but never used  @typescript-eslint/no-unused-vars
+   1:42  error  'RequestInfo' is not defined  no-undef
+   1:68  error  'RequestInit' is not defined  no-undef
+   11:29  error  'calculateH2WPaymentBreakdown' is defined but never used  @typescript-eslint/no-unused-vars
+   336:55  error  'qrCode' is defined but never used                        @typescript-eslint/no-unused-vars
+   8:10  error  'Order' is defined but never used  @typescript-eslint/no-unused-vars
+   74:12  error  'e' is defined but never used    @typescript-eslint/no-unused-vars
+   126:18  error  'e' is defined but never used    @typescript-eslint/no-unused-vars
+   147:12  error  'err' is defined but never used  @typescript-eslint/no-unused-vars
+   113:10  error  'process' is not defined  no-undef
+   113:32  error  'process' is not defined  no-undef
+   21:39  error  'CanvasRenderingContext2D' is not defined  no-undef
+   135:21  error  'Image' is not defined                     no-undef
+   71:46  error  'HTMLImageElement' is not defined                    no-undef
+   77:21  error  'Image' is not defined                               no-undef
+   133:49  error  'HTMLImageElement' is not defined                    no-undef
+   134:55  error  'HTMLImageElement' is not defined                    no-undef
+   147:11  error  'HTMLCanvasElement' is not defined                   no-undef
+   167:18  error  'HTMLImageElement' is not defined                    no-undef
+   168:9   error  'layerCount' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   186:13  error  'srcY' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   224:11  error  'HTMLCanvasElement' is not defined                   no-undef
+   265:9   error  'tilesLoadedRef' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   286:11  error  'HTMLCanvasElement' is not defined                   no-undef
+   298:3   error  'canvas' is defined but never used                   @typescript-eslint/no-unused-vars
+   298:11  error  'HTMLCanvasElement' is not defined                   no-undef
+   299:3   error  'data' is defined but never used                     @typescript-eslint/no-unused-vars
+   320:9   error  'renderFrame' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   320:70  error  'HTMLCanvasElement' is not defined                   no-undef
+   327:11  error  'host' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   328:11  error  'zoom' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   329:11  error  'n' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   330:11  error  'tilePx' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   351:13  error  'HTMLCanvasElement' is not defined                   no-undef
+   354:5   error  'suffix' is defined but never used                   @typescript-eslint/no-unused-vars
+   355:5   error  'alpha' is defined but never used                    @typescript-eslint/no-unused-vars
+   357:11  error  'host' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   358:11  error  'zoom' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   359:11  error  'n' is assigned a value but never used               @typescript-eslint/no-unused-vars
+   360:11  error  'tilePx' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   361:11  error  'tilesLoadedRef' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   230:3   error  'profile' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   269:25  error  'incidents' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   189:7  error  'DEG_TO_RAD' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   7:10  error  'getDynamicIceServers' is defined but never used  @typescript-eslint/no-unused-vars
+   15:12  error  'RTCSessionDescriptionInit' is not defined        no-undef
+   15:40  error  'RTCIceCandidateInit' is not defined              no-undef
+   9:49  error  'WORLD_COUNTRIES' is defined but never used  @typescript-eslint/no-unused-vars
+   115:12  error  'e' is defined but never used                @typescript-eslint/no-unused-vars
+   124:12  error  'e' is defined but never used                @typescript-eslint/no-unused-vars
+   594:12  error  'e' is defined but never used                @typescript-eslint/no-unused-vars
+   634:12  error  'e' is defined but never used                @typescript-eslint/no-unused-vars
+   8:7  error  'OPENRELAY_SERVERS' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   99:41  error  'WebGLRenderingContext' is not defined  no-undef
+   192:22  error  'WebGLRenderingContext' is not defined  no-undef
+   ✖ 701 problems (701 errors, 0 warnings)
+   40:5   error  'console' is not defined         no-undef
+   58:55  error  'env' is defined but never used  @typescript-eslint/no-unused-vars
+   284:7   error  'console' is not defined         no-undef
+   537:5   error  'console' is not defined         no-undef
+   540:7   error  'console' is not defined         no-undef
+   556:7   error  'console' is not defined         no-undef
+   584:9   error  'console' is not defined         no-undef
+   599:9   error  'console' is not defined         no-undef
+   612:7   error  'console' is not defined         no-undef
+   642:7   error  'console' is not defined         no-undef
+   677:5   error  'console' is not defined         no-undef
+   684:7   error  'console' is not defined         no-undef
+   703:7   error  'console' is not defined         no-undef
+   723:7   error  'console' is not defined         no-undef
+   755:9   error  'console' is not defined         no-undef
+   773:9   error  'console' is not defined         no-undef
+   787:7   error  'console' is not defined         no-undef
+   817:7   error  'console' is not defined         no-undef
+   1086:5   error  'console' is not defined         no-undef
+   ✖ 19 problems (19 errors, 0 warnings)
+   482:7   error  'COMMON_IT' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   547:10  error  'isLikelyTechnicalWord' is defined but never used  @typescript-eslint/no-unused-vars
+   558:7   error  'hasErrors' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   601:9   error  'realPages' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   684:13  error  'res' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   684:86  error  'AbortSignal' is not defined                       no-undef
+   705:45  error  'context' is defined but never used                @typescript-eslint/no-unused-vars
+   708:9   error  'localStorage' is not defined                      no-undef
+   709:9   error  'localStorage' is not defined                      no-undef
+   710:9   error  'sessionStorage' is not defined                    no-undef
+   765:13  error  'localStorage' is not defined                      no-undef
+   766:13  error  'localStorage' is not defined                      no-undef
+   767:13  error  'sessionStorage' is not defined                    no-undef
+   771:15  error  'localStorage' is not defined                      no-undef
+   772:15  error  'localStorage' is not defined                      no-undef
+   773:15  error  'sessionStorage' is not defined                    no-undef
+   930:19  error  'beforeIdx' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   931:30  error  'document' is not defined                          no-undef
+   943:32  error  'document' is not defined                          no-undef
+   959:34  error  'document' is not defined                          no-undef
+   46:18  error  'adAddCreative' is defined but never used                 @typescript-eslint/no-unused-vars
+   63:29  error  'adListOrdersByAdvertiser' is defined but never used      @typescript-eslint/no-unused-vars
+   64:26  error  'adListOrdersByCreator' is defined but never used         @typescript-eslint/no-unused-vars
+   67:20  error  'adAssignCreator' is defined but never used               @typescript-eslint/no-unused-vars
+   74:17  error  'adOrdersFlushStore' is defined but never used            @typescript-eslint/no-unused-vars
+   75:20  error  'adOrdersResetForTests' is defined but never used         @typescript-eslint/no-unused-vars
+   87:3   error  'authenticateRequest' is defined but never used           @typescript-eslint/no-unused-vars
+   88:3   error  'authorizeRole' is defined but never used                 @typescript-eslint/no-unused-vars
+   91:8   error  'AdRole' is defined but never used                        @typescript-eslint/no-unused-vars
+   95:8   error  'AdProviderAdapter' is defined but never used             @typescript-eslint/no-unused-vars
+   99:8   error  'ProviderHealth' is defined but never used                @typescript-eslint/no-unused-vars
+   108:33  error  'adCreativeStoreResetForTests' is defined but never used  @typescript-eslint/no-unused-vars
+   19:3  error  'incrementCampaignStats' is defined but never used          @typescript-eslint/no-unused-vars
+   20:3  error  'saveImpression' is defined but never used                  @typescript-eslint/no-unused-vars
+   21:3  error  'findImpressionByIdempotencyKey' is defined but never used  @typescript-eslint/no-unused-vars
+   27:3  error  'listLedgerByAccount' is defined but never used             @typescript-eslint/no-unused-vars
+   32:3  error  'saveDailyCaps' is defined but never used                   @typescript-eslint/no-unused-vars
+   34:3  error  'setDailyCapsLimits' is defined but never used              @typescript-eslint/no-unused-vars
+   45:3  error  'CertifyImpressionInput' is defined but never used          @typescript-eslint/no-unused-vars
+   10:3   error  'AdCreativeStatus' is defined but never used  @typescript-eslint/no-unused-vars
+   12:23  error  'approveCreative' is defined but never used   @typescript-eslint/no-unused-vars
+   15:8   error  'crypto' is defined but never used            @typescript-eslint/no-unused-vars
+   239:11  error  'text' is assigned a value but never used     @typescript-eslint/no-unused-vars
+   314:11  error  'ctaText' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   354:25  error  'action' is defined but never used            @typescript-eslint/no-unused-vars
+   24:3   error  'getCertifiedImpressionsToday' is defined but never used  @typescript-eslint/no-unused-vars
+   48:10  error  'classifyMerchantPin' is defined but never used           @typescript-eslint/no-unused-vars
+   87:29  error  'payload' is defined but never used                       @typescript-eslint/no-unused-vars
+   667:3   error  'contentType' is defined but never used                   @typescript-eslint/no-unused-vars
+   668:3   error  'maxSizeBytes' is defined but never used                  @typescript-eslint/no-unused-vars
+   32:10  error  'btoa' is not defined         no-undef
+   36:35  error  'TextEncoder' is not defined  no-undef
+   45:18  error  'atob' is not defined         no-undef
+   53:60  error  'CryptoKey' is not defined    no-undef
+   147:9   error  'TextEncoder' is not defined  no-undef
+   76:48  error  'TextEncoder' is not defined  no-undef
+   81:10  error  'btoa' is not defined         no-undef
+   85:60  error  'TextEncoder' is not defined  no-undef
+   97:18  error  'atob' is not defined         no-undef
+   182:9   error  'TextEncoder' is not defined  no-undef
+   1:42  error  'RequestInfo' is not defined  no-undef
+   1:68  error  'RequestInit' is not defined  no-undef
+   61:60  error  'TextEncoder' is not defined  no-undef
+   67:26  error  'Cache' is not defined        no-undef
+   69:43  error  'caches' is not defined       no-undef
+   70:15  error  'caches' is not defined       no-undef
+   70:41  error  'Cache' is not defined        no-undef
+   180:29  error  'TextEncoder' is not defined   no-undef
+   200:10  error  'btoa' is not defined          no-undef
+   204:76  error  'BufferSource' is not defined  no-undef
+   208:69  error  'CryptoKey' is not defined     no-undef
+   214:25  error  'BufferSource' is not defined  no-undef
+   281:38  error  'TextEncoder' is not defined   no-undef
+   292:31  error  'BufferSource' is not defined  no-undef
+   20:11  error  'CryptoKeyPair' is not defined  no-undef
+   60:20  error  'atob' is not defined           no-undef
+   150:59  error  'btoa' is not defined           no-undef
+   27:21  error  'refundCampaignAction' is defined but never used            @typescript-eslint/no-unused-vars
+   28:3   error  'reverseRewardAction' is defined but never used             @typescript-eslint/no-unused-vars
+   45:3   error  'saveCampaign' is defined but never used                    @typescript-eslint/no-unused-vars
+   46:3   error  'listActiveCampaigns' is defined but never used             @typescript-eslint/no-unused-vars
+   47:3   error  'findImpressionByIdempotencyKey' is defined but never used  @typescript-eslint/no-unused-vars
+   48:3   error  'saveImpression' is defined but never used                  @typescript-eslint/no-unused-vars
+   49:3   error  'getImpression' is defined but never used                   @typescript-eslint/no-unused-vars
+   50:3   error  'listImpressionsByCampaign' is defined but never used       @typescript-eslint/no-unused-vars
+   53:3   error  'listCreativesByCampaign' is defined but never used         @typescript-eslint/no-unused-vars
+   55:3   error  'getApprovedCreative' is defined but never used             @typescript-eslint/no-unused-vars
+   56:3   error  'saveCreative' is defined but never used                    @typescript-eslint/no-unused-vars
+   57:3   error  'approveCreative' is defined but never used                 @typescript-eslint/no-unused-vars
+   59:3   error  'incrementDailyCaps' is defined but never used              @typescript-eslint/no-unused-vars
+   32:41  error  'getCreative' is defined but never used  @typescript-eslint/no-unused-vars
+   8:55  error  'vi' is defined but never used      @typescript-eslint/no-unused-vars
+   42:18  error  '_input' is defined but never used  @typescript-eslint/no-unused-vars
+   43:17  error  '_input' is defined but never used  @typescript-eslint/no-unused-vars
+   44:23  error  '_input' is defined but never used  @typescript-eslint/no-unused-vars
+   1:32  error  'beforeAll' is defined but never used  @typescript-eslint/no-unused-vars
+   1:43  error  'afterAll' is defined but never used   @typescript-eslint/no-unused-vars
+   4:10  error  'AuthProvider' is defined but never used  @typescript-eslint/no-unused-vars
+   5:10  error  'H2WProvider' is defined but never used   @typescript-eslint/no-unused-vars
+   14:11  error  'localStorage' is not defined  no-undef
+   193:11  error  'firstCompleteLive' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   546:11  error  'TextEncoder' is not defined                            no-undef
+   6:3  error  'passesModerationFilter' is defined but never used       @typescript-eslint/no-unused-vars
+   7:3  error  'isWithinProximityPreference' is defined but never used  @typescript-eslint/no-unused-vars
+   15:9  error  'exactCoordsMilan' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   1:44  error  'vi' is defined but never used  @typescript-eslint/no-unused-vars
+   23:23  error  'global' is not defined         no-undef
+   111:20  error  'localStorage' is not defined   no-undef
+   21:9   error  'mockCurrentProfile' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   109:13  error  'actionType' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   147:13  error  'sandboxMode' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   6:3  error  'PI_COMMUNITY_BASELINE_EUR' is defined but never used  @typescript-eslint/no-unused-vars
+   7:3  error  'PI_COMMUNITY_BASELINE_USD' is defined but never used  @typescript-eslint/no-unused-vars
+   18:5  error  'localStorage' is not defined                          no-undef
+   10:5  error  'localStorage' is not defined  no-undef
+   14:5  error  'localStorage' is not defined  no-undef
+   11:5   error  'localStorage' is not defined  no-undef
+   12:13  error  'window' is not defined        no-undef
+   20:6   error  'window' is not defined        no-undef
+   26:6   error  'window' is not defined        no-undef
+   42:6   error  'window' is not defined        no-undef
+   71:6   error  'window' is not defined        no-undef
+   92:6   error  'window' is not defined        no-undef
+   111:6   error  'window' is not defined        no-undef
+   126:13  error  'window' is not defined        no-undef
+   145:6   error  'window' is not defined        no-undef
+   161:6   error  'window' is not defined        no-undef
+   172:6   error  'window' is not defined        no-undef
+   9:3  error  'executePiWithdrawal' is defined but never used  @typescript-eslint/no-unused-vars
+   4:3  error  'PresetType' is defined but never used  @typescript-eslint/no-unused-vars
+   24:12  error  'global' is not defined          no-undef
+   25:4   error  'global' is not defined          no-undef
+   25:28  error  'global' is not defined          no-undef
+   28:7   error  'global' is not defined          no-undef
+   29:4   error  'global' is not defined          no-undef
+   31:2   error  'global' is not defined          no-undef
+   31:29  error  'global' is not defined          no-undef
+   33:13  error  'global' is not defined          no-undef
+   34:4   error  'global' is not defined          no-undef
+   35:4   error  'global' is not defined          no-undef
+   38:2   error  'global' is not defined          no-undef
+   39:2   error  'global' is not defined          no-undef
+   41:12  error  'global' is not defined          no-undef
+   42:4   error  'global' is not defined          no-undef
+   49:12  error  'global' is not defined          no-undef
+   88:4   error  'global' is not defined          no-undef
+   103:28  error  'tag' is defined but never used  @typescript-eslint/no-unused-vars
+   50:6   error  'window' is not defined    no-undef
+   62:13  error  'window' is not defined    no-undef
+   75:24  error  'document' is not defined  no-undef
+   ✖ 150 problems (150 errors, 0 warnings)
+✅ ESLint node-backend-cjs: nessun errore no-undef / no-unused-vars
+✅ ESLint other-backend: nessun errore no-undef / no-unused-vars
+   9:41   error  'document' is not defined  no-undef
+   11:41   error  'document' is not defined  no-undef
+   13:52   error  'document' is not defined  no-undef
+   13:153  error  'document' is not defined  no-undef
+   17:73   error  'document' is not defined  no-undef
+   21:41   error  'document' is not defined  no-undef
+   36:52   error  'document' is not defined  no-undef
+   36:153  error  'document' is not defined  no-undef
+   ✖ 8 problems (8 errors, 0 warnings)
+✅ TypeScript disponibile
+✅ TypeScript: nessun errore di tipo (tsc --noEmit)
+✅ Nessuna direttiva di bypass effettiva rilevata nel codice sorgente
+   (Blocco statico fallito)
+
+═══ CONTROLLO SUPER HARD: Sicurezza e analisi flussi (statico, analisi scope/funzione) ═══
+❌ [SICUREZZA] src/components/have2want/CreativeStudio.tsx:152:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
+❌ [SICUREZZA] src/components/have2want/ListingGuidePanel.tsx:88:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | const raw = localStorage.getItem(draftKey);
+❌ [SICUREZZA] src/components/have2want/ListingGuidePanel.tsx:104:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | localStorage.setItem(draftKey, JSON.stringify({ step: stepIndex, mode, ts: Date.now() }));
+❌ [SICUREZZA] src/components/have2want/MapView3DContainer.jsx:520:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | const token = (currentProfile?.accessToken) || localStorage.getItem('access_token') || localStorage.getItem('pi_access_token');
+❌ [SICUREZZA] src/components/have2want/VideoCreator.tsx:194:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
+❌ [SICUREZZA] src/lib/communityRewardsService.ts:89:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | const saved = localStorage.getItem(WALLET_USER_KEY);
+❌ [SICUREZZA] src/lib/communityRewardsService.ts:316:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | localStorage.setItem(WALLET_USER_KEY, walletId);
+❌ [SICUREZZA] src/lib/forexService.ts:49:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | const raw = localStorage.getItem(CACHE_KEY);
+❌ [SICUREZZA] src/lib/forexService.ts:91:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+❌ [SICUREZZA] src/lib/piRealPriceService.ts:67:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | const raw = localStorage.getItem(PI_MARKET_CACHE_KEY);
+❌ [SICUREZZA] src/lib/piRealPriceService.ts:125:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | localStorage.setItem(PI_MARKET_CACHE_KEY, JSON.stringify(liveMarket));
+❌ [SICUREZZA] src/lib/piSdkService.ts:123:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | const stored = sessionStorage.getItem(PI_SESSION_TOKEN_KEY);
+❌ [SICUREZZA] src/lib/piSdkService.ts:136:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | sessionStorage.setItem(PI_SESSION_TOKEN_KEY, token);
+❌ [SICUREZZA] src/lib/piSdkService.ts:138:1 — dati sensibili potenzialmente memorizzati in storage senza cifratura | sessionStorage.removeItem(PI_SESSION_TOKEN_KEY);
+❌ [SICUREZZA] worker.ts:1893:1 — chiamata di rete/pagamento senza gestione errori visibile (try/catch/.catch) | return env.ASSETS.fetch(request);
+
+═══ CONTROLLO SUPER HARD: Controllo testi (ortografia/grammatica conservativa, italiano e inglese) ═══
+   ⚠️  [TESTO] AUDIT_REPORT.md:273 — testo temporaneo/debug o lorem ipsum: "| 1 | **Marketplace Esterno = Solo Mock** | §4C: "Ricerca esterna, identificazione piattaforma, link originali, affiliat"
+   ⚠️  [TESTO] CERTIFICATE_OF_AUTHORSHIP.md:31 — testo temporaneo/debug o lorem ipsum: "Metodo di verifica e finalizzazione sul posto degli scambi fisici P2P tra utenti (Pionieri) tramite generazione di PIN s"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:184 — spazi doppi: "├── main.tsx                  → H2WProvider + App"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:185 — spazi doppi: "├── App.jsx                   → stato globale, viste GLOBO / URBANO_3D / BACHECA"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:187 — spazi doppi: "│   ├── have2want/"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:188 — spazi doppi: "│   │   ├── Globo3D.jsx               (Three.js, satelliti, meteo 3D)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:189 — spazi doppi: "│   │   ├── Urbano3D.jsx              (MapLibre, percorso, meteo)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:190 — spazi doppi: "│   │   ├── MapView3DContainer.jsx    (orchestratore + modali)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:191 — spazi doppi: "│   │   ├── OrbitalSatellitesHub.tsx  (canali + ON/OFF 10 satelliti)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:192 — spazi doppi: "│   │   ├── SpacecraftInspectorModal.tsx"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:193 — spazi doppi: "│   │   ├── BusinessSponsorModal.jsx  (vetrina a pagamento)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:194 — spazi doppi: "│   │   ├── PioneerRewardsHubModal.tsx(prelievi + ricarica esercente)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:195 — spazi doppi: "│   │   ├── VetrinaKmZero.tsx / BachecaLavoroP2P.tsx / VetrinaAgenziePaywall.tsx"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:196 — spazi doppi: "│   │   ├── GlobalMarketplaceView.tsx (14 prodotti affiliati)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:197 — spazi doppi: "│   │   ├── StreetView360Modal.tsx    (Panoramax + OSRM)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:198 — spazi doppi: "│   │   ├── LiveWeatherModal.jsx      (Open-Meteo + RainViewer)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:199 — spazi doppi: "│   │   ├── LiveWebcamModal.tsx       (catalogo webcam pubbliche)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:200 — spazi doppi: "│   │   ├── MeteoNavigazioneModal.tsx (meteo lungo percorso OSRM)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:201 — spazi doppi: "│   │   ├── MarketplaceOrderModal.tsx (acquisto/regalo in Pi)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:202 — spazi doppi: "│   │   ├── MarketplaceOrdersModal.tsx(cronologia ordini)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:203 — spazi doppi: "│   │   ├── MerchantDetailModal.tsx   (scheda esercente completa)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:204 — spazi doppi: "│   │   └── ..."
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:205 — spazi doppi: "│   ├── HomeFeedView.tsx              (bacheca, ricerca, creazione annunci, ordini)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:206 — spazi doppi: "│   ├── CreateListingModal.tsx        (pubblicazione a punti)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:207 — spazi doppi: "│   ├── DiscreetAIAssistant.tsx       (assistente locale)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:208 — spazi doppi: "│   ├── LegalWelcomeShield.tsx        (consenso 5 clausole)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:209 — spazi doppi: "│   └── AbuseReportModal.tsx"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:211 — spazi doppi: "│   ├── h2wContext.tsx                (punti, listino, credito esercente)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:212 — spazi doppi: "│   ├── communityRewardsService.ts    (premi, prelievi, adStreamEnabled)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:213 — spazi doppi: "│   ├── countryAdvertisingPricing.ts  (listino pubblicitario)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:214 — spazi doppi: "│   ├── piRealPriceService.ts         (prezzo Pi, cache)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:215 — spazi doppi: "│   ├── piSdkService.ts               (SDK Pi, fail-closed)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:216 — spazi doppi: "│   ├── routingService.ts             (OSRM auto/piedi/bici)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:217 — spazi doppi: "│   ├── weatherService.js             (Open-Meteo + RainViewer, null senza rete)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:218 — spazi doppi: "│   ├── geoPrivacy.js                 (centroide, 2,0–2,5 km)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:219 — spazi doppi: "│   ├── territoryHierarchy.ts         (5 livelli)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:220 — spazi doppi: "│   ├── globalProductsCatalog.ts      (14 prodotti affiliati)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:221 — spazi doppi: "│   ├── satelliteModularEngine.ts     (10 satelliti + 7 preset)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:222 — spazi doppi: "│   ├── marketplaceOrdersService.ts   (ordini P2P, regali)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:223 — spazi doppi: "│   └── ..."
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:224 — spazi doppi: "├── data.ts / categories.ts           (listing demo, 9 categorie)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:225 — spazi doppi: "└── types.ts                          (3 intenti, listing, pioniere)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:226 — spazi doppi: "server.ts                             (Express: /api/pi/*, /api/health)"
+   ⚠️  [TESTO] HAVE2WANT_AI_STUDIO_HANDOFF.md:227 — spazi doppi: "firestore.rules                       (regole Firestore)"
+   ⚠️  [TESTO] HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:129 — spazi doppi: "│                             PI NETWORK (Infrastruttura)                          │"
+   ⚠️  [TESTO] HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:130 — spazi doppi: "│  • Pi Auth SDK (Identità nativa, Login sicuro con 1 tocco, KYC verificato)       │"
+   ⚠️  [TESTO] HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:131 — spazi doppi: "│  • Pi Payments API (Regolamento transazioni economiche in valuta nativa Pi)     │"
+   ⚠️  [TESTO] HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:132 — spazi doppi: "│  • Pi Ads Platform (Circuiti pubblicitari ufficiali per sostegno e premi)        │"
+   ⚠️  [TESTO] HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:133 — spazi doppi: "│  • Pi Browser WebView (Ambiente mobile prioritario di distribuzione)             │"
+   ⚠️  [TESTO] HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:138 — spazi doppi: "│                           HAVE2WANT (Universo Sovrano)                           │"
+   ℹ️  Trovati 1668 possibili problemi di testo (da verificare manualmente, non classificati come errori certi senza dizionario completo)
+
+═══ CONTROLLO SUPER HARD: Coerenza semantica (nomi reali pagine, livelli, componenti H2W 1.1) ═══
+✅ 11 pagine orizzontali presenti (case 0..10)
+✅ 4 livelli verticali verificati (HOME, GEO, MAPPA, METEO)
+✅ 15 componenti reali verificati
+✅ Coerenza semantica verificata (nessuna etichetta inventata certa)
+
+═══ CONTROLLO SUPER HARD: Test runtime Playwright (mobile 390x844 + tablet + desktop, browser reale, con/senza sessione) ═══
+✅ Playwright disponibile
+✅ Browser Chromium lanciato
+❌ [RUNTIME] http://localhost:5199:0:0 — swipe livello 3 fallito: cdpSession.send: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 1 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 2 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 3 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 4 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 5 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 6 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 7 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 8 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 9 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione pagina 10 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 9 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 8 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 7 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 6 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 5 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 4 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 3 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 2 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 1 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — navigazione inversa pagina 0 fallita: page.evaluate: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — click centrale fallito: cdpSession.send: Target page, context or browser has been closed | viewport mobile-390x844 / senza-sessione
+   (browserContext.newPage: Target page, context or browser has been closed
+Browser logs:
+
+[pid=27636][err] [1205/005050.712643:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.712752:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.712859:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.720637:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.722946:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140173/97399.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.725665:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.728189:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.730573:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.730818:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.730976:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.731247:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.731405:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.731956:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140174/97399.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732020:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140175/97399.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732074:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140171/97398.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732122:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140172/97398.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732179:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140173/97398.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732364:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140176/97399.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732419:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140174/97398.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.732457:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140171/97397.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.738450:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140175/97398.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742149:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140172/97397.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742201:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140176/97398.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742251:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140174/97397.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742284:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140173/97397.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742390:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140175/97397.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742423:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140171/97396.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.742455:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140172/97396.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.762500:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/17/70085/48703.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.762580:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/17/70086/48703.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.762617:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/17/70085/48704.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.762651:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/17/70086/48704.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.762685:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/17/70085/48702.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.762718:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/17/70086/48702.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005050.861469:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.868004:INFO:CONSOLE:211] "[2026-12-05T00:50:50.863Z]  @firebase/firestore: Firestore (13.4.0): WebChannelConnection RPC 'Listen' stream 0x3e888d98 transport errored. Name: undefined Message: undefined", source: http://localhost:5199/assets/vendor-firebase-Bu_oR2li.js (211)
+[pid=27636][err] [1205/005050.869038:INFO:CONSOLE:211] "[2026-12-05T00:50:50.864Z]  @firebase/firestore: Firestore (13.4.0): Could not reach Cloud Firestore backend. Connection failed 1 times. Most recent error: FirebaseError: [code=unavailable]: The operation could not be completed
+[pid=27636][err] This typically indicates that your device does not have a healthy Internet connection at the moment. The client will operate in offline mode until it is able to successfully connect to the backend.", source: http://localhost:5199/assets/vendor-firebase-Bu_oR2li.js (211)
+[pid=27636][err] [1205/005050.869127:INFO:CONSOLE:49] "Firestore in modalità offline o connessione in corso.", source: http://localhost:5199/assets/index-B_TbCKgS.js (49)
+[pid=27636][err] [1205/005050.876551:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.906809:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005050.908770:INFO:CONSOLE:211] "[2026-12-05T00:50:50.908Z]  @firebase/firestore: Firestore (13.4.0): WebChannelConnection RPC 'Listen' stream 0x3e888d99 transport errored. Name: undefined Message: undefined", source: http://localhost:5199/assets/vendor-firebase-Bu_oR2li.js (211)
+[pid=27636][err] [1205/005050.910123:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005052.253989:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005052.262037:INFO:CONSOLE:211] "[2026-12-05T00:50:52.260Z]  @firebase/firestore: Firestore (13.4.0): WebChannelConnection RPC 'Listen' stream 0x3e888d9a transport errored. Name: undefined Message: undefined", source: http://localhost:5199/assets/vendor-firebase-Bu_oR2li.js (211)
+[pid=27636][err] [1205/005052.264365:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.003192:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.008320:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.008556:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.008844:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.009188:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.009571:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.009777:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.015373:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.015667:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.015885:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.016085:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.016322:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.017005:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.017322:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.017535:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.018838:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.100706:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.101222:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.110685:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/16/35042/24351.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.111036:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/16/35043/24351.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.111867:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/17/70085/48705.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.112286:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/17/70085/48701.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.113898:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/17/70086/48701.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.114413:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/17/70087/48701.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.120096:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.120597:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.120816:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.121031:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.121222:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.121390:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.122204:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140170/97412.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.122958:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140169/97412.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.125432:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.126475:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140170/97413.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.126780:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140171/97412.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.127529:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140169/97413.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.127849:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140169/97411.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.128124:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140171/97413.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.128468:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140170/97414.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.129070:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.129787:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140168/97413.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.135071:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.135230:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.135357:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.135463:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.135567:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.137616:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140169/97414.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.138311:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.138461:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.140205:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.148605:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140172/97411.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.148915:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140169/97410.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.149182:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140168/97414.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.149546:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140170/97415.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.149861:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140172/97410.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.150403:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140169/97415.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.150699:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140169/97409.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.150969:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140168/97415.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.156498:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.156860:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.156979:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.157087:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.157202:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.157341:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.157457:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.158227:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140169/97416.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.159168:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.161792:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.162450:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140169/97408.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.162902:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140169/97407.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.164051:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140168/97416.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.164435:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140173/97407.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.164737:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140173/97408.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.165002:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140169/97406.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.167274:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.168356:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140169/97405.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.168412:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140174/97406.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.168616:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.168793:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.170617:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.170779:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.171523:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140174/97405.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.173256:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140170/97402.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.173295:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://c.tile.openstreetmap.org/18/140175/97403.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.173323:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://a.tile.openstreetmap.org/18/140175/97404.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.173347:INFO:CONSOLE:964] "MapLibre Urbano 3D notice: AJAXError: Failed to fetch (0): https://b.tile.openstreetmap.org/18/140170/97401.png", source: http://localhost:5199/assets/index-B_TbCKgS.js (964)
+[pid=27636][err] [1205/005053.604875:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005053.613004:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005054.012049:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636][err] [1205/005054.016955:INFO:CONSOLE:211] "[2026-12-05T00:50:54.016Z]  @firebase/firestore: Firestore (13.4.0): WebChannelConnection RPC 'Listen' stream 0x3e888d9b transport errored. Name: undefined Message: undefined", source: http://localhost:5199/assets/vendor-firebase-Bu_oR2li.js (211)
+[pid=27636][err] [1205/005054.018556:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -202
+[pid=27636] <gracefully close start>
+[pid=27636][err] [1205/005101.199352:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.201045:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.201427:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.201618:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.201902:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.202136:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.202339:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.202517:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.202699:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.202844:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.203015:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[pid=27636][err] [1205/005101.203179:ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.)
+
+═══ CONTROLLO SUPER HARD: Controllo del controllore (affidabilità del guard) ═══
+✅ File contabilizzati: 289
+✅ Il guard stesso non contiene bypass effettivi
+
+═══ CONTROLLI ESEGUITI: integrazione, scansione, eslint, typescript, bypass, sicurezza-flussi, testi, semantica, controllore ═══
+
+═══ RISULTATO: 37 ERRORI BLOCCANTI RILEVATI ❌ ═══
+

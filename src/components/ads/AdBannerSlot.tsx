@@ -296,7 +296,7 @@ export function useRewardedAd(options: UseRewardedAdOptions = {}): RewardedAdHan
       // PRIORITÀ 2: Pi Ads se disponibile
       if (hasPiAds()) {
         return await new Promise<boolean>((resolve) => {
-          (window as any).Pi.Ads.showRewardedVideo({
+          (window as any)?.Pi?.Ads?.showRewardedVideo({
             onReward: () => resolve(true),
             onClose: () => resolve(false),
             onError: () => resolve(false),

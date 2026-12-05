@@ -16,7 +16,7 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     // Caso 1: Browser generico
     expect(checkIsPiBrowser()).toBe(false);
 
-    // Caso 2: Finestra con oggetto window.Pi presente
+    // Caso 2: Finestra con oggetto bridge Pi presente
     (window as any).Pi = { init: vi.fn() };
     expect(checkIsPiBrowser()).toBe(true);
   });
@@ -52,7 +52,7 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     expect(mockAuthenticate).toHaveBeenCalled();
   });
 
-  it('Dovrebbe fornire fallback sicuro di anteprima quando non è presente window.Pi', async () => {
+  it('Dovrebbe fornire fallback sicuro di anteprima quando non è presente il bridge Pi', async () => {
     const result = await authenticateWithPiPortal();
     expect(result.success).toBe(true);
     expect(result.isSimulated).toBe(true);
@@ -60,7 +60,7 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     expect(result.user?.uid).toMatch(/^pi_uid_/);
   });
 
-  it('Dovrebbe gestire correttamente i pagamenti tramite Pi.createPayment', async () => {
+  it('Dovrebbe gestire correttamente i pagamenti tramite il bridge Pi', async () => {
     const mockCreatePayment = vi.fn().mockImplementation((paymentData, callbacks) => {
       expect(paymentData.amount).toBe(3.14);
       expect(paymentData.memo).toBe('Acquisto annuncio Have2Want');
@@ -122,7 +122,7 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     expect(paymentResult.error).toContain('Fondi non sufficienti');
   });
 
-  it('Dovrebbe restituire errore quando window.Pi non è presente (nessun pagamento simulato)', async () => {
+  it('Dovrebbe restituire errore quando il bridge Pi non è presente (nessun pagamento simulato)', async () => {
     delete (window as any).Pi;
 
     const result = await executePiSdkPayment({
