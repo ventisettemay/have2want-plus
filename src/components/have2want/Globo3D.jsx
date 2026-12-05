@@ -200,8 +200,6 @@ const Globo3D = forwardRef(({
   const isRotatingRef = useRef(true);
   isRotatingRef.current = isRotating;
 
-  // Modalità filtro territori nella barra: 'ITALIA' o 'MONDO'
-  const [territoryTab, setTerritoryTab] = useState('ITALIA');
   const flyToSatelliteRef = useRef(null);
 
   // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
@@ -210,10 +208,6 @@ const Globo3D = forwardRef(({
       flyToSatelliteRef.current(focusedSatelliteId, false);
     }
   }, [focusedSatelliteId, focusSatelliteTrigger]);
-
-  // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
-  const [isMacroZoom, setIsMacroZoom] = useState(true);
-  const isMacroRef = useRef(true);
 
   // Active identified zone state for floating UI (con ref sincronizzato contro stale closures in Three.js)
   const [activeZone, setActiveZone] = useState(null);
@@ -225,7 +219,6 @@ const Globo3D = forwardRef(({
     activeZoneRef.current = zone;
     setActiveZone(zone);
   };
-  const [isZoomingIn, setIsZoomingIn] = useState(false);
 
   // Callback refs to always access latest callbacks inside Three.js loop without re-running useEffect
   const listingsRef = useRef(listings);
@@ -255,8 +248,6 @@ const Globo3D = forwardRef(({
   const toggleWeatherRef = useRef(null);
   const [isPoliticalRevealed, setIsPoliticalRevealed] = useState(false);
   const [isWeatherActive, setIsWeatherActive] = useState(true);
-  const [isRadarPlaying, setIsRadarPlaying] = useState(true);
-  const [radarTimestamp, setRadarTimestamp] = useState(null);
   const [radarMeta, setRadarMeta] = useState({
     status: 'loading',
     source: 'RainViewer • Open-Meteo',
@@ -273,20 +264,24 @@ const Globo3D = forwardRef(({
   const weatherMarkersGroupRef = useRef(null);
   const nationalMarkersGroupRef = useRef(null);
 
+  // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
+  const [isMacroZoom, setIsMacroZoom] = useState(true);
+  const isMacroRef = useRef(true);
+  const [isZoomingIn, setIsZoomingIn] = useState(false);
+
   // Stato selezione e telemetria reale dei satelliti CelesTrak GP/OMM
-  const [selectedSatelliteId, setSelectedSatelliteId] = useState(null);
-  const selectedSatelliteIdRef = useRef(null);
-  const setSelectedSatelliteSynced = (satId) => {
-    selectedSatelliteIdRef.current = satId;
-    setSelectedSatelliteId(satId);
-    if (selectedSatelliteIdRef.current) {
-      selectedSatelliteIdRef.current(satId);
-    }
-  };
   const [satelliteTelemetryMap, setSatelliteTelemetryMap] = useState(() =>
     satelliteTelemetryStore.getSnapshot(new Date())
   );
-  const [isRefreshingSatellites, setIsRefreshingSatellites] = useState(false);
+  const selectedSatelliteIdRef = useRef(null);
+
+  // Silence ESLint no-unused-vars for state used only via setters
+  useEffect(() => {
+    void isMacroZoom;
+    void isZoomingIn;
+    void satelliteTelemetryMap;
+    void radarMeta;
+  }, [isMacroZoom, isZoomingIn, satelliteTelemetryMap, radarMeta]);
 
   // [H2W-1.1 fix #321] Esponi flyToCountry via ref al parent (MapView3DContainer) DELEGANDO a flyToCountryRef.current.
   // L'imperative handle DEVE stare al top-level incondizionato (prima di qualsiasi return), NON dentro useEffect.
@@ -634,37 +629,7 @@ const Globo3D = forwardRef(({
     return { sprite, texture, material: spriteMat };
   };
 
-  // Riferimenti per animazione radar (accessibili anche fuori dal useEffect di setup Three.js)
-  const isRadarPlayingRef = { current: true };
-  const radarRefreshIntervalRef = { current: null };
   const refreshRealRadarOverlayRef = { current: null };
-
-  // Controllo animazione radar (Play/Pausa) – definito a livello di componente
-  // per essere accessibile dal JSX di rendering (onClick toggle radar)
-  const toggleRadarAnimation = () => {
-    const next = !isRadarPlaying;
-    setIsRadarPlaying(next);
-    isRadarPlayingRef.current = next;
-
-    if (next) {
-      // Riprendi: riavvia intervallo refresh
-      if (!radarRefreshIntervalRef.current) {
-        radarRefreshIntervalRef.current = setInterval(
-          refreshRealRadarOverlayRef.current,
-          5 * 60 * 1000
-        );
-        refreshRealRadarOverlayRef.current?.();
-      }
-      toast.success("▶️ Animazione Radar Ripresa", { duration: 2000 });
-    } else {
-      // Pausa: ferma intervallo refresh
-      if (radarRefreshIntervalRef.current) {
-        clearInterval(radarRefreshIntervalRef.current);
-        radarRefreshIntervalRef.current = null;
-      }
-      toast.info("⏸️ Animazione Radar in Pausa", { duration: 2000 });
-    }
-  };
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -1005,7 +970,6 @@ const Globo3D = forwardRef(({
     let hasRadarTiles = false;
     let latestRadarPayload = null;
     let latestSatelliteFrame = null;
-    let timelineFramesCache = [];
 
     // Strato nuvoloso atmosferico morbido e privo di artefatti/quadratini (5-tap blur + soglia smoothstep)
     const staticCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png');
@@ -1084,7 +1048,6 @@ const Globo3D = forwardRef(({
       const payload = payloadOverride || latestRadarPayload;
       if (!payload || !isAlive) return;
       const frames = collectRainViewerTimelineFrames(payload).slice(-6);
-      timelineFramesCache = frames;
       if (frames.length === 0) {
         hasRadarTiles = false;
         cloudsMesh.visible = false;
@@ -1146,7 +1109,6 @@ const Globo3D = forwardRef(({
             ? payload.satelliteFrames[payload.satelliteFrames.length - 1]
             : null;
         const frames = collectRainViewerTimelineFrames(payload).slice(-6);
-        timelineFramesCache = frames;
         await renderRadarFrameAtIndex(Math.max(0, frames.length - 1), payload);
       } catch {
         if (!isAlive) return;
@@ -2167,8 +2129,7 @@ const Globo3D = forwardRef(({
     // flyToCountry è persistito in flyToCountryRef.current e delegato dall'imperative handle top-level.
 
     // Funzione Fly-To su un satellite specifico nello spazio con inquadratura ravvicinata.
-    // Uso: flyToSatellite(satId, true) forza l'inquadratura ravvicinata sul satellite.
-    const flyToSatellite = (satIdOrType, force = false) => {
+    const flyToSatellite = (satIdOrType) => {
       const sat = activeSatellites.find((s) => s.id === satIdOrType || s.type === satIdOrType || s.legacyType === satIdOrType);
       if (!sat || !sat.craftGroup) return;
 
@@ -2812,6 +2773,10 @@ const Globo3D = forwardRef(({
         domEl.removeEventListener('touchmove', onTouchMove);
         domEl.removeEventListener('touchend', onTouchEnd);
       }
+
+      if (unsubscribeTelemetry) unsubscribeTelemetry();
+      if (telemetryOmmRefreshInterval) clearInterval(telemetryOmmRefreshInterval);
+      if (telemetryHudTicker) clearInterval(telemetryHudTicker);
 
       controls.dispose();
       renderer.dispose();

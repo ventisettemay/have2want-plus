@@ -1,4 +1,4 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
+import { vaultGet, vaultSet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -23,7 +23,7 @@ import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiMo
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { TerritorialAdBanner } from '@/components/have2want/TerritorialAdBanner';
-import { SATELLITE_TO_CHANNEL, CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
+import { CHANNEL_TO_COLOR } from '@/lib/satelliteModularEngine';
 import PiChatUnifiedHub from '@/components/have2want/PiChatUnifiedHub';
 import DefiancePulseHub, { AI_DEMO_CONTENT } from '@/components/have2want/DefiancePulseHub';
 import BusinessSponsorModal from '@/components/have2want/BusinessSponsorModal';
@@ -46,19 +46,19 @@ import {
   filterVisibleListings,
 } from '@/lib/geoPrivacy';
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
-import { REAL_CATEGORIES_MATRIX } from '@/categories';
-import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
-import { subscribeToCloudListings, publishListingToCloud, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
-import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
+
+
+import { subscribeToCloudListings, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
+
 import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
 import { AffiliateMarket } from '@/components/have2want/AffiliateMarket';
 import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
-import { captureArrivalChannel, getSubId, getArrivalChannel, isPiBrowser, openInPiBrowser, channelLabel } from '@/lib/channelTracking';
+import { captureArrivalChannel, getSubId, isPiBrowser, openInPiBrowser } from '@/lib/channelTracking';
 import { createChat } from '@/lib/chatApi';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { ThemeProvider, useTheme } from '@/lib/ThemeContext';
-import { LanguageProvider, useLanguage, SUPPORTED_LANGUAGES } from '@/lib/LanguageContext';
+import { LanguageProvider, useLanguage } from '@/lib/LanguageContext';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 
 

@@ -1,11 +1,10 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
-import { CloudSun, Store, ShoppingBag, X, ChevronRight, Sparkles, MapPin, Mic, Globe, Zap, LifeBuoy, Megaphone, Satellite, Compass, Shield, Map, ShieldAlert, Cpu, Music, Video, Megaphone as MegaphoneIcon, Radio, Store as StoreIcon, Building2 as Building2Icon } from 'lucide-react';
+import { CloudSun, Store, ShoppingBag, X, ChevronRight, Mic, Globe, Zap, Megaphone, Map, ShieldAlert, Cpu, Satellite, Megaphone as MegaphoneIcon, Store as StoreIcon, Building2 as Building2Icon } from 'lucide-react';
 import LiveWeatherModal from './LiveWeatherModal';
 import SpacecraftInspectorModal from './SpacecraftInspectorModal';
 import WorldEmergencyModal from './WorldEmergencyModal';
 import PiChatUnifiedHub from './PiChatUnifiedHub';
-import MerchantDetailModal from './MerchantDetailModal';
 import VetrinaKmZero from './VetrinaKmZero';
 import { GlobalMarketplaceView } from './GlobalMarketplaceView';
 import { ExternalListings } from './ExternalListings';
@@ -16,18 +15,14 @@ import { ActionFlowHubModal } from './ActionFlowHubModal';
 import { SupplyCompareHub } from './SupplyCompareHub';
 import { RegisterShopModal } from '@/components/RegisterShopModal';
 import Urbano3D from './Urbano3D';
-import { SatelliteId, satelliteEngine, SATELLITE_TO_CHANNEL, SATELLITE_TO_COMPONENT } from '@/lib/satelliteModularEngine';
+import { SatelliteId, satelliteEngine, SATELLITE_TO_CHANNEL } from '@/lib/satelliteModularEngine';
 
 interface OrbitalSatellitesHubProps {
   currentUser?: any;
   country?: any;
   onOpenChat?: (merchantId: string) => void;
-  onTogglePolitical?: () => void;
-  isPoliticalActive?: boolean;
-  onToggleWeather?: () => void;
   isWeatherActive?: boolean;
   onOpenSatelliteChannel?: (channel: string) => void;
-  onOpenDefiancePulse?: () => void;
   /** Modalità inline: rende i canali senza fixed inset-0, per paginazione fluida su sfondo LED */
   inline?: boolean;
 }
@@ -58,10 +53,12 @@ interface ChannelWrapperProps {
 }
 
 const ChannelWrapper: React.FC<ChannelWrapperProps> = ({ children, title, icon, color, onClose, inline }) => {
+  const borderColor = `border-${color}-500/40`;
+  const headerBorderColor = `border-${color}-500/40`;
   if (inline) {
     return (
-      <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden animate-in fade-in duration-200">
-        <div className="sticky top-0 z-10 bg-zinc-900/95 border-b border-zinc-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
+      <div className={`bg-zinc-900/50 border rounded-2xl overflow-hidden animate-in fade-in duration-200 ${borderColor}`}>
+        <div className={`sticky top-0 z-10 bg-zinc-900/95 border-b px-4 py-3 flex items-center justify-between backdrop-blur-md ${headerBorderColor}`}>
           <div className="flex items-center gap-2">
             <span className="text-lg">{icon}</span>
             <span className="text-xs font-black text-white uppercase tracking-wider">{title}</span>
@@ -77,7 +74,7 @@ const ChannelWrapper: React.FC<ChannelWrapperProps> = ({ children, title, icon, 
   }
   return (
     <div className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto animate-in fade-in duration-200">
-      <div className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between backdrop-blur-md">
+      <div className={`sticky top-0 z-40 bg-slate-900/95 border-b px-4 py-3 flex items-center justify-between backdrop-blur-md ${headerBorderColor}`}>
         <div className="flex items-center gap-2">
           <span className="text-lg">{icon}</span>
           <span className="text-xs font-black text-white uppercase tracking-wider">{title}</span>
@@ -96,12 +93,8 @@ export default function OrbitalSatellitesHub({
   currentUser,
   country,
   onOpenChat,
-  onTogglePolitical,
-  isPoliticalActive = false,
-  onToggleWeather,
   isWeatherActive: isWeatherActiveProp = true,
   onOpenSatelliteChannel,
-  onOpenDefiancePulse,
   inline = false,
 }: OrbitalSatellitesHubProps) {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(null);

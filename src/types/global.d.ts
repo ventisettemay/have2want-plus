@@ -34,6 +34,49 @@ interface PiNetworkSDK {
 declare global {
   interface Window {
     Pi?: PiNetworkSDK;
+    // Browser APIs for ESLint no-undef
+    requestAnimationFrame: (callback: FrameRequestCallback) => number;
+    cancelAnimationFrame: (handle: number) => void;
+    ResizeObserver: new (callback: ResizeObserverCallback) => ResizeObserver;
+    ResizeObserverEntry: any;
+    ResizeObserverCallback: (entries: ResizeObserverEntry[], observer: ResizeObserver) => void;
+    IntersectionObserver: new (callback: IntersectionObserverCallback, options?: IntersectionObserverInit) => IntersectionObserver;
+    IntersectionObserverEntry: any;
+    IntersectionObserverCallback: (entries: IntersectionObserverEntry[], observer: IntersectionObserver) => void;
+    MutationObserver: new (callback: MutationCallback) => MutationObserver;
+    MutationCallback: (mutations: MutationRecord[], observer: MutationObserver) => void;
+    MediaRecorder: new (stream: MediaStream, options?: MediaRecorderOptions) => MediaRecorder;
+    MediaStream: any;
+    RTCPeerConnection: any;
+    RTCSessionDescription: any;
+    RTCIceCandidate: any;
+    RTCIceServer: any;
+    RTCSessionDescriptionInit: any;
+    RTCIceCandidateInit: any;
+    BroadcastChannel: new (name: string) => BroadcastChannel;
+    MessageEvent: any;
+    TextEncoder: new () => TextEncoder;
+    TextDecoder: new (label: string, options?: TextDecoderOptions) => TextDecoder;
+    atob: (data: string) => string;
+    btoa: (data: string) => string;
+    CryptoKey: any;
+    CryptoKeyPair: any;
+    BufferSource: any;
+    CanvasRenderingContext2D: any;
+    WebGLRenderingContext: any;
+    HTMLCanvasElement: any;
+    HTMLVideoElement: any;
+    HTMLDivElement: any;
+    HTMLInputElement: any;
+    HTMLImageElement: any;
+    EventListener: any;
+    Audio: new (src?: string) => HTMLAudioElement;
+    Image: new (width?: number, height?: number) => HTMLImageElement;
+    global: any;
+    process: any;
+    crypto: any;
+    caches: any;
+    Cache: any;
   }
 }
 
