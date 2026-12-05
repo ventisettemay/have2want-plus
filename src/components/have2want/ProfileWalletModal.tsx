@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Zap,
   Award,
+  Film,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
@@ -32,6 +33,7 @@ export interface ProfileWalletModalProps {
   onSaveCity: (city: string) => void;
   onOpenPiVerification: () => void;
   onOpenZoneListings?: () => void;
+  onOpenCreatorSpace?: () => void;
 }
 
 export default function ProfileWalletModal({
@@ -41,6 +43,7 @@ export default function ProfileWalletModal({
   onSaveCity,
   onOpenPiVerification,
   onOpenZoneListings,
+  onOpenCreatorSpace,
 }: ProfileWalletModalProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'PROFILO' | 'WALLET' | 'PI_ADS'>('PROFILO');
@@ -281,6 +284,14 @@ export default function ProfileWalletModal({
                   Area <strong>Pi Network Ads SDK</strong> (separata dalle pubblicità commerciali delle attività H2W).
                   La visualizzazione di annunci non genera punti né conversioni in Pi.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onOpenCreatorSpace?.(); }}
+                  className="w-full py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-black text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <Film className="w-4 h-4" />
+                  <span>Apri Spazio Creator Personale (Defiance Pulse)</span>
+                </button>
                 <AdRewardHub />
               </div>
             )}

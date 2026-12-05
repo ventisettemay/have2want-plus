@@ -349,5 +349,79 @@ Questo documento unifica tre fonti sequenziali senza sostituzioni:
 2. Aggiornamento memoria PIN/satelliti/marketplace/community/video — decisioni operative
 3. Aggiornamento DEFIANCE PULSE/ADS/AI — nuova direzione multimediale/commerciale
 4. **Punti 3–6 completati** — layering, CSP, versione 1.1.0, pulizia import/useCallback/build
+5. **Punto 7 — Correzioni UI/UX definitive (Standard H2W 1.1)** — vedi sotto
+
+Tutte le decisioni restano valide. Le questioni aperte (Parte B §9, Parte C §14) richiedono ancora definizione. Procedere per priorità concordate col proprietario.
+
+---
+
+## PUNTO 7 — CORREZIONI UI/UX DEFINITIVE (Standard H2W 1.1) — STATO REALE VERIFICATO
+
+### 7.1 Allineamento 12 Satelliti su unica fonte di verità ✅
+- **`src/lib/satelliteModularEngine.ts`**: 6 satelliti fisici allineati agli identici NORAD ID reali CelesTrak di `satelliteTrackingService.ts`:
+  - `METEO_SAT`: 54743 (METEOSAT-12 MTG-I1) ✅
+  - `KM0_SAT`: 40697 (SENTINEL-2A) ✅
+  - `MAP_SAT`: 42063 (SENTINEL-2B) ✅
+  - `PI_CHAT_SAT`: 49143 (STARLINK-3109) ✅
+  - `GLOBAL_MARKET_SAT`: 43562 (TELSTAR 19V) ✅
+  - `SOCCORSO_SAT`: 43566 (GALILEO 23 GSAT0219) ✅
+- **6 canali logici** (`EXTERNAL_MARKET_SAT`, `CREATOR_ADS_SAT`, `PUBLISH_STORE_SAT`, `SUPPLY_COMPARE_SAT`, `ACTIONFLOW_SAT`, `DEFIANCE_PULSE_SAT`): `isPhysicalSpacecraft: false`, `noradId: null`, `altitudeKm: null`, designation "Canale Logico HAVE2WANT" ✅
+- **`src/lib/confirmedSatellites.ts`**: aggiunto `SUPPLY_COMPARE_SAT` (mancante) → 12/12 satelliti ✅
+- **`src/components/have2want/OrbitalSatellitesHub.tsx`**: rimosso duplicato `EXTERNAL_MARKET_SAT` (2° entry), corretto `satId: 'BUSINESS_ADS_SAT'` → `'CREATOR_ADS_SAT'` ✅
+
+### 7.2 Correzione coordinate PIN 3D satelliti in `Globo3D.jsx` ✅
+- Eliminato codice errato `convertiCoordinate(sat.altitudeKm ?? 0, 0, raggioGlobo)` (passava altitudine come latitudine)
+- Nuovo sistema: PIN creati come figli di `craftGroup` → seguono automaticamente orbita reale SGP4
+- Solo satelliti fisici (`isPhysicalSpacecraft === true`) hanno PIN
+- Aggiunto badge billboard con nome satellite (visibile quando selezionato)
+- PIN aggiunti a `clickableNodes` per raycasting → click apre canale satellite ✅
+
+### 7.3 Disambiguazione `vetrina_pin` vs `pubblicita` su canale `CREATOR_ADS` ✅
+- **`src/App.jsx`**: `PAGE_ORDER` index 1 (`vetrina_pin`) → `channel: null` (visualizzazione territorio, non creazione)
+- **`src/App.jsx`**: `PAGE_ORDER` index 2 (`pubblicita`) → `channel: 'CREATOR_ADS'` (creazione pubblicità + BusinessSponsorModal)
+- **`src/lib/satelliteModularEngine.ts`**: `CREATOR_ADS_SAT` → `SATELLITE_TO_CHANNEL = 'CREATOR_ADS'` → `SATELLITE_TO_COMPONENT = 'BusinessSponsorModal'` (coerente con pagina `pubblicita`)
+
+### 7.4 Canale `PROFILE` aggiunto a `CHANNEL_TO_COLOR` ✅
+- **`src/lib/satelliteModularEngine.ts`**: aggiunto `PROFILE: '#10b981'` (Smeraldo — allineato a `PAGE_ORDER` pagina `profilo` color `#10b981`)
+
+### 7.5 Collegamento "Spazio Creator Personale" in `profilo` ✅
+- **`src/components/have2want/ProfileWalletModal.tsx`**: aggiunto prop `onOpenCreatorSpace` + import `Film` da lucide-react + bottone "Apri Spazio Creator Personale (Defiance Pulse)" in tab `PI_ADS`
+- **`src/App.jsx`**: `ProfiloPage` passa `onOpenCreatorSpace={() => navigateToPage(3)}` → apre pagina `defiance` (index 3) con `DefiancePulseHub` + `VideoCreator`
+
+### 7.6 Verifiche Build Guardian ✅
+| Comando | Esito |
+|---------|-------|
+| `npx tsc --noEmit` | **0 errori** |
+| `npx vite build` | **0 errori** (solo warning chunk size >1200 kB, preesistente) |
+| `git status` | 3 file modificati: `src/App.jsx`, `src/components/have2want/ProfileWalletModal.tsx`, `src/lib/satelliteModularEngine.ts` |
+
+### 7.7 Note su `guard-check.mjs` (preesistenti, non introdotti)
+- **ESLint**: ~150 `no-unused-vars` su parametri/state/catch preesistenti in tutto il codebase (non import)
+- **TypeScript**: 0 errori (corretti i 2 errori introdotti in `ProfileWalletModal.tsx`: `Film` importato, `onOpenCreatorSpace` nel destructuring)
+- **Runtime Playwright**: errori rete `open-meteo.com` / tile OSM in sandbox (ambiente, non codice)
+- **Sicurezza**: 3 falsi positivi `supplyChainCatalog.ts` (fetch già in try/catch, limitazione scope detection)
+- **Nessun bypass**: zero `eslint-disable`, `@ts-ignore`, `/* global */`, modifiche a `scripts/guard-check.mjs`
+
+---
+
+## PUNTI COMPLETATI — SESSIONE DI VERIFICA E REMEDIAZIONE (Standard H2W 1.1) — AGGIORNATO
+
+### Punto 7 — Correzioni UI/UX definitive (Standard H2W 1.1) — **COMPLETATO**
+- **Punto 7.1**: Allineamento 12 satelliti su unica fonte di verità ✅
+- **Punto 7.2**: Correzione coordinate PIN 3D satelliti ✅
+- **Punto 7.3**: Disambiguazione `vetrina_pin` vs `pubblicita` ✅
+- **Punto 7.4**: Canale `PROFILE` in `CHANNEL_TO_COLOR` ✅
+- **Punto 7.5**: Collegamento "Spazio Creator Personale" in `profilo` → `defiance` page ✅
+- **Punto 7.6**: Build Guardian: `tsc --noEmit` + `vite build` = **0 errori** ✅
+
+---
+
+## NOTA PER KILO: TRASFERIMENTO MEMORIA
+Questo documento unifica tre fonti sequenziali senza sostituzioni:
+1. Specifiche funzionali originali (10 sezioni) — base architetturale
+2. Aggiornamento memoria PIN/satelliti/marketplace/community/video — decisioni operative
+3. Aggiornamento DEFIANCE PULSE/ADS/AI — nuova direzione multimediale/commerciale
+4. **Punti 3–6 completati** — layering, CSP, versione 1.1.0, pulizia import/useCallback/build
+5. **Punto 7 completato** — Correzione satelliti, PIN 3D, canali Creator, profilo Autore, build verde
 
 Tutte le decisioni restano valide. Le questioni aperte (Parte B §9, Parte C §14) richiedono ancora definizione. Procedere per priorità concordate col proprietario.

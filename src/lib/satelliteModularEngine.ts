@@ -347,6 +347,7 @@ export const CHANNEL_TO_COLOR: Record<string, string> = {
   CREATOR_ADS: '#ffd700',   // Oro - PUBBLICITÀ H2W
   PUBLISH_STORE: '#8b5cf6', // Viola/Indaco - VETRINE & NEGOZI
   SUPPLY_COMPARE: '#14b8a6', // Teal - PRODOTTI & SERVIZI / FORNITORI & FILIERE
+  PROFILE: '#10b981',       // Smeraldo - PROFILO & WALLET (allineato a PAGE_ORDER profilo)
 };
 
 // Risolve il colore associato a un canale UI (per PIN, LED, badge coerenti)

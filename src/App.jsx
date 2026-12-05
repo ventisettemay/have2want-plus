@@ -603,6 +603,7 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
           onSaveCity={onSaveCity}
           onOpenPiVerification={onOpenPiVerification}
           onOpenZoneListings={onOpenZoneListings}
+          onOpenCreatorSpace={() => navigateToPage(3)}
           inline={true}
         />
         <div className="pt-4">
@@ -1071,7 +1072,7 @@ function Have2WantPlusMain() {
   const PAGE_ORDER = [
     // SINISTRA (indici 0-4) - da home verso sinistra: chat → defiance → pubblicita → vetrina_pin → soccorso
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
-    { id: 'vetrina_pin', label: 'Pubblicità sul Territorio', icon: MapPin, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
+    { id: 'vetrina_pin', label: 'Pubblicità sul Territorio', icon: MapPin, color: '#ffd700', channel: null, branch: 'left' },
     { id: 'pubblicita', label: 'Crea Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
