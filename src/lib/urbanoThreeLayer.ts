@@ -1,4 +1,4 @@
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import * as THREE from 'three';
 import * as maplibregl from 'maplibre-gl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';

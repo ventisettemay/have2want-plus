@@ -1,5 +1,5 @@
 import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 export interface ActionFlowAppSlot {
   slotId: 'slot_1' | 'slot_2' | 'slot_3';
   name: string;

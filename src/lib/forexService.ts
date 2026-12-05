@@ -1,6 +1,6 @@
 import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 import { httpRequest } from '@/lib/httpClient';
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT PLUS - SERVIZIO CENTRALIZZATO DEI CAMBI VALUTARI REALI (FOREX)
 // ============================================================================

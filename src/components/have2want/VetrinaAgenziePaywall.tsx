@@ -1,5 +1,5 @@
 import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useH2W } from '@/lib/h2wContext';

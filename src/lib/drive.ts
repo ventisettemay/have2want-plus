@@ -45,7 +45,7 @@ export async function uploadFileToGoogleDrive({
   const metadata = {
     name: filename,
     mimeType: mimeType,
-    description: "HAVE2WANT Master Specification v1.0 - Documento Ufficiale",
+    description: "HAVE2WANT Master Specification 1.1 - Documento Ufficiale",
   };
 
   const form = new FormData();

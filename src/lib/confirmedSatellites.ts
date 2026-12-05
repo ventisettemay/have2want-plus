@@ -1,4 +1,4 @@
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SATELLITI CONFERMATI – ALLINEAMENTO CON have2want-aistudio
 // Elenco canonico degli 11 satelliti ufficiali usato per la barra rotante LED.
 // Colori e NORAD IDs tracciabili via CelesTrak (satelliteModularEngine.ts).

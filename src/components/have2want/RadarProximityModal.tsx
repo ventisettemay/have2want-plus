@@ -1,4 +1,4 @@
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Radio, MapPin, UserCheck, RefreshCw, Settings, Layers, Target, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';

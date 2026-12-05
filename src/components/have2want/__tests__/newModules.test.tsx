@@ -1,4 +1,4 @@
-// [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveCreatorMediaSource, FREE_SERVICES_CONFIG, publishSyncMessage, subscribeSyncMessage } from '@/lib/freeServicesConfig';
 import { getDynamicIceServers } from '@/lib/turnService';

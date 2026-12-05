@@ -360,7 +360,7 @@ export const DriveExporter: React.FC<DriveExporterProps> = ({
               Il documento integrale è archiviato permanentemente nel workspace come:
             </p>
             <code className="block p-1.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-amber-300">
-              /HAVE2WANT_MASTER_SPECIFICATION_v1.0.md
+              /HAVE2WANT_MASTER_SPECIFICATION_1.1.md
             </code>
           </div>
         </div>
