@@ -311,6 +311,36 @@ I seguenti elementi sono predisposti nel codice ma non ancora completati; restan
     - ~10 runtime Playwright (fallimenti rete `open-meteo.com` / tile OSM in sandbox — ambiente, non codice)
   - **Nessun `eslint-disable`, `/* global */`, `@ts-ignore` aggiunto**; nessun push/deploy.
 
+### Punto 7 — Correzioni UI/UX definitive (Standard H2W 1.1)
+1. **Rimozione X rosse globali** (`src/components/ui/FloatingMenu.tsx`):
+   - Eliminato il pulsante X rosso flottante auto-hide (ex righe 57–66, `fixed top-3 left-3 bg-red-500/90`).
+   - Eliminato il pulsante "Esci" rosso dentro il pannello bottom-sheet (ex righe 102–108).
+   - Restano solo il bottone flottante `Menu` (discreto, semitrasparente) e la X bianca/grigia di chiusura pannello.
+
+2. **Barra superiore pagine ultra-compatta** (`src/App.jsx`):
+   - Inserita barra orizzontale `h-9` (`fixed top-0`, `bg-gradient-to-b from-black/70`) con le 11 etichette cliccabili sincronizzate a `currentPageIndex`/`navigateToPage`.
+   - Aggiunto toggle rotazione continua (`RotateCw`, intervallo 6000ms) con stato `isAutoRotating`.
+   - Design non invasivo: `pointer-events-auto` solo sulla striscia compatta, `padding-top` minimo, non copre il globo 3D.
+
+3. **Swipe controllato e stabile** (`src/App.jsx`):
+   - `swipeThreshold` aumentato da `120` a `220` pixel.
+   - Cooldown minimo `500ms` tra swipe (`SWIPE_COOLDOWN_MS`).
+   - Asse prevalente richiesto: `absDeltaX > absDeltaY * 1.4` (orizzontale) / `absDeltaY > absDeltaX * 1.4` (verticale).
+   - Gesto deciso, niente swipe accidentali.
+
+4. **Rotazione continua con stop definitivo su interazione** (`src/App.jsx`):
+   - Stato `isAutoRotating` + toggle in barra superiore + `setInterval(6000ms)` in `useEffect`.
+   - **Regola obbligatoria**: appena l'utente tocca, scorre, clicca, digita o apre un modale → `setIsAutoRotating(false)` immediato, timer cancellato.
+   - La rotazione **non riparte mai da sola**; serve nuovo toggle manuale.
+
+5. **Fix URL `localhost:5000` hardcoded** (`src/components/DiscreetAIAssistant.tsx`):
+   - Sostituiti `http://localhost:5000/api/testnet/query` e `http://localhost:5000/api/testnet/publish` con percorsi relativi `/api/testnet/query` e `/api/testnet/publish` (righe ~237, 239, 297, 299).
+   - Funziona in HTTPS su Cloudflare senza chiamate HTTP locali.
+
+- **Verifiche finali Punto 7**:
+  - `npx tsc --noEmit` → **0 errori**
+  - `npx vite build` → **0 errori** (solo warning chunk size >1200 kB)
+
 ---
 
 ## NOTA PER KILO: TRASFERIMENTO MEMORIA
