@@ -327,6 +327,7 @@ const MapView3DContainer = forwardRef(({
   globeAction = null,
   initialGlobeSubMode = '3D',
   isActiveLevel = true,
+  onLocationChange = null,
 }, ref) => {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -337,6 +338,14 @@ const MapView3DContainer = forwardRef(({
 
   // Sottomodalità per il Globo: '3D' (Fotografico) o 'GEO' (Geopolitico)
   const [globeSubMode, setGlobeSubMode] = useState(initialGlobeSubMode);
+
+  // Dissolvenza fluida quando si attiva/disattiva la modalità GEO (Meteo escluso: vive fuori dal scene container)
+  const [geoFade, setGeoFade] = useState(true);
+  useEffect(() => {
+    setGeoFade(false);
+    const raf = requestAnimationFrame(() => setGeoFade(true));
+    return () => cancelAnimationFrame(raf);
+  }, [globeSubMode]);
 
   const handleSelectGlobe3D = () => {
     setLodLevel('GLOBO');
@@ -446,6 +455,15 @@ const MapView3DContainer = forwardRef(({
     setDefaultTerritoryCoordinates(resolvedCoords.lat, resolvedCoords.lng, countryData.name);
     setIsZoomingToZone(false);
     setIdentifiedZone(null);
+    if (onLocationChange) {
+      onLocationChange({
+        lat: resolvedCoords.lat,
+        lng: resolvedCoords.lng,
+        name: countryData.name || countryData.countryName || '',
+        countryName: countryData.name || countryData.countryName || '',
+        countryCode: countryData.code || 'GLOBAL',
+      });
+    }
     if (countryData.code && countryData.code !== 'ALL' && countryData.code !== 'GLOBO') {
       setExternalCountryCode(countryData.code.toUpperCase());
     }
@@ -766,7 +784,7 @@ const MapView3DContainer = forwardRef(({
       )}
 
       {/* 3D Scene Container: situato nell'area visibile sopra il footer (flex-1 min-h-0), così il globo è intero e mai coperto dai comandi */}
-      <div className="w-full flex-1 relative z-0 overflow-hidden min-h-0">
+      <div className={`w-full flex-1 relative z-0 overflow-hidden min-h-0 transition-opacity duration-300 ${geoFade ? 'opacity-100' : 'opacity-0'}`}>
         {/* Nessun banner invasivo sopra il globo */}
 
         {/* BARRA SUPERIORE IN URBANO 3D CON TASTO RITORNO, RIDUCI (SE FULLSCREEN) E SCROLL REGIONI */}
@@ -1704,6 +1722,13 @@ const MapView3DContainer = forwardRef(({
           isOpen={true}
           onClose={handleCloseSatelliteModal}
           country={selectedCountry}
+          place={safeTargetCoords ? {
+            name: selectedCountry?.capital || selectedCountry?.name || 'Destinazione',
+            countryName: selectedCountry?.name || 'Mondo',
+            lat: safeTargetCoords.lat,
+            lng: safeTargetCoords.lng,
+            timezone: selectedCountry?.timezone || 'UTC',
+          } : null}
         />
       )}
       {activeSatellite === 'BUSINESS_ADS' && (

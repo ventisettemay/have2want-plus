@@ -198,7 +198,7 @@ const MeteoPage = ({ selectedCountry, targetCoords, sponsoredBusinesses = [], on
         </div>
         <LiveWeatherModal
           inline
-          place={selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
+          place={targetCoords && isValidCoord(targetCoords.lat, targetCoords.lng) ? { name: selectedCountry?.capital || selectedCountry?.name || 'Destinazione', countryName: selectedCountry?.name || 'Mondo', lat: targetCoords.lat, lng: targetCoords.lng, timezone: selectedCountry?.timezone || 'UTC' } : selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
           country={selectedCountry || null}
           weatherEffectsEnabled={true}
           onAlertToEmergency={onAlertToEmergency}
@@ -1119,6 +1119,8 @@ function Have2WantPlusMain() {
   ];
 
   const HOME_INDEX = 5;
+  // Percorso di navigazione Meteo (Livello 3): il PIN/destinazione selezionato sulla mappa WEATHER alimenta i dati meteo
+  const METEO_NAV = 3;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
   const [targetCoords, setTargetCoords] = useState({ lat: 41.9028, lng: 12.4964 });
@@ -1291,6 +1293,13 @@ function Have2WantPlusMain() {
     });
     const country = resolveCountryFromCoords(place.lat, place.lng);
     if (country) setSelectedCountry(country);
+  };
+
+  // METEO_NAV: collega il PIN/destinazione del Livello 3 (WEATHER) ai dati meteo e al percorso meteo
+  const handleMeteoNav = (place) => {
+    handleMapLocationChange(place);
+    setCurrentPageIndex(HOME_INDEX);
+    setVerticalLevel(METEO_NAV);
   };
 
   const onSaveCity = (city) => {
@@ -2030,7 +2039,7 @@ function Have2WantPlusMain() {
       {verticalLevel > 0 && (
         <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
           {verticalLevel === 1 && (
-            <div className="absolute inset-0 z-50">
+            <div className="absolute inset-0 z-50 transition-opacity duration-300">
               {PageShell({
                 onBack: goVerticalDown,
                 onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
@@ -2161,6 +2170,7 @@ function Have2WantPlusMain() {
                   focusSatelliteTrigger={focusSatelliteTrigger}
                   initialGlobeSubMode="3D"
                   isActiveLevel={verticalLevel === 3}
+                  onLocationChange={handleMeteoNav}
                 />
               </PageShell>
             </div>
