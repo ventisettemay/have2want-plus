@@ -1135,3 +1135,16 @@
 ❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 2 / viewport mobile-390x844 / con-sessione
 ❌ [RUNTIME] http://localhost:5199:0:0 — pagina 1 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport mobile-390x844 / con-sessione
 ❌ [RUNTIME] http://localhost:5199:0:0 — pagina 1 non ha classe active dopo swipe right | viewport mobile-390x844 / con-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 1 / viewport mobile-390x844 / con-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 0 non diventata attiva dopo swipe right (currentPageIndex non aggiornato) | viewport mobile-390x844 / con-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 0 non ha classe active dopo swipe right | viewport mobile-390x844 / con-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 0 / viewport mobile-390x844 / con-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 1 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 1 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 1 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 2 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 2 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 2 / viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 3 non diventata attiva dopo swipe left (currentPageIndex non aggiornato) | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — pagina 3 non ha classe active dopo swipe left | viewport tablet-768x1024 / senza-sessione
+❌ [RUNTIME] http://localhost:5199:0:0 — nessun elemento interattivo cliccabile (tutti bloccati da overlay o non visibili) | pagina 3 / viewport tablet-768x1024 / senza-sessione
