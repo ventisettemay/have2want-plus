@@ -1,7 +1,7 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // FloatingMenu — Unico pulsante flottante discreto + pannello azioni pollice.
-// Include la "X" di uscita rapida (auto-hide) e si chiude toccando fuori.
+// Si chiude toccando fuori (overlay). Nessuna X rossa globale.
 // ============================================================================
 import React, { useState, useEffect, useRef } from 'react';
 import { Menu, X } from 'lucide-react';
@@ -17,54 +17,17 @@ export interface MenuAction {
 
 export interface FloatingMenuProps {
   actions: MenuAction[];
-  /** Azione di uscita rapida (X) */
-  onExit: () => void;
   /** Mostra/nasconde il bottone (es. solo pagine esterne) */
   enabled?: boolean;
 }
 
-export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, onExit, enabled = true }) => {
+export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, enabled = true }) => {
   const [open, setOpen] = useState(false);
-  const [showExit, setShowExit] = useState(false);
-  const hideTimer = useRef<any>(null);
-
-  // Auto-hide X: appare al tocco/scroll e si dissolve dopo 3s
-  useEffect(() => {
-    if (!enabled) return;
-    const reveal = () => {
-      setShowExit(true);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => setShowExit(false), 3000);
-    };
-    window.addEventListener('pointerdown', reveal, { passive: true });
-    window.addEventListener('touchstart', reveal, { passive: true });
-    window.addEventListener('scroll', reveal, { passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', reveal);
-      window.removeEventListener('touchstart', reveal);
-      window.removeEventListener('scroll', reveal);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
-    };
-  }, [enabled]);
 
   if (!enabled) return null;
 
-  const exitVisible = open || showExit;
-
   return (
     <>
-      {/* X di uscita rapida auto-hide — posizionata a sinistra (top-3 left-3) per non sovrapporsi alle X dei modali (top-3 right-3) */}
-      <button
-        onClick={onExit}
-        aria-label="Esci"
-        className={`fixed top-3 left-3 z-[10002] w-12 h-12 rounded-full flex items-center justify-center bg-red-500/90 hover:bg-red-500 text-white shadow-2xl border border-red-400/50 transition-all duration-300 cursor-pointer pointer-events-auto ${
-          exitVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'
-        }`}
-        title="Esci / Torna alla Home"
-      >
-        <X className="w-6 h-6 stroke-[3]" />
-      </button>
-
       {/* Overlay per chiusura touch-fuori */}
       {open && (
         <div
@@ -99,13 +62,6 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ actions, onExit, ena
                   <span className={`text-[11px] font-bold text-center leading-tight ${a.danger ? 'text-red-300' : 'text-white'}`}>{a.label}</span>
                 </button>
               ))}
-              <button
-                onClick={() => { setOpen(false); onExit(); }}
-                className="min-h-[64px] rounded-2xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 flex flex-col items-center justify-center gap-1 p-2 cursor-pointer active:scale-95 transition-all"
-              >
-                <X className="w-6 h-6 text-red-300" />
-                <span className="text-[11px] font-bold text-red-300">Esci</span>
-              </button>
             </div>
           </div>
         </div>

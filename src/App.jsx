@@ -102,6 +102,7 @@ import {
   Gamepad2,
   Heart,
   Share2,
+  RotateCw,
 } from 'lucide-react';
 
 const MASTER_SPEC_DOCUMENT = `# HAVE2WANT PLUS — MANIFESTO & SPECIFICHE TECNICHE COMPLETE
@@ -1112,7 +1113,14 @@ function Have2WantPlusMain() {
   // Touch swipe state (funziona su tutte le pagine)
   const [touchStart, setTouchStart] = useState(null);
   const [isSwiping, setIsSwiping] = useState(false);
-  const swipeThreshold = 120;
+  const swipeThreshold = 220;
+  const swipeCooldown = 500;
+  const lastSwipeTimeRef = useRef(0);
+
+  // Auto-rotation state
+  const [isAutoRotating, setIsAutoRotating] = useState(false);
+  const autoRotateTimerRef = useRef(null);
+  const AUTO_ROTATE_INTERVAL = 6000;
 
   // Auto-hide controls state
   const [showControls, setShowControls] = useState(true);
@@ -1122,6 +1130,14 @@ function Have2WantPlusMain() {
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
 
   const navigateToPage = (index) => {
+    // Stop auto-rotation on manual navigation
+    if (isAutoRotating) {
+      setIsAutoRotating(false);
+      if (autoRotateTimerRef.current) {
+        clearInterval(autoRotateTimerRef.current);
+        autoRotateTimerRef.current = null;
+      }
+    }
     if (index >= 0 && index < PAGE_ORDER.length) {
       setCurrentPageIndex(index);
       setVerticalLevel(0);
@@ -1139,6 +1155,27 @@ function Have2WantPlusMain() {
     }
   };
 
+  // Auto-rotation effect - stops on any user interaction
+  useEffect(() => {
+    if (isAutoRotating) {
+      autoRotateTimerRef.current = setInterval(() => {
+        const nextIndex = (currentPageIndex + 1) % PAGE_ORDER.length;
+        navigateToPage(nextIndex);
+      }, AUTO_ROTATE_INTERVAL);
+    } else {
+      if (autoRotateTimerRef.current) {
+        clearInterval(autoRotateTimerRef.current);
+        autoRotateTimerRef.current = null;
+      }
+    }
+    return () => {
+      if (autoRotateTimerRef.current) {
+        clearInterval(autoRotateTimerRef.current);
+        autoRotateTimerRef.current = null;
+      }
+    };
+  }, [isAutoRotating, currentPageIndex]);
+
   const syncPageFromScroll = () => {
     if (isProgrammaticScrollRef.current) return;
     const c = scrollContainerRef.current;
@@ -1148,6 +1185,14 @@ function Have2WantPlusMain() {
   };
 
   const handleCarouselTouchStart = (e) => {
+    // Stop auto-rotation on manual carousel interaction
+    if (isAutoRotating) {
+      setIsAutoRotating(false);
+      if (autoRotateTimerRef.current) {
+        clearInterval(autoRotateTimerRef.current);
+        autoRotateTimerRef.current = null;
+      }
+    }
     if (e.touches && e.touches[0]) {
       touchStartXRef.current = e.touches[0].clientX;
       touchLastXRef.current = e.touches[0].clientX;
@@ -1346,13 +1391,22 @@ function Have2WantPlusMain() {
   // useEffect(() => { ... }, [currentPageIndex]);
 
   // Touch swipe handler - GLOBALE (funziona su TUTTE le pagine, anche sopra Globo 3D e Mappa 3D)
-  // Anti-rimbalzo: cooldown 400ms + isSwipingRef per garantire 1 swipe = 1 pagina
+  // Anti-rimbalzo: cooldown 500ms + isSwipingRef per garantire 1 swipe = 1 pagina
+  // Soglia aumentata a 220px + rapporto 1.4x per evitare swipe accidentali
   useEffect(() => {
     const isSwipingRef = { current: false };
-    const lastSwipeTimeRef = { current: 0 };
-    const SWIPE_COOLDOWN_MS = 400;
+    const SWIPE_COOLDOWN_MS = 500;
+    const AXIS_RATIO = 1.4;
 
     const handleTouchStart = (e) => {
+      // Pausa auto-rotazione al tocco
+      if (isAutoRotating) {
+        setIsAutoRotating(false);
+        if (autoRotateTimerRef.current) {
+          clearInterval(autoRotateTimerRef.current);
+          autoRotateTimerRef.current = null;
+        }
+      }
       // Ignora se il tocco è su un elemento interattivo (button, input, slider, ecc.)
       const target = e.target;
       if (target instanceof HTMLElement) {
@@ -1377,7 +1431,7 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Determina se è swipe orizzontale o verticale
+      // Determina se è swipe orizzontale o verticale (con soglia aumentata)
       if (absDeltaX > swipeThreshold || absDeltaY > swipeThreshold) {
         setIsSwiping(true);
       }
@@ -1386,7 +1440,7 @@ function Have2WantPlusMain() {
     const handleTouchEnd = (e) => {
       if (!touchStart) return;
       const now = Date.now();
-      // Anti-rimbalzo: ignora se è passato meno di 400ms dall'ultimo swipe
+      // Cooldown 500ms tra swipe
       if (now - lastSwipeTimeRef.current < SWIPE_COOLDOWN_MS) {
         setTouchStart(null);
         setIsSwiping(false);
@@ -1406,8 +1460,8 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Swipe orizzontale: cambia pagina (funziona su tutti i livelli)
-      if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY) {
+      // Swipe orizzontale: cambia pagina (funziona su tutti i livelli) - richiede asse dominante 1.4x
+      if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY * AXIS_RATIO) {
         lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
           // Swipe sinistra -> pagina successiva (indice +1)
@@ -1423,8 +1477,8 @@ function Have2WantPlusMain() {
           }
         }
       }
-      // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù)
-      else if (absDeltaY > swipeThreshold && absDeltaY > absDeltaX) {
+      // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù) - richiede asse dominante 1.4x
+      else if (absDeltaY > swipeThreshold && absDeltaY > absDeltaX * AXIS_RATIO) {
         lastSwipeTimeRef.current = now;
         if (currentPageIndex === HOME_INDEX && deltaY < 0 && verticalLevel < 3) {
           // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
@@ -1939,6 +1993,59 @@ function Have2WantPlusMain() {
       data-vertical-level={verticalLevel}
       className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
     >
+      {/* Barra superiore pagine - ultra-compatta h-9 */}
+      <div
+        className="fixed top-0 left-0 right-0 z-[100] h-9 pointer-events-none bg-gradient-to-b from-black/70 via-black/40 to-transparent"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
+        <div className="w-full h-full pointer-events-auto flex items-center justify-center overflow-x-auto no-scrollbar px-2">
+          <div className="flex items-center gap-1 min-w-max px-1">
+            {PAGE_ORDER.map((page, index) => (
+              <button
+                key={page.id}
+                onClick={() => navigateToPage(index)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-200 ${
+                  index === currentPageIndex
+                    ? 'bg-white/20 text-white shadow-[0_0_12px_rgba(255,255,255,0.3)] scale-105'
+                    : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
+                }`}
+                style={{ borderColor: page.color }}
+              >
+                <page.icon className="w-3.5 h-3.5" style={{ color: page.color }} />
+                <span>{page.label}</span>
+              </button>
+            ))}
+            {/* Toggle rotazione continua */}
+            <button
+              onClick={() => {
+                setIsAutoRotating(!isAutoRotating);
+                if (isAutoRotating) {
+                  if (autoRotateTimerRef.current) {
+                    clearInterval(autoRotateTimerRef.current);
+                    autoRotateTimerRef.current = null;
+                  }
+                } else {
+                  autoRotateTimerRef.current = setInterval(() => {
+                    if (!isAutoRotating) return;
+                    const nextIndex = (currentPageIndex + 1) % PAGE_ORDER.length;
+                    navigateToPage(nextIndex);
+                  }, AUTO_ROTATE_INTERVAL);
+                }
+              }}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-200 ${
+                isAutoRotating
+                  ? 'bg-emerald-500/30 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.4)]'
+                  : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
+              }`}
+              aria-label={isAutoRotating ? 'Ferma rotazione' : 'Avvia rotazione'}
+            >
+              <RotateCw className={`w-3.5 h-3.5 ${isAutoRotating ? 'animate-spin' : ''}`} />
+              <span>{isAutoRotating ? 'Auto' : 'Manuale'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
@@ -2284,7 +2391,7 @@ function Have2WantPlusMain() {
         return (
           <>
             {showControls && (
-              <FloatingMenu actions={menuActions} onExit={goHomeGlobal} enabled={verticalLevel === 0 && !hasActiveModal} />
+              <FloatingMenu actions={menuActions} enabled={verticalLevel === 0 && !hasActiveModal} />
             )}
           </>
         );
