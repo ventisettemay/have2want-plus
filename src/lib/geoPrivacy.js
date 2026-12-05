@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import { spendPoints, pointsToPi } from '@/lib/communityRewardsService';
 import { db } from '@/lib/firebase';
@@ -37,7 +38,7 @@ const KNOWN_MUNICIPALITY_CENTROIDS = {
  */
 export function getDefaultTerritoryCoordinates() {
   try {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('h2w_user_country_coords') : null;
+    const saved = typeof localStorage !== 'undefined' ? vaultGet('h2w_user_country_coords') : null;
     if (saved) {
       const parsed = JSON.parse(saved);
       if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
@@ -53,7 +54,7 @@ export function getDefaultTerritoryCoordinates() {
 export function setDefaultTerritoryCoordinates(lat, lng, label = 'Territorio Selezionato') {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('h2w_user_country_coords', JSON.stringify({ lat, lng, label }));
+      vaultSet('h2w_user_country_coords', JSON.stringify({ lat, lng, label }));
     }
   } catch (e) {}
 }

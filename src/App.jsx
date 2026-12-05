@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -1133,6 +1134,7 @@ function Have2WantPlusMain() {
   const scrollContainerRef = useRef(null);
   const touchStartXRef = useRef(null);
   const touchLastXRef = useRef(null);
+  const currentPageIndexRef = useRef(currentPageIndex);
   const globeRef = React.useRef(null);
 
   // Touch swipe state (funziona su tutte le pagine)
@@ -1193,15 +1195,21 @@ function Have2WantPlusMain() {
     if (Math.abs(deltaX) < 40) return;
     const c = scrollContainerRef.current;
     if (!c) return;
+    const cur = currentPageIndexRef.current;
     const scrolledIdx = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
-    if (scrolledIdx === currentPageIndex) {
-      const targetIdx = deltaX > 0 ? Math.min(10, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
-      if (targetIdx !== currentPageIndex) {
-        c.scrollTo({ left: targetIdx * c.clientWidth, behavior: 'auto' });
+    if (scrolledIdx === cur) {
+      const targetIdx = deltaX > 0 ? Math.min(10, cur + 1) : Math.max(0, cur - 1);
+      if (targetIdx !== cur) {
+        c.scrollLeft = targetIdx * c.clientWidth;
+        currentPageIndexRef.current = targetIdx;
         setCurrentPageIndex(targetIdx);
       }
     }
   };
+
+  useEffect(() => {
+    currentPageIndexRef.current = currentPageIndex;
+  }, [currentPageIndex]);
 
   useEffect(() => {
     const c = scrollContainerRef.current;
@@ -2347,8 +2355,8 @@ function Have2WantPlusMain() {
         <LegalWelcomeShield
           onAcceptTerms={() => {
             try {
-              localStorage.setItem('h2w_legal_terms_accepted', 'true');
-              localStorage.setItem('h2w_legal_terms_accepted_at', new Date().toISOString());
+              vaultSet('h2w_legal_terms_accepted', 'true');
+              vaultSet('h2w_legal_terms_accepted_at', new Date().toISOString());
             } catch {}
             setShowLegalShield(false);
             toast.success('Termini accettati e salvati.');

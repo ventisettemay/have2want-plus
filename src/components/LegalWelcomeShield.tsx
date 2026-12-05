@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -78,7 +79,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
 
   useEffect(() => {
     setIsPiBrowser(checkIsPiBrowser());
-    const storedPioneer = localStorage.getItem('have2want_pioneer_user');
+    const storedPioneer = vaultGet('have2want_pioneer_user');
     if (storedPioneer) {
       setPiAuthUser({ uid: 'pioneer_saved', username: storedPioneer });
     }
@@ -98,9 +99,9 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
       return;
     }
     try {
-      localStorage.setItem("have2want_legal_accepted", "true");
-      localStorage.setItem("have2want_legal_timestamp", new Date().toISOString());
-      localStorage.setItem("have2want_legal_country", selectedCountryCode);
+      vaultSet("have2want_legal_accepted", "true");
+      vaultSet("have2want_legal_timestamp", new Date().toISOString());
+      vaultSet("have2want_legal_country", selectedCountryCode);
     } catch (e) {
       // safe fallback
     }
@@ -136,9 +137,9 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
     setCheckAdCommercial(true);
     setCheckP2PHealth(true);
     try {
-      localStorage.setItem("have2want_legal_accepted", "true");
-      localStorage.setItem("have2want_legal_timestamp", new Date().toISOString());
-      localStorage.setItem("have2want_legal_country", selectedCountryCode);
+      vaultSet("have2want_legal_accepted", "true");
+      vaultSet("have2want_legal_timestamp", new Date().toISOString());
+      vaultSet("have2want_legal_country", selectedCountryCode);
     } catch (e) {}
     const agreement: LegalShieldAgreement = {
       accepted: true,

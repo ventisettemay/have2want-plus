@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -36,7 +37,7 @@ export const ListingExpiryManager: React.FC<ListingExpiryManagerProps> = ({
   // Carica lifecycle da localStorage (persistenza locale temporanea, in attesa di Firestore)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('h2w_listing_lifecycles');
+      const saved = vaultGet('h2w_listing_lifecycles');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -51,7 +52,7 @@ export const ListingExpiryManager: React.FC<ListingExpiryManagerProps> = ({
   // Persiste lifecycle su localStorage
   useEffect(() => {
     try {
-      localStorage.setItem('h2w_listing_lifecycles', JSON.stringify(lifecycles));
+      vaultSet('h2w_listing_lifecycles', JSON.stringify(lifecycles));
     } catch (e) {
       console.warn('[ListingExpiryManager] Impossibile salvare lifecycle:', e);
     }

@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 import { httpRequest } from '@/lib/httpClient';
 // [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 // ============================================================================
@@ -46,7 +47,7 @@ const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 ore di validità cache
 
 export function getCachedForexRates(): ExchangeRateData {
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
+    const raw = vaultGet(CACHE_KEY);
     if (raw) {
       const parsed: ExchangeRateData = JSON.parse(raw);
       const age = Date.now() - new Date(parsed.timestamp).getTime();
@@ -88,7 +89,7 @@ export async function fetchLiveForexRates(): Promise<ExchangeRateData> {
       };
 
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        vaultSet(CACHE_KEY, JSON.stringify(data));
       } catch (err) {
         // Ignora errori di quota localStorage
       }

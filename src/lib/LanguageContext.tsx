@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * LanguageContext — Lingua globale geo-adattiva + scelta utente.
@@ -134,7 +135,7 @@ export function LanguageProvider({ children, countryCode }: { children: React.Re
   const [geoCountry, setGeoCountry] = useState<string | null>(countryCode || null);
   const [selection, setSelection] = useState<LangCode | 'auto'>(() => {
     try {
-      const saved = localStorage.getItem(UI_LANG_PREF_NAME);
+      const saved = vaultGet(UI_LANG_PREF_NAME);
       if (saved) {
         const norm = normalizeLang(saved);
         if (norm) return norm;
@@ -164,8 +165,8 @@ export function LanguageProvider({ children, countryCode }: { children: React.Re
 
   useEffect(() => {
     try {
-      if (selection === 'auto') localStorage.setItem(UI_LANG_PREF_NAME, 'auto');
-      else localStorage.setItem(UI_LANG_PREF_NAME, selection);
+      if (selection === 'auto') vaultSet(UI_LANG_PREF_NAME, 'auto');
+      else vaultSet(UI_LANG_PREF_NAME, selection);
     } catch (e) {
       // ignore
     }

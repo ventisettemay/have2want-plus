@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * TESTNET ENGINE - HAVE2WANT
@@ -108,7 +109,7 @@ const STORAGE_PREF_NAME = "h2w_testnet_flat_db";
 
 export function loadFlatDatabase(): FlatProduct[] {
   try {
-    const raw = localStorage.getItem(STORAGE_PREF_NAME);
+    const raw = vaultGet(STORAGE_PREF_NAME);
     if (raw) {
       return JSON.parse(raw);
     }
@@ -120,7 +121,7 @@ export function loadFlatDatabase(): FlatProduct[] {
 
 export function saveFlatDatabase(db: FlatProduct[]): void {
   try {
-    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(db));
+    vaultSet(STORAGE_PREF_NAME, JSON.stringify(db));
   } catch (e) {
     // localstorage fail-safe
   }

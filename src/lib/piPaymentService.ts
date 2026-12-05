@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // Servizio per la gestione trasparente dei Pagamenti Pi Network
 // Modello Fiscale Separato:
 // 1. Prezzo pattuito per il bene/prodotto (nessuna commissione sul bene da parte della piattaforma)
@@ -124,7 +125,7 @@ export async function executePiPayment(request: PaymentItemRequest): Promise<Pay
     const simulatedPaymentId = `pay_${Date.now()}`;
 
     // Registra nel log locale delle transazioni
-    const history = JSON.parse(localStorage.getItem('h2w_pi_payment_history') || '[]');
+    const history = JSON.parse(vaultGet('h2w_pi_payment_history') || '[]');
     history.unshift({
       txid: simulatedTxId,
       paymentId: simulatedPaymentId,
@@ -137,7 +138,7 @@ export async function executePiPayment(request: PaymentItemRequest): Promise<Pay
       isSimulated: true,
       timestamp: new Date().toISOString(),
     });
-    localStorage.setItem('h2w_pi_payment_history', JSON.stringify(history.slice(0, 50)));
+    vaultSet('h2w_pi_payment_history', JSON.stringify(history.slice(0, 50)));
 
     return {
       success: true,

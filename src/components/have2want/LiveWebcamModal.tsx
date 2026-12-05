@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from 'react';
 import { X, MapPin, Maximize2, Minimize2, Wifi, WifiOff, RefreshCw, Eye, Video, WifiSync, ShieldCheck } from 'lucide-react';
@@ -34,7 +35,7 @@ const STORAGE_PREF_NAME = 'h2w_webcam_cache_v1';
 export function getCachedWebcams(): WebcamData[] {
   if (typeof localStorage === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_PREF_NAME);
+    const raw = vaultGet(STORAGE_PREF_NAME);
     if (!raw) return [];
     const data = JSON.parse(raw);
     if (Date.now() - data.timestamp < 6 * 60 * 60 * 1000) {
@@ -47,7 +48,7 @@ export function getCachedWebcams(): WebcamData[] {
 export function setCachedWebcams(webcams: WebcamData[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify({ timestamp: Date.now(), webcams }));
+    vaultSet(STORAGE_PREF_NAME, JSON.stringify({ timestamp: Date.now(), webcams }));
   } catch {}
 }
 

@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SATELLITE MODULAR ENGINE – HAVE2WANT PLUS
 // Registro centrale e centro di controllo degli 11 satelliti ufficiali.
@@ -352,7 +353,7 @@ class SatelliteModularEngine {
 
     if (typeof window !== 'undefined') {
       try {
-        const stored = localStorage.getItem(STORAGE_PREF_NAME);
+        const stored = vaultGet(STORAGE_PREF_NAME);
         if (stored) {
           const parsed = JSON.parse(stored);
           INITIAL_SATELLITES_CATALOG.forEach((sat) => {
@@ -371,7 +372,7 @@ class SatelliteModularEngine {
   private saveState() {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(this.state));
+        vaultSet(STORAGE_PREF_NAME, JSON.stringify(this.state));
       } catch (err) {
         console.warn('Impossibile salvare stato satelliti su localStorage:', err);
       }

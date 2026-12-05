@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // ListingGuidePanel — Guida Interattiva per la creazione di annunci/contenuti
@@ -85,7 +86,7 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
   // Carica bozza se presente
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(draftKey);
+      const raw = vaultGet(draftKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.step === 'number' && parsed.step >= 0 && parsed.step < steps.length) {
@@ -101,7 +102,7 @@ export const ListingGuidePanel: React.FC<ListingGuidePanelProps> = ({
 
   const saveDraft = useCallback(() => {
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ step: stepIndex, mode, ts: Date.now() }));
+      vaultSet(draftKey, JSON.stringify({ step: stepIndex, mode, ts: Date.now() }));
       setDraftSaved(true);
       setTimeout(() => setDraftSaved(false), 2000);
     } catch {}

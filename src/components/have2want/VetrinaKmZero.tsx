@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import { useH2W } from '../../lib/h2wContext';
@@ -27,7 +28,7 @@ export default function VetrinaKmZero({
   const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
+  const [shareLocation, setShareLocation] = useState(() => vaultGet('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [selectedVideoProduct, setSelectedVideoProduct] = useState<any>(null);
 
@@ -83,7 +84,7 @@ export default function VetrinaKmZero({
   ]);
 
   useEffect(() => {
-    localStorage.setItem('h2w_share_location', String(shareLocation));
+    vaultSet('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
   const handlePayAndPublish = (e: React.FormEvent) => {

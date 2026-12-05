@@ -1,3 +1,4 @@
+import { vaultGet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useMemo, useRef, useImperativeHandle, forwardRef } from 'react';
 import Globo3D from './Globo3D';
@@ -517,7 +518,7 @@ const MapView3DContainer = forwardRef(({
     setSponsoredBusinesses((prev) => [newBiz, ...prev]);
     try {
       const uid = (currentProfile?.id || 'current_user');
-      const token = (currentProfile?.accessToken) || localStorage.getItem('access_token') || localStorage.getItem('pi_access_token');
+      const token = (currentProfile?.accessToken) || vaultGet('access_token') || vaultGet('pi_access_token');
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await httpRequest(resolveApiUrl('/api/campaigns'), {

@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // ============================================================================
 // HAVE2WANT PLUS - USDT ACCOUNTING FOR EXTERNAL MARKETPLACE
 // Tracciamento commissioni USDT su acquisti esterni (eBay, AliExpress, ecc.)
@@ -45,7 +46,7 @@ export function getUsdtAccountingState(): UsdtAccountingState {
     return initUsdtAccountingState();
   }
   try {
-    const raw = localStorage.getItem(STORAGE_PREF_NAME);
+    const raw = vaultGet(STORAGE_PREF_NAME);
     if (!raw) {
       return initUsdtAccountingState();
     }
@@ -71,7 +72,7 @@ function initUsdtAccountingState(): UsdtAccountingState {
 export function saveUsdtAccountingState(state: UsdtAccountingState): void {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(state));
+    vaultSet(STORAGE_PREF_NAME, JSON.stringify(state));
   } catch {
     // ignore
   }

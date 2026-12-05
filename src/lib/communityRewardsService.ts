@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * communityRewardsService.ts
@@ -86,7 +87,7 @@ function isTestEnvironment(): boolean {
 function getActiveWalletId(): string {
   if (activeWalletIdCache) return activeWalletIdCache;
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    const saved = localStorage.getItem(WALLET_USER_KEY);
+    const saved = vaultGet(WALLET_USER_KEY);
     if (saved) {
       activeWalletIdCache = normalizeWalletId(saved);
       return activeWalletIdCache;
@@ -265,7 +266,7 @@ export function getPioneerRewardsState(): PioneerRewardsState {
   }
 
   try {
-    const raw = localStorage.getItem(STORAGE_PREF_NAME);
+    const raw = vaultGet(STORAGE_PREF_NAME);
     if (raw) {
       return normalizeState(JSON.parse(raw));
     }
@@ -289,7 +290,7 @@ export function savePioneerRewardsState(
 
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(normalized));
+      vaultSet(STORAGE_PREF_NAME, JSON.stringify(normalized));
     } catch (err) {
       console.error('Errore salvataggio rewards state:', err);
     }
@@ -313,7 +314,7 @@ export async function setActiveWalletUser(
   activeWalletIdCache = walletId;
 
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    localStorage.setItem(WALLET_USER_KEY, walletId);
+    vaultSet(WALLET_USER_KEY, walletId);
   }
 
   const currentLocal = getPioneerRewardsState();

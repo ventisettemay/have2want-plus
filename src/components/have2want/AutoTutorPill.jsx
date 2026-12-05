@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import {
@@ -25,7 +26,7 @@ export default function AutoTutorPill({
 }) {
   const [internalEnabled, setInternalEnabled] = useState(() => {
     try {
-      const saved = localStorage.getItem('h2w_auto_tutor_enabled');
+      const saved = vaultGet('h2w_auto_tutor_enabled');
       return saved !== null ? JSON.parse(saved) : true;
     } catch {
       return true;
@@ -47,7 +48,7 @@ export default function AutoTutorPill({
       const next = !internalEnabled;
       setInternalEnabled(next);
       try {
-        localStorage.setItem('h2w_auto_tutor_enabled', JSON.stringify(next));
+        vaultSet('h2w_auto_tutor_enabled', JSON.stringify(next));
       } catch {}
     }
   };

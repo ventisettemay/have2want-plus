@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultGetSession, vaultSetSession, vaultRemoveSession } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio di integrazione e ponte per Pi Network SDK 2.0 (Autenticazione e Pagamenti)
 // Compatibile con Pi Browser nativo, backend Express (/api/pi/*) e Cloudflare Workers
@@ -120,7 +121,7 @@ function isTestRunner(): boolean {
 export function getCurrentPiAccessToken(): string | null {
   if (currentPiAccessToken) return currentPiAccessToken;
   if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
-    const stored = sessionStorage.getItem(PI_SESSION_TOKEN_KEY);
+    const stored = vaultGetSession(PI_SESSION_TOKEN_KEY);
     if (stored) {
       currentPiAccessToken = stored;
       return stored;
@@ -133,9 +134,9 @@ export function setCurrentPiAccessToken(token: string | null) {
   currentPiAccessToken = token;
   if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
     if (token) {
-      sessionStorage.setItem(PI_SESSION_TOKEN_KEY, token);
+      vaultSetSession(PI_SESSION_TOKEN_KEY, token);
     } else {
-      sessionStorage.removeItem(PI_SESSION_TOKEN_KEY);
+      vaultRemoveSession(PI_SESSION_TOKEN_KEY);
     }
   }
 }
@@ -216,10 +217,10 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
       };
     } else {
       setCurrentPiAccessToken(null);
-      const storedPioneer = localStorage.getItem('have2want_pioneer_user');
+      const storedPioneer = vaultGet('have2want_pioneer_user');
       const pioneerUsername = storedPioneer || `@pioneer_${Math.floor(1000 + Math.random() * 9000)}`;
       if (!storedPioneer) {
-        localStorage.setItem('have2want_pioneer_user', pioneerUsername);
+        vaultSet('have2want_pioneer_user', pioneerUsername);
       }
 
       return {

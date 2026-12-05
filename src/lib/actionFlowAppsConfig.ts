@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 export interface ActionFlowAppSlot {
   slotId: 'slot_1' | 'slot_2' | 'slot_3';
@@ -48,7 +49,7 @@ export const DEFAULT_ACTIONFLOW_APPS: ActionFlowAppSlot[] = [
 export function loadActionFlowSlots(): ActionFlowAppSlot[] {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_ACTIONFLOW_APPS;
-    const raw = localStorage.getItem(STORAGE_PREF_NAME);
+    const raw = vaultGet(STORAGE_PREF_NAME);
     if (!raw) return DEFAULT_ACTIONFLOW_APPS;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length !== 3) return DEFAULT_ACTIONFLOW_APPS;
@@ -73,7 +74,7 @@ export function loadActionFlowSlots(): ActionFlowAppSlot[] {
 export function saveActionFlowSlots(slots: ActionFlowAppSlot[]): void {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(slots));
+      vaultSet(STORAGE_PREF_NAME, JSON.stringify(slots));
     }
   } catch {
     // ignore storage quota errors

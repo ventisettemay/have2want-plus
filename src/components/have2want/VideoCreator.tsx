@@ -1,3 +1,4 @@
+import { vaultGet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Video Creator — Editor video browser-based (Punto 2).
 // Basato su HTML5 <video> + Canvas + MediaRecorder + WebAudio API (native del browser).
@@ -191,7 +192,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       u?.accessToken ||
       u?.idToken ||
       u?.token ||
-      (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
+      (typeof window !== 'undefined' ? vaultGet('access_token') || vaultGet('pi_access_token') : null);
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);

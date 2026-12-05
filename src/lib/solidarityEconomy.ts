@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT PLUS - SOLIDARITY ECONOMY MODULE
@@ -165,7 +166,7 @@ export function getSuspendedMealState(): SuspendedMealState {
     };
   }
   try {
-    const raw = localStorage.getItem(STORAGE_PREF_NAME);
+    const raw = vaultGet(STORAGE_PREF_NAME);
     if (!raw) {
       return initSuspendedMealState();
     }
@@ -188,7 +189,7 @@ function initSuspendedMealState(): SuspendedMealState {
 export function saveSuspendedMealState(state: SuspendedMealState): void {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_PREF_NAME, JSON.stringify(state));
+    vaultSet(STORAGE_PREF_NAME, JSON.stringify(state));
   } catch {
     // ignore
   }

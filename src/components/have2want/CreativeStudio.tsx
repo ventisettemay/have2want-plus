@@ -1,3 +1,4 @@
+import { vaultGet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Creative Studio — Editor banner e creatività HTML5 Canvas (Punto 1).
 // Esportazione PNG/JPEG/WebP via canvas.toDataURL e html2canvas per cattura anteprima.
@@ -149,7 +150,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
       u?.accessToken ||
       u?.idToken ||
       u?.token ||
-      (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
+      (typeof window !== 'undefined' ? vaultGet('access_token') || vaultGet('pi_access_token') : null);
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);

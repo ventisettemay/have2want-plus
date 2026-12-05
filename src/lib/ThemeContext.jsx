@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ThemeContext: toggle manuale chiaro/scuro (omino/donnina) + prefers-color-scheme
 /** @typedef {'light'|'dark'|'system'} ThemeMode */
@@ -12,7 +13,7 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('h2w-theme') || 'system';
+      return vaultGet('h2w-theme') || 'system';
     }
     return 'system';
   });
@@ -41,7 +42,7 @@ export function ThemeProvider({ children }) {
       } else {
         root.classList.remove('dark');
       }
-      localStorage.setItem('h2w-theme', mode);
+      vaultSet('h2w-theme', mode);
     }
   }, [computeResolvedTheme]);
 

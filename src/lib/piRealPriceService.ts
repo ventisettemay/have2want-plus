@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 import { httpRequest } from '@/lib/httpClient';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
@@ -64,7 +65,7 @@ export function getCachedPiMarketData(): PiMarketData {
   let market = DEFAULT_REAL_MARKET;
 
   try {
-    const raw = localStorage.getItem(PI_MARKET_CACHE_KEY);
+    const raw = vaultGet(PI_MARKET_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.priceUsd && parsed.priceUsd > 0) {
@@ -122,7 +123,7 @@ export async function fetchLivePiMarketData(): Promise<PiMarketData> {
         };
 
         try {
-          localStorage.setItem(PI_MARKET_CACHE_KEY, JSON.stringify(liveMarket));
+          vaultSet(PI_MARKET_CACHE_KEY, JSON.stringify(liveMarket));
         } catch (e) {
           // ignore storage error
         }

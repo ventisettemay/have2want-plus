@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import {
@@ -44,7 +45,7 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
       const ready = initPiSdk();
       setSdkReady(ready);
 
-      const savedUser = localStorage.getItem('have2want_pioneer_user');
+      const savedUser = vaultGet('have2want_pioneer_user');
       if (savedUser) {
         setAuthUser({ uid: 'stored_local', username: savedUser });
       }

@@ -1,3 +1,4 @@
+import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
 // [H2W-0.0] DEPRECATO - VECCHIA VERSIONE
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -6,7 +7,7 @@ import { useH2W } from '@/lib/h2wContext';
 export default function VetrinaAgenziePaywall({ currentUser }) {
   const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
-  const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
+  const [shareLocation, setShareLocation] = useState(() => vaultGet('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [newLocandina, setNewLocandina] = useState({ titolo: '', agenzia: '', descrizione: '', location: '', tariffaPeriodo: 'DAILY' });
   const [locandine, setLocandine] = useState([]);
