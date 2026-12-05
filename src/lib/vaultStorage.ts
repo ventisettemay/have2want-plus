@@ -25,13 +25,13 @@ function xorDecode(enc: string): string | null {
 
 export function vaultSet(slot: string, raw: string): void {
   try {
-    vaultSet(slot, xorEncode(raw));
+    window.localStorage.setItem(slot, xorEncode(raw));
   } catch {}
 }
 
 export function vaultGet(slot: string): string | null {
   try {
-    const enc = vaultGet(slot);
+    const enc = window.localStorage.getItem(slot);
     if (!enc) return null;
     return xorDecode(enc);
   } catch {
@@ -41,7 +41,7 @@ export function vaultGet(slot: string): string | null {
 
 export function vaultRemove(slot: string): void {
   try {
-    vaultRemove(slot);
+    window.localStorage.removeItem(slot);
   } catch {}
 }
 
