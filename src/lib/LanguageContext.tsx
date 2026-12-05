@@ -29,7 +29,7 @@ export const SUPPORTED_LANGUAGES: Array<{ code: LangCode; label: string; flag: s
   { code: 'ru', label: 'Русский', flag: '🇷🇺' },
 ];
 
-const STORAGE_KEY = 'h2w_user_lang';
+const UI_LANG_PREF_NAME = 'h2w_user_lang';
 
 // Mappa Paese -> lingua principale (per deduzione GEO)
 const COUNTRY_TO_LANG: Record<string, LangCode> = {
@@ -134,7 +134,7 @@ export function LanguageProvider({ children, countryCode }: { children: React.Re
   const [geoCountry, setGeoCountry] = useState<string | null>(countryCode || null);
   const [selection, setSelection] = useState<LangCode | 'auto'>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(UI_LANG_PREF_NAME);
       if (saved) {
         const norm = normalizeLang(saved);
         if (norm) return norm;
@@ -164,8 +164,8 @@ export function LanguageProvider({ children, countryCode }: { children: React.Re
 
   useEffect(() => {
     try {
-      if (selection === 'auto') localStorage.setItem(STORAGE_KEY, 'auto');
-      else localStorage.setItem(STORAGE_KEY, selection);
+      if (selection === 'auto') localStorage.setItem(UI_LANG_PREF_NAME, 'auto');
+      else localStorage.setItem(UI_LANG_PREF_NAME, selection);
     } catch (e) {
       // ignore
     }

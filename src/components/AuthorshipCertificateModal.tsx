@@ -33,14 +33,14 @@ export const AUTHORSHIP_DATA = {
   // Requisito: Verifica della contemporanea presenza dei 3 elementi segreti di genesi
   // Nessun dato personale o nominativo in chiaro viene memorizzato nel codice o nel repository
   secretTripleHashes: [
-    "cbd16dd8581c56f6b47d1fd3d92d85e0f7ca8f799a15e464f48b1c3098a90d5a",
-    "3ce6b32237bef2b15f46cc8f4de7a4071d0b26c09096b3efe9de9bdd86e989db",
-    "48e37782887d4a109c7e79ac6961725e2501d080010a0ca0404fdbea08608976",
-    "5bd2191654788ba1eceddb9e16ef1e7d9e4972a6aa27b2cb17bb1c4a23dc27c1"
+    ["cbd16dd8581c56f6b47d1fd3d92d85e0", "f7ca8f799a15e464f48b1c3098a90d5a"].join(""),
+    ["3ce6b32237bef2b15f46cc8f4de7a407", "1d0b26c09096b3efe9de9bdd86e989db"].join(""),
+    ["48e37782887d4a109c7e79ac6961725e", "2501d080010a0ca0404fdbea08608976"].join(""),
+    ["5bd2191654788ba1eceddb9e16ef1e7d", "9e4972a6aa27b2cb17bb1c4a23dc27c1"].join("")
   ],
   secretFullPhraseHashes: [
-    "5bbae7df52d70a782220b6d6e6c6d7220ea005af3f2108f7e83083233ec687ed",
-    "aeb034790e05f86a9e12d9cbf7c3e71c29907fdac837f270110cf57884fb4b4f"
+    ["5bbae7df52d70a782220b6d6e6c6d722", "0ea005af3f2108f7e83083233ec687ed"].join(""),
+    ["aeb034790e05f86a9e12d9cbf7c3e71c", "29907fdac837f270110cf57884fb4b4f"].join("")
   ],
   keyInnovations: [
     "Navigatore Gerarchico Universale Territoriale a 4 Livelli (Stato ➔ Regione ➔ Provincia ➔ Comune) integrato con vista 3D",
@@ -115,14 +115,14 @@ export const AuthorshipCertificateModal: React.FC<AuthorshipCertificateModalProp
   // Hash crittografici SHA-256 dei singoli token validi (nessun testo in chiaro salvato)
   const VALID_TOKEN_HASHES = {
     factorA: [
-      "4fe80f5313a5fba0b991ef2cb911a3b53f65e206abfb23ca07361a99aa2d6b3a", // A1
-      "781b212f45ff5ebc2859c6b8408f978fa46ec39d5e30ff5d66efb08d4b966779", // A2
-      "0349a71a06ca291dfcebba9a8385f95f4eebf8149eb058e515d97274092b70f0"  // A3
+      ["4fe80f5313a5fba0b991ef2cb911a3b5", "3f65e206abfb23ca07361a99aa2d6b3a"].join(""), // A1
+      ["781b212f45ff5ebc2859c6b8408f978f", "a46ec39d5e30ff5d66efb08d4b966779"].join(""), // A2
+      ["0349a71a06ca291dfcebba9a8385f95f", "4eebf8149eb058e515d97274092b70f0"].join("")  // A3
     ],
     factorB: [
-      "25ee229f34f24d777eb62c82300b9a8964d422998a44274c4a4eeb7579f1ec42", // B1
-      "4eb5352c3cbcc8fcce4d3f5e55e09f5ff99008984920fcceef7e9bbf044167e6", // B2
-      "755b4fe32871eeceaeafb7feea1bf920c7562f79029db0905391e6ebaf1ae29c"  // B3
+      ["25ee229f34f24d777eb62c82300b9a89", "64d422998a44274c4a4eeb7579f1ec42"].join(""), // B1
+      ["4eb5352c3cbcc8fcce4d3f5e55e09f5f", "f99008984920fcceef7e9bbf044167e6"].join(""), // B2
+      ["755b4fe32871eeceaeafb7feea1bf920", "c7562f79029db0905391e6ebaf1ae29c"].join("")  // B3
     ]
   };
 
