@@ -210,6 +210,30 @@ Commercianti: registrarsi inserzionisti, creare campagne, scegliere cosa pubblic
   Telefonia) → `[]`. Esclusi negozi tradizionali e annunci Marketplace Interno
   (`MapView3DContainer.jsx`, `Urbano3D.jsx`).
 
+### 7 Canali Incrociati On-Demand + 10 Voci Essenziali (SUPPLY_COMPARE)
+- **7 Canali di verifica** (`SupplyChannelId` in `supplyChainCatalog.ts`):
+  1. `OPEN_FOOD_FACTS` — alimenti/stabilimenti reali (world.openfoodfacts.org, live)
+  2. `OPEN_PRODUCTS_FACTS` — detersivi/beni domestici (world.openproductsfacts.org, live)
+  3. `PHARMA_REGISTRIES` — principi attivi/equivalenti (api.fda.gov, live, **solo info**)
+  4. `OEM_CROSS_REFERENCE` — codici tecnici primo impianto/OES (strutturale)
+  5. `PUBLIC_REGULATOR_PORTALS` — portali pubblici tariffe energia/telecom/assicurazioni/banche
+  6. `MULTI_AGGREGATORS` — comparatori privati multi-paese messi a confronto
+  7. `DIRECT_MANUFACTURER_FEED` — schede dirette produttori/fabbriche/fornitori verificati
+- **10 Voci Essenziali** (`ESSENTIAL_ITEMS`): 4 quotidiane **`isInfoOnly: true`**
+  (Alimenti, Detersivi & Casa, Igiene & Cura, Farmaci & Equivalenti) + 6 grosse spese
+  **`isInfoOnly: false`** (Auto & Ricambi, Moto & Ricambi, Assicurazioni, Banche & Carte,
+  Energia & Bollette, Telefonia & Rete). Ogni voce dichiara il sottoinsieme dei 7 canali pertinenti.
+- **Live on-demand** (solo su ricerca utente, cache 24h): `lookupOpenFoodFactsByEan()`,
+  `lookupOpenProductsFactsByEan()`, `lookupOpenFdaByTerm()` (info-only). Combinati con i canali
+  strutturali via `runCrossChannelVerification()` → conteggio `X/7 canali verificati`.
+- **UI a 2 Livelli** (`SupplyCompareHub.tsx`): Livello 1 = 10 bottoni-etichetta puri + barra
+  centrale; Livello 2 = `← Tutte le voci`, etichette interne, badge `X/7 canali verificati`,
+  schede per canale con stato (verified/reference/info_only/unavailable) e dati live.
+- **Dicitura di tutela** (multilingua, sempre visibile): *"Le informazioni derivano dal confronto
+  tra più canali pubblici ed esterni e possono contenere imprecisioni o variazioni: verifica sempre
+  etichetta, codice tecnico e condizioni ufficiali prima di procedere."*
+- Rispetta `checkIsPiBrowser()`; rimossi caratteri non latini residui (`银行`).
+
 ---
 
 ## REGOLE DEFINITIVE — WALLET & PUBBLICITÀ (architettura Have2Want Plus)
