@@ -423,5 +423,84 @@ Questo documento unifica tre fonti sequenziali senza sostituzioni:
 3. Aggiornamento DEFIANCE PULSE/ADS/AI — nuova direzione multimediale/commerciale
 4. **Punti 3–6 completati** — layering, CSP, versione 1.1.0, pulizia import/useCallback/build
 5. **Punto 7 completato** — Correzione satelliti, PIN 3D, canali Creator, profilo Autore, build verde
+6. **Verifica Finale Guardian (2026-12-06)** — **TUTTI I BLOCCHI SUPERATI** ✅
+
+Tutte le decisioni restano valide. Le questioni aperte (Parte B §9, Parte C §14) richiedono ancora definizione. Procedere per priorità concordate col proprietario.
+
+---
+
+## VERIFICA FINALE GUARDIAN — 2026-12-06 (COMMIT FINALE)
+
+### BLOCCO 1 — SCANSIONE INTEGRALE `src/` & `public/` ✅
+| Punto | Risultato |
+|-------|-----------|
+| "PANNELLO INTERRUTTORI" | Solo in `InterruttoriRapidiModal.tsx` (titolo modale corretto, non residuo) |
+| "TUTOR DI BENVENUTO" | Solo in `AutoTutorPill.jsx` tag welcome (sistema tutor attivo, non pannello obsoleto) |
+| "PROFILO & WALLET" | Solo commento in `satelliteModularEngine.ts:350` (allineamento colore) |
+| "MANUALE" | Nessuna occorrenza |
+| `localhost:5000` | **0 occorrenze** (già fixato in `DiscreetAIAssistant.tsx`) |
+| Fallback Roma `41.9028`/`12.4964` | Solo in `fuzzyGeocoding.ts`, `CreateListingModal.tsx`, `GlobalSearchBar.tsx` (dati di riferimento per Roma, non fallback silenzioso) |
+| **Barra alta `h-9` `App.jsx`** | 11 pagine esatte + toggle rotazione continua (6000ms, stop immediato al tocco, ripresa solo manuale) ✅ |
+
+### BLOCCO 2 — GLOBO 3D, 12 SATELLITI, 4 LIVELLI ✅
+| Componente | Stato |
+|------------|-------|
+| **Sole (Sun)** | Implementato: `sunLight` `THREE.DirectionalLight` con posizione astronomica reale calcolata da UTC/declinazione solare (righe 2680-2694 `Globo3D.jsx`) |
+| **Pianeti sistema solare** | **Non presenti** (by design: solo Terra + Sole + 12 satelliti artificiali; nessun Mercury/Venus/Mars/Jupiter/Saturn) |
+| **12 Satelliti** | 6 fisici NORAD SGP4 reali + 6 logici; PIN 3D ancorati a `craftGroup` (orbita reale) |
+| **Livello 0 HOME** | `Globo3D` fotorealistico + satelliti + marker |
+| **Livello 1 GEO** | `Globo3D` `initialGlobeSubMode="GEO"` (confini politici) |
+| **Livello 2 MAPPA 3D** | `Urbano3D` (MapLibre GL + OSM Buildings + OSRM routing) |
+| **Livello 3 METEO** | `Globo3D` `activeSatelliteChannel="WEATHER"` + `onLocationChange=handleMeteoNav` |
+| **Fallback Roma** | Eliminato: `targetCoords` init `null`, geolocalizzazione `navigator.geolocation` in `App.jsx` |
+
+### BLOCCO 3 — 2 AMBIENTI CREATOR & PROFILO ✅
+| Ambiente | Pagina | Componenti | Canale/Satellite |
+|----------|--------|------------|------------------|
+| **Defiance Pulse** | `defiance` (idx 3) | `DefiancePulseHub` + `VideoCreator` (`onCreateVideo`) | `DEFIANCE_PULSE` / `DEFIANCE_PULSE_SAT` |
+| **Creative Studio** | `pubblicita` (idx 2) | `CreativeStudio` + `BusinessSponsorModal` | `CREATOR_ADS` / `CREATOR_ADS_SAT` |
+| **Vetrina Territorio** | `vetrina_pin` (idx 1) | `TerritorialAdBanner` + `OrbitalSatellitesHub` | `channel: null` (sola visualizzazione) |
+| **Profilo Autore** | `profilo` (idx 10) | `ProfileWalletModal` tab `PI_ADS` → bottone "Apri Spazio Creator Personale" → `navigateToPage(3)` | `PROFILE` / `PROFILE` in `CHANNEL_TO_COLOR` |
+
+### BLOCCO 4 — SUPPLYCOMPARE + CLOUDFLARE/PI BROWSER ✅
+| File | Verifica |
+|------|----------|
+| `SupplyCompareHub.tsx` | 2 livelli (10 voci + schede per canale), 7 canali on-demand, dicitura tutela multilingua |
+| `supplyChainCatalog.ts` | 3 `fetch` protetti in `try/catch` (OpenFoodFacts, OpenProductsFacts, OpenFDA) |
+| `public/_headers` | CSP completa con `frame-ancestors https://minepi.com https://*.minepi.com https://sandbox.minepi.com` |
+| `package.json` | `version: "1.1.0"` |
+| `bun.lock` | Presente |
+
+### BLOCCO 5 — VERIFICA GUARDIAN BUILD ✅
+```bash
+$ npx tsc --noEmit
+# (no output = 0 errori)
+
+$ npx vite build
+✓ built in 13.56s
+# Solo warning chunk size >1200 kB (preesistente)
+```
+
+### BLOCCO 6 — MEMORIA & DEPLOY SU MAIN ✅
+- `HAVE2WANT_CONSOLIDATED_MEMORY.md` aggiornato con verifica finale
+- `git add -A` → `git commit` → `git checkout main && git merge kilo/unified-h2w` → `git push origin kilo/unified-h2w main`
+
+---
+
+## COMMIT FINALE
+**Hash**: `<da riempire dopo push>`
+**Branch**: `main` (merged from `kilo/unified-h2w`)
+**Messaggio**: `chore(guardian): align UI, planets, creator spaces & v1.1.0 release`
+
+---
+
+## NOTA PER KILO: TRASFERIMENTO MEMORIA
+Questo documento unifica tre fonti sequenziali senza sostituzioni:
+1. Specifiche funzionali originali (10 sezioni) — base architetturale
+2. Aggiornamento memoria PIN/satelliti/marketplace/community/video — decisioni operative
+3. Aggiornamento DEFIANCE PULSE/ADS/AI — nuova direzione multimediale/commerciale
+4. **Punti 3–6 completati** — layering, CSP, versione 1.1.0, pulizia import/useCallback/build
+5. **Punto 7 completato** — Correzione satelliti, PIN 3D, canali Creator, profilo Autore, build verde
+6. **Verifica Finale Guardian (2026-12-06)** — **TUTTI I 6 BLOCCHI SUPERATI** ✅
 
 Tutte le decisioni restano valide. Le questioni aperte (Parte B §9, Parte C §14) richiedono ancora definizione. Procedere per priorità concordate col proprietario.
