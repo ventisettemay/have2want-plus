@@ -1071,15 +1071,14 @@ function Have2WantPlusMain() {
   // upvoteGuideInCloud è importato da firestoreService.ts (Firestore reale)
 
   const PAGE_ORDER = [
-    // SINISTRA (indici 0-4) - da home verso sinistra: chat → defiance → pubblicita → vetrina_pin → soccorso
+    // SINISTRA (indici 0-3) - da home verso sinistra: chat → defiance → vetrina_pin → soccorso
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
     { id: 'vetrina_pin', label: 'Pubblicità sul Territorio', icon: MapPin, color: '#ffd700', channel: null, branch: 'left' },
-    { id: 'pubblicita', label: 'Crea Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
-    // CENTRO (indice 5)
+    // CENTRO (indice 4)
     { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
-    // DESTRA (indici 6-10)
+    // DESTRA (indici 5-9)
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
     { id: 'market_esterni', label: 'Marketplace Esterno', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
     { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
@@ -1087,7 +1086,7 @@ function Have2WantPlusMain() {
     { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'right' },
   ];
 
-  const HOME_INDEX = 5;
+  const HOME_INDEX = 4;
   // Percorso di navigazione Meteo (Livello 3): il PIN/destinazione selezionato sulla mappa WEATHER alimenta i dati meteo
   const METEO_NAV = 3;
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
@@ -1906,8 +1905,7 @@ function Have2WantPlusMain() {
     switch (index) {
       case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} navigateToPage={navigateToPage} HOME_INDEX={HOME_INDEX} />);
       case 1: return shell(<VetrinaPinPage currentUser={user} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 2: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} targetCoords={targetCoords} navigateToPage={navigateToPage} HOME_INDEX={HOME_INDEX} />);
-      case 3: return shell(<DefiancePage
+      case 2: return shell(<DefiancePage
         currentUser={user}
         publishCreatorPromoToCloud={publishCreatorPromoToCloud}
         setCreatorPromos={setCreatorPromos}
@@ -1919,8 +1917,8 @@ function Have2WantPlusMain() {
         setVerticalLevel={setVerticalLevel}
         selectedCountry={selectedCountry}
       />);
-      case 4: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 5: return <HomePage
+      case 3: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 4: return <HomePage
         listings={listings}
         currentUser={user}
         activeFilter={activeFilter}
@@ -1956,7 +1954,7 @@ function Have2WantPlusMain() {
         globeAction={globeAction}
         sponsoredBusinesses={sponsoredBusinesses}
       />;
-      case 6: return shell(<MarketplacePage
+      case 5: return shell(<MarketplacePage
         listings={listings}
         currentUser={user}
         activeFilter={activeFilter}
@@ -1971,8 +1969,8 @@ function Have2WantPlusMain() {
         setProximityPreference={setProximityPreference}
         sponsoredBusinesses={sponsoredBusinesses}
       />);
-      case 7: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 8: return shell(<Km0Page
+      case 6: return shell(<MarketEsterniPage currentUser={user} selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 7: return shell(<Km0Page
         listings={listings}
         currentUser={user}
         activeFilter={activeFilter}
@@ -1981,8 +1979,8 @@ function Have2WantPlusMain() {
         handleToggleDiscreetMode={handleToggleDiscreetMode}
         sponsoredBusinesses={sponsoredBusinesses}
       />);
-      case 9: return shell(<ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />);
-      case 10: return shell(<ProfiloPage
+      case 8: return shell(<ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />);
+      case 9: return shell(<ProfiloPage
         currentUser={user}
         savedCity={savedCity}
         onSaveCity={onSaveCity}
