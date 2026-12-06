@@ -119,6 +119,3 @@ html, body, #root {
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
-
-/* Carousel: solo pan-x sui canvas discendenti, il globo HOME mantiene touch-action nativo */
-.h2w-carousel canvas { touch-action: pan-x; }

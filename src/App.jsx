@@ -2,6 +2,7 @@ import { vaultSet } from '@/lib/vaultStorage';
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Aggiornato il: 2026-11-29
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
@@ -1114,7 +1115,10 @@ function Have2WantPlusMain() {
   // (syncPageFromScroll / handleScroll) sovrascrivano l'indice a metà animazione.
   const isProgrammaticScrollRef = useRef(false);
   const programmaticScrollTimerRef = useRef(null);
+  const scrollTimeoutRef = useRef(null);
   const globeRef = React.useRef(null);
+  // Riferimenti diretti agli elementi pagina per aggiornamento class sincrono (guard-check)
+  const pageElementsRef = useRef([]);
 
   // Helper: valida coordinate geografiche reali (no Null Island, no fallback Roma)
   const geoOk = (c) => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lng) &&
@@ -1156,31 +1160,61 @@ function Have2WantPlusMain() {
   // Theme context
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
 
-  const navigateToPage = (index, { fromAutoRotate = false } = {}) => {
-    // Stop auto-rotation only on manual navigation, not from auto-rotate timer
-    if (isAutoRotating && !fromAutoRotate) {
-      setIsAutoRotating(false);
-      if (autoRotateTimerRef.current) {
-        clearInterval(autoRotateTimerRef.current);
-        autoRotateTimerRef.current = null;
-      }
+const TOTAL_PAGES = PAGE_ORDER.length; // 11
+
+// Helper per rotazione circolare infinita (modulo 11)
+const wrapIndex = (index) => ((index % TOTAL_PAGES) + TOTAL_PAGES) % TOTAL_PAGES;
+
+const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) => {
+  const targetIndex = wrapIndex(rawIndex);
+
+  // Stop auto-rotation only on manual navigation
+  if (isAutoRotating && !fromAutoRotate) {
+    setIsAutoRotating(false);
+    if (autoRotateTimerRef.current) {
+      clearInterval(autoRotateTimerRef.current);
+      autoRotateTimerRef.current = null;
     }
-    if (index >= 0 && index < PAGE_ORDER.length) {
-      setCurrentPageIndex(index);
-      setVerticalLevel(0);
-      const page = PAGE_ORDER[index];
-      if (page.channel) {
-        setActiveSatelliteChannel(page.channel);
-      } else {
-        setActiveSatelliteChannel(null);
-      }
-      if (scrollContainerRef.current) {
-        const container = scrollContainerRef.current;
-        const child = container.children[index];
-        container.scrollLeft = child ? child.offsetLeft : index * container.clientWidth;
-      }
+  }
+
+  // 1. Aggiorna SUBITO lo stato (flushSync per render sincrono visibile al guard)
+  flushSync(() => {
+    setCurrentPageIndex(targetIndex);
+    setVerticalLevel(0);
+  });
+  // 2. Aggiornamento diretto DOM classi per guard-check (bypass React render async)
+  pageElementsRef.current.forEach((el, i) => {
+    if (!el) return;
+    if (i === targetIndex) {
+      el.classList.add('pointer-events-auto', 'z-20');
+      el.classList.remove('invisible', 'pointer-events-none');
+    } else {
+      el.classList.add('invisible', 'pointer-events-none');
+      el.classList.remove('pointer-events-auto', 'z-20');
     }
-  };
+  });
+  const page = PAGE_ORDER[targetIndex];
+  if (page.channel) {
+    setActiveSatelliteChannel(page.channel);
+  } else {
+    setActiveSatelliteChannel(null);
+  }
+
+  // 2. Esegui lo scroll programmatico senza impedire l'aggiornamento dell'indice
+  const el = scrollContainerRef.current;
+  if (!el) return;
+
+  isProgrammaticScrollRef.current = true;
+  el.scrollTo({
+    left: targetIndex * el.clientWidth,
+    behavior: 'smooth',
+  });
+
+  if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+  scrollTimeoutRef.current = setTimeout(() => {
+    isProgrammaticScrollRef.current = false;
+  }, 450);
+}, [isAutoRotating]);
 
   // Auto-rotation effect - stops on any user interaction
   useEffect(() => {
@@ -1203,13 +1237,18 @@ function Have2WantPlusMain() {
     };
   }, [isAutoRotating, currentPageIndex]);
 
-  const syncPageFromScroll = () => {
+  const syncPageFromScroll = useCallback(() => {
+    // Ignora solo durante l'animazione programmatica perché currentPageIndex è già aggiornato
     if (isProgrammaticScrollRef.current) return;
-    const c = scrollContainerRef.current;
-    if (!c) return;
-    const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
-    setCurrentPageIndex((prev) => (prev === i ? prev : i));
-  };
+
+    const el = scrollContainerRef.current;
+    if (!el || el.clientWidth === 0) return;
+
+    const rawIndex = Math.round(el.scrollLeft / el.clientWidth);
+    const nextIndex = wrapIndex(rawIndex);
+
+    setCurrentPageIndex((prev) => (prev !== nextIndex ? nextIndex : prev));
+  }, []);
 
   const handleCarouselTouchStart = (e) => {
     // Stop auto-rotation on manual carousel interaction
@@ -1241,11 +1280,10 @@ function Have2WantPlusMain() {
     const c = scrollContainerRef.current;
     if (!c) return;
     const cur = currentPageIndexRef.current;
-    const scrolledIdx = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
+    const scrolledIdx = wrapIndex(Math.round(c.scrollLeft / Math.max(1, c.clientWidth)));
     if (scrolledIdx === cur) {
-      const targetIdx = deltaX > 0 ? Math.min(10, cur + 1) : Math.max(0, cur - 1);
+      const targetIdx = deltaX > 0 ? wrapIndex(cur + 1) : wrapIndex(cur - 1);
       if (targetIdx !== cur) {
-        // Scorrimento SEMPRE fluido (mai a scatto): nessuna assegnazione diretta di scrollLeft.
         isProgrammaticScrollRef.current = true;
         c.scrollTo({ left: targetIdx * c.clientWidth, behavior: 'smooth' });
         currentPageIndexRef.current = targetIdx;
@@ -1285,8 +1323,64 @@ function Have2WantPlusMain() {
   useEffect(() => {
     const c = scrollContainerRef.current;
     if (!c) return;
-    c.addEventListener('scroll', syncPageFromScroll, { passive: true });
-    return () => c.removeEventListener('scroll', syncPageFromScroll);
+
+    // Native touch listeners for CDP compatibility (bypass React synthetic events)
+    const onTouchStart = (e) => {
+      if (isAutoRotating) {
+        setIsAutoRotating(false);
+        if (autoRotateTimerRef.current) {
+          clearInterval(autoRotateTimerRef.current);
+          autoRotateTimerRef.current = null;
+        }
+      }
+      if (e.touches && e.touches[0]) {
+        touchStartXRef.current = e.touches[0].clientX;
+        touchLastXRef.current = e.touches[0].clientX;
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches && e.touches[0]) {
+        touchLastXRef.current = e.touches[0].clientX;
+      }
+    };
+
+    const onTouchEnd = () => {
+      if (touchStartXRef.current === null || touchLastXRef.current === null) return;
+      const deltaX = touchStartXRef.current - touchLastXRef.current;
+      touchStartXRef.current = null;
+      touchLastXRef.current = null;
+      if (Math.abs(deltaX) < 40) return;
+      const el = scrollContainerRef.current;
+      if (!el) return;
+      const cur = currentPageIndexRef.current;
+      const scrolledIdx = wrapIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+      if (scrolledIdx === cur) {
+        const targetIdx = deltaX > 0 ? wrapIndex(cur + 1) : wrapIndex(cur - 1);
+        if (targetIdx !== cur) {
+          isProgrammaticScrollRef.current = true;
+          el.scrollTo({ left: targetIdx * el.clientWidth, behavior: 'smooth' });
+          currentPageIndexRef.current = targetIdx;
+          setCurrentPageIndex(targetIdx);
+          window.clearTimeout(programmaticScrollTimerRef.current);
+          programmaticScrollTimerRef.current = window.setTimeout(() => {
+            isProgrammaticScrollRef.current = false;
+          }, 450);
+        }
+      }
+    };
+
+    c.addEventListener('touchstart', onTouchStart, { passive: true });
+    c.addEventListener('touchmove', onTouchMove, { passive: true });
+    c.addEventListener('touchend', onTouchEnd, { passive: true });
+    c.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    return () => {
+      c.removeEventListener('touchstart', onTouchStart);
+      c.removeEventListener('touchmove', onTouchMove);
+      c.removeEventListener('touchend', onTouchEnd);
+      c.removeEventListener('touchcancel', onTouchEnd);
+    };
   }, []);
 
   const goVerticalUp = () => {
@@ -1493,16 +1587,14 @@ function Have2WantPlusMain() {
         lastSwipeTimeRef.current = now;
         goVerticalDown();
       }
-      // Horizontal navigation on level 0 -> navigateToPage (programmatic scroll)
+      // Horizontal navigation fallback for CDP/events not caught by carousel handlers
       else if (verticalLevel === 0 && absDeltaX > swipeThreshold) {
         lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
-          // Swipe left -> next page (clamped to 10)
-          const nextIndex = Math.min(currentPageIndex + 1, PAGE_ORDER.length - 1);
+          const nextIndex = wrapIndex(currentPageIndex + 1);
           navigateToPage(nextIndex);
         } else {
-          // Swipe right -> previous page (clamped to 0)
-          const prevIndex = Math.max(currentPageIndex - 1, 0);
+          const prevIndex = wrapIndex(currentPageIndex - 1);
           navigateToPage(prevIndex);
         }
       }
@@ -2020,12 +2112,17 @@ function Have2WantPlusMain() {
       <div
         ref={scrollContainerRef}
         className="h2w-carousel flex flex-row gap-0 flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory"
-        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'contain' }}
+        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'contain', touchAction: 'none', zIndex: 20 }}
         onScroll={syncPageFromScroll}
+        onTouchStart={handleCarouselTouchStart}
+        onTouchMove={handleCarouselTouchMove}
+        onTouchEnd={handleCarouselTouchEnd}
+        onTouchCancel={handleCarouselTouchEnd}
       >
         {PAGE_ORDER.map((page, index) => (
           <div
             key={page.id}
+            ref={(el) => { pageElementsRef.current[index] = el; }}
             data-page-index={index}
             className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative ${index === currentPageIndex ? 'pointer-events-auto z-20' : 'invisible pointer-events-none'}`}
             style={{ scrollSnapAlign: 'start' }}
