@@ -22,6 +22,7 @@ import WorldEmergencyModal from '@/components/have2want/WorldEmergencyModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
+import SupplyCompareHub from '@/components/have2want/SupplyCompareHub';
 import { TerritorialAdBanner } from '@/components/have2want/TerritorialAdBanner';
 
 import PiChatUnifiedHub from '@/components/have2want/PiChatUnifiedHub';
@@ -47,6 +48,10 @@ import {
   filterVisibleListings,
 } from '@/lib/geoPrivacy';
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
+
+// Helper: valida coordinate geografiche reali (no Null Island, no fallback Roma)
+const geoOk = (c) => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lng) &&
+  Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180;
 
 
 import { subscribeToCloudListings, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
@@ -780,7 +785,7 @@ const MappaPage = ({
         isFullscreen={isFullscreenMap}
         onToggleFullscreen={handleToggleFullscreen}
         activeChannel={activeSatelliteChannel}
-        placeData={selectedCountry ? {
+        placeData={selectedCountry && geoOk(selectedCountry) ? {
           name: selectedCountry.capital || selectedCountry.name,
           displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
           countryName: selectedCountry.name,
@@ -788,9 +793,9 @@ const MappaPage = ({
           flag: selectedCountry.flag,
           language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
           currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
-          lat: selectedCountry?.lat ?? 0,
-          lng: selectedCountry?.lng ?? 0,
-          timezone: selectedCountry?.timezone,
+          lat: selectedCountry.lat,
+          lng: selectedCountry.lng,
+          timezone: selectedCountry.timezone,
         } : null}
         onLocationChange={(place) => {
           if (place && isValidCoord(place.lat, place.lng)) {
@@ -1088,6 +1093,8 @@ function Have2WantPlusMain() {
   const METEO_NAV = 3;
   const [currentPageIndex, setCurrentPageIndex] = useState(0); // Partiamo dalla prima pagina (Soccorso)
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
+  // homeActive: true quando l'utente è su HOME (verticalLevel 0) -> globo riceve touch, carousel no
+  const homeActive = verticalLevel === 0;
   /** @type {{ lat: number; lng: number } | null} */
   const [targetCoords, setTargetCoords] = useState(null);
   // Allerte meteo inoltrate al canale EMERGENCY / Soccorso (pagina 0)
@@ -1109,6 +1116,10 @@ function Have2WantPlusMain() {
   const programmaticScrollTimerRef = useRef(null);
   const globeRef = React.useRef(null);
 
+  // Helper: valida coordinate geografiche reali (no Null Island, no fallback Roma)
+  const geoOk = (c) => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lng) &&
+    Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180;
+
   // Geolocalizzazione reale dell'utente (sostituisce fallback silenzioso su Roma)
   useEffect(() => {
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
@@ -1128,7 +1139,7 @@ function Have2WantPlusMain() {
   // Touch swipe state (funziona su tutte le pagine)
   const [touchStart, setTouchStart] = useState(null);
   const [isSwiping, setIsSwiping] = useState(false);
-  const swipeThreshold = 350;
+  const swipeThreshold = 200;
   const verticalSwipeThreshold = 200;
   const swipeCooldown = 800;
   const lastSwipeTimeRef = useRef(0);
@@ -1406,13 +1417,12 @@ function Have2WantPlusMain() {
   // La navigazione è ora gestita esclusivamente dal touch handler globale (sopra).
   // useEffect(() => { ... }, [currentPageIndex]);
 
-  // Touch swipe handler - GLOBALE (funziona su TUTTE le pagine, anche sopra Globo 3D e Mappa 3D)
-  // Anti-rimbalzo: cooldown 500ms + isSwipingRef per garantire 1 swipe = 1 pagina
-  // Soglia aumentata a 220px + rapporto 1.4x per evitare swipe accidentali
+  // Touch swipe handler - Browser-driven axis routing via touch-action CSS
+  // Vertical stack: touch-action pan-y. Carousel: touch-action pan-x.
+  // NO JS arbitration of axes, NO modulo 11 wrap.
   useEffect(() => {
     const isSwipingRef = { current: false };
     const SWIPE_COOLDOWN_MS = 500;
-    const AXIS_RATIO = 1.4;
 
     const handleTouchStart = (e) => {
       // Pausa auto-rotazione al tocco
@@ -1423,7 +1433,7 @@ function Have2WantPlusMain() {
           autoRotateTimerRef.current = null;
         }
       }
-      // Ignora se il tocco è su un elemento interattivo (button, input, slider, ecc.)
+      // Ignora se il tocco è su un elemento interattivo
       const target = e.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName.toLowerCase();
@@ -1434,7 +1444,6 @@ function Have2WantPlusMain() {
       const touch = e.touches[0];
       setTouchStart({ x: touch.clientX, y: touch.clientY });
       setIsSwiping(false);
-      // Mostra i controlli al tocco
       setShowControls(true);
       resetControlHideTimer();
     };
@@ -1447,7 +1456,7 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Determina se è swipe orizzontale o verticale (con soglia aumentata)
+      // Mark as swiping if any axis exceeds threshold
       if (absDeltaX > swipeThreshold || absDeltaY > swipeThreshold) {
         setIsSwiping(true);
       }
@@ -1456,13 +1465,11 @@ function Have2WantPlusMain() {
     const handleTouchEnd = (e) => {
       if (!touchStart) return;
       const now = Date.now();
-      // Cooldown 500ms tra swipe
       if (now - lastSwipeTimeRef.current < SWIPE_COOLDOWN_MS) {
         setTouchStart(null);
         setIsSwiping(false);
         return;
       }
-      // Anti-rimbalzo: ignora se uno swipe è già in elaborazione
       if (isSwipingRef.current) {
         setTouchStart(null);
         setIsSwiping(false);
@@ -1476,66 +1483,40 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Su Home: priorità allo swipe verticale (più sensibile) - HOME è verticalLevel 0
-      if (verticalLevel === 0 && absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
+      // Vertical UP on level 0 (HOME) -> go to GEO (level 1)
+      if (verticalLevel === 0 && absDeltaY > verticalSwipeThreshold && deltaY < 0) {
         lastSwipeTimeRef.current = now;
-        if (deltaY < 0 && verticalLevel < 3) {
-          // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
-          goVerticalUp();
-        } else if (verticalLevel > 0 && deltaY > 0) {
-          // Swipe GIÙ su Mappa/Meteo -> torna a Home (livello 0)
-          goVerticalDown();
-        }
+        goVerticalUp();
       }
-      // Swipe orizzontale: cambia pagina (funziona su tutti i livelli) - richiede asse dominante 1.4x
-      else if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY * AXIS_RATIO) {
+      // Vertical DOWN on levels 1-3 -> go back to HOME (level 0)
+      else if (verticalLevel > 0 && absDeltaY > verticalSwipeThreshold && deltaY > 0) {
+        lastSwipeTimeRef.current = now;
+        goVerticalDown();
+      }
+      // Horizontal navigation on level 0 -> navigateToPage (programmatic scroll)
+      else if (verticalLevel === 0 && absDeltaX > swipeThreshold) {
         lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
-          // Swipe sinistra -> pagina successiva (indice +1) con rotazione circolare
-          const nextIndex = (currentPageIndex + 1) % PAGE_ORDER.length;
+          // Swipe left -> next page (clamped to 10)
+          const nextIndex = Math.min(currentPageIndex + 1, PAGE_ORDER.length - 1);
           navigateToPage(nextIndex);
         } else {
-          // Swipe destra -> pagina precedente (indice -1) con rotazione circolare
-          const prevIndex = (currentPageIndex - 1 + PAGE_ORDER.length) % PAGE_ORDER.length;
+          // Swipe right -> previous page (clamped to 0)
+          const prevIndex = Math.max(currentPageIndex - 1, 0);
           navigateToPage(prevIndex);
-        }
-      }
-      // Swipe verticale su altri livelli: torna a Home (giù)
-      else if (absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
-        lastSwipeTimeRef.current = now;
-        if (verticalLevel > 0 && deltaY > 0) {
-          // Swipe GIÙ su Mappa/Meteo -> torna a Home (livello 0)
-          goVerticalDown();
         }
       }
 
       setTouchStart(null);
       setIsSwiping(false);
       isSwipingRef.current = false;
-      // Nascondi controlli dopo 3s di inattività
       resetControlHideTimer();
     };
 
-    // Listener GLOBALI su window - funzionano anche sopra canvas Three.js / MapLibre
-    // MA ignorano i tocchi sul canvas del globo (gestiti da Globe3D)
-    const handleGlobalTouchStart = (e) => {
-      const target = e.target;
-      if (target.closest && target.closest('canvas[data-globe="true"]')) return;
-      handleTouchStart(e);
-    };
-    const handleGlobalTouchMove = (e) => {
-      const target = e.target;
-      if (target.closest && target.closest('canvas[data-globe="true"]')) return;
-      handleTouchMove(e);
-    };
-    const handleGlobalTouchEnd = (e) => {
-      const target = e.target;
-      if (target.closest && target.closest('canvas[data-globe="true"]')) return;
-      handleTouchEnd(e);
-    };
-    window.addEventListener('touchstart', handleGlobalTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleGlobalTouchMove, { passive: true });
-    window.addEventListener('touchend', handleGlobalTouchEnd, { passive: true });
+    // Global listeners on window - NO canvas exclusion, let touch-action CSS handle routing
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     return () => {
       window.removeEventListener('touchstart', handleTouchStart);
@@ -1992,8 +1973,8 @@ function Have2WantPlusMain() {
       className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
     >
       {/* Globo 3D persistente - base layer (HOME/GEO/METEO) */}
-      {/* Un'unica istanza che cambia modalità in base a verticalLevel */}
-      <div className="absolute inset-0 z-10" style={{ pointerEvents: verticalLevel === 0 ? 'auto' : 'none' }}>
+      {/* Un'unica istanza SEMPRE ATTIVA, key stabile. La modalità cambia via props. */}
+      <div className="absolute inset-0 z-10" style={{ pointerEvents: homeActive ? 'auto' : 'none' }} data-vertical-level={verticalLevel}>
         <MapView3DContainer
           ref={globeRef}
           hideOverlayBars={true}
@@ -2029,7 +2010,7 @@ function Have2WantPlusMain() {
           focusedSatelliteId={focusedSatelliteId}
           focusSatelliteTrigger={focusSatelliteTrigger}
           initialGlobeSubMode={verticalLevel === 1 ? 'GEO' : '3D'}
-          isActiveLevel={verticalLevel === 0 || verticalLevel === 1 || verticalLevel === 3}
+          isActiveLevel={true}
           onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
           onLocationChange={verticalLevel === 3 ? handleMeteoNav : null}
         />
@@ -2038,13 +2019,9 @@ function Have2WantPlusMain() {
       {/* Container orizzontale scrollabile (11 pagine) - sovrapposto al globo */}
       <div
         ref={scrollContainerRef}
-        className="flex flex-row gap-0 flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory overscroll-none"
-        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'none' }}
+        className="h2w-carousel flex flex-row gap-0 flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory"
+        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'contain' }}
         onScroll={syncPageFromScroll}
-        onTouchStart={handleCarouselTouchStart}
-        onTouchMove={handleCarouselTouchMove}
-        onTouchEnd={handleCarouselTouchEnd}
-        onTouchCancel={handleCarouselTouchEnd}
       >
         {PAGE_ORDER.map((page, index) => (
           <div
@@ -2091,8 +2068,8 @@ function Have2WantPlusMain() {
             originType: selectedListingForDetail.originType,
             piPrice: selectedListingForDetail.piPrice,
             wantsInExchange: selectedListingForDetail.wantsInExchange,
-            lat: selectedListingForDetail?.lat ?? 0,
-            lng: selectedListingForDetail?.lng ?? 0,
+            lat: geoOk(selectedListingForDetail) ? selectedListingForDetail.lat : undefined,
+            lng: geoOk(selectedListingForDetail) ? selectedListingForDetail.lng : undefined,
             exact_lat: selectedListingForDetail.exact_lat,
             exact_lng: selectedListingForDetail.exact_lng,
             countryCode: selectedListingForDetail.countryCode,
@@ -2116,95 +2093,95 @@ function Have2WantPlusMain() {
         />
       )}
 
-      {/* Colonna verticale sopra la Home: 1° livello GEO, 2° livello MAPPA, 3° livello METEO */}
-      {/* Il globo 3D è ora nel base layer persistente - qui solo UI overlay per GEO e METEO */}
-      {verticalLevel > 0 && (
-        <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
-          {verticalLevel === 1 && (
-            <div className="absolute inset-0 z-50 transition-opacity duration-300">
-              {PageShell({
-                onBack: goVerticalDown,
-                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); },
-                active: true,
-                children: (
-                  <div className="flex-1 h-full flex flex-col">
-                    {/* GEO UI overlay - il globo è nel base layer con initialGlobeSubMode="GEO" */}
-                    <div className="p-4 flex items-center justify-between">
-                      <h2 className="text-xl font-black text-white">🗺️ Modalità Geopolitica</h2>
-                      <p className="text-sm text-white/70">Confini e territori visibili</p>
-                    </div>
-                  </div>
-                ),
-              })}
-            </div>
-          )}
-          {verticalLevel === 2 && (
-            <div data-vertical-level={verticalLevel} className="absolute inset-0 z-45">
-              <PageShell
-                onBack={() => setVerticalLevel(1)}
-                onHome={() => { setVerticalLevel(0); }}
-                active={true}
-              >
-                <Urbano3D
-                  centroLat={targetCoords?.lat ?? selectedCountry?.lat ?? null}
-                  centroLng={targetCoords?.lng ?? selectedCountry?.lng ?? null}
-                  lat={targetCoords?.lat ?? selectedCountry?.lat ?? null}
-                  lng={targetCoords?.lng ?? selectedCountry?.lng ?? null}
-                  onBazarSelect={handleBuildingSelect}
-                  countryName={selectedCountry?.name || 'Territorio'}
-                  isFullscreen={isFullscreenMap}
-                  onToggleFullscreen={handleToggleFullscreen}
-                  activeChannel={activeSatelliteChannel}
-                  placeData={selectedCountry ? {
-                    name: selectedCountry.capital || selectedCountry.name,
-                    displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
-                    countryName: selectedCountry.name,
-                    countryCode: selectedCountry.code || 'GLOBO',
-                    flag: selectedCountry.flag,
-                    language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
-                    currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
-                    lat: selectedCountry?.lat ?? 0,
-                    lng: selectedCountry?.lng ?? 0,
-                    timezone: selectedCountry?.timezone,
-                  } : null}
-                  onLocationChange={(place) => {
-                    if (place && isValidCoord(place.lat, place.lng)) {
-                      if (onLocationChange) onLocationChange(place);
-                    }}
-                  }
-                  pendingRoute={null}
-                  filter={activeFilter}
-                  filteredListings={listings}
-                  onSelectListing={handleBuildingSelect}
-                  selectedListing={null}
-                  onBackToGlobe={() => { setVerticalLevel(1); }}
-                  sponsoredBusinesses={sponsoredBusinesses}
-                  creatorPromos={creatorPromos}
-                  onOpenVoiceChat={handleOpenVoiceChatForStore}
-                  onSelectExternalPlace={setSelectedExternalPlace}
-                />
-              </PageShell>
-            </div>
-          )}
-          {verticalLevel === 3 && (
-            <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
-              <PageShell
-                onBack={() => setVerticalLevel(2)}
-                onHome={() => { setVerticalLevel(0); }}
-                active={true}
-              >
-                <div className="flex-1 h-full flex flex-col">
-                  {/* METEO UI overlay - il globo è nel base layer con activeSatelliteChannel="WEATHER" */}
-                  <div className="p-4 flex items-center justify-between">
-                    <h2 className="text-xl font-black text-white">🌦️ Modalità Meteo</h2>
-                    <p className="text-sm text-white/70">Satellite METEOSAT-3G attivo</p>
-                  </div>
+      {/* 4 SLOT VERTICALI SEMPRE MONTATI — HOME (0), GEO (1), MAPPA (2), METEO (3) */}
+      {/* Il globo 3D persistente è nel base layer (z-10). Ogni slot ha isActiveLevel per il proprio livello. */}
+      <div className="absolute inset-0 z-40 touch-pan-y" style={{ touchAction: 'pan-y' }}>
+        {/* LIVELLO 0: HOME — gestito dal base layer globe, qui solo flag per guard */}
+        <div data-vertical-level="0" className="absolute inset-0" style={{ display: verticalLevel === 0 ? 'block' : 'none', pointerEvents: 'none' }} />
+
+        {/* LIVELLO 1: GEO — stesso globo persistente con initialGlobeSubMode="GEO" */}
+        <div data-vertical-level="1" className="absolute inset-0 z-50 transition-opacity duration-300" style={{ display: verticalLevel === 1 ? 'block' : 'none' }}>
+          {PageShell({
+            onBack: goVerticalDown,
+            onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); },
+            active: verticalLevel === 1,
+            children: (
+              <div className="flex-1 h-full flex flex-col">
+                {/* GEO UI overlay - il globo è nel base layer con initialGlobeSubMode="GEO" */}
+                <div className="p-4 flex items-center justify-between">
+                  <h2 className="text-xl font-black text-white">🗺️ Modalità Geopolitica</h2>
+                  <p className="text-sm text-white/70">Confini e territori visibili</p>
                 </div>
-              </PageShell>
-            </div>
-          )}
+              </div>
+            ),
+          })}
         </div>
-      )}
+
+        {/* LIVELLO 2: MAPPA — Urbano3D separato */}
+        <div data-vertical-level="2" className="absolute inset-0 z-45" style={{ display: verticalLevel === 2 ? 'block' : 'none' }}>
+          <PageShell
+            onBack={() => setVerticalLevel(1)}
+            onHome={() => { setVerticalLevel(0); }}
+            active={verticalLevel === 2}
+          >
+            <Urbano3D
+              centroLat={targetCoords?.lat ?? selectedCountry?.lat ?? null}
+              centroLng={targetCoords?.lng ?? selectedCountry?.lng ?? null}
+              lat={targetCoords?.lat ?? selectedCountry?.lat ?? null}
+              lng={targetCoords?.lng ?? selectedCountry?.lng ?? null}
+              onBazarSelect={handleBuildingSelect}
+              countryName={selectedCountry?.name || 'Territorio'}
+              isFullscreen={isFullscreenMap}
+              onToggleFullscreen={handleToggleFullscreen}
+              activeChannel={activeSatelliteChannel}
+              placeData={selectedCountry && geoOk(selectedCountry) ? {
+                name: selectedCountry.capital || selectedCountry.name,
+                displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+                countryName: selectedCountry.name,
+                countryCode: selectedCountry.code || 'GLOBO',
+                flag: selectedCountry.flag,
+                language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+                currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+                lat: selectedCountry.lat,
+                lng: selectedCountry.lng,
+                timezone: selectedCountry.timezone,
+              } : null}
+              onLocationChange={(place) => {
+                if (place && isValidCoord(place.lat, place.lng)) {
+                  if (onLocationChange) onLocationChange(place);
+                }}
+              }
+              pendingRoute={null}
+              filter={activeFilter}
+              filteredListings={listings}
+              onSelectListing={handleBuildingSelect}
+              selectedListing={null}
+              onBackToGlobe={() => { setVerticalLevel(1); }}
+              sponsoredBusinesses={sponsoredBusinesses}
+              creatorPromos={creatorPromos}
+              onOpenVoiceChat={handleOpenVoiceChatForStore}
+              onSelectExternalPlace={setSelectedExternalPlace}
+            />
+          </PageShell>
+        </div>
+
+        {/* LIVELLO 3: METEO — stesso globo persistente con activeSatelliteChannel="WEATHER" */}
+        <div data-vertical-level="3" className="absolute inset-0 z-40" style={{ display: verticalLevel === 3 ? 'block' : 'none' }}>
+          <PageShell
+            onBack={() => setVerticalLevel(2)}
+            onHome={() => { setVerticalLevel(0); }}
+            active={verticalLevel === 3}
+          >
+            <div className="flex-1 h-full flex flex-col">
+              {/* METEO UI overlay - il globo è nel base layer con activeSatelliteChannel="WEATHER" */}
+              <div className="p-4 flex items-center justify-between">
+                <h2 className="text-xl font-black text-white">🌦️ Modalità Meteo</h2>
+                <p className="text-sm text-white/70">Satellite METEOSAT-3G attivo</p>
+              </div>
+            </div>
+          </PageShell>
+        </div>
+      </div>
 
       {/* Navigazione unificata: menu flottante + X auto-hide */}
       {(() => {
