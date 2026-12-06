@@ -1133,6 +1133,7 @@ function Have2WantPlusMain() {
   const [touchStart, setTouchStart] = useState(null);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeThreshold = 350;
+  const verticalSwipeThreshold = 200;
   const swipeCooldown = 800;
   const lastSwipeTimeRef = useRef(0);
 
@@ -1492,8 +1493,8 @@ function Have2WantPlusMain() {
           navigateToPage(prevIndex);
         }
       }
-      // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù) - richiede asse dominante 1.4x
-      else if (absDeltaY > swipeThreshold && absDeltaY > absDeltaX * AXIS_RATIO) {
+      // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù) - soglia ridotta per verticale
+      else if (absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
         lastSwipeTimeRef.current = now;
         if (currentPageIndex === HOME_INDEX && deltaY < 0 && verticalLevel < 3) {
           // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
