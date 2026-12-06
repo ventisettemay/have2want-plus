@@ -357,7 +357,7 @@ const MapView3DContainer = forwardRef(({
   // Modulo Geografico: Paese selezionato per il popup informativo (null di default per non applicare fallback silenziosi)
   const [selectedCountry, setSelectedCountry] = useState(() => resolveCountryData(selectedCountryId));
   const [targetCoords, setTargetCoords] = useState(() => getInitialTargetCoords(resolveCountryData(selectedCountryId)));
-  const safeTargetCoords = useMemo(() => targetCoords, [targetCoords]);
+  const safeTargetCoords = useMemo(() => targetCoords ?? { lat: 41.9028, lng: 12.4964 }, [targetCoords]);
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const [handshakeListing, setHandshakeListing] = useState(null);
