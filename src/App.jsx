@@ -358,7 +358,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
                       <p className="text-rose-200/80 text-xs truncate">{item.title || 'Untitled'}</p>
                     </div>
                   </div>
-                  {item.pinCoords && (
+                  {item.pinCoords?.lat != null && item.pinCoords?.lng != null && (
                     <div className="flex items-center gap-1.5 text-rose-200/80 text-xs">
                       <MapPin className="w-3 h-3" />
                       <span>{item.pinCoords.lat.toFixed(4)}, {item.pinCoords.lng.toFixed(4)}</span>
@@ -788,9 +788,9 @@ const MappaPage = ({
           flag: selectedCountry.flag,
           language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
           currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
-          lat: selectedCountry.lat,
-          lng: selectedCountry.lng,
-          timezone: selectedCountry.timezone,
+          lat: selectedCountry?.lat ?? 0,
+          lng: selectedCountry?.lng ?? 0,
+          timezone: selectedCountry?.timezone,
         } : null}
         onLocationChange={(place) => {
           if (place && isValidCoord(place.lat, place.lng)) {
@@ -2120,8 +2120,8 @@ function Have2WantPlusMain() {
             originType: selectedListingForDetail.originType,
             piPrice: selectedListingForDetail.piPrice,
             wantsInExchange: selectedListingForDetail.wantsInExchange,
-            lat: selectedListingForDetail.lat,
-            lng: selectedListingForDetail.lng,
+            lat: selectedListingForDetail?.lat ?? 0,
+            lng: selectedListingForDetail?.lng ?? 0,
             exact_lat: selectedListingForDetail.exact_lat,
             exact_lng: selectedListingForDetail.exact_lng,
             countryCode: selectedListingForDetail.countryCode,
@@ -2221,9 +2221,9 @@ function Have2WantPlusMain() {
                     flag: selectedCountry.flag,
                     language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
                     currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
-                    lat: selectedCountry.lat,
-                    lng: selectedCountry.lng,
-                    timezone: selectedCountry.timezone,
+                    lat: selectedCountry?.lat ?? 0,
+                    lng: selectedCountry?.lng ?? 0,
+                    timezone: selectedCountry?.timezone,
                   } : null}
                   onLocationChange={(place) => {
                     if (place && isValidCoord(place.lat, place.lng)) {
