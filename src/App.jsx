@@ -1520,9 +1520,25 @@ function Have2WantPlusMain() {
     };
 
     // Listener GLOBALI su window - funzionano anche sopra canvas Three.js / MapLibre
-    window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
-    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    // MA ignorano i tocchi sul canvas del globo (gestiti da Globe3D)
+    const handleGlobalTouchStart = (e) => {
+      const target = e.target;
+      if (target.closest && target.closest('canvas[data-globe="true"]')) return;
+      handleTouchStart(e);
+    };
+    const handleGlobalTouchMove = (e) => {
+      const target = e.target;
+      if (target.closest && target.closest('canvas[data-globe="true"]')) return;
+      handleTouchMove(e);
+    };
+    const handleGlobalTouchEnd = (e) => {
+      const target = e.target;
+      if (target.closest && target.closest('canvas[data-globe="true"]')) return;
+      handleTouchEnd(e);
+    };
+    window.addEventListener('touchstart', handleGlobalTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleGlobalTouchMove, { passive: true });
+    window.addEventListener('touchend', handleGlobalTouchEnd, { passive: true });
 
     return () => {
       window.removeEventListener('touchstart', handleTouchStart);

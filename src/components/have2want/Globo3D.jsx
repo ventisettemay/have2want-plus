@@ -669,6 +669,7 @@ const Globo3D = forwardRef(({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.32;
     renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.dataset.globe = 'true';
     container.appendChild(renderer.domElement);
 
     // 4. CONTROLLI ORBITALI TOUCH E MOUSE STABILI E FLUIDI (NON BALLERINI)
