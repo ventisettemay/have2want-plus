@@ -1483,17 +1483,13 @@ function Have2WantPlusMain() {
       if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY * AXIS_RATIO) {
         lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
-          // Swipe sinistra -> pagina successiva (indice +1)
-          const nextIndex = currentPageIndex + 1;
-          if (nextIndex < PAGE_ORDER.length) {
-            navigateToPage(nextIndex);
-          }
+          // Swipe sinistra -> pagina successiva (indice +1) con rotazione circolare
+          const nextIndex = (currentPageIndex + 1) % PAGE_ORDER.length;
+          navigateToPage(nextIndex);
         } else {
-          // Swipe destra -> pagina precedente (indice -1)
-          const prevIndex = currentPageIndex - 1;
-          if (prevIndex >= 0) {
-            navigateToPage(prevIndex);
-          }
+          // Swipe destra -> pagina precedente (indice -1) con rotazione circolare
+          const prevIndex = (currentPageIndex - 1 + PAGE_ORDER.length) % PAGE_ORDER.length;
+          navigateToPage(prevIndex);
         }
       }
       // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù) - richiede asse dominante 1.4x
