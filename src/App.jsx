@@ -722,6 +722,7 @@ const HomePage = ({
           focusedSatelliteId={focusedSatelliteId}
           focusSatelliteTrigger={focusSatelliteTrigger}
           isActiveLevel={verticalLevel === 0}
+          onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
         />
       </div>
     </div>
@@ -2011,59 +2012,6 @@ function Have2WantPlusMain() {
       data-vertical-level={verticalLevel}
       className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
     >
-      {/* Barra superiore pagine - ultra-compatta h-9 */}
-      <div
-        className="fixed top-0 left-0 right-0 z-[100] h-9 pointer-events-none bg-gradient-to-b from-black/70 via-black/40 to-transparent"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-      >
-        <div className="w-full h-full pointer-events-auto flex items-center justify-center overflow-x-auto no-scrollbar px-2">
-          <div className="flex items-center gap-1 min-w-max px-1">
-            {PAGE_ORDER.map((page, index) => (
-              <button
-                key={page.id}
-                onClick={() => navigateToPage(index)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-200 ${
-                  index === currentPageIndex
-                    ? 'bg-white/20 text-white shadow-[0_0_12px_rgba(255,255,255,0.3)] scale-105'
-                    : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
-                }`}
-                style={{ borderColor: page.color }}
-              >
-                <page.icon className="w-3.5 h-3.5" style={{ color: page.color }} />
-                <span>{page.label}</span>
-              </button>
-            ))}
-            {/* Toggle rotazione continua */}
-            <button
-              onClick={() => {
-                setIsAutoRotating(!isAutoRotating);
-                if (isAutoRotating) {
-                  if (autoRotateTimerRef.current) {
-                    clearInterval(autoRotateTimerRef.current);
-                    autoRotateTimerRef.current = null;
-                  }
-                } else {
-                  autoRotateTimerRef.current = setInterval(() => {
-                    if (!isAutoRotating) return;
-                    const nextIndex = (currentPageIndex + 1) % PAGE_ORDER.length;
-                    navigateToPage(nextIndex);
-                  }, AUTO_ROTATE_INTERVAL);
-                }
-              }}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-200 ${
-                isAutoRotating
-                  ? 'bg-emerald-500/30 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.4)]'
-                  : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
-              }`}
-              aria-label={isAutoRotating ? 'Ferma rotazione' : 'Avvia rotazione'}
-            >
-              <RotateCw className={`w-3.5 h-3.5 ${isAutoRotating ? 'animate-spin' : ''}`} />
-              <span>{isAutoRotating ? 'Auto' : 'Manuale'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
@@ -2191,6 +2139,7 @@ function Have2WantPlusMain() {
                     focusSatelliteTrigger={focusSatelliteTrigger}
                     initialGlobeSubMode="GEO"
                     isActiveLevel={verticalLevel === 1}
+                    onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
                   />
                 ),
               })}
@@ -2288,6 +2237,7 @@ function Have2WantPlusMain() {
                   initialGlobeSubMode="3D"
                   isActiveLevel={verticalLevel === 3}
                   onLocationChange={handleMeteoNav}
+                  onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
                 />
               </PageShell>
             </div>
