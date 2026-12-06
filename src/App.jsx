@@ -1132,8 +1132,8 @@ function Have2WantPlusMain() {
   // Touch swipe state (funziona su tutte le pagine)
   const [touchStart, setTouchStart] = useState(null);
   const [isSwiping, setIsSwiping] = useState(false);
-  const swipeThreshold = 220;
-  const swipeCooldown = 500;
+  const swipeThreshold = 350;
+  const swipeCooldown = 800;
   const lastSwipeTimeRef = useRef(0);
 
   // Auto-rotation state
