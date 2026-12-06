@@ -1480,8 +1480,19 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
+      // Su Home: priorità allo swipe verticale (più sensibile)
+      if (currentPageIndex === HOME_INDEX && absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
+        lastSwipeTimeRef.current = now;
+        if (deltaY < 0 && verticalLevel < 3) {
+          // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
+          goVerticalUp();
+        } else if (verticalLevel > 0 && deltaY > 0) {
+          // Swipe GIÙ su Mappa/Meteo -> torna a Home (livello 0)
+          goVerticalDown();
+        }
+      }
       // Swipe orizzontale: cambia pagina (funziona su tutti i livelli) - richiede asse dominante 1.4x
-      if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY * AXIS_RATIO) {
+      else if (absDeltaX > swipeThreshold && absDeltaX > absDeltaY * AXIS_RATIO) {
         lastSwipeTimeRef.current = now;
         if (deltaX < 0) {
           // Swipe sinistra -> pagina successiva (indice +1) con rotazione circolare
@@ -1493,13 +1504,10 @@ function Have2WantPlusMain() {
           navigateToPage(prevIndex);
         }
       }
-      // Swipe verticale su Home: avanza livello per livello (0→1→2→3) o torna a Home (giù) - soglia ridotta per verticale
+      // Swipe verticale su altri livelli: torna a Home (giù)
       else if (absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
         lastSwipeTimeRef.current = now;
-        if (currentPageIndex === HOME_INDEX && deltaY < 0 && verticalLevel < 3) {
-          // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
-          goVerticalUp();
-        } else if (verticalLevel > 0 && deltaY > 0) {
+        if (verticalLevel > 0 && deltaY > 0) {
           // Swipe GIÙ su Mappa/Meteo -> torna a Home (livello 0)
           goVerticalDown();
         }
