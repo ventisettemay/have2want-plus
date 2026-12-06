@@ -1149,9 +1149,9 @@ function Have2WantPlusMain() {
   // Theme context
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
 
-  const navigateToPage = (index) => {
-    // Stop auto-rotation on manual navigation
-    if (isAutoRotating) {
+  const navigateToPage = (index, { fromAutoRotate = false } = {}) => {
+    // Stop auto-rotation only on manual navigation, not from auto-rotate timer
+    if (isAutoRotating && !fromAutoRotate) {
       setIsAutoRotating(false);
       if (autoRotateTimerRef.current) {
         clearInterval(autoRotateTimerRef.current);
@@ -1180,7 +1180,7 @@ function Have2WantPlusMain() {
     if (isAutoRotating) {
       autoRotateTimerRef.current = setInterval(() => {
         const nextIndex = (currentPageIndex + 1) % PAGE_ORDER.length;
-        navigateToPage(nextIndex);
+        navigateToPage(nextIndex, { fromAutoRotate: true });
       }, AUTO_ROTATE_INTERVAL);
     } else {
       if (autoRotateTimerRef.current) {
@@ -2020,7 +2020,7 @@ function Have2WantPlusMain() {
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
-        className="flex flex-row flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory overscroll-none"
+        className="flex flex-row gap-0 flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory overscroll-none"
         style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'none' }}
         onScroll={syncPageFromScroll}
         onTouchStart={handleCarouselTouchStart}
