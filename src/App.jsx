@@ -2020,8 +2020,8 @@ function Have2WantPlusMain() {
       {/* Container orizzontale scrollabile (11 pagine) */}
       <div
         ref={scrollContainerRef}
-        className="flex flex-row flex-1 h-full w-full overflow-x-auto no-scrollbar touch-pan-x snap-x snap-mandatory"
-        style={{ scrollSnapType: 'x mandatory' }}
+        className="flex flex-row flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory overscroll-none"
+        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'none' }}
         onScroll={syncPageFromScroll}
         onTouchStart={handleCarouselTouchStart}
         onTouchMove={handleCarouselTouchMove}

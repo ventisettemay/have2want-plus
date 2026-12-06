@@ -649,14 +649,14 @@ const Globo3D = forwardRef(({
     const isInitialPortrait = width < height;
     // Allontana la telecamera su schermo verticale così il Globo (raggio 60) e i satelliti orbitali
     // (raggio fino a ~100 = 60 * 1.66) stanno interi dentro i bordi dello schermo senza tagli.
-    const initialMobileRatio = isInitialPortrait ? Math.max(1.5, (height / width) * 0.8) : 1.0;
+    const initialMobileRatio = isInitialPortrait ? Math.max(1.8, (height / width) * 0.9) : 1.0;
     // Puntamento leggermente abbassato sul target (0, -8, 0) o sollevamento camera per mostrare il globo alto e chiaro
-    const defaultCameraPos = new THREE.Vector3(20, 36, 155 * initialMobileRatio);
+    const defaultCameraPos = new THREE.Vector3(20, 36, 180 * initialMobileRatio);
     const defaultCameraTarget = new THREE.Vector3(0, -6, 0);
     camera.position.copy(defaultCameraPos);
     // Assicura che la distanza iniziale sia dentro i limiti dei controlli
     const initialDistance = camera.position.distanceTo(defaultCameraTarget);
-    const clampedDistance = THREE.MathUtils.clamp(initialDistance, 82, 260);
+    const clampedDistance = THREE.MathUtils.clamp(initialDistance, 90, 300);
     if (initialDistance !== clampedDistance) {
       const direction = camera.position.clone().sub(defaultCameraTarget).normalize();
       camera.position.copy(defaultCameraTarget.clone().add(direction.multiplyScalar(clampedDistance)));
