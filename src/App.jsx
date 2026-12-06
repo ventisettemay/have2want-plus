@@ -201,7 +201,7 @@ const ChatPage = ({ currentUser, activeChat, active = false, sponsoredBusinesses
   </div>
 );
 
-const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords, navigateToPage, HOME_INDEX, setVerticalLevel, selectedCountry }) => {
+const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords, navigateToPage, setVerticalLevel, selectedCountry }) => {
   const [showTopBar, setShowTopBar] = useState(true);
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -397,7 +397,6 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
                   <button
                     className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
                     onClick={() => {
-                      navigateToPage(HOME_INDEX);
                       setVerticalLevel(0);
                       // Il PIN rosa DEFIANCE_PULSE apparirà sul Globo
                       toast.success('Vai su HOME → Globo per vedere il PIN rosa', { duration: 2000 });
@@ -436,7 +435,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
       <div id="defiance-pulse-hub-section" className="px-4 py-6">
         <DefiancePulseHub
           isOpen={true}
-          onClose={() => navigateToPage(HOME_INDEX)}
+          onClose={() => setVerticalLevel(0)}
           currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
           onPublishPromo={async (item) => {
             const ok = await publishCreatorPromoToCloud({
@@ -469,7 +468,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   );
 };
 
-const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage, HOME_INDEX }) => (
+const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -490,7 +489,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
 
         <CreativeStudio
           isOpen={true}
-          onClose={() => navigateToPage(HOME_INDEX)}
+          onClose={() => setVerticalLevel(0)}
           currentUserId={currentUser?.id}
           sponsoredBusinesses={sponsoredBusinesses}
           userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
@@ -499,7 +498,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
         <div className="pt-4">
           <BusinessSponsorModal
             isOpen={true}
-            onClose={() => navigateToPage(HOME_INDEX)}
+            onClose={() => setVerticalLevel(0)}
             onAddSponsoredBusiness={(newBiz) => {
               publishShopToCloud(newBiz).then((ok) => {
                 if (ok) {
@@ -552,7 +551,7 @@ const VetrinaPinPage = ({ currentUser, sponsoredBusinesses = [] }) => (
   </div>
 );
 
-const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts = [], navigateToPage, HOME_INDEX }) => (
+const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts = [], navigateToPage }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -570,7 +569,7 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <WorldEmergencyModal
         isOpen={true}
-        onClose={() => navigateToPage(HOME_INDEX)}
+        onClose={() => setVerticalLevel(0)}
         defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
         weatherAlerts={weatherAlerts}
         inline={true}
@@ -579,7 +578,7 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
   </div>
 );
 
-const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k, navigateToPage, HOME_INDEX }) => (
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k, navigateToPage }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
@@ -598,7 +597,7 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
       <div className="max-w-5xl mx-auto space-y-6">
         <ProfileWalletModal
           isOpen={true}
-          onClose={() => navigateToPage(HOME_INDEX)}
+          onClose={() => setVerticalLevel(0)}
           savedCity={savedCity}
           onSaveCity={onSaveCity}
           onOpenPiVerification={onOpenPiVerification}
@@ -609,7 +608,7 @@ const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification,
         <div className="pt-4">
           <PioneerRewardsHubModal
             isOpen={true}
-            onClose={() => navigateToPage(HOME_INDEX)}
+            onClose={() => setVerticalLevel(0)}
             inline={true}
           />
         </div>
@@ -1071,15 +1070,12 @@ function Have2WantPlusMain() {
   // upvoteGuideInCloud è importato da firestoreService.ts (Firestore reale)
 
   const PAGE_ORDER = [
-    // SINISTRA (indici 0-3) - da home verso sinistra: chat → defiance → vetrina_pin → soccorso
+    // 11 pagine in un anello circolare (HOME è separata, non nel carousel)
     { id: 'soccorso', label: 'Soccorso', icon: AlertTriangle, color: '#ef4444', channel: 'EMERGENCY', branch: 'left' },
     { id: 'pubblicita', label: 'Crea Pubblicità', icon: Megaphone, color: '#ffd700', channel: 'CREATOR_ADS', branch: 'left' },
     { id: 'vetrina_pin', label: 'Pubblicità sul Territorio', icon: MapPin, color: '#ffd700', channel: null, branch: 'left' },
     { id: 'defiance', label: 'Defiance Pulse', icon: Film, color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
     { id: 'chat', label: 'Chat & Videochat', icon: MessageSquare, color: '#22c55e', channel: 'CHAT', branch: 'left' },
-    // CENTRO (indice 5)
-    { id: 'home', label: 'HOME', icon: Globe, color: '#00ff66', channel: null, branch: 'center' },
-    // DESTRA (indici 6-10)
     { id: 'marketplace', label: 'Marketplace Interno', icon: ShoppingBag, color: '#a855f7', channel: 'SUPERMARKET', branch: 'right' },
     { id: 'market_esterni', label: 'Marketplace Esterno', icon: ExternalLink, color: '#f97316', channel: 'EXTERNAL', branch: 'right' },
     { id: 'km0', label: 'Km 0', icon: TreePine, color: '#10b981', channel: 'KMZERO', branch: 'right' },
@@ -1087,11 +1083,10 @@ function Have2WantPlusMain() {
     { id: 'supply_compare', label: 'Confronta & Risparmia', icon: Building2, color: '#14b8a6', channel: 'SUPPLY_COMPARE', branch: 'right' },
     { id: 'profilo', label: 'Profilo & Wallet', icon: Wallet, color: '#10b981', channel: 'PROFILE', branch: 'right' },
   ];
-
-  const HOME_INDEX = 5;
+  // HOME è separata dal carousel - gestita tramite verticalLevel
   // Percorso di navigazione Meteo (Livello 3): il PIN/destinazione selezionato sulla mappa WEATHER alimenta i dati meteo
   const METEO_NAV = 3;
-  const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
+  const [currentPageIndex, setCurrentPageIndex] = useState(0); // Partiamo dalla prima pagina (Soccorso)
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
   /** @type {{ lat: number; lng: number } | null} */
   const [targetCoords, setTargetCoords] = useState(null);
@@ -1349,7 +1344,7 @@ function Have2WantPlusMain() {
       countryName: place.countryName || place.name || '',
       countryCode: place.countryCode || 'GLOBAL',
     });
-    setCurrentPageIndex(HOME_INDEX);
+    setCurrentPageIndex(0);
     setVerticalLevel(METEO_NAV);
   };
 
@@ -1399,9 +1394,9 @@ function Have2WantPlusMain() {
 
   useEffect(() => {
     if (scrollContainerRef.current) {
-      const targetElement = scrollContainerRef.current.children[HOME_INDEX];
+      const targetElement = scrollContainerRef.current.children[0];
       if (targetElement) {
-        // Forza lo scroll immediato e preciso all'elemento Home
+        // Forza lo scroll immediato e preciso al primo elemento del carousel
         targetElement.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'start' });
       }
     }
@@ -1481,8 +1476,8 @@ function Have2WantPlusMain() {
       const absDeltaX = Math.abs(deltaX);
       const absDeltaY = Math.abs(deltaY);
 
-      // Su Home: priorità allo swipe verticale (più sensibile)
-      if (currentPageIndex === HOME_INDEX && absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
+      // Su Home: priorità allo swipe verticale (più sensibile) - HOME è verticalLevel 0
+      if (verticalLevel === 0 && absDeltaY > verticalSwipeThreshold && absDeltaY > absDeltaX * 1.0) {
         lastSwipeTimeRef.current = now;
         if (deltaY < 0 && verticalLevel < 3) {
           // Swipe SU su Home -> avanza livello verticale (0→1→2→3)
@@ -1816,7 +1811,6 @@ function Have2WantPlusMain() {
       countryCode: listing.countryCode || 'GLOBAL',
     });
     setVerticalLevel(1);
-    setCurrentPageIndex(HOME_INDEX);
     try {
       sessionStorage.setItem('pendingRoute', JSON.stringify({
         destLat: targetLat,
@@ -1914,16 +1908,17 @@ function Have2WantPlusMain() {
   };
 
   const renderPage = (index) => {
-    const goHome = () => goToPage(HOME_INDEX);
-    const goBack = () => goToPage(index < HOME_INDEX ? index + 1 : index - 1);
+    const goHome = () => { setVerticalLevel(0); setCurrentPageIndex(index); };
+    const goBack = () => { setVerticalLevel(0); setCurrentPageIndex(index); };
     const shell = (node) => (
       <PageShell onBack={goBack} onHome={goHome} active={index === currentPageIndex}>{node}</PageShell>
     );
 
     switch (index) {
-      case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} navigateToPage={navigateToPage} HOME_INDEX={HOME_INDEX} />);
-      case 1: return shell(<VetrinaPinPage currentUser={user} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 2: return shell(<DefiancePage
+      case 0: return shell(<SoccorsoPage selectedCountry={selectedCountry} sponsoredBusinesses={sponsoredBusinesses} weatherAlerts={weatherAlerts} navigateToPage={navigateToPage} />);
+      case 1: return shell(<PubblicitaPage currentUser={user} selectedCountry={selectedCountry} publishShopToCloud={publishShopToCloud} setSponsoredBusinesses={setSponsoredBusinesses} sponsoredBusinesses={sponsoredBusinesses} targetCoords={targetCoords} navigateToPage={navigateToPage} />);
+      case 2: return shell(<VetrinaPinPage currentUser={user} sponsoredBusinesses={sponsoredBusinesses} />);
+      case 3: return shell(<DefiancePage
         currentUser={user}
         publishCreatorPromoToCloud={publishCreatorPromoToCloud}
         setCreatorPromos={setCreatorPromos}
@@ -1931,47 +1926,10 @@ function Have2WantPlusMain() {
         sponsoredBusinesses={sponsoredBusinesses}
         targetCoords={targetCoords}
         navigateToPage={navigateToPage}
-        HOME_INDEX={HOME_INDEX}
         setVerticalLevel={setVerticalLevel}
         selectedCountry={selectedCountry}
       />);
-      case 3: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
-      case 3: return <HomePage
-        listings={listings}
-        currentUser={user}
-        activeFilter={activeFilter}
-        setActiveFilter={setActiveFilter}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        resetWorldCount={resetWorldCount}
-        handleResetToWorld={handleResetToWorld}
-        focusItalyCount={focusItalyCount}
-        selectedCountry={selectedCountry}
-        setSelectedCountry={setSelectedCountry}
-        countrySelectCount={countrySelectCount}
-        openPiHubCount={openPiHubCount}
-        openAdModalCount={openAdModalCount}
-        openVoiceChatCount={openVoiceChatCount}
-        isDiscreetMode={isDiscreetMode}
-        handleToggleDiscreetMode={handleToggleDiscreetMode}
-        proximityPreference={proximityPreference}
-        setProximityPreference={setProximityPreference}
-        handleTriggerHandshake={handleTriggerHandshake}
-        handleBuildingSelect={handleBuildingSelect}
-        handleOpenAdHub={handleOpenAdHub}
-        setShowTutorModal={setShowTutorModal}
-        activeSatelliteChannel={activeSatelliteChannel}
-        setActiveSatelliteChannel={setActiveSatelliteChannel}
-        focusedSatelliteId={focusedSatelliteId}
-        setFocusedSatelliteId={setFocusedSatelliteId}
-        focusSatelliteTrigger={focusSatelliteTrigger}
-        setFocusSatelliteTrigger={setFocusSatelliteTrigger}
-        setShowCreateModal={setShowCreateModal}
-        globeAction={globeAction}
-        sponsoredBusinesses={sponsoredBusinesses}
-      />;
+      case 4: return shell(<ChatPage currentUser={user} activeChat={activeChat} active={index === currentPageIndex} sponsoredBusinesses={sponsoredBusinesses} />);
       case 5: return shell(<MarketplacePage
         listings={listings}
         currentUser={user}
@@ -1998,7 +1956,8 @@ function Have2WantPlusMain() {
         sponsoredBusinesses={sponsoredBusinesses}
       />);
       case 8: return shell(<ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />);
-      case 9: return shell(<ProfiloPage
+      case 9: return shell(<SupplyCompareHub onBack={() => setVerticalLevel(0)} currentUser={user} />);
+      case 10: return shell(<ProfiloPage
         currentUser={user}
         savedCity={savedCity}
         onSaveCity={onSaveCity}
@@ -2010,7 +1969,6 @@ function Have2WantPlusMain() {
         sponsoredBusinesses={sponsoredBusinesses}
         t={t}
         navigateToPage={navigateToPage}
-        HOME_INDEX={HOME_INDEX}
       />);
       default: return null;
     }
@@ -2033,7 +1991,51 @@ function Have2WantPlusMain() {
       data-vertical-level={verticalLevel}
       className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
     >
-      {/* Container orizzontale scrollabile (11 pagine) */}
+      {/* Globo 3D persistente - base layer (HOME/GEO/METEO) */}
+      {/* Un'unica istanza che cambia modalità in base a verticalLevel */}
+      <div className="absolute inset-0 z-10" style={{ pointerEvents: verticalLevel === 0 ? 'auto' : 'none' }}>
+        <MapView3DContainer
+          ref={globeRef}
+          hideOverlayBars={true}
+          globeAction={globeAction}
+          listings={listings}
+          currentProfile={user}
+          filter={activeFilter}
+          searchQuery={searchQuery}
+          viewMode="GLOBO"
+          onViewModeChange={setViewMode}
+          onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+          resetWorldTrigger={resetWorldCount}
+          onResetToWorld={handleResetToWorld}
+          focusItalyTrigger={focusItalyCount}
+          selectedCountryId={selectedCountry?.id || null}
+          countrySelectTrigger={countrySelectCount}
+          onSelectCountry={setSelectedCountry}
+          openPiHubTrigger={openPiHubCount}
+          openAdModalTrigger={openAdModalCount}
+          openVoiceChatTrigger={openVoiceChatCount}
+          isDiscreetMode={isDiscreetMode}
+          onToggleDiscreetMode={handleToggleDiscreetMode}
+          proximityPreference={proximityPreference}
+          onProximityPreferenceChange={setProximityPreference}
+          onTriggerHandshake={handleTriggerHandshake}
+          onSelectListing={handleBuildingSelect}
+          onOpenAdHub={handleOpenAdHub}
+          onOpenCreateListing={() => setShowCreateModal(true)}
+          onOpenGuides={() => setShowGuides(true)}
+          onOpenTutor={() => setShowTutorModal(true)}
+          activeSatelliteChannel={verticalLevel === 3 ? 'WEATHER' : activeSatelliteChannel}
+          onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+          focusedSatelliteId={focusedSatelliteId}
+          focusSatelliteTrigger={focusSatelliteTrigger}
+          initialGlobeSubMode={verticalLevel === 1 ? 'GEO' : '3D'}
+          isActiveLevel={verticalLevel === 0 || verticalLevel === 1 || verticalLevel === 3}
+          onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
+          onLocationChange={verticalLevel === 3 ? handleMeteoNav : null}
+        />
+      </div>
+
+      {/* Container orizzontale scrollabile (11 pagine) - sovrapposto al globo */}
       <div
         ref={scrollContainerRef}
         className="flex flex-row gap-0 flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory overscroll-none"
@@ -2115,53 +2117,23 @@ function Have2WantPlusMain() {
       )}
 
       {/* Colonna verticale sopra la Home: 1° livello GEO, 2° livello MAPPA, 3° livello METEO */}
+      {/* Il globo 3D è ora nel base layer persistente - qui solo UI overlay per GEO e METEO */}
       {verticalLevel > 0 && (
         <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
           {verticalLevel === 1 && (
             <div className="absolute inset-0 z-50 transition-opacity duration-300">
               {PageShell({
                 onBack: goVerticalDown,
-                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); setCurrentPageIndex(HOME_INDEX); if (scrollContainerRef.current) { const _c = scrollContainerRef.current; const _ch = _c.children[HOME_INDEX]; _c.scrollLeft = _ch ? _ch.offsetLeft : HOME_INDEX * _c.clientWidth; } },
+                onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); },
                 active: true,
                 children: (
-                  <MapView3DContainer
-                    ref={globeRef}
-                    hideOverlayBars={true}
-                    globeAction={globeAction}
-                    listings={listings}
-                    currentProfile={user}
-                    filter={activeFilter}
-                    searchQuery={searchQuery}
-                    viewMode="GLOBO"
-                    onViewModeChange={setViewMode}
-                    onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-                    resetWorldTrigger={resetWorldCount}
-                    onResetToWorld={handleResetToWorld}
-                    focusItalyTrigger={focusItalyCount}
-                    selectedCountryId={selectedCountry?.id || null}
-                    countrySelectTrigger={countrySelectCount}
-                    onSelectCountry={setSelectedCountry}
-                    openPiHubTrigger={openPiHubCount}
-                    openAdModalTrigger={openAdModalCount}
-                    openVoiceChatTrigger={openVoiceChatCount}
-                    isDiscreetMode={isDiscreetMode}
-                    onToggleDiscreetMode={handleToggleDiscreetMode}
-                    proximityPreference={proximityPreference}
-                    onProximityPreferenceChange={setProximityPreference}
-                    onTriggerHandshake={handleTriggerHandshake}
-                    onSelectListing={handleBuildingSelect}
-                    onOpenAdHub={handleOpenAdHub}
-                    onOpenCreateListing={() => setShowCreateModal(true)}
-                    onOpenGuides={() => setShowGuides(true)}
-                    onOpenTutor={() => setShowTutorModal(true)}
-                    activeSatelliteChannel={activeSatelliteChannel}
-                    onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-                    focusedSatelliteId={focusedSatelliteId}
-                    focusSatelliteTrigger={focusSatelliteTrigger}
-                    initialGlobeSubMode="GEO"
-                    isActiveLevel={verticalLevel === 1}
-                    onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
-                  />
+                  <div className="flex-1 h-full flex flex-col">
+                    {/* GEO UI overlay - il globo è nel base layer con initialGlobeSubMode="GEO" */}
+                    <div className="p-4 flex items-center justify-between">
+                      <h2 className="text-xl font-black text-white">🗺️ Modalità Geopolitica</h2>
+                      <p className="text-sm text-white/70">Confini e territori visibili</p>
+                    </div>
+                  </div>
                 ),
               })}
             </div>
@@ -2170,7 +2142,7 @@ function Have2WantPlusMain() {
             <div data-vertical-level={verticalLevel} className="absolute inset-0 z-45">
               <PageShell
                 onBack={() => setVerticalLevel(1)}
-                onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
+                onHome={() => { setVerticalLevel(0); }}
                 active={true}
               >
                 <Urbano3D
@@ -2218,48 +2190,16 @@ function Have2WantPlusMain() {
             <div data-vertical-level={verticalLevel} className="absolute inset-0 z-40">
               <PageShell
                 onBack={() => setVerticalLevel(2)}
-                onHome={() => { setVerticalLevel(0); goToPage(HOME_INDEX); }}
+                onHome={() => { setVerticalLevel(0); }}
                 active={true}
               >
-                <MapView3DContainer
-                  ref={globeRef}
-                  hideOverlayBars={true}
-                  globeAction={globeAction}
-                  listings={listings}
-                  currentProfile={user}
-                  filter={activeFilter}
-                  searchQuery={searchQuery}
-                  viewMode="GLOBO"
-                  onViewModeChange={setViewMode}
-                  onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-                  resetWorldTrigger={resetWorldCount}
-                  onResetToWorld={handleResetToWorld}
-                  focusItalyTrigger={focusItalyCount}
-                  selectedCountryId={selectedCountry?.id || null}
-                  countrySelectTrigger={countrySelectCount}
-                  onSelectCountry={setSelectedCountry}
-                  openPiHubTrigger={openPiHubCount}
-                  openAdModalTrigger={openAdModalCount}
-                  openVoiceChatTrigger={openVoiceChatCount}
-                  isDiscreetMode={isDiscreetMode}
-                  onToggleDiscreetMode={handleToggleDiscreetMode}
-                  proximityPreference={proximityPreference}
-                  onProximityPreferenceChange={setProximityPreference}
-                  onTriggerHandshake={handleTriggerHandshake}
-                  onSelectListing={handleBuildingSelect}
-                  onOpenAdHub={handleOpenAdHub}
-                  onOpenCreateListing={() => setShowCreateModal(true)}
-                  onOpenGuides={() => setShowGuides(true)}
-                  onOpenTutor={() => setShowTutorModal(true)}
-                  activeSatelliteChannel="WEATHER"
-                  onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-                  focusedSatelliteId={focusedSatelliteId}
-                  focusSatelliteTrigger={focusSatelliteTrigger}
-                  initialGlobeSubMode="3D"
-                  isActiveLevel={verticalLevel === 3}
-                  onLocationChange={handleMeteoNav}
-                  onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
-                />
+                <div className="flex-1 h-full flex flex-col">
+                  {/* METEO UI overlay - il globo è nel base layer con activeSatelliteChannel="WEATHER" */}
+                  <div className="p-4 flex items-center justify-between">
+                    <h2 className="text-xl font-black text-white">🌦️ Modalità Meteo</h2>
+                    <p className="text-sm text-white/70">Satellite METEOSAT-3G attivo</p>
+                  </div>
+                </div>
               </PageShell>
             </div>
           )}
@@ -2268,32 +2208,25 @@ function Have2WantPlusMain() {
 
       {/* Navigazione unificata: menu flottante + X auto-hide */}
       {(() => {
-        const isHome = currentPageIndex === HOME_INDEX;
+        const isHome = verticalLevel === 0;
         const goHomeGlobal = () => {
           setActiveSatelliteChannel(null);
-          setCurrentPageIndex(HOME_INDEX);
           setVerticalLevel(0);
           setShowCreateModal(false);
-          if (scrollContainerRef.current) {
-            const c = scrollContainerRef.current;
-            const ch = c.children[HOME_INDEX];
-            c.scrollLeft = ch ? ch.offsetLeft : HOME_INDEX * c.clientWidth;
-          }
         };
         const goBackGlobal = () => {
-          if (currentPageIndex < HOME_INDEX) navigateToPage(currentPageIndex + 1);
-          else if (currentPageIndex > HOME_INDEX) navigateToPage(currentPageIndex - 1);
-          else {
-            setActiveSatelliteChannel(null);
-            setVerticalLevel((v) => Math.max(0, v - 1));
+          if (verticalLevel > 0) {
+            setVerticalLevel(0);
+          } else {
+            navigateToPage((currentPageIndex - 1 + PAGE_ORDER.length) % PAGE_ORDER.length);
           }
         };
         const menuActions = [
           { id: 'publish', label: t('nav.publish'), icon: <Plus className="w-5 h-5" />, accent: '#00ff66', onClick: () => setShowCreateModal(true) },
           { id: 'back', label: t('nav.back'), icon: <ArrowLeft className="w-5 h-5" />, onClick: goBackGlobal },
           { id: 'home', label: t('nav.home'), icon: <Globe className="w-5 h-5" />, accent: '#00ff66', onClick: goHomeGlobal },
-          { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(2); } },
-          { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setCurrentPageIndex(HOME_INDEX); setVerticalLevel(3); } },
+          { id: 'mappa', label: t('nav.map'), icon: <Map className="w-5 h-5" />, accent: '#06b6d4', onClick: () => { setVerticalLevel(2); } },
+          { id: 'meteo', label: t('nav.weather'), icon: <CloudSun className="w-5 h-5" />, accent: '#38bdf8', onClick: () => { setVerticalLevel(3); } },
           { id: 'tutor', label: 'Guida App', icon: <BookOpen className="w-5 h-5" />, onClick: () => setShowTutorModal(true) },
           { id: 'theme', label: resolvedTheme === 'dark' ? t('nav.theme_light') : t('nav.theme_dark'), icon: resolvedTheme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />, onClick: toggleTheme },
           { id: 'lang', label: t('nav.language'), icon: <Languages className="w-5 h-5" />, accent: '#a855f7', onClick: () => setShowLangModal(true) },
@@ -2524,8 +2457,8 @@ function Have2WantPlusMain() {
         />
       )}
 
-      {/* AutoTutor Pill - nascosto nella Home, visibile nelle altre pagine */}
-      {currentPageIndex !== HOME_INDEX || verticalLevel > 0 ? (
+      {/* AutoTutor Pill - nascosto nella Home (verticalLevel 0), visibile nelle altre pagine */}
+      {verticalLevel > 0 ? (
         <AutoTutorPill
           currentView={viewMode}
           isClassicMode={isClassicMode}
