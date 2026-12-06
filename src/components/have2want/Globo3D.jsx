@@ -649,14 +649,14 @@ const Globo3D = forwardRef(({
     const isInitialPortrait = width < height;
     // Allontana la telecamera su schermo verticale così il Globo (raggio 60) e i satelliti orbitali
     // (raggio fino a ~100 = 60 * 1.66) stanno interi dentro i bordi dello schermo senza tagli.
-    const initialMobileRatio = isInitialPortrait ? Math.max(1.8, (height / width) * 0.9) : 1.0;
+    const initialMobileRatio = isInitialPortrait ? Math.max(2.2, (height / width) * 1.0) : 1.3;
     // Puntamento leggermente abbassato sul target (0, -8, 0) o sollevamento camera per mostrare il globo alto e chiaro
-    const defaultCameraPos = new THREE.Vector3(20, 36, 180 * initialMobileRatio);
+    const defaultCameraPos = new THREE.Vector3(20, 36, 220 * initialMobileRatio);
     const defaultCameraTarget = new THREE.Vector3(0, -6, 0);
     camera.position.copy(defaultCameraPos);
     // Assicura che la distanza iniziale sia dentro i limiti dei controlli
     const initialDistance = camera.position.distanceTo(defaultCameraTarget);
-    const clampedDistance = THREE.MathUtils.clamp(initialDistance, 90, 300);
+    const clampedDistance = THREE.MathUtils.clamp(initialDistance, 100, 400);
     if (initialDistance !== clampedDistance) {
       const direction = camera.position.clone().sub(defaultCameraTarget).normalize();
       camera.position.copy(defaultCameraTarget.clone().add(direction.multiplyScalar(clampedDistance)));
@@ -680,7 +680,7 @@ const Globo3D = forwardRef(({
     controls.dampingFactor = 0.05; // Frena dolcemente, previene scivolamenti o oscillazioni eccessive
     controls.rotateSpeed = 0.35; // Risposta controllata, fluida e precisa senza scatti repentini
     controls.minDistance = 90; // Mantiene sempre la Terra nitida evitando texture sfocate su zoom ravvicinato
-    controls.maxDistance = 300; // Vista panoramica macro - aumentato per far stare il globo su schermi piccoli
+    controls.maxDistance = 400; // Vista panoramica macro - aumentato per far stare il globo su schermi piccoli
     controls.zoomSpeed = 1.25; // Zoom touch/pinch e rotella reattivo ed immediato
     controls.enablePan = false;
     controls.update();
