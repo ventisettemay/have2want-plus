@@ -1305,6 +1305,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
   useEffect(() => {
     const c = scrollContainerRef.current;
     if (!c) return;
+
     const syncIndex = (i) => {
       // Update DOM classes directly - try ref first, fallback to querySelector
       for (let idx = 0; idx <= 10; idx++) {
@@ -1321,29 +1322,27 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
       flushSync(() => setCurrentPageIndex(prev => prev === i ? prev : i));
     };
 
-    // Continuous polling - runs always to catch any scroll position changes (including CDP swipes)
-    let pollInterval = setInterval(() => {
+    const syncIndexFromScroll = () => {
       const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
       syncIndex(i);
-    }, 1);
+    };
 
     const handleScroll = () => {
-      const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
-      syncIndex(i);
+      syncIndexFromScroll();
     };
+
     const handleScrollEnd = () => {
-      const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
       requestAnimationFrame(() => {
-        syncIndex(i);
+        syncIndexFromScroll();
       });
     };
+
     c.addEventListener('scroll', handleScroll, { passive: true });
     c.addEventListener('scrollend', handleScrollEnd, { passive: true });
 
     return () => {
       c.removeEventListener('scroll', handleScroll);
       c.removeEventListener('scrollend', handleScrollEnd);
-      clearInterval(pollInterval);
     };
   }, []);
 
