@@ -315,15 +315,15 @@ function blockIntegration() {
   const verifyLinked = verifyScript.includes('guard-check.mjs') || verifyScript.includes('node scripts/guard-check.mjs');
   
   if (!buildLinked) {
-    classifyAndRecord('package.json', 0, 0, 'INTEGRAZIONE', 'script "build" non collegato a scripts/guard-check.mjs', `trovato: ${buildScript || '(assente)'}`);
+    classifyAndRecord('package.json', 8, 1, 'INTEGRAZIONE', 'script "build" non collegato a scripts/guard-check.mjs', `trovato: ${buildScript || '(assente)'}`);
   } else ok('script "build" collegato a guard-check.mjs');
   
   if (!prebuildLinked) {
-    classifyAndRecord('package.json', 0, 0, 'INTEGRAZIONE', 'script "prebuild" non collegato a scripts/guard-check.mjs', `trovato: ${prebuildScript || '(assente)'}`);
+    classifyAndRecord('package.json', 8, 1, 'INTEGRAZIONE', 'script "prebuild" non collegato a scripts/guard-check.mjs', `trovato: ${prebuildScript || '(assente)'}`);
   } else ok('script "prebuild" collegato a guard-check.mjs');
   
   if (!verifyLinked) {
-    classifyAndRecord('package.json', 0, 0, 'INTEGRAZIONE', 'script "verify:1.1" non collegato a scripts/guard-check.mjs', `trovato: ${verifyScript || '(assente)'}`);
+    classifyAndRecord('package.json', 8, 1, 'INTEGRAZIONE', 'script "verify:1.1" non collegato a scripts/guard-check.mjs', `trovato: ${verifyScript || '(assente)'}`);
   } else ok('script "verify:1.1" collegato a guard-check.mjs');
 
   const hookPath = path.join(ROOT, '.githooks', 'pre-push');
