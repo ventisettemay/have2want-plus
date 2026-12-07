@@ -553,10 +553,14 @@ function blockStatic(files) {
 function findFunctionScope(lines, startLine1) {
   const idx = startLine1 - 1;
   let funcStart = -1;
-  let braceDepth = 0;
+  // Improved regex to match: function decl, const fn = function(), const fn = async function(), arrow fn
+  const fnPattern = /(?:^|\s)(?:function\s+\w+\s*\(|const\s+\w+\s*=\s*function\s*\(|const\s+\w+\s*=\s*async\s*function\s*\(|const\s+\w+\s*=\s*\(|let\s+\w+\s*=\s*\(|var\s+\w+\s*=\s*\(|\w+\s*:\s*function\s*\(|=>\s*\()/.test(l);
   for (let i = idx; i >= 0; i--) {
-    const l = lines[i];
-    if (/\b(function\s+\w*\s*\(|const\s+\w+\s*=\s*\(|const\s+\w+\s*=\s*async\s*\(|let\s+\w+\s*=\s*\(|var\s+\w+\s*=\s*\(|\w+\s*:\s*function\s*\(|=>\s*\{)/.test(l)) {
+    const l = lines[i].trim();
+    if (l === '') continue;
+    // Skip lines that are clearly not function declarations
+    if (/^\/\//.test(l) || /^\/\*/.test(l)) continue;
+    if (fnPattern.test(l)) {
       funcStart = i;
       break;
     }
