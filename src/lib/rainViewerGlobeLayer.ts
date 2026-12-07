@@ -165,7 +165,7 @@ async function projectLayerTiles(
 
     const loaded = await loadTilesBatched(tileQueue);
     const grid: (HTMLImageElement | null)[][] = Array.from({ length: n }, () => Array(n).fill(null));
-    let layerCount = 0;
+    const layerCount = 0;
     loaded.forEach(({ tx, ty, img }) => {
       if (img) {
         grid[tx][ty] = img;
@@ -308,7 +308,7 @@ export function createRadarAnimationController(
   let currentIndex = 0;
   let isPlaying = false;
   let animationInterval: ReturnType<typeof setInterval> | null = null;
-  let isDisposed = false;
+  const isDisposed = false;
 
   const loadFrames = async () => {
     const data = await getRainViewerRadarData();

@@ -337,8 +337,8 @@ export function buildEngineeredSpacecraft(
     roughness: 0.1,
   });
 
-  let leftBeaconPos = new THREE.Vector3(-6, 0, 0);
-  let rightBeaconPos = new THREE.Vector3(6, 0, 0);
+  const leftBeaconPos = new THREE.Vector3(-6, 0, 0);
+  const rightBeaconPos = new THREE.Vector3(6, 0, 0);
 
   switch (sat.id) {
     // -------------------------------------------------------------------------
