@@ -253,5 +253,20 @@
     "details": {
       "test": true
     }
+  },
+  {
+    "id": "mxdwgco1-e4c0cdad",
+    "timestamp": 1796685998114,
+    "action": "test_action",
+    "userId": "user_audit",
+    "role": "advertiser",
+    "ip": "1.2.3.4",
+    "path": "/api/ads/test",
+    "method": "POST",
+    "status": 200,
+    "success": true,
+    "details": {
+      "test": true
+    }
   }
 ]
