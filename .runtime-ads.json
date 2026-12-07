@@ -1,18 +1,18 @@
 {
   "campaigns": {},
   "creatives": {
-    "creative_link_1796685998100": {
-      "id": "creative_link_1796685998100",
+    "creative_link_1796686886477": {
+      "id": "creative_link_1796686886477",
       "campaignId": "camp_link",
       "type": "banner",
       "title": "Creative linkata",
       "fileUrl": "/ads/creative.png",
       "format": "png",
       "status": "approved",
-      "updatedAt": 1796685998100
+      "updatedAt": 1796686886478
     },
-    "creative_pending_1796685998101": {
-      "id": "creative_pending_1796685998101",
+    "creative_pending_1796686886478": {
+      "id": "creative_pending_1796686886478",
       "campaignId": "camp_link2",
       "type": "banner",
       "title": "Creative pendente"
@@ -26,12 +26,12 @@
     "user_test_rl": {
       "key": "user_test_rl",
       "count": 10,
-      "windowStart": 1796685998108
+      "windowStart": 1796686886485
     },
-    "rl_test_1796685998109": {
-      "key": "rl_test_1796685998109",
+    "rl_test_1796686886486": {
+      "key": "rl_test_1796686886486",
       "count": 70,
-      "windowStart": 1796685998109
+      "windowStart": 1796686886486
     }
   }
 }
