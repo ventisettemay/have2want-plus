@@ -57,11 +57,10 @@ const geoOk = (c) => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lng) &&
 
 import { subscribeToCloudListings, publishShopToCloud, publishCreatorPromoToCloud, saveGuideToCloud, upvoteGuideInCloud } from '@/lib/firestoreService';
 
-import LiveWeatherModal from '@/components/have2want/LiveWeatherModal';
 import { AdBannerSlot } from '@/components/ads/AdBannerSlot';
 import { AffiliateMarket } from '@/components/have2want/AffiliateMarket';
 import { ActionFlowAirdrops } from '@/components/have2want/ActionFlowAirdrops';
-import { captureArrivalChannel, getSubId, isPiBrowser, openInPiBrowser } from '@/lib/channelTracking';
+import { captureArrivalChannel, getSubId, isPiBrowser } from '@/lib/channelTracking';
 import { createChat } from '@/lib/chatApi';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { ThemeProvider, useTheme } from '@/lib/ThemeContext';
@@ -111,75 +110,7 @@ import {
   RotateCw,
 } from 'lucide-react';
 
-const MASTER_SPEC_DOCUMENT = `# HAVE2WANT PLUS — MANIFESTO & SPECIFICHE TECNICHE COMPLETE
-Denominazione Ufficiale: HAVE2WANT PLUS
-Ideatore e Paternità: brandoriginalword@gmail.com
-Slogan Identitario: \"Molto di più di una bacheca: L'Ecosistema P2P Territoriale & Pi Network\"
-Flusso Fondamentale: WHAT YOU HAVE → WHAT YOU WANT
-
-## IL MANIFESTO: PERCHÉ PLUS? (I 5 PILASTRI FONDAMENTALI)
-1. NON UNA BACHECA, MA IL TUO TERRITORIO 3D
-   Non una lista fredda di annunci: vedi il tuo quartiere, la tua città e il mondo in 3D con ciò che accade realmente intorno a te (Globo astronomico, Urbano 3D, botteghe locali).
-
-2. RECIPROCITÀ UMANA INTEGRALE (Cosa Ho ➔ Cosa Cerco)
-   Non solo compravendita: scambio diretto di beni inutilizzati, attrezzi, libri, competenze artigiane, passaggi in auto (carpooling) e tempo condiviso.
-
-3. ZERO BANCHE & ECONOMIA PI NETWORK (π)
-   Libertà totale da commissioni parassitarie e costi di transazione tradizionali: scambi P2P diretti a costo zero o valorizzati tramite la criptovaluta sociale Pi Network.
-
-4. SALVAVATUTTO & MEMORIA COLLETTIVA
-   Rigenerare anziché gettare. Guide pratiche comunitarie di autoproduzione, riparazione, ecologia applicata e conservazione dei saperi artigiani locali.
-
-5. SICUREZZA REALE & GEOPRIVACY ASSOLUTA
-   Nessun indirizzo privato esposto (sfocatura centroide protetto ~2.5km). Punti d'incontro pubblici certificati, firma della Conferma di Acquisto e codice PIN a 4 cifre per la massima serenità.
-
----\nSpecifiche Moduli di Sicurezza e Privacy:\n- geoPrivacy: Posizionamento su centroide comunale (~2.5km) in Modalità Discreta.\n- Visibility Manager: Filtro moderazione integrato + preferenze di vicinanza (Near You / Community / Everywhere).\n- Conferma di Acquisto: Accordo sicuro e riservato con protocollo crittografico, PIN e conferma dal vivo.`;
-
-// ============================================================================
-// COMPONENTI PAGINA A LIVELLO SUPERIORE (estritti da Have2WantPlusMain)
-// Corpi identici all'originale, solo aggiunta di props esatte per stabilità React.
-// ============================================================================
-
-const MeteoPage = ({ selectedCountry, targetCoords, sponsoredBusinesses = [], onAlertToEmergency }) => (
-  <div className="w-full h-full flex flex-col min-h-screen bg-sky-50 dark:bg-sky-950/20">
-    <div className="relative shrink-0 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-sky-500/20 text-sky-600 dark:text-sky-400">
-            <CloudSun className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Meteo Live</h1>
-            <p className="text-sm text-sky-600/80 dark:text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">🌤️ Previsioni 14 giorni</span>
-          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">🌧️ Radar precipitazioni</span>
-          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">🌊 Meteo marino</span>
-          <span className="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">⚠️ Allerte</span>
-        </div>
-      </div>
-    </div>
-    <div className="flex-1 overflow-y-auto px-4 py-6">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <div className="p-4 rounded-2xl bg-sky-100 dark:bg-sky-900/30 border border-sky-300 dark:border-sky-700">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
-          <p className="text-sky-700 dark:text-sky-300">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale, radar precipitazioni, vento, mare e allerte per quella zona.</p>
-        </div>
-        <LiveWeatherModal
-          inline
-          place={targetCoords && isValidCoord(targetCoords.lat, targetCoords.lng) ? { name: selectedCountry?.capital || selectedCountry?.name || 'Destinazione', countryName: selectedCountry?.name || 'Mondo', lat: targetCoords.lat, lng: targetCoords.lng, timezone: selectedCountry?.timezone || 'UTC' } : selectedCountry ? { name: selectedCountry.name, countryName: selectedCountry.name, lat: selectedCountry.lat, lng: selectedCountry.lng, timezone: selectedCountry.timezone || 'UTC' } : null}
-          country={selectedCountry || null}
-          weatherEffectsEnabled={true}
-          onAlertToEmergency={onAlertToEmergency}
-        />
-      </div>
-    </div>
-  </div>
-);
-
-const ChatPage = ({ currentUser, activeChat, active = false, sponsoredBusinesses = [] }) => (
+const ChatPage = ({ currentUser, activeChat, active = false }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-green-50 dark:bg-green-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
       <div className="max-w-5xl mx-auto">
