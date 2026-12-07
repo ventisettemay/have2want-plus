@@ -1120,8 +1120,8 @@ function Have2WantPlusMain() {
   // Riferimenti diretti agli elementi pagina per aggiornamento class sincrono (guard-check)
   const pageElementsRef = useRef([]);
 
-  // Sync DOM classes for guard-check
-  useEffect(() => {
+  // Sync DOM classes for guard-check - useLayoutEffect for synchronous DOM updates
+  useLayoutEffect(() => {
     pageElementsRef.current.forEach((el, i) => {
       if (!el) return;
       if (i === currentPageIndex) {
@@ -1191,10 +1191,21 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
     }
   }
 
-  // flushSync forces synchronous state update; useLayoutEffect syncs DOM classes
+  // flushSync forces synchronous state update AND DOM class updates
   flushSync(() => {
     setCurrentPageIndex(targetIndex);
     setVerticalLevel(0);
+    // Sync DOM classes immediately for guard check
+    pageElementsRef.current.forEach((el, i) => {
+      if (!el) return;
+      if (i === targetIndex) {
+        el.classList.add('pointer-events-auto', 'z-20');
+        el.classList.remove('invisible', 'pointer-events-none');
+      } else {
+        el.classList.add('invisible', 'pointer-events-none');
+        el.classList.remove('pointer-events-auto', 'z-20');
+      }
+    });
   });
   const page = PAGE_ORDER[targetIndex];
   if (page.channel) {
@@ -1203,7 +1214,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
     setActiveSatelliteChannel(null);
   }
 
-  // 2. Scroll istantaneo per triggerare syncPageFromScroll sincronamente
+  // Scroll istantaneo per triggerare syncPageFromScroll sincronamente
   const el = scrollContainerRef.current;
   if (!el) return;
 
