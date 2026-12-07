@@ -462,7 +462,7 @@ function blockStatic(files) {
           execSync(
             `npx eslint --no-config-lookup --no-inline-config ` +
             `--parser @typescript-eslint/parser --plugin @typescript-eslint/eslint-plugin ` +
-            `--parser-options ecmaVersion:2022,sourceType:${run.sourceType} ` +
+            `--parser-options ecmaVersion:2022,sourceType:${run.sourceType},ecmaFeatures:{jsx:true} ` +
             `--global ${run.globals} ` +
             `--rule 'no-undef: error' --rule '@typescript-eslint/no-unused-vars: error' --rule 'no-unused-vars: off' ` +
             `--ext ${group.map(f => f.ext.replace('.', '')).join(',')} ${fileList}`,
