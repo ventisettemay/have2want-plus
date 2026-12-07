@@ -309,6 +309,7 @@ const MapView3DContainer = forwardRef(({
   initialGlobeSubMode = '3D',
   isActiveLevel = true,
   onLocationChange = null,
+  verticalLevel = 0,
 }, ref) => {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -318,7 +319,13 @@ const MapView3DContainer = forwardRef(({
   };
 
   // Sottomodalità per il Globo: '3D' (Fotografico) o 'GEO' (Geopolitico)
+  // Si sincronizza con verticalLevel: 0=3D, 1=GEO, 3=3D+WEATHER
   const [globeSubMode, setGlobeSubMode] = useState(initialGlobeSubMode);
+
+  useEffect(() => {
+    if (verticalLevel === 1) setGlobeSubMode('GEO');
+    else setGlobeSubMode('3D');
+  }, [verticalLevel]);
 
   // Dissolvenza fluida quando si attiva/disattiva la modalità GEO (Meteo escluso: vive fuori dal scene container)
   const [geoFade, setGeoFade] = useState(true);

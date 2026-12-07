@@ -9,6 +9,7 @@
 import { buildApiUrl } from './apiConfig';
 
 import { httpRequest } from '@/lib/httpClient';
+import { WORLD_COUNTRIES } from '@/lib/worldAtlas';
 const weatherCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minuti di cache
 
@@ -300,24 +301,14 @@ export async function getRealtimeMarineWeather(lat, lng) {
   }
 }
 
-const GLOBAL_WEATHER_HUBS = [
-  { id: 'roma', name: 'Roma', lat: 41.89, lng: 12.49 },
-  { id: 'milano', name: 'Milano', lat: 45.46, lng: 9.19 },
-  { id: 'palermo', name: 'Palermo', lat: 38.11, lng: 13.36 },
-  { id: 'parigi', name: 'Parigi', lat: 48.85, lng: 2.35 },
-  { id: 'madrid', name: 'Madrid', lat: 40.41, lng: -3.70 },
-  { id: 'londra', name: 'Londra', lat: 51.50, lng: -0.12 },
-  { id: 'berlino', name: 'Berlino', lat: 52.52, lng: 13.40 },
-  { id: 'oslo', name: 'Oslo', lat: 59.91, lng: 10.75 },
-  { id: 'reykjavik', name: 'Reykjavik', lat: 64.14, lng: -21.94 },
-  { id: 'atene', name: 'Atene', lat: 37.98, lng: 23.72 },
-  { id: 'cairo', name: 'Il Cairo', lat: 30.04, lng: 31.23 },
-  { id: 'newyork', name: 'New York', lat: 40.71, lng: -74.00 },
-  { id: 'tokyo', name: 'Tokyo', lat: 35.68, lng: 139.65 },
-  { id: 'sydney', name: 'Sydney', lat: -33.86, lng: 151.20 },
-  { id: 'saopaulo', name: 'San Paolo', lat: -23.55, lng: -46.63 },
-  { id: 'capetown', name: 'Città del Capo', lat: -33.92, lng: 18.42 },
-];
+const GLOBAL_WEATHER_HUBS = WORLD_COUNTRIES
+  .filter((c) => c.lat && c.lng && Number.isFinite(c.lat) && Number.isFinite(c.lng))
+  .map((c) => ({
+    id: c.code.toLowerCase(),
+    name: c.name,
+    lat: c.lat,
+    lng: c.lng,
+  }));
 
 let globalHubsWeatherCache = null;
 let globalHubsWeatherCacheTime = 0;
