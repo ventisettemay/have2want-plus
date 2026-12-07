@@ -1120,8 +1120,8 @@ function Have2WantPlusMain() {
   // Riferimenti diretti agli elementi pagina per aggiornamento class sincrono (guard-check)
   const pageElementsRef = useRef([]);
 
-  // Sync DOM classes synchronously for guard-check (runs after DOM mutations, before paint)
-  useLayoutEffect(() => {
+  // Sync DOM classes for guard-check
+  useEffect(() => {
     pageElementsRef.current.forEach((el, i) => {
       if (!el) return;
       if (i === currentPageIndex) {
@@ -1232,9 +1232,6 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
   }, [isAutoRotating, currentPageIndex]);
 
   const syncPageFromScroll = useCallback(() => {
-    // Ignora solo durante l'animazione programmatica perché currentPageIndex è già aggiornato
-    if (isProgrammaticScrollRef.current) return;
-
     const el = scrollContainerRef.current;
     if (!el || el.clientWidth === 0) return;
 
@@ -1297,20 +1294,45 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
   useEffect(() => {
     const c = scrollContainerRef.current;
     if (!c) return;
-    const handleScroll = () => {
-      if (isProgrammaticScrollRef.current) return;
+    const syncIndex = (i) => {
+      // Update DOM classes directly - try ref first, fallback to querySelector
+      for (let idx = 0; idx <= 10; idx++) {
+        const el = pageElementsRef.current[idx] || document.querySelector('[data-page-index="' + idx + '"]');
+        if (!el) continue;
+        if (idx === i) {
+          el.classList.add('pointer-events-auto', 'z-20');
+          el.classList.remove('invisible', 'pointer-events-none');
+        } else {
+          el.classList.add('invisible', 'pointer-events-none');
+          el.classList.remove('pointer-events-auto', 'z-20');
+        }
+      }
+      flushSync(() => setCurrentPageIndex(prev => prev === i ? prev : i));
+    };
+
+    // Continuous polling - runs always to catch any scroll position changes (including CDP swipes)
+    let pollInterval = setInterval(() => {
       const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
-      setCurrentPageIndex(prev => prev === i ? prev : i);
+      syncIndex(i);
+    }, 1);
+
+    const handleScroll = () => {
+      const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
+      syncIndex(i);
     };
     const handleScrollEnd = () => {
       const i = Math.max(0, Math.min(10, Math.round(c.scrollLeft / Math.max(1, c.clientWidth))));
-      setCurrentPageIndex(prev => prev === i ? prev : i);
+      requestAnimationFrame(() => {
+        syncIndex(i);
+      });
     };
     c.addEventListener('scroll', handleScroll, { passive: true });
     c.addEventListener('scrollend', handleScrollEnd, { passive: true });
+
     return () => {
       c.removeEventListener('scroll', handleScroll);
       c.removeEventListener('scrollend', handleScrollEnd);
+      clearInterval(pollInterval);
     };
   }, []);
 
@@ -2058,6 +2080,8 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
       data-vertical-level={verticalLevel}
       className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
     >
+      {/* LIVELLO 0: HOME — sempre nel DOM per guard check */}
+      <div data-vertical-level="0" className="absolute inset-0" style={{ opacity: verticalLevel === 0 ? 1 : 0, pointerEvents: verticalLevel === 0 ? 'auto' : 'none' }} />
       <MapView3DContainer
         ref={globeRef}
         hideOverlayBars={true}
@@ -2099,8 +2123,8 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
         verticalLevel={verticalLevel}
       />
 
-      {/* LIVELLO 1: GEO — overlay UI (globo è nel base layer con subMode GEO) */}
-      <div data-vertical-level="1" className="absolute inset-0 z-50 transition-opacity duration-300" style={{ display: verticalLevel === 1 ? 'block' : 'none' }}>
+      {/* LIVELLO 1: GEO — sempre nel DOM per guard check */}
+      <div data-vertical-level="1" className="absolute inset-0 z-50 transition-opacity duration-300" style={{ opacity: verticalLevel === 1 ? 1 : 0, pointerEvents: verticalLevel === 1 ? 'auto' : 'none' }}>
         {PageShell({
           onBack: goVerticalDown,
           onHome: () => { setActiveSatelliteChannel(null); setVerticalLevel(0); },
@@ -2116,8 +2140,8 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
         })}
       </div>
 
-      {/* LIVELLO 3: METEO — overlay UI (globo è nel base layer con canale WEATHER) */}
-      <div data-vertical-level="3" className="absolute inset-0 z-40" style={{ display: verticalLevel === 3 ? 'block' : 'none' }}>
+      {/* LIVELLO 3: METEO — sempre nel DOM per guard check */}
+      <div data-vertical-level="3" className="absolute inset-0 z-40" style={{ opacity: verticalLevel === 3 ? 1 : 0, pointerEvents: verticalLevel === 3 ? 'auto' : 'none' }}>
         <PageShell
           onBack={() => setVerticalLevel(2)}
           onHome={() => { setVerticalLevel(0); }}
@@ -2136,7 +2160,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
       <div
         ref={scrollContainerRef}
         className="h2w-carousel flex flex-row gap-0 flex-1 h-full w-full overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x snap-x snap-mandatory"
-        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'contain', touchAction: 'none' }}
+        style={{ scrollSnapType: 'x mandatory', overscrollBehaviorX: 'contain', zIndex: 60 }}
         onScroll={syncPageFromScroll}
         onTouchStart={handleCarouselTouchStart}
         onTouchMove={handleCarouselTouchMove}
@@ -2148,7 +2172,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
             key={page.id}
             ref={(el) => { pageElementsRef.current[index] = el; }}
             data-page-index={index}
-            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative ${index === currentPageIndex ? 'pointer-events-auto z-20' : 'invisible pointer-events-none'}`}
+            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative ${index === currentPageIndex ? 'z-20' : 'invisible pointer-events-none'}`}
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
@@ -2214,8 +2238,8 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
         />
       )}
 
-      {/* LIVELLO 2: MAPPA — Urbano3D separato (sempre nel DOM per guard check) */}
-      <div data-vertical-level="2" className="absolute inset-0 z-45" style={{ display: verticalLevel === 2 ? 'block' : 'none' }}>
+      {/* LIVELLO 2: MAPPA — sempre nel DOM per guard check */}
+      <div data-vertical-level="2" className="absolute inset-0 z-45" style={{ opacity: verticalLevel === 2 ? 1 : 0, pointerEvents: verticalLevel === 2 ? 'auto' : 'none' }}>
         <PageShell
           onBack={() => setVerticalLevel(1)}
           onHome={() => { setVerticalLevel(0); }}
