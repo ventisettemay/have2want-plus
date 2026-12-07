@@ -212,6 +212,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
   const [showVideoCreator, setShowVideoCreator] = useState(false);
+  const [activeTab, setActiveTab] = useState<'feed' | 'create'>('feed');
   const topBarTimerRef = useRef(null);
   const bottomAdTimerRef = useRef(null);
   const videoRefs = useRef([]);
@@ -282,11 +283,7 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   }, [resetTopBarTimer]);
 
   const openCreateVideo = () => {
-    // Naviga a VideoCreator/DefiancePulseHub - già presenti in pagina, porta focus
-    const vc = document.getElementById('video-creator-section');
-    const dph = document.getElementById('defiance-pulse-hub-section');
-    if (vc) vc.scrollIntoView({ behavior: 'smooth' });
-    else if (dph) dph.scrollIntoView({ behavior: 'smooth' });
+    setActiveTab('create');
     resetTopBarTimer();
   };
 
@@ -311,122 +308,201 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
         </button>
       </div>
 
-      {/* FEED VERTICALE A SCHERMO INTERO */}
-      <div className="flex-1 overflow-y-scroll snap-y mandatory scroll-snap-type-y" style={{ scrollSnapType: 'y mandatory' }}>
-        {feedWithAds.map((item, idx) => (
-          <div
-            key={item.id}
-            ref={(el) => { videoRefs.current[idx] = el; }}
-            className="relative w-full h-screen snap-center flex-shrink-0"
-            style={{ minHeight: '100vh' }}
-          >
-            {item.isRewardedAd ? (
-              // REWARDED VIDEO AD SLOT (ogni 5 video)
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-rose-950/50 to-black p-6">
-                <div className="text-center max-w-md">
-                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center animate-pulse">
-                    <Video className="w-10 h-10 text-rose-400" />
-                  </div>
-                  <h3 className="text-xl font-black text-white mb-2">Spot Rewarded</h3>
-                  <p className="text-rose-300/80 mb-4 text-sm">Guarda questo spot per supportare i creator e sbloccare template AI gratuiti</p>
-                  <button
-                    onClick={() => handleVideoClick(idx)}
-                    className="px-6 py-3 rounded-xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-colors"
-                  >
-                    Guarda spot (2 spot rewarded)
-                  </button>
-                </div>
-              </div>
-            ) : (
-              // VIDEO CONTENT
-              <>
-                <video
-                  className="w-full h-full object-cover"
-                  playsInline
-                  muted
-                  loop
-                  preload="metadata"
-                  poster={item.mediaUrl?.replace('archive.org/details/', 'images.unsplash.com/photo-') || 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1080&auto=format&fit=crop&q=60'}
-                  onEnded={() => handleVideoEnd(idx)}
-                  onClick={() => handleVideoClick(idx)}
-                >
-                  <source src={item.mediaUrl || 'https://archive.org/details/ai-demo-mestieri-fabbro'} type="video/mp4" />
-                </video>
-
-                {/* OVERLAY INFO - Basso sinistra: autore, titolo, località */}
-                <div className="absolute bottom-20 left-4 right-16 z-30 pointer-events-none">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-full bg-rose-500/30 border border-rose-500/50 flex items-center justify-center text-white font-bold text-lg">
-                      {item.creatorName?.charAt(0) || 'C'}
-                    </div>
-                    <div className="text-white min-w-0">
-                      <p className="font-black text-base truncate">{item.creatorName || 'Creator'}</p>
-                      <p className="text-rose-200/80 text-xs truncate">{item.title || 'Untitled'}</p>
-                    </div>
-                  </div>
-                  {item.pinCoords?.lat != null && item.pinCoords?.lng != null && (
-                    <div className="flex items-center gap-1.5 text-rose-200/80 text-xs">
-                      <MapPin className="w-3 h-3" />
-                      <span>{item.pinCoords.lat.toFixed(4)}, {item.pinCoords.lng.toFixed(4)}</span>
-                      <span className="text-rose-500/50">•</span>
-                      <span className="font-mono text-[10px]">{item.isAiGenerated ? 'AI' : 'Creator'}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* OVERLAY ACTIONS - Colonna destra: ❤️ 🔗 💬 🌍 */}
-                <div className="absolute bottom-20 right-4 z-30 flex flex-col items-end gap-3 pointer-events-none">
-                  <button
-                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
-                    onClick={() => toast.success('Like aggiunto!', { duration: 1500 })}
-                  >
-                    <Heart className="w-7 h-7" />
-                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Like</span>
-                  </button>
-                  <button
-                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
-                    onClick={() => {
-                      navigator.clipboard.writeText(window.location.href + '#' + item.id);
-                      toast.success('Link copiato!', { duration: 1500 });
-                    }}
-                  >
-                    <Share2 className="w-7 h-7" />
-                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Condividi</span>
-                  </button>
-                  <button
-                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
-                    onClick={() => toast.info('Commenti disponibili presto', { duration: 1500 })}
-                  >
-                    <MessageCircle className="w-7 h-7" />
-                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Commenti</span>
-                  </button>
-                  <button
-                    className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
-                    onClick={() => {
-                      setVerticalLevel(0);
-                      // Il PIN rosa DEFIANCE_PULSE apparirà sul Globo
-                      toast.success('Vai su HOME → Globo per vedere il PIN rosa', { duration: 2000 });
-                    }}
-                  >
-                    <Globe className="w-7 h-7" />
-                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Vedi sul Globo</span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        ))}
-        {feedWithAds.length === 0 && (
-          <div className="w-full h-screen flex flex-col items-center justify-center text-white p-8">
-            <Video className="w-20 h-20 text-rose-500/50 mb-4" />
-            <h3 className="text-xl font-black mb-2">Nessun video nel feed</h3>
-            <p className="text-rose-300/70 text-center mb-6 max-w-md">Carica il tuo primo video o crea contenuti con AI toccando "+ Carica / Crea"</p>
-            <button onClick={openCreateVideo} className="px-6 py-3 rounded-xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-colors">
-              <Plus className="w-5 h-5 inline mr-2" /> Crea il tuo primo video
+      {/* TAB SEPARATOR - Feed vs Creazione */}
+      <div className="fixed top-12 left-0 right-0 z-30 px-4 pointer-events-auto">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex gap-1 bg-zinc-900/50 rounded-xl p-1 border border-zinc-800">
+            <button
+              onClick={() => setActiveTab('feed')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'feed'
+                  ? 'bg-rose-500 text-black shadow-lg'
+                  : 'text-rose-300 hover:text-white'
+              }`}
+            >
+              <Video className="w-4 h-4 inline mr-1" /> Feed Video
+            </button>
+            <button
+              onClick={() => setActiveTab('create')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'create'
+                  ? 'bg-rose-500 text-black shadow-lg'
+                  : 'text-rose-300 hover:text-white'
+              }`}
+            >
+              <Plus className="w-4 h-4 inline mr-1" /> Crea Contenuti
             </button>
           </div>
-        )}
+        </div>
       </div>
+
+      {/* FEED VERTICALE A SCHERMO INTERO */}
+      {activeTab === 'feed' && (
+        <div className="flex-1 overflow-y-scroll snap-y mandatory scroll-snap-type-y pt-20" style={{ scrollSnapType: 'y mandatory' }}>
+          {feedWithAds.map((item, idx) => (
+            <div
+              key={item.id}
+              ref={(el) => { videoRefs.current[idx] = el; }}
+              className="relative w-full h-screen snap-center flex-shrink-0"
+              style={{ minHeight: '100vh' }}
+            >
+              {item.isRewardedAd ? (
+                // REWARDED VIDEO AD SLOT (ogni 5 video)
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-rose-950/50 to-black p-6">
+                  <div className="text-center max-w-md">
+                    <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center animate-pulse">
+                      <Video className="w-10 h-10 text-rose-400" />
+                    </div>
+                    <h3 className="text-xl font-black text-white mb-2">Spot Rewarded</h3>
+                    <p className="text-rose-300/80 mb-4 text-sm">Guarda questo spot per supportare i creator e sbloccare template AI gratuiti</p>
+                    <button
+                      onClick={() => handleVideoClick(idx)}
+                      className="px-6 py-3 rounded-xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-colors"
+                    >
+                      Guarda spot (2 spot rewarded)
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                // VIDEO CONTENT
+                <>
+                  <video
+                    className="w-full h-full object-cover"
+                    playsInline
+                    muted
+                    loop
+                    preload="metadata"
+                    poster={item.mediaUrl?.replace('archive.org/details/', 'images.unsplash.com/photo-') || 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1080&auto=format&fit=crop&q=60'}
+                    onEnded={() => handleVideoEnd(idx)}
+                    onClick={() => handleVideoClick(idx)}
+                  >
+                    <source src={item.mediaUrl || 'https://archive.org/details/ai-demo-mestieri-fabbro'} type="video/mp4" />
+                  </video>
+
+                  {/* OVERLAY INFO - Basso sinistra: autore, titolo, località */}
+                  <div className="absolute bottom-20 left-4 right-16 z-30 pointer-events-none">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-10 h-10 rounded-full bg-rose-500/30 border border-rose-500/50 flex items-center justify-center text-white font-bold text-lg">
+                        {item.creatorName?.charAt(0) || 'C'}
+                      </div>
+                      <div className="text-white min-w-0">
+                        <p className="font-black text-base truncate">{item.creatorName || 'Creator'}</p>
+                        <p className="text-rose-200/80 text-xs truncate">{item.title || 'Untitled'}</p>
+                      </div>
+                    </div>
+                    {item.pinCoords?.lat != null && item.pinCoords?.lng != null && (
+                      <div className="flex items-center gap-1.5 text-rose-200/80 text-xs">
+                        <MapPin className="w-3 h-3" />
+                        <span>{item.pinCoords.lat.toFixed(4)}, {item.pinCoords.lng.toFixed(4)}</span>
+                        <span className="text-rose-500/50">•</span>
+                        <span className="font-mono text-[10px]">{item.isAiGenerated ? 'AI' : 'Creator'}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* OVERLAY ACTIONS - Colonna destra: ❤️ 🔗 💬 🌍 */}
+                  <div className="absolute bottom-20 right-4 z-30 flex flex-col items-end gap-3 pointer-events-none">
+                    <button
+                      className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                      onClick={() => toast.success('Like aggiunto!', { duration: 1500 })}
+                    >
+                      <Heart className="w-7 h-7" />
+                      <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Like</span>
+                    </button>
+                    <button
+                      className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                      onClick={() => {
+                        navigator.clipboard.writeText(window.location.href + '#' + item.id);
+                        toast.success('Link copiato!', { duration: 1500 });
+                      }}
+                    >
+                      <Share2 className="w-7 h-7" />
+                      <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Condividi</span>
+                    </button>
+                    <button
+                      className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                      onClick={() => toast.info('Commenti disponibili presto', { duration: 1500 })}
+                    >
+                      <MessageCircle className="w-7 h-7" />
+                      <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Commenti</span>
+                    </button>
+                    <button
+                      className="group pointer-events-auto p-2 rounded-full bg-black/40 backdrop-blur text-white hover:bg-rose-500/50 transition-colors"
+                      onClick={() => {
+                        setVerticalLevel(0);
+                        // Il PIN rosa DEFIANCE_PULSE apparirà sul Globo
+                        toast.success('Vai su HOME → Globo per vedere il PIN rosa', { duration: 2000 });
+                      }}
+                    >
+                      <Globe className="w-7 h-7" />
+                      <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Vedi sul Globo</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+          {feedWithAds.length === 0 && (
+            <div className="w-full h-screen flex flex-col items-center justify-center text-white p-8">
+              <Video className="w-20 h-20 text-rose-500/50 mb-4" />
+              <h3 className="text-xl font-black mb-2">Nessun video nel feed</h3>
+              <p className="text-rose-300/70 text-center mb-6 max-w-md">Carica il tuo primo video o crea contenuti con AI toccando "+ Carica / Crea"</p>
+              <button onClick={openCreateVideo} className="px-6 py-3 rounded-xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-colors">
+                <Plus className="w-5 h-5 inline mr-2" /> Crea il tuo primo video
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* CREATION SECTIONS - Tab Crea Contenuti */}
+      {activeTab === 'create' && (
+        <div className="flex-1 overflow-y-auto pt-20 px-4 pb-16">
+          <div className="max-w-3xl mx-auto space-y-6">
+            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30">
+              <h3 className="text-lg font-black text-white mb-2 flex items-center gap-2">
+                <Video className="w-5 h-5" /> Defiance Pulse Hub
+              </h3>
+              <p className="text-rose-300/80 text-sm mb-4">Crea e pubblica video con AI, musica e contenuti creator. Nessuna pubblicità commerciale.</p>
+            </div>
+            <DefiancePulseHub
+              isOpen={true}
+              onClose={() => setVerticalLevel(0)}
+              currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
+              onPublishPromo={async (item) => {
+                const ok = await publishCreatorPromoToCloud({
+                  creatorName: item.creatorName,
+                  format: item.format,
+                  title: item.title,
+                  mediaUrl: item.mediaUrl,
+                  placement: item.placement,
+                  pinCoords: item.pinCoords,
+                });
+                if (ok) {
+                  setCreatorPromos((prev) => [item, ...prev]);
+                }
+              }}
+              sponsoredBusinesses={sponsoredBusinesses}
+              userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+              inline={true}
+              onCreateVideo={() => setShowVideoCreator(true)}
+            />
+            {showVideoCreator && (
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30">
+                <h3 className="text-lg font-black text-white mb-2 flex items-center gap-2">
+                  <Film className="w-5 h-5" /> Video Creator AI
+                </h3>
+              </div>
+            )}
+            <VideoCreator
+              isOpen={showVideoCreator}
+              onClose={() => setShowVideoCreator(false)}
+              sponsoredBusinesses={sponsoredBusinesses}
+              userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* BOTTOM BANNER AD - Auto-hide, appare al cambio video/tocco */}
       <div className={`fixed bottom-0 left-0 right-0 z-40 px-4 pb-6 transition-all duration-300 ${
@@ -436,99 +512,98 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
           <AdBannerSlot placement="defiance-feed-bottom" variant="leaderboard" />
         </div>
       </div>
-
-      {/* CREATION SECTIONS - In fondo alla pagina (scroll per raggiungerle) */}
-      <div id="defiance-pulse-hub-section" className="px-4 py-6">
-        <DefiancePulseHub
-          isOpen={true}
-          onClose={() => setVerticalLevel(0)}
-          currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
-          onPublishPromo={async (item) => {
-            const ok = await publishCreatorPromoToCloud({
-              creatorName: item.creatorName,
-              format: item.format,
-              title: item.title,
-              mediaUrl: item.mediaUrl,
-              placement: item.placement,
-              pinCoords: item.pinCoords,
-            });
-            if (ok) {
-              setCreatorPromos((prev) => [item, ...prev]);
-            }
-          }}
-          sponsoredBusinesses={sponsoredBusinesses}
-          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-          inline={true}
-          onCreateVideo={() => setShowVideoCreator(true)}
-        />
-      </div>
-      <div id="video-creator-section" className="px-4 pb-16">
-        <VideoCreator
-          isOpen={showVideoCreator}
-          onClose={() => setShowVideoCreator(false)}
-          sponsoredBusinesses={sponsoredBusinesses}
-          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-        />
-      </div>
     </div>
   );
 };
 
-const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage }) => (
-  <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
-            <Megaphone className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Creatore Pubblicità</h1>
-            <p className="text-sm text-amber-600/80 dark:text-amber-400/80">Creazione spot, immagini, video con AI</p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
+const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage }) => {
+  const [activeTab, setActiveTab] = useState<'create' | 'manage'>('create');
 
-        <CreativeStudio
-          isOpen={true}
-          onClose={() => setVerticalLevel(0)}
-          currentUserId={currentUser?.id}
-          sponsoredBusinesses={sponsoredBusinesses}
-          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-          inline={true}
-        />
-        <div className="pt-4">
-          <BusinessSponsorModal
-            isOpen={true}
-            onClose={() => setVerticalLevel(0)}
-            onAddSponsoredBusiness={(newBiz) => {
-              publishShopToCloud(newBiz).then((ok) => {
-                if (ok) {
-                  setSponsoredBusinesses((prev) => [...prev, newBiz]);
-                  toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
-                    description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
-                  });
-                }
-              });
-            }}
-            currentLocation={{
-              lat: selectedCountry?.lat || 0,
-              lng: selectedCountry?.lng || 0,
-              city: selectedCountry?.name || '',
-              region: selectedCountry?.name || '',
-              countryCode: selectedCountry?.code || ''
-            }}
-            inline={true}
-          />
+  return (
+    <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+              <Megaphone className="w-7 h-7" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Creatore Pubblicità</h1>
+              <p className="text-sm text-amber-600/80 dark:text-amber-400/80">Creazione spot, immagini, video con AI</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* TAB NAVIGATION */}
+      <div className="px-4 border-b border-amber-200 dark:border-amber-800">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex gap-1 bg-amber-100 dark:bg-amber-900/30 rounded-xl p-1">
+            <button
+              onClick={() => setActiveTab('create')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'create'
+                  ? 'bg-amber-500 text-white shadow'
+                  : 'text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100'
+              }`}
+            >
+              <Sparkles className="w-4 h-4 inline mr-1" /> Crea Campagna
+            </button>
+            <button
+              onClick={() => setActiveTab('manage')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'manage'
+                  ? 'bg-amber-500 text-white shadow'
+                  : 'text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100'
+              }`}
+            >
+              <Store className="w-4 h-4 inline mr-1" /> Gestisci Sponsor
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
+        <div className="max-w-5xl mx-auto space-y-4">
+          <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
+
+          {activeTab === 'create' && (
+            <CreativeStudio
+              isOpen={true}
+              onClose={() => setVerticalLevel(0)}
+              currentUserId={currentUser?.id}
+              sponsoredBusinesses={sponsoredBusinesses}
+              userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+              inline={true}
+            />
+          )}
+          {activeTab === 'manage' && (
+            <BusinessSponsorModal
+              isOpen={true}
+              onClose={() => setVerticalLevel(0)}
+              onAddSponsoredBusiness={(newBiz) => {
+                publishShopToCloud(newBiz).then((ok) => {
+                  if (ok) {
+                    setSponsoredBusinesses((prev) => [...prev, newBiz]);
+                    toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
+                      description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
+                    });
+                  }
+                });
+              }}
+              currentLocation={{
+                lat: selectedCountry?.lat || 0,
+                lng: selectedCountry?.lng || 0,
+                city: selectedCountry?.name || '',
+                region: selectedCountry?.name || '',
+                countryCode: selectedCountry?.code || ''
+              }}
+              inline={true}
+            />
+          )}
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const VetrinaPinPage = ({ currentUser, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
@@ -584,72 +659,119 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
   </div>
 );
 
-const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k, navigateToPage }) => (
-  <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-            <Wallet className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Profilo & Wallet</h1>
-            <p className="text-sm text-emerald-600/80 dark:text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
+const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k, navigateToPage }) => {
+  const [activeTab, setActiveTab] = useState<'wallet' | 'rewards' | 'settings'>('wallet');
+
+  return (
+    <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
+      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+              <Wallet className="w-7 h-7" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Profilo & Wallet</h1>
+              <p className="text-sm text-emerald-600/80 dark:text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <ProfileWalletModal
-          isOpen={true}
-          onClose={() => setVerticalLevel(0)}
-          savedCity={savedCity}
-          onSaveCity={onSaveCity}
-          onOpenPiVerification={onOpenPiVerification}
-          onOpenZoneListings={onOpenZoneListings}
-          onOpenCreatorSpace={() => navigateToPage(3)}
-          inline={true}
-        />
-        <div className="pt-4">
-          <PioneerRewardsHubModal
-            isOpen={true}
-            onClose={() => setVerticalLevel(0)}
-            inline={true}
-          />
+      {/* TAB NAVIGATION */}
+      <div className="px-4 border-b border-emerald-200 dark:border-emerald-800">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex gap-1 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl p-1">
+            <button
+              onClick={() => setActiveTab('wallet')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'wallet'
+                  ? 'bg-emerald-500 text-white shadow'
+                  : 'text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100'
+              }`}
+            >
+              <Wallet className="w-4 h-4 inline mr-1" /> Wallet
+            </button>
+            <button
+              onClick={() => setActiveTab('rewards')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'rewards'
+                  ? 'bg-emerald-500 text-white shadow'
+                  : 'text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100'
+              }`}
+            >
+              <Heart className="w-4 h-4 inline mr-1" /> Rewards
+            </button>
+            <button
+              onClick={() => setActiveTab('settings')}
+              className={`flex-1 py-2 px-4 rounded-lg text-xs font-black transition-all ${
+                activeTab === 'settings'
+                  ? 'bg-emerald-500 text-white shadow'
+                  : 'text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100'
+              }`}
+            >
+              <Settings className="w-4 h-4 inline mr-1" /> Impostazioni
+            </button>
+          </div>
         </div>
-        <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            onClick={() => setShowGuides(true)}
-            className="w-full py-3 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 hover:bg-emerald-200 dark:hover:bg-emerald-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-200"
-          >
-            <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
-          </button>
-          <button
-            onClick={() => setShowDriveExport(true)}
-            className="w-full py-3 rounded-xl bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-sky-800 dark:text-sky-200"
-          >
-            <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
-          </button>
-          <button
-            onClick={() => setShowAuthorshipModal(true)}
-            className="w-full py-3 rounded-xl bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-violet-800 dark:text-violet-200"
-          >
-            <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
-          </button>
-        </div>
-        {/* Privacy: uso della posizione (testo semplice, tradotto) */}
-        <div className="p-4 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700 space-y-1.5">
-          <p className="text-sm font-black text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-            <Shield className="w-4 h-4" /> {t('privacy.title')}
-          </p>
-          <p className="text-xs text-emerald-700 dark:text-emerald-300 leading-relaxed">{t('privacy.location_use')}</p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400">{t('privacy.no_store')}</p>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {activeTab === 'wallet' && (
+            <ProfileWalletModal
+              isOpen={true}
+              onClose={() => setVerticalLevel(0)}
+              savedCity={savedCity}
+              onSaveCity={onSaveCity}
+              onOpenPiVerification={onOpenPiVerification}
+              onOpenZoneListings={onOpenZoneListings}
+              onOpenCreatorSpace={() => navigateToPage(3)}
+              inline={true}
+            />
+          )}
+          {activeTab === 'rewards' && (
+            <PioneerRewardsHubModal
+              isOpen={true}
+              onClose={() => setVerticalLevel(0)}
+              inline={true}
+            />
+          )}
+          {activeTab === 'settings' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  onClick={() => setShowGuides(true)}
+                  className="w-full py-3 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 hover:bg-emerald-200 dark:hover:bg-emerald-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-200"
+                >
+                  <Archive className="w-4 h-4" /> <span>Salvavatutto Archive</span>
+                </button>
+                <button
+                  onClick={() => setShowDriveExport(true)}
+                  className="w-full py-3 rounded-xl bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-sky-800 dark:text-sky-200"
+                >
+                  <CloudUpload className="w-4 h-4" /> <span>Drive Exporter</span>
+                </button>
+                <button
+                  onClick={() => setShowAuthorshipModal(true)}
+                  className="w-full py-3 rounded-xl bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-violet-800 dark:text-violet-200"
+                >
+                  <Shield className="w-4 h-4" /> <span>Certificato Autore</span>
+                </button>
+              </div>
+              {/* Privacy: uso della posizione (testo semplice, tradotto) */}
+              <div className="p-4 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700 space-y-1.5">
+                <p className="text-sm font-black text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                  <Shield className="w-4 h-4" /> {t('privacy.title')}
+                </p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300 leading-relaxed">{t('privacy.location_use')}</p>
+                <p className="text-[11px] text-emerald-600 dark:text-emerald-400">{t('privacy.no_store')}</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const HomePage = ({
   listings,
@@ -851,7 +973,7 @@ const Km0Page = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetM
 const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isDiscreetMode, handleToggleDiscreetMode, selectedCategory, setSelectedCategory, viewMode, setViewMode, proximityPreference, setProximityPreference, sponsoredBusinesses = [] }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-purple-50 dark:bg-purple-950/20">
     <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto flex items-center justify-between">
+      <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-600 dark:text-purple-400">
             <ShoppingBag className="w-7 h-7" />
@@ -860,11 +982,6 @@ const MarketplacePage = ({ listings, currentUser, activeFilter, searchQuery, isD
             <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Marketplace Interno</h1>
             <p className="text-sm text-purple-600/80 dark:text-purple-400/80">Merce comune, baratto e lavoro</p>
           </div>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => { setSelectedCategory('ALL'); setViewMode('BACHECA'); }} className="px-4 py-2 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-2">
-            <Plus className="w-4 h-4 stroke-[3]" /> Pubblica
-          </button>
         </div>
       </div>
     </div>
@@ -928,13 +1045,6 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
               className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'external' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700'}`}
             >
               🌐 Canale Esterno
-            </button>
-            <button
-              onClick={() => openInPiBrowser()}
-              className="px-3 py-1.5 rounded-full text-xs font-bold border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 cursor-pointer"
-              title="Apri in Pi Browser"
-            >
-              <ExternalLink className="w-3.5 h-3.5 mr-1" /> Apri in Pi Browser
             </button>
             <span className="px-2 py-1 rounded-full text-[10px] text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
               {countryCode}
