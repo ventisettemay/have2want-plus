@@ -198,7 +198,7 @@ const ChatPage = ({ currentUser, activeChat, active = false, sponsoredBusinesses
       <PiChatUnifiedHub
         currentUserId={currentUser?.id}
         isOpen={active}
-        onClose={() => {}}
+        onClose={() => setVerticalLevel(0)}
         recipientName={activeChat?.participantName}
         chatId={activeChat?.chatId}
         participantUid={activeChat?.participantUid}
@@ -934,7 +934,7 @@ const MarketEsterniPage = ({ currentUser, selectedCountry }) => {
               className="px-3 py-1.5 rounded-full text-xs font-bold border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 cursor-pointer"
               title="Apri in Pi Browser"
             >
-              π Apri in Pi
+              <ExternalLink className="w-3.5 h-3.5 mr-1" /> Apri in Pi Browser
             </button>
             <span className="px-2 py-1 rounded-full text-[10px] text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
               {countryCode}
@@ -2045,7 +2045,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
         sponsoredBusinesses={sponsoredBusinesses}
       />);
       case 8: return shell(<ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />);
-      case 9: return shell(<SupplyCompareHub onBack={() => setVerticalLevel(0)} currentUser={user} />);
+      case 9: return shell(<SupplyCompareHub currentUser={user} />);
       case 10: return shell(<ProfiloPage
         currentUser={user}
         savedCity={savedCity}
