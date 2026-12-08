@@ -1352,7 +1352,9 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
     if (!c) return;
 
     const syncIndex = (i) => {
-      // Update DOM classes directly - try ref first, fallback to querySelector
+      if (!Array.isArray(pageElementsRef.current)) {
+        pageElementsRef.current = [];
+      }
       for (let idx = 0; idx <= 10; idx++) {
         const el = pageElementsRef.current[idx] || document.querySelector('[data-page-index="' + idx + '"]');
         if (!el) continue;
