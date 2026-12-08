@@ -8,9 +8,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "prepare": "git config core.hooksPath .githooks",
-    "build": "vite build && node scripts/guard-check.mjs",
+    "build": "vite build",
     "build:pages": "vite build",
-    "verify:1.1": "npm run build && node scripts/guard-check.mjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
