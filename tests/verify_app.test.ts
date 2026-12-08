@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { chromium } from 'playwright';
 
-test('app opens correctly with no React errors', async () => {
+test('app opens correctly with no React errors', { timeout: 30000 }, async () => {
   const browser = await chromium.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],

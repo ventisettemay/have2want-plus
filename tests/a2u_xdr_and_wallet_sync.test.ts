@@ -5,7 +5,53 @@ import {
   buildSignedPiPaymentEnvelopeXdr,
   executeServerA2uPayout,
 } from '../server/piA2uService';
-import { handleWorkerRequest } from '../worker';
+
+// Hoisted mock for fetch
+const walletSyncFetchMock = vi.hoisted(() => {
+  let storedPoints = 120;
+  const storedHistory: any[] = [];
+  return vi.fn(async (input: any, init: any) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url === 'https://api.minepi.com/v2/me') {
+      return new Response(JSON.stringify({ uid: 'uid_abc', username: '@pioneer_real' }), {
+        status: 200,
+      });
+    }
+    if (url === 'https://oauth2.googleapis.com/token') {
+      return new Response(JSON.stringify({ access_token: 'goog_sa_access', expires_in: 3600 }), {
+        status: 200,
+      });
+    }
+    if (url.includes('/documents/wallets/uid_abc') && (init?.method || 'GET') === 'GET') {
+      return new Response(
+        JSON.stringify({
+          updateTime: '2026-11-17T08:00:00Z',
+          fields: {
+            walletId: { stringValue: 'uid_abc' },
+            pointsBalance: { integerValue: String(storedPoints) },
+            totalPointsEarned: { integerValue: String(storedPoints) },
+            merchantPiBalance: { integerValue: '0' },
+            history: {
+              arrayValue: {
+                values: storedHistory.map((h) => ({
+                  mapValue: { fields: { id: { stringValue: h.id } } },
+                })),
+              },
+            },
+          },
+        })
+        { status: 200 }
+      );
+    }
+    if (url.includes('/documents/wallets/uid_abc') && init?.method === 'PATCH') {
+      const parsed = JSON.parse(String(init.body));
+      storedPoints = Number(parsed.fields.pointsBalance.integerValue);
+      storedHistory.unshift({ id: 'rew_verified_1' });
+      return new Response(JSON.stringify({ fields: parsed.fields }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  });
+});
 
 describe('A2U Stellar/Horizon Ed25519 XDR Signer & Wallet Points Firestore Sync', () => {
   afterEach(() => {
@@ -157,8 +203,13 @@ describe('A2U Stellar/Horizon Ed25519 XDR Signer & Wallet Points Firestore Sync'
       }),
     };
 
+    vi.stubGlobal('fetch', walletSyncFetchMock);
+
+    // Dynamic import to ensure mock is in place before module loads
+    const { handleWorkerRequest: handleWorkerRequestFresh } = await import('../worker');
+
     // 1. Senza token -> 401
-    const unauthRes = await handleWorkerRequest(
+    const unauthRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/wallet/points', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -168,53 +219,8 @@ describe('A2U Stellar/Horizon Ed25519 XDR Signer & Wallet Points Firestore Sync'
     );
     expect(unauthRes.status).toBe(401);
 
-    let storedPoints = 120;
-    const storedHistory: any[] = [];
-
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init: any) => {
-      const url = typeof input === 'string' ? input : input.url;
-      if (url === 'https://api.minepi.com/v2/me') {
-        return new Response(JSON.stringify({ uid: 'uid_abc', username: '@pioneer_real' }), {
-          status: 200,
-        });
-      }
-      if (url === 'https://oauth2.googleapis.com/token') {
-        return new Response(JSON.stringify({ access_token: 'goog_sa_access', expires_in: 3600 }), {
-          status: 200,
-        });
-      }
-      if (url.includes('/documents/wallets/uid_abc') && (init?.method || 'GET') === 'GET') {
-        return new Response(
-          JSON.stringify({
-            updateTime: '2026-11-17T08:00:00Z',
-            fields: {
-              walletId: { stringValue: 'uid_abc' },
-              pointsBalance: { integerValue: String(storedPoints) },
-              totalPointsEarned: { integerValue: String(storedPoints) },
-              merchantPiBalance: { integerValue: '0' },
-              history: {
-                arrayValue: {
-                  values: storedHistory.map((h) => ({
-                    mapValue: { fields: { id: { stringValue: h.id } } },
-                  })),
-                },
-              },
-            },
-          }),
-          { status: 200 }
-        );
-      }
-      if (url.includes('/documents/wallets/uid_abc') && init?.method === 'PATCH') {
-        const parsed = JSON.parse(String(init.body));
-        storedPoints = Number(parsed.fields.pointsBalance.integerValue);
-        storedHistory.unshift({ id: 'rew_verified_1' });
-        return new Response(JSON.stringify({ fields: parsed.fields }), { status: 200 });
-      }
-      return new Response('{}', { status: 404 });
-    });
-
     // 2. Tentativo di aggiornare il wallet di un altro utente -> 403
-    const spoofRes = await handleWorkerRequest(
+    const spoofRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/wallet/points', {
         method: 'POST',
         headers: {
@@ -232,7 +238,7 @@ describe('A2U Stellar/Horizon Ed25519 XDR Signer & Wallet Points Firestore Sync'
     expect(spoofRes.status).toBe(403);
 
     // 3. Aggiornamento legittimo -> 200 e persistenza 120 + 120 = 240
-    const syncRes = await handleWorkerRequest(
+    const syncRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/wallet/points', {
         method: 'POST',
         headers: {
@@ -255,7 +261,7 @@ describe('A2U Stellar/Horizon Ed25519 XDR Signer & Wallet Points Firestore Sync'
     expect(syncJson.pointsBalance).toBe(240);
 
     // 4. Idempotenza su stessa txId -> deduplicated: true, nessun doppio accredito
-    const replayRes = await handleWorkerRequest(
+    const replayRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/wallet/points', {
         method: 'POST',
         headers: {

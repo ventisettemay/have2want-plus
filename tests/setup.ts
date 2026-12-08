@@ -38,6 +38,14 @@ if (typeof (global.window as any).addEventListener === 'undefined') {
 (global as any).localStorage = mockLocalStorage;
 (global.window as any).localStorage = mockLocalStorage;
 
+// Mock btoa/atob for vaultStorage XOR encoding
+if (typeof global.btoa === 'undefined') {
+  global.btoa = (str: string) => Buffer.from(str, 'binary').toString('base64');
+}
+if (typeof global.atob === 'undefined') {
+  global.atob = (str: string) => Buffer.from(str, 'base64').toString('binary');
+}
+
 if (typeof global.navigator === 'undefined') {
   (global as any).navigator = {
     userAgent: 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36',
