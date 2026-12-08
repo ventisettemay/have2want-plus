@@ -71,205 +71,207 @@ function getInitialTargetCoords(selectedCountry) {
 export function resolveCountryData(countryInput) {
   if (!countryInput) return null;
 
-  const countryData =
-    typeof countryInput === 'string'
-      ? { id: countryInput, name: countryInput }
-      : countryInput;
+  try {
+    const countryData =
+      typeof countryInput === 'string'
+        ? { id: countryInput, name: countryInput }
+        : countryInput;
 
-  const rawId = (countryData.id || countryData.code || '').toString().toLowerCase().trim();
-  const rawName = (countryData.name || '').toString().toLowerCase().trim();
-  const rawCountry = (countryData.countryName || countryData.country || '').toString().toLowerCase().trim();
-  const rawCapital = (countryData.capital || '').toString().toLowerCase().trim();
+    if (!countryData || typeof countryData !== 'object') return null;
 
-  // 1. Verifica prima se è una delle 20 Regioni Italiane specifiche (evitando che countryName="Italia" dirotti su Roma)
-  const regMatch = ITALIAN_REGIONS.find((r) => {
-    const rId = (r.id || '').toLowerCase();
-    const rName = (r.name || '').toLowerCase();
-    const rCap = (r.capital || '').toLowerCase();
-    return rId === rawId || rName === rawName || (rawCapital && rCap === rawCapital);
-  });
+    const rawId = (countryData.id || countryData.code || '').toString().toLowerCase().trim();
+    const rawName = (countryData.name || '').toString().toLowerCase().trim();
+    const rawCountry = (countryData.countryName || countryData.country || '').toString().toLowerCase().trim();
+    const rawCapital = (countryData.capital || '').toString().toLowerCase().trim();
 
-  if (regMatch && rawName !== 'italia') {
-    return {
-      id: regMatch.id || 'it-reg',
-      code: 'IT',
-      name: regMatch.name,
-      countryName: 'Italia',
-      capital: regMatch.capital || 'Roma',
-      flag: '🇮🇹',
-      lat: regMatch.lat,
-      lng: regMatch.lng,
-      lang: 'Italiano',
-      currency: 'EUR (€)',
-      language: { code: 'it-IT', name: 'Italiano' },
-      currencyData: {
-        code: 'EUR',
-        symbol: '€',
-        name: 'Euro',
-        piRate: getCachedPiRealPrice()?.priceEur || PI_REAL_PRICE_EUR,
-      },
-      timezone: 'Europe/Rome',
-      regions: regMatch.regions || [],
-      provinces: regMatch.provinces || [],
-    };
-  }
+    const regMatch = ITALIAN_REGIONS.find((r) => {
+      const rId = (r.id || '').toLowerCase();
+      const rName = (r.name || '').toLowerCase();
+      const rCap = (r.capital || '').toLowerCase();
+      return rId === rawId || rName === rawName || (rawCapital && rCap === rawCapital);
+    });
 
-  // 2. Cerca in WORLD_COUNTRIES (include tutti i 54 Stati africani, Norvegia, USA, alias inglesi, ecc.)
-  const worldMatch =
-    findCountryByNameOrCode(rawId) ||
-    findCountryByNameOrCode(rawName) ||
-    WORLD_COUNTRIES.find((c) => {
-      const cCode = c.code.toLowerCase();
-      const cCode3 = (c.code3 || '').toLowerCase();
-      const cName = c.name.toLowerCase();
-      const cNative = (c.nativeName || '').toLowerCase();
-      const cCapital = (c.capital || '').toLowerCase();
+    if (regMatch && rawName !== 'italia') {
+      return {
+        id: regMatch.id || 'it-reg',
+        code: 'IT',
+        name: regMatch.name,
+        countryName: 'Italia',
+        capital: regMatch.capital || 'Roma',
+        flag: '🇮🇹',
+        lat: regMatch.lat,
+        lng: regMatch.lng,
+        lang: 'Italiano',
+        currency: 'EUR (€)',
+        language: { code: 'it-IT', name: 'Italiano' },
+        currencyData: {
+          code: 'EUR',
+          symbol: '€',
+          name: 'Euro',
+          piRate: getCachedPiRealPrice()?.priceEur || PI_REAL_PRICE_EUR,
+        },
+        timezone: 'Europe/Rome',
+        regions: regMatch.regions || [],
+        provinces: regMatch.provinces || [],
+      };
+    }
 
-      return (
-        cCode === rawId ||
-        cCode3 === rawId ||
-        cName === rawName ||
-        cNative === rawName ||
-        (rawCapital && cCapital === rawCapital) ||
-        (rawName.length >= 3 && cName.includes(rawName)) ||
-        (rawName.length >= 3 && rawName.includes(cName))
-      );
-    }) ||
-    findCountryByNameOrCode(rawCountry);
+    const worldMatch =
+      findCountryByNameOrCode(rawId) ||
+      findCountryByNameOrCode(rawName) ||
+      WORLD_COUNTRIES.find((c) => {
+        const cCode = c.code.toLowerCase();
+        const cCode3 = (c.code3 || '').toLowerCase();
+        const cName = c.name.toLowerCase();
+        const cNative = (c.nativeName || '').toLowerCase();
+        const cCapital = (c.capital || '').toLowerCase();
 
-  if (worldMatch && !(worldMatch.lat === 0 && worldMatch.lng === 0)) {
-    return {
-      ...worldMatch,
-      id: worldMatch.code.toLowerCase(),
-      code: worldMatch.code,
-      name: worldMatch.name,
-      countryName: worldMatch.name,
-      capital: worldMatch.capital,
-      flag: worldMatch.flag,
-      lat: worldMatch.lat,
-      lng: worldMatch.lng,
-      lang: worldMatch.language?.name || 'Lingua Locale',
-      currency: `${worldMatch.currency?.code || 'EUR'} (${worldMatch.currency?.symbol || '€'})`,
-      language: worldMatch.language,
-      currencyData: worldMatch.currency,
-      timezone: worldMatch.timezone,
-      regions: worldMatch.regions || [],
-      provinces: worldMatch.provinces || [],
-    };
-  }
+        return (
+          cCode === rawId ||
+          cCode3 === rawId ||
+          cName === rawName ||
+          cNative === rawName ||
+          (rawCapital && cCapital === rawCapital) ||
+          (rawName.length >= 3 && cName.includes(rawName)) ||
+          (rawName.length >= 3 && rawName.includes(cName))
+        );
+      }) ||
+      findCountryByNameOrCode(rawCountry);
 
-  // 3. Cerca in COUNTRIES (database storico)
-  const countryMatch = COUNTRIES.find((c) => {
-    const cId = (c.id || '').toLowerCase();
-    const cName = (c.name || '').toLowerCase();
-    return cId === rawId || cName === rawName;
-  });
+    if (worldMatch && !(worldMatch.lat === 0 && worldMatch.lng === 0)) {
+      return {
+        ...worldMatch,
+        id: worldMatch.code.toLowerCase(),
+        code: worldMatch.code,
+        name: worldMatch.name,
+        countryName: worldMatch.name,
+        capital: worldMatch.capital,
+        flag: worldMatch.flag,
+        lat: worldMatch.lat,
+        lng: worldMatch.lng,
+        lang: worldMatch.language?.name || 'Lingua Locale',
+        currency: `${worldMatch.currency?.code || 'EUR'} (${worldMatch.currency?.symbol || '€'})`,
+        language: worldMatch.language,
+        currencyData: worldMatch.currency,
+        timezone: worldMatch.timezone,
+        regions: worldMatch.regions || [],
+        provinces: worldMatch.provinces || [],
+      };
+    }
 
-  if (countryMatch) {
-    return {
-      id: countryMatch.id,
-      code: countryMatch.id.toUpperCase(),
-      name: countryMatch.name,
-      countryName: countryMatch.name,
-      capital: countryMatch.capital,
-      flag: countryMatch.flag,
-      lat: countryMatch.lat,
-      lng: countryMatch.lng,
-      lang: countryMatch.lang || 'Lingua Locale',
-      currency: countryMatch.currency || 'EUR (€)',
-      language: { name: countryMatch.lang || 'Italiano' },
-      currencyData: { code: countryMatch.currency || 'EUR', symbol: '€' },
-      timezone: 'UTC',
-      regions: countryMatch.regions || [],
-      provinces: countryMatch.provinces || [],
-    };
-  }
+    const countryMatch = COUNTRIES.find((c) => {
+      const cId = (c.id || '').toLowerCase();
+      const cName = (c.name || '').toLowerCase();
+      return cId === rawId || cName === rawName;
+    });
 
-  // 4. Continenti Diretti (es. Africa)
-  if (rawId === 'africa' || rawName === 'africa') {
-    return {
-      id: 'africa',
-      code: 'AF',
-      name: 'Africa',
-      countryName: 'Africa',
-      capital: 'Continente Africano',
-      flag: '🌍',
-      lat: countryData.lat ?? 2.0,
-      lng: countryData.lng ?? 21.0,
-      lang: 'Lingue Africane',
-      currency: 'Valute Locali (Pi Network)',
-      language: { code: 'af', name: 'Lingue Africane', greeting: 'Benvenuto in Africa!' },
-      currencyData: { code: 'AFR', symbol: 'π', name: 'Pi Coin & Valute Africane' },
-      timezone: 'Africa/Cairo',
-      regions: [
-        { name: 'Egitto', capital: 'Il Cairo', lat: 30.0444, lng: 31.2357 },
-        { name: 'Nigeria', capital: 'Abuja', lat: 9.0765, lng: 7.3986 },
-        { name: 'Kenya', capital: 'Nairobi', lat: -1.2921, lng: 36.8219 },
-        { name: 'Sudafrica', capital: 'Città del Capo', lat: -33.9249, lng: 18.4241 },
-        { name: 'Marocco', capital: 'Rabat', lat: 34.0209, lng: -6.8416 },
-      ],
-      provinces: [],
-    };
-  }
+    if (countryMatch) {
+      return {
+        id: countryMatch.id,
+        code: countryMatch.id.toUpperCase(),
+        name: countryMatch.name,
+        countryName: countryMatch.name,
+        capital: countryMatch.capital,
+        flag: countryMatch.flag,
+        lat: countryMatch.lat,
+        lng: countryMatch.lng,
+        lang: countryMatch.lang || 'Lingua Locale',
+        currency: countryMatch.currency || 'EUR (€)',
+        language: { name: countryMatch.lang || 'Italiano' },
+        currencyData: { code: countryMatch.currency || 'EUR', symbol: '€' },
+        timezone: 'UTC',
+        regions: countryMatch.regions || [],
+        provinces: countryMatch.provinces || [],
+      };
+    }
 
-  // 5. Nessun fallback silenzioso su Roma per territori sconosciuti o con coordinate (0,0)
-  const hasExplicitValidCoords =
-    typeof countryData.lat === 'number' &&
-    !Number.isNaN(countryData.lat) &&
-    typeof countryData.lng === 'number' &&
-    !Number.isNaN(countryData.lng) &&
-    !(countryData.lat === 0 && countryData.lng === 0);
+    if (rawId === 'africa' || rawName === 'africa') {
+      return {
+        id: 'africa',
+        code: 'AF',
+        name: 'Africa',
+        countryName: 'Africa',
+        capital: 'Continente Africano',
+        flag: '🌍',
+        lat: countryData.lat ?? 2.0,
+        lng: countryData.lng ?? 21.0,
+        lang: 'Lingue Africane',
+        currency: 'Valute Locali (Pi Network)',
+        language: { code: 'af', name: 'Lingue Africane', greeting: 'Benvenuto in Africa!' },
+        currencyData: { code: 'AFR', symbol: 'π', name: 'Pi Coin & Valute Africane' },
+        timezone: 'Africa/Cairo',
+        regions: [
+          { name: 'Egitto', capital: 'Il Cairo', lat: 30.0444, lng: 31.2357 },
+          { name: 'Nigeria', capital: 'Abuja', lat: 9.0765, lng: 7.3986 },
+          { name: 'Kenya', capital: 'Nairobi', lat: -1.2921, lng: 36.8219 },
+          { name: 'Sudafrica', capital: 'Città del Capo', lat: -33.9249, lng: 18.4241 },
+          { name: 'Marocco', capital: 'Rabat', lat: 34.0209, lng: -6.8416 },
+        ],
+        provinces: [],
+      };
+    }
 
-  if (!hasExplicitValidCoords) {
-    try {
-      const atlasHit = selectAtlasCountryTarget(
-        countryData.name || countryData.countryName || rawId,
-        WORLD_ATLAS_LOOKUP
-      );
-      if (atlasHit?.success && atlasHit.target) {
-        return {
-          id: rawId || atlasHit.target.name.toLowerCase(),
-          code: (countryData.code || rawId || 'XX').toUpperCase(),
-          name: atlasHit.target.name,
-          countryName: atlasHit.target.name,
-          capital: countryData.capital || '',
-          flag: countryData.flag || '🌍',
-          lat: atlasHit.target.lat,
-          lng: atlasHit.target.lng,
-          zoom: atlasHit.target.zoom,
-          lang: countryData.lang || 'Lingua Locale',
-          currency: countryData.currency || 'Valuta Locale',
-          language: countryData.language || { name: countryData.lang || 'Lingua Locale' },
-          currencyData: countryData.currencyData || { code: 'VAL', symbol: 'π' },
-          timezone: countryData.timezone || 'UTC',
-          regions: countryData.regions || [],
-          provinces: countryData.provinces || [],
-        };
+    const hasExplicitValidCoords =
+      typeof countryData.lat === 'number' &&
+      !Number.isNaN(countryData.lat) &&
+      typeof countryData.lng === 'number' &&
+      !Number.isNaN(countryData.lng) &&
+      !(countryData.lat === 0 && countryData.lng === 0);
+
+    if (!hasExplicitValidCoords) {
+      try {
+        const atlasHit = selectAtlasCountryTarget(
+          countryData.name || countryData.countryName || rawId,
+          WORLD_ATLAS_LOOKUP
+        );
+        if (atlasHit?.success && atlasHit.target) {
+          return {
+            id: rawId || atlasHit.target.name.toLowerCase(),
+            code: (countryData.code || rawId || 'XX').toUpperCase(),
+            name: atlasHit.target.name,
+            countryName: atlasHit.target.name,
+            capital: countryData.capital || '',
+            flag: countryData.flag || '🌍',
+            lat: atlasHit.target.lat,
+            lng: atlasHit.target.lng,
+            zoom: atlasHit.target.zoom,
+            lang: countryData.lang || 'Lingua Locale',
+            currency: countryData.currency || 'Valuta Locale',
+            language: countryData.language || { name: countryData.lang || 'Lingua Locale' },
+            currencyData: countryData.currencyData || { code: 'VAL', symbol: 'π' },
+            timezone: countryData.timezone || 'UTC',
+            regions: countryData.regions || [],
+            provinces: countryData.provinces || [],
+          };
+        }
+      } catch (err) {
+        console.error('[ERRORE ATLANTE] Risoluzione bloccata senza fallback su Roma:', err?.message || err);
+        return null;
       }
-    } catch (err) {
-      console.error('[ERRORE ATLANTE] Risoluzione bloccata senza fallback su Roma:', err?.message || err);
       return null;
     }
+
+    return {
+      id: countryData.id || rawId || 'unknown',
+      code: countryData.code || rawId.toUpperCase() || 'XX',
+      name: countryData.name || rawId || 'Territorio',
+      countryName: countryData.countryName || countryData.name || rawId || 'Territorio',
+      capital: countryData.capital || '',
+      flag: countryData.flag || '🌍',
+      lat: countryData.lat,
+      lng: countryData.lng,
+      lang: countryData.lang || 'Lingua Locale',
+      currency: countryData.currency || 'Valuta Locale',
+      language: countryData.language || { name: countryData.lang || 'Lingua Locale' },
+      currencyData: countryData.currencyData || { code: 'VAL', symbol: 'π' },
+      timezone: countryData.timezone || 'UTC',
+      regions: countryData.regions || [],
+      provinces: countryData.provinces || [],
+    };
+  } catch (err) {
+    console.error('[RESOLVE_COUNTRY_DATA] Errore critico:', err);
     return null;
   }
-
-  return {
-    id: countryData.id || rawId || 'unknown',
-    code: countryData.code || rawId.toUpperCase() || 'XX',
-    name: countryData.name || rawId || 'Territorio',
-    countryName: countryData.countryName || countryData.name || rawId || 'Territorio',
-    capital: countryData.capital || '',
-    flag: countryData.flag || '🌍',
-    lat: countryData.lat,
-    lng: countryData.lng,
-    lang: countryData.lang || 'Lingua Locale',
-    currency: countryData.currency || 'Valuta Locale',
-    language: countryData.language || { name: countryData.lang || 'Lingua Locale' },
-    currencyData: countryData.currencyData || { code: 'VAL', symbol: 'π' },
-    timezone: countryData.timezone || 'UTC',
-    regions: countryData.regions || [],
-    provinces: countryData.provinces || [],
-  };
 }
 
 const MapView3DContainer = forwardRef(({
