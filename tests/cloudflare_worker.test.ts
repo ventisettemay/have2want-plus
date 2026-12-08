@@ -9,6 +9,87 @@ import {
 import Urbano3D, { INITIAL_PI_MERCHANTS } from '../src/components/have2want/Urbano3D';
 import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 
+// Hoisted mocks for tests that need to intercept fetch
+const rainViewerFetchMock = vi.hoisted(() => {
+  return vi.fn(async (input: any, init: any) => {
+    expect(init?.redirect).toBe('error');
+    const target = typeof input === 'string' ? input : input.url;
+    if (target === 'https://api.rainviewer.com/public/weather-maps.json') {
+      return new Response(
+        JSON.stringify({ host: 'https://tilecache.rainviewer.com', radar: { past: [] } }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    if (target.startsWith('https://tilecache.rainviewer.com/')) {
+      return new Response(new Uint8Array([137, 80, 78, 71]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/png' },
+      });
+    }
+    return new Response('Forbidden', { status: 403 });
+  });
+});
+
+const firebaseFetchMock = vi.hoisted(() => {
+  return vi.fn(async (input: any) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.endsWith('/v2/me')) {
+      return new Response(JSON.stringify({ uid: 'PiUser.001', username: 'marco_pi' }), {
+        status: 200,
+      });
+    }
+    return new Response('{}', { status: 404 });
+  });
+});
+
+const withdrawFetchMock = vi.hoisted(() => {
+  return vi.fn(async (input: any, init: any) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.endsWith('/v2/me')) {
+      expect(init?.headers?.Authorization).toBe('Bearer valid_pioneer_token');
+      return new Response(JSON.stringify({ uid: 'uid_abc', username: 'pioniere' }), {
+        status: 200,
+      });
+    }
+    expect(init?.headers?.Authorization).toBe('Key pi_secret_xyz');
+    if (url.endsWith('/approve')) {
+      return new Response(
+        JSON.stringify({ identifier: 'pay_live_1', status: { developer_approved: true } }),
+        { status: 200 }
+      );
+    }
+    if (url.endsWith('/payments/pay_live_1/complete')) {
+      return new Response(
+        JSON.stringify({ identifier: 'pay_live_1', transaction: { txid: 'tx_999' } }),
+        { status: 200 }
+      );
+    }
+    if (url.endsWith('/incomplete_server_payments')) {
+      return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+    }
+    if (url.endsWith('/v2/payments')) {
+      return new Response(
+        JSON.stringify({
+          identifier: 'a2u_123',
+          to_address: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
+          transaction: null,
+        }),
+        { status: 200 }
+      );
+    }
+    if (url.endsWith('/payments/a2u_123/complete')) {
+      return new Response(
+        JSON.stringify({
+          identifier: 'a2u_123',
+          transaction: { txid: 'real_horizon_tx_a2u_123' },
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response('{}', { status: 404 });
+  });
+});
+
 describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
   beforeEach(() => {
     resetWorkerDeduplicationStateForTests();
@@ -40,6 +121,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
   });
 
   it('Worker gestisce OPTIONS preflight, validation-key.txt/.well-known e ALLOWED_ORIGINS', async () => {
+    const testEnv = { PI_VALIDATION_KEY: 'a'.repeat(128) };
     const optRes = await handleWorkerRequest(
       new Request('https://urbano3d.example/api/health', { method: 'OPTIONS' })
     );
@@ -47,14 +129,16 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(optRes.headers.get('Access-Control-Allow-Origin')).toBe('*');
 
     const rootKeyRes = await handleWorkerRequest(
-      new Request('https://urbano3d.example/validation-key.txt', { method: 'GET' })
+      new Request('https://urbano3d.example/validation-key.txt', { method: 'GET' }),
+      testEnv
     );
     expect(rootKeyRes.status).toBe(200);
     expect(rootKeyRes.headers.get('Content-Type')).toContain('text/plain');
     expect((await rootKeyRes.text()).length).toBe(128);
 
     const wellKnownRes = await handleWorkerRequest(
-      new Request('https://urbano3d.example/.well-known/validation-key.txt', { method: 'GET' })
+      new Request('https://urbano3d.example/.well-known/validation-key.txt', { method: 'GET' }),
+      testEnv
     );
     expect(wellKnownRes.status).toBe(200);
     expect((await wellKnownRes.text()).length).toBe(128);
@@ -109,31 +193,18 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
   });
 
   it('Worker /api/weather/rainviewer e /api/weather/rainviewer/tile prevengono SSRF e redirect', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init: any) => {
-      expect(init?.redirect).toBe('error');
-      const target = typeof input === 'string' ? input : input.url;
-      if (target === 'https://api.rainviewer.com/public/weather-maps.json') {
-        return new Response(
-          JSON.stringify({ host: 'https://tilecache.rainviewer.com', radar: { past: [] } }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      if (target.startsWith('https://tilecache.rainviewer.com/')) {
-        return new Response(new Uint8Array([137, 80, 78, 71]), {
-          status: 200,
-          headers: { 'Content-Type': 'image/png' },
-        });
-      }
-      return new Response('Forbidden', { status: 403 });
-    });
+    vi.stubGlobal('fetch', rainViewerFetchMock);
 
-    const radarRes = await handleWorkerRequest(
+    // Dynamic import to ensure mock is in place before module loads
+    const { handleWorkerRequest: handleWorkerRequestFresh } = await import('../worker');
+
+    const radarRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/weather/rainviewer')
     );
     expect(radarRes.status).toBe(200);
     expect(radarRes.headers.get('Cache-Control')).toContain('max-age=120');
 
-    const validTileRes = await handleWorkerRequest(
+    const validTileRes = await handleWorkerRequestFresh(
       new Request(
         'https://urbano3d.example/api/weather/rainviewer/tile?url=' +
           encodeURIComponent('https://tilecache.rainviewer.com/v2/radar/1/256/3/4/2/2/1_1.png')
@@ -142,7 +213,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(validTileRes.status).toBe(200);
     expect(validTileRes.headers.get('Content-Type')).toBe('image/png');
 
-    const validPathRes = await handleWorkerRequest(
+    const validPathRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/weather/rainviewer/tile?path=/v2/radar/1/tile.png')
     );
     expect(validPathRes.status).toBe(200);
@@ -154,7 +225,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       'http://tilecache.rainviewer.com/tile.png',
     ];
     for (const bad of ssrfUrls) {
-      const badRes = await handleWorkerRequest(
+      const badRes = await handleWorkerRequestFresh(
         new Request(
           'https://urbano3d.example/api/weather/rainviewer/tile?url=' + encodeURIComponent(bad)
         )
@@ -162,7 +233,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       expect(badRes.status).toBe(400);
     }
 
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(rainViewerFetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('Worker blocca pagamenti duplicati, txid riutilizzati e prelievi A2U non autenticati', async () => {
@@ -261,54 +332,13 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     );
     expect(unauthWithdraw.status).toBe(401);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init: any) => {
-      const url = typeof input === 'string' ? input : input.url;
-      if (url.endsWith('/v2/me')) {
-        expect(init?.headers?.Authorization).toBe('Bearer valid_pioneer_token');
-        return new Response(JSON.stringify({ uid: 'uid_abc', username: 'pioniere' }), {
-          status: 200,
-        });
-      }
-      expect(init?.headers?.Authorization).toBe('Key pi_secret_xyz');
-      if (url.endsWith('/approve')) {
-        return new Response(
-          JSON.stringify({ identifier: 'pay_live_1', status: { developer_approved: true } }),
-          { status: 200 }
-        );
-      }
-      if (url.endsWith('/payments/pay_live_1/complete')) {
-        return new Response(
-          JSON.stringify({ identifier: 'pay_live_1', transaction: { txid: 'tx_999' } }),
-          { status: 200 }
-        );
-      }
-      if (url.endsWith('/incomplete_server_payments')) {
-        return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
-      }
-      if (url.endsWith('/v2/payments')) {
-        return new Response(
-          JSON.stringify({
-            identifier: 'a2u_123',
-            to_address: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
-            transaction: null,
-          }),
-          { status: 200 }
-        );
-      }
-      if (url.endsWith('/payments/a2u_123/complete')) {
-        return new Response(
-          JSON.stringify({
-            identifier: 'a2u_123',
-            transaction: { txid: 'real_horizon_tx_a2u_123' },
-          }),
-          { status: 200 }
-        );
-      }
-      return new Response('{}', { status: 404 });
-    });
+    vi.stubGlobal('fetch', withdrawFetchMock);
+
+    // Dynamic import to ensure mock is in place before module loads
+    const { handleWorkerRequest: handleWorkerRequestFresh } = await import('../worker');
 
     // Live A2U con uid diverso da /v2/me -> 403
-    const spoofedUidWithdraw = await handleWorkerRequest(
+    const spoofedUidWithdraw = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/withdraw', {
         method: 'POST',
         headers: {
@@ -326,7 +356,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(spoofedUidWithdraw.status).toBe(403);
 
     // Live A2U senza PI_WALLET_SEED / firma Horizon -> 501 (nessun hash inventato) e rilascia lock Idempotency-Key
-    const unseededWithdraw = await handleWorkerRequest(
+    const unseededWithdraw = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/withdraw', {
         method: 'POST',
         headers: {
@@ -347,7 +377,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(unseededJson.txHash).toBeNull();
     expect(unseededJson.stage).toBe('horizon_signing_unconfigured');
 
-    const liveApprove = await handleWorkerRequest(
+    const liveApprove = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -357,7 +387,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     );
     expect(liveApprove.status).toBe(200);
 
-    const liveComplete = await handleWorkerRequest(
+    const liveComplete = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -403,7 +433,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       DB: sharedD1,
     };
 
-    const liveWithdraw = await handleWorkerRequest(
+    const liveWithdraw = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/withdraw', {
         method: 'POST',
         headers: {
@@ -457,11 +487,16 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     );
     expect(crossIsolateReplay.status).toBe(409);
 
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(withdrawFetchMock).toHaveBeenCalledTimes(9);
   });
 
   it('POST /api/auth/firebase-token autentica token Pi e firma Custom Token RS256 valido', async () => {
-    const missingTokenRes = await handleWorkerRequest(
+    vi.stubGlobal('fetch', firebaseFetchMock);
+
+    // Dynamic import to ensure mock is in place before module loads
+    const { handleWorkerRequest: handleWorkerRequestFresh } = await import('../worker');
+
+    const missingTokenRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/auth/firebase-token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -470,7 +505,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     );
     expect(missingTokenRes.status).toBe(401);
 
-    const noServiceAccRes = await handleWorkerRequest(
+    const noServiceAccRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/auth/firebase-token', {
         method: 'POST',
         headers: {
@@ -498,17 +533,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     const b64 = Buffer.from(pkcs8).toString('base64');
     const pem = `-----BEGIN PRIVATE KEY-----\n${b64.match(/.{1,64}/g)?.join('\n')}\n-----END PRIVATE KEY-----`;
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
-      const url = typeof input === 'string' ? input : input.url;
-      if (url.endsWith('/v2/me')) {
-        return new Response(JSON.stringify({ uid: 'PiUser.001', username: 'marco_pi' }), {
-          status: 200,
-        });
-      }
-      return new Response('{}', { status: 404 });
-    });
-
-    const authRes = await handleWorkerRequest(
+    const authRes = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/auth/firebase-token', {
         method: 'POST',
         headers: {

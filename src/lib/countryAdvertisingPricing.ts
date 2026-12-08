@@ -300,8 +300,11 @@ export function getWeeklyAdvertisingPrice(
     trafficTierLabel = 'Traffico iniziale';
   }
 
-  // Prezzo base = listino pieno * moltiplicatore tier * coefficiente traffico
-  const basePricePi = Math.round(tierInfo.fullListPricePi * TIER_MULTIPLIER[tier] * coefficient);
+  // Prezzo di listino = listino pieno * moltiplicatore tier (senza coefficiente traffico)
+  const listPrice = Math.round(tierInfo.fullListPricePi * TIER_MULTIPLIER[tier]);
+
+  // Prezzo base = prezzo di listino * coefficiente traffico
+  const basePricePi = Math.round(listPrice * coefficient);
 
   // Tasso Pi attivo (EUR per 1 π) — reale dall'app, con override opzionale
   const piRate = options?.piRate && options.piRate > 0 ? options.piRate : getCachedPiRealPrice().priceEur;
@@ -316,7 +319,7 @@ export function getWeeklyAdvertisingPrice(
     currencySymbol: tierInfo.currencySymbol,
     durationDays: 7,
     durationLabel: 'Settimanale (7 giorni)',
-    listPricePi: basePricePi,
+    listPricePi: listPrice,
     currentPricePi: finalPricePi,
     weeklyViews: views,
     trafficTierLabel,

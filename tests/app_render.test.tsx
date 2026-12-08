@@ -41,7 +41,12 @@ describe('App Render Integrity', () => {
     const Globo3DModule = await import('../src/components/have2want/Globo3D');
     const Globo3D = Globo3DModule.default;
     expect(Globo3D).toBeDefined();
-    expect(typeof Globo3D).toBe('function');
+    // forwardRef components are objects with $$typeof Symbol(react.forward_ref), not functions
+    expect(Globo3D).toHaveProperty('$$typeof');
+    expect(Globo3D.$$typeof).toBe(Symbol.for('react.forward_ref'));
+    // forwardRef components have a render function internally (not directly accessible as property)
+    // but they are valid React components
+    expect(Globo3D).toHaveProperty('displayName');
     const element = React.createElement(Globo3D as React.ComponentType<any>, { listings: [] });
     expect(element).toBeDefined();
   });

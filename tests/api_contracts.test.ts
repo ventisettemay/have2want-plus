@@ -11,6 +11,7 @@ describe('API Contracts Verification (Worker Parity)', () => {
       private_key: `-----BEGIN PRIVATE KEY-----\n${Buffer.from('test').toString('base64')}\n-----END PRIVATE KEY-----`,
     }),
     PI_API_KEY: 'test_key',
+    PI_VALIDATION_KEY: 'a'.repeat(128),
     PI_WALLET_PUBLIC_KEY: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
     PI_WALLET_SEED: 'SBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     FIREBASE_WEB_API_KEY: 'test_web_key',

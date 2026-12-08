@@ -16,8 +16,7 @@ export type SatelliteId =
   | 'ACTIONFLOW_SAT'
   | 'EXTERNAL_MARKET_SAT'
   | 'CREATOR_ADS_SAT'
-  | 'PUBLISH_STORE_SAT'
-  | 'SUPPLY_COMPARE_SAT';
+  | 'PUBLISH_STORE_SAT';
 
 export type PresetType =
   | 'ACCENDI_TUTTI'
@@ -273,26 +272,6 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     officialDesignation: 'BEACON-STORE (Canale Logico HAVE2WANT)',
     isPhysicalSpacecraft: false,
   },
-  {
-    id: 'SUPPLY_COMPARE_SAT',
-    name: 'Prodotti & Servizi / Fornitori & Filiere',
-    codeName: 'SUPPLY-COMPARE',
-    category: 'MERCATI',
-    icon: '🏭',
-    color: '#14b8a6',
-    foilColor: 0x64748b,
-    altitudeKm: null,
-    orbitMultiplier: 1.38,
-    speed: 0.00082,
-    inclination: 0.95,
-    startAngle: 3.9,
-    h2wRole: 'Confronto oggettivo di prodotti, servizi, filiere e fornitori diretti nel mondo (fabbriche, stabilimenti, distributori diretti) — separato dal Marketplace Interno e da KM 0',
-    targetComponent: 'SupplyCompareHub',
-    isActive: true,
-    noradId: null,
-    officialDesignation: 'SUPPLY-COMPARE (Canale Logico HAVE2WANT)',
-    isPhysicalSpacecraft: false,
-  },
 ];
 
 // ============================================================================
@@ -313,7 +292,6 @@ export const SATELLITE_TO_CHANNEL: Record<SatelliteId, string> = {
   EXTERNAL_MARKET_SAT: 'EXTERNAL',
   CREATOR_ADS_SAT: 'CREATOR_ADS',
   PUBLISH_STORE_SAT: 'PUBLISH_STORE',
-  SUPPLY_COMPARE_SAT: 'SUPPLY_COMPARE',
 };
 
 export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
@@ -328,7 +306,6 @@ export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
   EXTERNAL_MARKET_SAT: 'ExternalListings',
   CREATOR_ADS_SAT: 'BusinessSponsorModal',
   PUBLISH_STORE_SAT: 'MerchantDetailModal',
-  SUPPLY_COMPARE_SAT: 'SupplyCompareHub',
 };
 
 // ============================================================================
@@ -346,7 +323,6 @@ export const CHANNEL_TO_COLOR: Record<string, string> = {
   EXTERNAL: '#f97316',      // Arancione - MARKET ESTERNI
   CREATOR_ADS: '#ffd700',   // Oro - PUBBLICITÀ H2W
   PUBLISH_STORE: '#8b5cf6', // Viola/Indaco - VETRINE & NEGOZI
-  SUPPLY_COMPARE: '#14b8a6', // Teal - PRODOTTI & SERVIZI / FORNITORI & FILIERE
   PROFILE: '#10b981',       // Smeraldo - PROFILO & WALLET (allineato a PAGE_ORDER profilo)
 };
 
@@ -492,8 +468,7 @@ class SatelliteModularEngine {
         INITIAL_SATELLITES_CATALOG.forEach((sat) => {
           newState[sat.id] =
             sat.id === 'GLOBAL_MARKET_SAT' ||
-            sat.id === 'EXTERNAL_MARKET_SAT' ||
-            sat.id === 'SUPPLY_COMPARE_SAT';
+            sat.id === 'EXTERNAL_MARKET_SAT';
         });
         break;
 

@@ -32,10 +32,9 @@ import {
   type WalletSyncEnv,
 } from './server/firestoreWalletSync';
 import { getGoogleDatastoreAccessToken } from './server/firebaseAuthToken';
-const _origFetch = (globalThis as any).fetch;
 async function safeFetch(input: any, init?: any) {
   try {
-    return await _origFetch(input, init);
+    return await globalThis.fetch(input, init);
   } catch (err) {
     console.error("fetch error:", err);
     throw err;

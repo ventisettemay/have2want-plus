@@ -8,8 +8,32 @@ import {
   resolveChannelColor,
   resolveSatelliteChannel
 } from '@/lib/satelliteModularEngine';
+import { vaultGet, vaultSet } from '@/lib/vaultStorage';
 
-// Mock localStorage for satelliteEngine
+// Mock localStorage for satelliteEngine with XOR encoding support
+const VAULT_KEY = 'h2w_vault_seed';
+
+function xorEncode(raw: string): string {
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    out += String.fromCharCode(raw.charCodeAt(i) ^ VAULT_KEY.charCodeAt(i % VAULT_KEY.length));
+  }
+  return btoa(out);
+}
+
+function xorDecode(enc: string): string | null {
+  try {
+    const raw = atob(enc);
+    let out = '';
+    for (let i = 0; i < raw.length; i++) {
+      out += String.fromCharCode(raw.charCodeAt(i) ^ VAULT_KEY.charCodeAt(i % VAULT_KEY.length));
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
@@ -21,6 +45,10 @@ const localStorageMock = (() => {
 })();
 
 Object.defineProperty(global, 'localStorage', { value: localStorageMock, writable: true });
+
+// Mock btoa/atob for Node.js environment
+global.btoa = (str: string) => Buffer.from(str, 'binary').toString('base64');
+global.atob = (str: string) => Buffer.from(str, 'base64').toString('binary');
 
 describe('COLLAUDO 1: 11 Satelliti Ufficiali + Globo 3D', () => {
   beforeEach(() => {
@@ -107,8 +135,8 @@ describe('COLLAUDO 1: 11 Satelliti Ufficiali + Globo 3D', () => {
     satelliteEngine.toggleSatellite('KM0_SAT');
     expect(satelliteEngine.isSatelliteActive('KM0_SAT')).toBe(false);
     
-    // Verifica che localStorage abbia il valore salvato
-    const stored = localStorage.getItem('h2w_satellites_modular_state_v4');
+    // Verifica che vault storage abbia il valore salvato (usando vaultGet per decodificare XOR)
+    const stored = vaultGet('h2w_satellites_modular_state_v4');
     expect(stored).toBeDefined();
     const parsed = JSON.parse(stored!);
     expect(parsed.KM0_SAT).toBe(false);

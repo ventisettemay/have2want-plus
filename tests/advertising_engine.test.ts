@@ -85,6 +85,7 @@ function makeCampaignInput(overrides: Partial<CreateCampaignInput> = {}): Create
     rewardPercentToUser: 30,
     startDate: Date.now() - 1000,
     endDate: Date.now() + 86400000 * 7,
+    countryCode: 'IT',
     targeting: { countryCode: 'IT' },
     dailyBudget: 100,
     maxImpressionsPerUserPerDay: 5,
@@ -120,7 +121,8 @@ describe('Motore Campagne (Punto 4)', () => {
     expect(campaign.rewardPercentToUser).toBe(30);
     expect(campaign.status).toBe('active');
     expect(campaign.pricing?.countryCode).toBe('IT');
-    expect(campaign.pricing?.listPricePi).toBe(100);
+    // Italia è Tier 2 -> listPricePi = fullListPricePi(100) * TIER_MULTIPLIER[2](1.25) = 125
+    expect(campaign.pricing?.listPricePi).toBe(125);
   });
 
   it('è idempotente: stessa idempotencyKey restituisce duplicato', async () => {
