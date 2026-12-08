@@ -1283,15 +1283,16 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
     };
   }, [isAutoRotating, currentPageIndex]);
 
-  const syncPageFromScroll = useCallback(() => {
-    const el = scrollContainerRef.current;
-    if (!el || el.clientWidth === 0) return;
-
-    const rawIndex = Math.round(el.scrollLeft / el.clientWidth);
-    const nextIndex = wrapIndex(rawIndex);
-
-    setCurrentPageIndex((prev) => (prev !== nextIndex ? nextIndex : prev));
-  }, []);
+  const syncPageFromScroll = () => {
+    if (isProgrammaticScrollRef.current) return;
+    const c = scrollContainerRef.current;
+    if (!c) return;
+    const scrollLeft = Number(c.scrollLeft) || 0;
+    const clientWidth = Number(c.clientWidth) || 1;
+    const calculatedIdx = Math.round(scrollLeft / clientWidth);
+    const i = Math.max(0, Math.min(10, isNaN(calculatedIdx) ? 0 : calculatedIdx));
+    setCurrentPageIndex((prev) => (prev === i ? prev : i));
+};
 
   const handleCarouselTouchStart = (e) => {
     // Stop auto-rotation on manual carousel interaction
@@ -1316,19 +1317,22 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
 
   const handleCarouselTouchEnd = () => {
     if (touchStartXRef.current === null || touchLastXRef.current === null) return;
-    const deltaX = touchStartXRef.current - touchLastXRef.current;
+    const deltaX = Number(touchStartXRef.current) - Number(touchLastXRef.current);
     touchStartXRef.current = null;
     touchLastXRef.current = null;
     if (Math.abs(deltaX) < 40) return;
     const c = scrollContainerRef.current;
     if (!c) return;
-    const cur = currentPageIndexRef.current;
-    const scrolledIdx = wrapIndex(Math.round(c.scrollLeft / Math.max(1, c.clientWidth)));
-    if (scrolledIdx === cur) {
-      const targetIdx = deltaX > 0 ? wrapIndex(cur + 1) : wrapIndex(cur - 1);
-      if (targetIdx !== cur) {
+    const cur = Number(currentPageIndexRef.current);
+    const safeCur = isNaN(cur) ? 0 : cur;
+    const clientWidth = Number(c.clientWidth) || 1;
+    const scrollLeft = Number(c.scrollLeft) || 0;
+    const scrolledIdx = Math.max(0, Math.min(10, Math.round(scrollLeft / clientWidth)));
+    if (scrolledIdx === safeCur) {
+      const targetIdx = deltaX > 0 ? Math.min(10, safeCur + 1) : Math.max(0, safeCur - 1);
+      if (targetIdx !== safeCur) {
         isProgrammaticScrollRef.current = true;
-        c.scrollTo({ left: targetIdx * c.clientWidth, behavior: 'smooth' });
+        c.scrollTo({ left: targetIdx * clientWidth, behavior: 'smooth' });
         currentPageIndexRef.current = targetIdx;
         setCurrentPageIndex(targetIdx);
         window.clearTimeout(programmaticScrollTimerRef.current);
@@ -1337,7 +1341,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
         }, 500);
       }
     }
-  };
+};
 
   useEffect(() => {
     currentPageIndexRef.current = currentPageIndex;
