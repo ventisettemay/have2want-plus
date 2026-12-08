@@ -877,9 +877,16 @@ export default function Urbano3D({
       minZoom: 1.5,
       maxZoom: 20,
       antialias: true,
+      dragRotateEnabled: true,
+      pitchEnabled: true,
     });
 
     mapRef.current = map;
+
+    // Abilita esplicitamente le gesture di rotazione su mobile
+    map.touchZoomRotate.enableRotation();
+    map.touchPitch.enable();
+    map.dragRotate.enable();
 
     let envApplied = false;
     const setup3DEnvironment = () => {
@@ -1034,16 +1041,22 @@ export default function Urbano3D({
 
   // Aggiorna posizione quando cambiano le coordinate del centro
   useEffect(() => {
-    if (mapRef.current && hasValidCoords) {
-      mapRef.current.flyTo({
-        center: [effectiveLng, effectiveLat],
-        zoom: 16.5, // Quota urbana 3D: edifici volumetrici e strade dettagliate
-        pitch: 60,  // Prospettiva 3D volumetrica a 60°
-        bearing: 15,
-        duration: 1200,
-        essential: true,
-      });
+    if (!mapRef.current) return;
+    // Controllo rigoroso: se le coordinate non sono valide, non fare nulla
+    if (
+      typeof effectiveLat !== 'number' || Number.isNaN(effectiveLat) || effectiveLat === 0 ||
+      typeof effectiveLng !== 'number' || Number.isNaN(effectiveLng) || effectiveLng === 0
+    ) {
+      return;
     }
+    mapRef.current.flyTo({
+      center: [effectiveLng, effectiveLat],
+      zoom: 16.5,
+      pitch: 60,
+      bearing: 15,
+      duration: 1200,
+      essential: true,
+    });
   }, [hasValidCoords, effectiveLat, effectiveLng]);
 
   // Renderizza i Marker interattivi sulla mappa
@@ -2533,7 +2546,11 @@ export default function Urbano3D({
         </div>
       )}
       {/* 1. LAYER MAPPA SATELLITARE WEBGL (FULL SCREEN) */}
-      <div ref={mapContainerRef} className={`absolute inset-0 w-full h-full z-0 ${mapStyleMode === 'night3d' ? 'bg-[#0b1120]' : 'bg-[#e2e8f0]'}`} />
+      <div
+        ref={mapContainerRef}
+        data-no-swipe="true"
+        className={`absolute inset-0 w-full h-full z-0 ${mapStyleMode === 'night3d' ? 'bg-[#0b1120]' : 'bg-[#e2e8f0]'}`}
+      />
 
       {!hasValidCoords && (
         <div className="absolute inset-0 z-20 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-4">
