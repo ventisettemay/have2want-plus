@@ -42,7 +42,13 @@ export default function CountryTerritorySheet({
   if (!country) return null;
 
   const countryRadar = useMemo(() => {
-    return getCountryRadar(country.id || country.code);
+    try {
+      const id = country?.id || country?.code;
+      if (!id) return null;
+      return getCountryRadar(id);
+    } catch {
+      return null;
+    }
   }, [country]);
 
   // 1. Tutti gli annunci appartenenti a questo territorio
@@ -199,14 +205,14 @@ export default function CountryTerritorySheet({
 
         {/* Azioni rapide di testata */}
         <div className="flex items-center gap-2 self-end sm:self-center">
-          {countryRadar && (
+          {countryRadar && countryRadar.popularSearchEngines && countryRadar.popularSearchEngines.length > 0 && (
             <button
               onClick={() => setShowRadarModal(true)}
               className="px-3 py-1.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all"
               title={`Dove cercano e scambiano di solito in ${country.name}?`}
             >
               <Radar className="w-3.5 h-3.5 text-amber-400" />
-              <span>Radar Web ({countryRadar.popularSearchEngines[0].split(' ')[0]})</span>
+              <span>Radar Web ({countryRadar.popularSearchEngines[0]?.split(' ')[0] || 'Web'})</span>
             </button>
           )}
 
@@ -603,7 +609,7 @@ export default function CountryTerritorySheet({
                 <span>Portali e App Usate Popolarmente dagli Utenti</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {countryRadar.mainExchangePortals.map((portal, idx) => (
+                {(countryRadar.mainExchangePortals || []).map((portal, idx) => (
                   <div
                     key={idx}
                     className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800/80 flex flex-col justify-between"
@@ -638,7 +644,7 @@ export default function CountryTerritorySheet({
               <div className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800">
                 <div className="text-zinc-400 text-[10px] uppercase font-bold">Metodi di accordo preferiti</div>
                 <div className="text-zinc-200 font-bold mt-0.5">
-                  {countryRadar.preferredPaymentMethods.join(' • ')}
+                  {(countryRadar.preferredPaymentMethods || []).join(' • ')}
                 </div>
               </div>
               <div className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800">
