@@ -324,7 +324,7 @@ export function verifySessionTokenFull(
   }
 
   const parts = token.split('.');
-  if (parts.length !== 3) {
+  if (!Array.isArray(parts) || parts.length !== 3) {
     return { valid: false, error: 'formato token non valido' };
   }
 

@@ -1163,6 +1163,9 @@ function Have2WantPlusMain() {
 
   // Sync DOM classes for guard-check - useLayoutEffect for synchronous DOM updates
   useLayoutEffect(() => {
+    if (!Array.isArray(pageElementsRef.current)) {
+      pageElementsRef.current = [];
+    }
     pageElementsRef.current.forEach((el, i) => {
       if (!el) return;
       if (i === currentPageIndex) {
@@ -1237,6 +1240,9 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
     setCurrentPageIndex(targetIndex);
     setVerticalLevel(0);
     // Sync DOM classes immediately for guard check
+    if (!Array.isArray(pageElementsRef.current)) {
+      pageElementsRef.current = [];
+    }
     pageElementsRef.current.forEach((el, i) => {
       if (!el) return;
       if (i === targetIndex) {
