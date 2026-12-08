@@ -12,6 +12,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
+    console.error('CRASH COMPONENT:', errorInfo?.componentStack || 'no stack');
     console.error('ErrorBoundary captured error:', error, errorInfo);
     // [H2W-1.1] Salva il componentStack nello stato per mostrarlo a schermo (diagnostica #321)
     this.setState({ componentStack: errorInfo?.componentStack || '' });
