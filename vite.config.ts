@@ -214,6 +214,7 @@ export default defineConfig(({ mode }) => {
       target: 'esnext',
       outDir: 'dist',
       chunkSizeWarningLimit: 1200,
+      sourcemap: true,
       rollupOptions: {
         output: {
           manualChunks(id) {
