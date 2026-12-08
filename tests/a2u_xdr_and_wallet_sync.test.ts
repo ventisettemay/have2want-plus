@@ -39,7 +39,7 @@ const walletSyncFetchMock = vi.hoisted(() => {
               },
             },
           },
-        })
+        }),
         { status: 200 }
       );
     }
