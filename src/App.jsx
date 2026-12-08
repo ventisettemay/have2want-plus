@@ -109,6 +109,7 @@ import {
   Heart,
   Share2,
   RotateCw,
+  Sparkles,
 } from 'lucide-react';
 
 const ChatPage = ({ currentUser, activeChat, active = false }) => (
