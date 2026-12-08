@@ -66,6 +66,7 @@ import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { ThemeProvider, useTheme } from '@/lib/ThemeContext';
 import { LanguageProvider, useLanguage } from '@/lib/LanguageContext';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 
 export {
@@ -497,38 +498,46 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
           <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
 
           {activeTab === 'create' && (
-            <CreativeStudio
-              isOpen={true}
-              onClose={() => setVerticalLevel(0)}
-              currentUserId={currentUser?.id}
-              sponsoredBusinesses={sponsoredBusinesses}
-              userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-              inline={true}
-            />
+            <ErrorBoundary
+              fallback={<div className="p-4 text-center text-amber-300">Errore nel caricamento dello Studio Creativo</div>}
+            >
+              <CreativeStudio
+                isOpen={true}
+                onClose={() => setVerticalLevel(0)}
+                currentUserId={currentUser?.id}
+                sponsoredBusinesses={sponsoredBusinesses}
+                userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
+                inline={true}
+              />
+            </ErrorBoundary>
           )}
           {activeTab === 'manage' && (
-            <BusinessSponsorModal
-              isOpen={true}
-              onClose={() => setVerticalLevel(0)}
-              onAddSponsoredBusiness={(newBiz) => {
-                publishShopToCloud(newBiz).then((ok) => {
-                  if (ok) {
-                    setSponsoredBusinesses((prev) => [...prev, newBiz]);
-                    toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
-                      description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
-                    });
-                  }
-                });
-              }}
-              currentLocation={{
-                lat: selectedCountry?.lat || 0,
-                lng: selectedCountry?.lng || 0,
-                city: selectedCountry?.name || '',
-                region: selectedCountry?.name || '',
-                countryCode: selectedCountry?.code || ''
-              }}
-              inline={true}
-            />
+            <ErrorBoundary
+              fallback={<div className="p-4 text-center text-amber-300">Errore nel caricamento Gestione Sponsor</div>}
+            >
+              <BusinessSponsorModal
+                isOpen={true}
+                onClose={() => setVerticalLevel(0)}
+                onAddSponsoredBusiness={(newBiz) => {
+                  publishShopToCloud(newBiz).then((ok) => {
+                    if (ok) {
+                      setSponsoredBusinesses((prev) => [...prev, newBiz]);
+                      toast.success(`Sponsorizzazione "${newBiz.name}" attivata`, {
+                        description: `Vetrina pubblicata su ${newBiz.city || newBiz.countryCode || 'Mondo'}`,
+                      });
+                    }
+                  });
+                }}
+                currentLocation={{
+                  lat: selectedCountry?.lat || 0,
+                  lng: selectedCountry?.lng || 0,
+                  city: selectedCountry?.name || '',
+                  region: selectedCountry?.name || '',
+                  countryCode: selectedCountry?.code || ''
+                }}
+                inline={true}
+              />
+            </ErrorBoundary>
           )}
         </div>
       </div>

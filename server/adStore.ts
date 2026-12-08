@@ -2,8 +2,11 @@
 // Persistenza entità pubblicitarie su file JSON locale (fallback quando Firestore non è configurato).
 // Stesso pattern di idempotencyStore e testnetFlatDb. Nessuna nuova dipendenza.
 
-import fs from 'fs';
+import { readFileSync, writeFileSync, unlinkSync, existsSync } from 'fs';
 import path from 'path';
+
+// Detecta runtime Cloudflare Workers (nessun fs)
+const IS_WORKER = typeof process === 'undefined' || !process.versions?.node;
 import type {
   AdCampaign,
   AdCampaignStatus,
@@ -43,9 +46,16 @@ let _dirty = false;
 
 function loadStore(): AdsStore {
   if (_cache) return _cache;
+  
+  // Cloudflare Workers: no filesystem, use in-memory only
+  if (IS_WORKER) {
+    _cache = { ...EMPTY_STORE };
+    return _cache;
+  }
+  
   try {
-    if (fs.existsSync(STORE_PATH)) {
-      const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    if (existsSync(STORE_PATH)) {
+      const raw = readFileSync(STORE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<AdsStore>;
       _cache = {
         campaigns: parsed.campaigns ?? {},
@@ -67,11 +77,24 @@ function loadStore(): AdsStore {
 
 function saveStore(): void {
   if (!_cache || !_dirty) return;
-  try {
-    fs.writeFileSync(STORE_PATH, JSON.stringify(_cache, null, 2), 'utf8');
+  
+  // Cloudflare Workers: no filesystem, keep in memory only
+  if (IS_WORKER) {
     _dirty = false;
-  } catch {
-    // scrittura fallita: il cache resta in memoria
+    return;
+  }
+  
+  try {
+    // Atomic write: write to temp file then rename
+    const tmpPath = STORE_PATH + '.tmp';
+    writeFileSync(tmpPath, JSON.stringify(_cache, null, 2), 'utf8');
+    // renameSync might not be available in all environments, use rename
+    const fs = require('fs');
+    fs.renameSync(tmpPath, STORE_PATH);
+    _dirty = false;
+  } catch (err) {
+    console.error('[adStore] Failed to persist store:', err);
+    // Cache remains in memory; next successful write will flush
   }
 }
 
@@ -440,8 +463,10 @@ export function flushStore(): void {
 export function resetForTests(): void {
   _cache = null;
   _dirty = false;
+  // Cloudflare Workers: no filesystem
+  if (IS_WORKER) return;
   try {
-    require('fs').unlinkSync(STORE_PATH);
+    unlinkSync(STORE_PATH);
   } catch {
     // file potrebbe non esistere
   }
