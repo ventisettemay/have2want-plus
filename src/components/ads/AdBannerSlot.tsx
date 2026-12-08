@@ -76,7 +76,7 @@ function hasPiAds(): boolean {
 
 /** Seleziona uno sponsoredBusiness casuale per lo spot */
 function pickMerchantSpot(businesses: SponsoredBusiness[]): SponsoredBusiness | null {
-  if (!businesses || businesses.length === 0) return null;
+  if (!Array.isArray(businesses) || businesses.length === 0) return null;
   // Filtra solo quelli con hasAd true
   const withAds = businesses.filter((b) => b.hasAd && b.isAd);
   const pool = withAds.length > 0 ? withAds : businesses;
@@ -205,7 +205,8 @@ export function useRewardedAd(options: UseRewardedAdOptions = {}): RewardedAdHan
 
   // Filtra commercianti vicini all'utente
   const getNearbyMerchants = (): SponsoredBusiness[] => {
-    if (!userCoords) return sponsoredBusinesses;
+    if (!userCoords) return Array.isArray(sponsoredBusinesses) ? sponsoredBusinesses : [];
+    if (!Array.isArray(sponsoredBusinesses)) return [];
     return sponsoredBusinesses.filter((b) => {
       const dist = haversineKm(userCoords.lat, userCoords.lng, b.lat, b.lng);
       return dist <= proximityKm;
