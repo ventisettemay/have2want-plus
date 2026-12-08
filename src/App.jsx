@@ -448,10 +448,19 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   );
 };
 
-const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage }) => {
-  const [activeTab, setActiveTab] = useState<'create' | 'manage'>('create');
+const PubblicitaPage = (props) => {
+  // Guardia estrema: props deve essere oggetto, altrimenti default a oggetto vuoto
+  const safeProps = props && typeof props === 'object' ? props : {};
+  const { currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage } = safeProps;
 
-  console.log('PubblicitaPage: rendering start', { activeTab, hasSponsoredBusinesses: Array.isArray(sponsoredBusinesses), sponsoredBusinessesLength: sponsoredBusinesses?.length });
+  // Guardia su useState: assicura che il valore iniziale sia array valido per il destructuring
+  const initialTab = 'create';
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  // Difesa: assicura che sponsoredBusinesses sia sempre un array
+  const safeSponsoredBusinesses = Array.isArray(sponsoredBusinesses) ? sponsoredBusinesses : [];
+
+  console.log('PubblicitaPage: rendering start', { activeTab, hasSponsoredBusinesses: Array.isArray(safeSponsoredBusinesses), sponsoredBusinessesLength: safeSponsoredBusinesses.length });
 
   return (
     <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
@@ -509,7 +518,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
                 isOpen={true}
                 onClose={() => setVerticalLevel(0)}
                 currentUserId={currentUser?.id}
-                sponsoredBusinesses={sponsoredBusinesses}
+                sponsoredBusinesses={safeSponsoredBusinesses}
                 userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
                 inline={true}
               />
