@@ -142,7 +142,15 @@ const ChatPage = ({ currentUser, activeChat, active = false }) => (
   </div>
 );
 
-const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords, navigateToPage, setVerticalLevel, selectedCountry }) => {
+const DefiancePage = (props) => {
+  // Guardia estrema: props deve essere oggetto
+  const safeProps = props && typeof props === 'object' ? props : {};
+  const { currentUser, publishCreatorPromoToCloud, setCreatorPromos, creatorPromos = [], sponsoredBusinesses = [], targetCoords, navigateToPage, setVerticalLevel, selectedCountry } = safeProps;
+
+  // Guardie array per spread/map
+  const safeCreatorPromos = Array.isArray(creatorPromos) ? creatorPromos : [];
+  const safeSponsoredBusinesses = Array.isArray(sponsoredBusinesses) ? sponsoredBusinesses : [];
+
   const [showTopBar, setShowTopBar] = useState(true);
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -155,8 +163,8 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
   // Feed data: combina demo AI + contenuti creator reali
   const feedItems = useMemo(() => [
     ...AI_DEMO_CONTENT.map(item => ({ ...item, isAd: false })),
-    ...creatorPromos.map(item => ({ ...item, isAd: false })),
-  ], [creatorPromos]);
+    ...safeCreatorPromos.map(item => ({ ...item, isAd: false })),
+  ], [safeCreatorPromos]);
 
   // Ogni 5 video, inserisci un rewarded video ad (simulato)
   const getFeedWithAds = useCallback(() => {
