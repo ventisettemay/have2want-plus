@@ -669,6 +669,8 @@ const Globo3D = forwardRef(({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.32;
     renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.dataset.noSwipe = 'true';
+    renderer.domElement.style.pointerEvents = 'auto';
     renderer.domElement.dataset.globe = 'true';
     container.appendChild(renderer.domElement);
 
@@ -677,12 +679,18 @@ const Globo3D = forwardRef(({
     controls.target.copy(defaultCameraTarget);
     camera.lookAt(defaultCameraTarget);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.05; // Frena dolcemente, previene scivolamenti o oscillazioni eccessive
-    controls.rotateSpeed = 0.35; // Risposta controllata, fluida e precisa senza scatti repentini
-    controls.minDistance = 90; // Mantiene sempre la Terra nitida evitando texture sfocate su zoom ravvicinato
-    controls.maxDistance = 400; // Vista panoramica macro - aumentato per far stare il globo su schermi piccoli
-    controls.zoomSpeed = 1.25; // Zoom touch/pinch e rotella reattivo ed immediato
+    controls.dampingFactor = 0.05;
+    controls.rotateSpeed = 0.35;
+    controls.minDistance = 90;
+    controls.maxDistance = 400;
+    controls.zoomSpeed = 1.25;
     controls.enablePan = false;
+    controls.enableRotate = true;
+    controls.screenSpacePanning = true;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_ROTATE,
+    };
     controls.update();
 
     let isUserInteracting = false;

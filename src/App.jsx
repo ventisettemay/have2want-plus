@@ -1604,6 +1604,9 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
         const tag = target.tagName.toLowerCase();
         const isInteractive = ['button', 'input', 'select', 'textarea', 'a'].includes(tag) ||
           target.closest('button, [role="button"], .no-swipe, input, select, textarea, a, [data-no-swipe]');
+        if (target.closest('[data-globe="true"]') || target.closest('[data-no-swipe="true"]')) {
+          return;
+        }
         if (isInteractive) return;
       }
       const touch = e.touches[0];
