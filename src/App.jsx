@@ -451,6 +451,8 @@ const DefiancePage = ({ currentUser, publishCreatorPromoToCloud, setCreatorPromo
 const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setSponsoredBusinesses, sponsoredBusinesses = [], targetCoords, navigateToPage }) => {
   const [activeTab, setActiveTab] = useState<'create' | 'manage'>('create');
 
+  console.log('PubblicitaPage: rendering start', { activeTab, hasSponsoredBusinesses: Array.isArray(sponsoredBusinesses), sponsoredBusinessesLength: sponsoredBusinesses?.length });
+
   return (
     <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
       <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
@@ -495,9 +497,11 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
         <div className="max-w-5xl mx-auto space-y-4">
-          <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
+          {console.log('PubblicitaPage: before AdBannerSlot') || (
+            <AdBannerSlot placement="pubblicita-top" variant="leaderboard" />
+          )}
 
-          {activeTab === 'create' && (
+          {activeTab === 'create' && (() => { console.log('PubblicitaPage: before CreativeStudio'); return (
             <ErrorBoundary
               fallback={<div className="p-4 text-center text-amber-300">Errore nel caricamento dello Studio Creativo</div>}
             >
@@ -510,8 +514,8 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
                 inline={true}
               />
             </ErrorBoundary>
-          )}
-          {activeTab === 'manage' && (
+        )})()}
+          {activeTab === 'manage' && (() => { console.log('PubblicitaPage: before BusinessSponsorModal'); return (
             <ErrorBoundary
               fallback={<div className="p-4 text-center text-amber-300">Errore nel caricamento Gestione Sponsor</div>}
             >
@@ -538,7 +542,7 @@ const PubblicitaPage = ({ currentUser, selectedCountry, publishShopToCloud, setS
                 inline={true}
               />
             </ErrorBoundary>
-          )}
+        )})()}
         </div>
       </div>
     </div>
