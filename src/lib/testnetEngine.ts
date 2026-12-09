@@ -1,22 +1,8 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * TESTNET ENGINE - HAVE2WANT
  * Modulo consolidato per la gestione del Flat DB, calcolo geospaziale Haversine,
  * caching immagini, categorizzazione automatica (>10 prodotti) e Intent Classification 18+ compliant.
  */
-
-import { buildApiUrl } from './apiConfig';
-import { findCountryByNameOrCode, isValidCoord, WORLD_COUNTRIES } from './worldAtlas';
-const _origFetch = (globalThis as any).fetch;
-async function safeFetch(input: any, init?: any) {
-  try {
-    return await _origFetch(input, init);
-  } catch (err) {
-    console.error("fetch error:", err);
-    throw err;
-  }
-}
 
 export interface TechnicalSpecs {
   anno?: string;
@@ -56,15 +42,7 @@ export interface IntentResult {
   matched: boolean;
   product?: ProcessedProduct;
   text_response: string;
-  intent_type: "product_lookup" | "catalog_list" | "general_query" | 
-    "navigate_city" | "navigate_weather" | "navigate_emergency" | "navigate_ads" | 
-    "navigate_km0" | "navigate_marketplace" | "navigate_chat" | "navigate_profile" |
-    "navigate_defiance" | "navigate_vetrina_pin" | "navigate_actionflow" | "navigate_market_esterni";
-  // Dati opzionali per navigazione
-  targetCoords?: { lat: number; lng: number };
-  targetCountry?: string;
-  targetPageIndex?: number;
-  verticalLevel?: 0 | 1 | 2;
+  intent_type: "product_lookup" | "catalog_list" | "general_query";
 }
 
 // 1. FLAT DATABASE INIZIALE (Persistenza supportata tramite LocalStorage)
@@ -105,11 +83,11 @@ export const INITIAL_FLAT_DATABASE: FlatProduct[] = [
   },
 ];
 
-const STORAGE_PREF_NAME = "h2w_testnet_flat_db";
+const STORAGE_KEY = "h2w_testnet_flat_db";
 
 export function loadFlatDatabase(): FlatProduct[] {
   try {
-    const raw = vaultGet(STORAGE_PREF_NAME);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       return JSON.parse(raw);
     }
@@ -121,7 +99,7 @@ export function loadFlatDatabase(): FlatProduct[] {
 
 export function saveFlatDatabase(db: FlatProduct[]): void {
   try {
-    vaultSet(STORAGE_PREF_NAME, JSON.stringify(db));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (e) {
     // localstorage fail-safe
   }
@@ -306,242 +284,6 @@ export function classifyIntent(
     }
   }
 
-  // --- NUOVI INTENT: Navigazione pagine/funzioni ---
-  
-  // 1. Naviga a città/luogo: "portami a Roma", "cerca a Milano", "vai a Parigi", "mostra Londra"
-  const cityMatch = normalized.match(/(?:portami|vai|cerca|mostra|apri|naviga)\s+(?:a|in|su)\s+([a-zàèéìòù\s]+)/i);
-  if (cityMatch) {
-    const cityName = cityMatch[1].trim();
-    // Cerca il paese/coordinate per la città
-    const matchedCountry = findCountryByNameOrCode(cityName);
-    if (matchedCountry && isValidCoord(matchedCountry.lat, matchedCountry.lng)) {
-      return {
-        matched: true,
-        text_response: `Porto la mappa su ${matchedCountry.name} (${matchedCountry.capital || 'area principale'}). Coordinate: ${matchedCountry.lat.toFixed(4)}, ${matchedCountry.lng.toFixed(4)}.`,
-        intent_type: "navigate_city",
-        targetCoords: { lat: matchedCountry.lat, lng: matchedCountry.lng },
-        targetCountry: matchedCountry.code,
-        targetPageIndex: 5, // Home page index
-        verticalLevel: 1,   // Mappa 3D
-      };
-    }
-    // Fallback: prova a cercare nei paesi del mondo
-    return {
-      matched: true,
-      text_response: `Cerco "${cityName}"... Usa il selettore nazione o tocca un punto sul globo per località non nel database.`,
-      intent_type: "general_query",
-    };
-  }
-
-  // 2. Meteo: "meteo", "tempo", "previsioni", "pioggia", "sole", "temperatura"
-  if (
-    normalized.includes("meteo") ||
-    normalized.includes("tempo") ||
-    normalized.includes("previsioni") ||
-    normalized.includes("pioggia") ||
-    normalized.includes("sole") ||
-    normalized.includes("temperatura") ||
-    normalized.includes("weather")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro le previsioni meteo live (Open-Meteo ECMWF/NOAA) per la tua area. Swipe su dal Globo o tocca Meteo nel menu.`,
-      intent_type: "navigate_weather",
-      targetPageIndex: 5,
-      verticalLevel: 2, // Meteo
-    };
-  }
-
-  // 3. Emergenze/Soccorso: "emergenza", "soccorso", "aiuto", "112", "polizia", "ambulanza", "vigili fuoco"
-  if (
-    normalized.includes("emergenza") ||
-    normalized.includes("soccorso") ||
-    normalized.includes("aiuto") ||
-    normalized.includes("112") ||
-    normalized.includes("polizia") ||
-    normalized.includes("ambulanza") ||
-    normalized.includes("vigili") ||
-    normalized.includes("fuoco") ||
-    normalized.includes("emergenze")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro la sezione Soccorso con numeri emergenza mondiali (112 UE, 911 US, ecc.) e presidi civici. Tocca Soccorso nel menu (pagina 0).`,
-      intent_type: "navigate_emergency",
-      targetPageIndex: 0, // Soccorso page
-      verticalLevel: 0,
-    };
-  }
-
-  // 4. Pubblicità/Creazione: "pubblicità", "pubblicita", "crea annuncio", "crea spot", "sponsorizza", "vetrina"
-  if (
-    normalized.includes("pubblicità") ||
-    normalized.includes("pubblicita") ||
-    normalized.includes("crea annuncio") ||
-    normalized.includes("crea spot") ||
-    normalized.includes("sponsorizza") ||
-    normalized.includes("vetrina") ||
-    normalized.includes("creatore pubblicità") ||
-    normalized.includes("creatore pubblicita")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro il Creatore Pubblicità (pagina 2) per creare spot, banner e volantini con AI. Include 1 spot rewarded per esportazione.`,
-      intent_type: "navigate_ads",
-      targetPageIndex: 2, // Pubblicita page
-      verticalLevel: 0,
-    };
-  }
-
-  // 5. KM 0: "km 0", "km0", "produttori locali", "filiera corta", "agricoltura", "macelleria", "ittico"
-  if (
-    normalized.includes("km 0") ||
-    normalized.includes("km0") ||
-    normalized.includes("produttori locali") ||
-    normalized.includes("filiera corta") ||
-    normalized.includes("agricoltura") ||
-    normalized.includes("macelleria") ||
-    normalized.includes("ittico") ||
-    normalized.includes("botteghe")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro la pagina KM 0 (pagina 8) per produttori locali, agricoltura, macelleria e ittico a filiera corta.`,
-      intent_type: "navigate_km0",
-      targetPageIndex: 8, // KM0 page
-      verticalLevel: 0,
-    };
-  }
-
-  // 6. Marketplace: "marketplace", "mercato", "annunci", "compra", "vendo", "baratto", "scambio"
-  if (
-    normalized.includes("marketplace") ||
-    normalized.includes("mercato") ||
-    normalized.includes("annunci") ||
-    normalized.includes("compra") ||
-    normalized.includes("vendo") ||
-    normalized.includes("baratto") ||
-    normalized.includes("scambio") ||
-    normalized.includes("bacheca")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro il Marketplace Interno (pagina 6) per annunci, baratto, lavoro e punti sicuri con filtro prossimità.`,
-      intent_type: "navigate_marketplace",
-      targetPageIndex: 6, // Marketplace page
-      verticalLevel: 0,
-    };
-  }
-
-  // 7. Chat: "chat", "messaggio", "messaggi", "videochat", "chiamata", "chiacchiera"
-  if (
-    normalized.includes("chat") ||
-    normalized.includes("messaggio") ||
-    normalized.includes("messaggi") ||
-    normalized.includes("videochat") ||
-    normalized.includes("chiamata") ||
-    normalized.includes("chiacchiera") ||
-    normalized.includes("scrivi")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro Chat & Videochat (pagina 4) per messaggistica privata, note vocali e videochiamate P2P.`,
-      intent_type: "navigate_chat",
-      targetPageIndex: 4, // Chat page
-      verticalLevel: 0,
-    };
-  }
-
-  // 8. Profilo: "profilo", "wallet", "portafoglio", "impostazioni", "account", "pioneer"
-  if (
-    normalized.includes("profilo") ||
-    normalized.includes("wallet") ||
-    normalized.includes("portafoglio") ||
-    normalized.includes("impostazioni") ||
-    normalized.includes("account") ||
-    normalized.includes("pioneer")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro Profilo & Wallet (pagina 10) per Pi Studio Hub, impostazioni, modalità discreta e salvataggio città.`,
-      intent_type: "navigate_profile",
-      targetPageIndex: 10, // Profilo page
-      verticalLevel: 0,
-    };
-  }
-
-  // 9. Defiance Pulse: "defiance", "video creator", "crea video", "musica", "autopromozione"
-  if (
-    normalized.includes("defiance") ||
-    normalized.includes("video creator") ||
-    normalized.includes("crea video") ||
-    normalized.includes("autopromozione") ||
-    normalized.includes("musica") ||
-    normalized.includes("creator hub")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro Defiance Pulse (pagina 3) per creazione video, musica e autopromozione creator. Include Video Creator con 2 spot rewarded per rendering.`,
-      intent_type: "navigate_defiance",
-      targetPageIndex: 3, // Defiance page
-      verticalLevel: 0,
-    };
-  }
-
-  // 10. Visualizzazione PIN/Pubblicità: "pin", "vetrina pin", "pubblicità globo", "pin globo", "orbital"
-  if (
-    normalized.includes(" pin ") ||
-    normalized.startsWith("pin ") ||
-    normalized.endsWith(" pin") ||
-    normalized.includes("vetrina pin") ||
-    normalized.includes("pubblicità globo") ||
-    normalized.includes("pubblicita globo") ||
-    normalized.includes("orbital") ||
-    normalized.includes("satelliti")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro Visualizzazione Pubblicità & PIN (pagina 1) per satelliti CREATOR_ADS, banner territoriali e vetrina PIN attivi sul globo.`,
-      intent_type: "navigate_vetrina_pin",
-      targetPageIndex: 1, // VetrinaPin page
-      verticalLevel: 0,
-    };
-  }
-
-  // 11. ActionFlow: "actionflow", "missioni", "airdrop", "task", "guadagna"
-  if (
-    normalized.includes("actionflow") ||
-    normalized.includes("missioni") ||
-    normalized.includes("airdrop") ||
-    normalized.includes("task ") ||
-    normalized.includes("guadagna")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro ActionFlow Hub (pagina 9) per missioni giornaliere, airdrop verificati e app esterne ecosystem. 1 spot rewarded per avvio missione.`,
-      intent_type: "navigate_actionflow",
-      targetPageIndex: 9, // ActionFlow page
-      verticalLevel: 0,
-    };
-  }
-
-  // 12. Market Esterni: "market esterni", "marketplace esterno", "card", "gift card", "affiliazione"
-  if (
-    normalized.includes("market esterni") ||
-    normalized.includes("marketplace esterno") ||
-    normalized.includes("card ") ||
-    normalized.includes("gift card") ||
-    normalized.includes("affiliazione")
-  ) {
-    return {
-      matched: true,
-      text_response: `Apro Marketplace Territorio & Card (pagina 7) per marketplace globali filtrati per paese, partner convenzionati e card prepagate.`,
-      intent_type: "navigate_market_esterni",
-      targetPageIndex: 7, // MarketEsterni page
-      verticalLevel: 0,
-    };
-  }
-
   // Se l'utente chiede un elenco o una ricerca generale
   if (
     normalized.includes("tutti") ||
@@ -565,7 +307,7 @@ export function classifyIntent(
 
   return {
     matched: false,
-    text_response: `Nessuna entità specifica identificata per "${userText}". Puoi chiedere: "portami a Roma", "meteo", "emergenza", "pubblicità", "km 0", "marketplace", "chat", "profilo", "defiance", "pin", "actionflow", "market esterni", oppure cercare veicoli come "BMW X5".`,
+    text_response: `Nessuna entità specifica identificata per "${userText}". Puoi richiedere ad esempio "BMW X5", "Audi Q5" o l'elenco dei veicoli disponibili.`,
     intent_type: "general_query",
   };
 }
@@ -577,20 +319,17 @@ export async function queryTestnetApi(
   userLng: number
 ): Promise<ProcessedProduct[]> {
   try {
-    const res = await safeFetch(buildApiUrl('/api/testnet/query'), {
+    const res = await fetch("/api/testnet/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        q: queryText,
+        query_text: queryText,
         user_lat: userLat,
         user_lng: userLng,
       }),
     });
     if (res.ok) {
-      const payload = await res.json().catch(() => null);
-      // Accetta sia un array diretto sia payload?.data
-      if (Array.isArray(payload)) return payload as ProcessedProduct[];
-      if (payload && Array.isArray(payload.data)) return payload.data as ProcessedProduct[];
+      return await res.json();
     }
   } catch (e) {
     // Flask backend offline o in dev statico -> usa engine locale
@@ -618,19 +357,14 @@ export async function publishProductApi(data: {
     if (data.imageFile) {
       formData.append("image", data.imageFile);
     }
-    if (data.imageUrl) {
-      formData.append("image_url", data.imageUrl);
-    }
 
-    const res = await safeFetch(buildApiUrl('/api/testnet/publish'), {
+    const res = await fetch("/api/testnet/publish", {
       method: "POST",
       body: formData,
     });
     if (res.ok) {
-      const json = await res.json().catch(() => null);
-      if (json && json.success !== false && json.product_id) {
-        return json;
-      }
+      const json = await res.json();
+      return json;
     }
   } catch (e) {
     // Fallback locale

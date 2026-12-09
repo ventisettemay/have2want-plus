@@ -1,15 +1,15 @@
-import { vaultGet, vaultSet } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from "react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   ShieldAlert,
   ShieldCheck,
   Scale,
+  Stethoscope,
   Lock,
   Globe2,
   CheckCircle2,
   AlertTriangle,
+  FileCheck,
   Sparkles,
   ArrowRight,
   UserCheck,
@@ -19,6 +19,8 @@ import {
   Mic,
   Building2,
   Handshake,
+  HelpCircle,
+  ExternalLink,
   ChevronRight,
   Info,
   Smartphone,
@@ -29,6 +31,7 @@ import { LegalShieldAgreement } from "../types";
 import { AuthorshipCertificateModal, AUTHORSHIP_DATA } from "./AuthorshipCertificateModal";
 import {
   INTERNATIONAL_COMPLIANCE_COUNTRIES,
+  CountryComplianceLaw,
   getCountryCompliance
 } from "../data/internationalCompliance";
 import {
@@ -36,21 +39,17 @@ import {
   executePiSdkPayment,
   checkIsPiBrowser
 } from "../lib/piSdkService";
-import { useAuth } from "../lib/AuthContext";
 import { toast } from "sonner";
 
 interface LegalWelcomeShieldProps {
   onAcceptTerms: (agreement?: LegalShieldAgreement) => void;
-  onClose?: () => void;
 }
 
 type ShieldTab = "intro" | "no_fiat" | "ads_credits" | "p2p_voice" | "commercial_pi" | "pi_sdk" | "legal_compliance";
 
 export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
   onAcceptTerms,
-  onClose,
 }) => {
-  const { login } = useAuth();
   const [activeTab, setActiveTab] = useState<ShieldTab>("intro");
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>("IT");
   const [showCertificate, setShowCertificate] = useState(false);
@@ -74,7 +73,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
 
   useEffect(() => {
     setIsPiBrowser(checkIsPiBrowser());
-    const storedPioneer = vaultGet('have2want_pioneer_user');
+    const storedPioneer = localStorage.getItem('have2want_pioneer_user');
     if (storedPioneer) {
       setPiAuthUser({ uid: 'pioneer_saved', username: storedPioneer });
     }
@@ -94,9 +93,9 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
       return;
     }
     try {
-      vaultSet("have2want_legal_accepted", "true");
-      vaultSet("have2want_legal_timestamp", new Date().toISOString());
-      vaultSet("have2want_legal_country", selectedCountryCode);
+      localStorage.setItem("have2want_legal_accepted", "true");
+      localStorage.setItem("have2want_legal_timestamp", new Date().toISOString());
+      localStorage.setItem("have2want_legal_country", selectedCountryCode);
     } catch (e) {
       // safe fallback
     }
@@ -125,33 +124,6 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
     toast.success("Tutte le clausole di conformità sono state selezionate.");
   };
 
-  const handleQuickAcceptAndEnter = () => {
-    setCheckDeveloperDisclaimer(true);
-    setCheckNoFiat(true);
-    setCheckPrivacy(true);
-    setCheckAdCommercial(true);
-    setCheckP2PHealth(true);
-    try {
-      vaultSet("have2want_legal_accepted", "true");
-      vaultSet("have2want_legal_timestamp", new Date().toISOString());
-      vaultSet("have2want_legal_country", selectedCountryCode);
-    } catch (e) {}
-    const agreement: LegalShieldAgreement = {
-      accepted: true,
-      acceptedAt: new Date().toISOString(),
-      version: "4.0.0-LEGAL-GLOBAL-PI-COMPLIANCE",
-      p2pDisclaimerAccepted: true,
-      specialistHealthShieldAccepted: true,
-      privacyFuzzyGeocodingAccepted: true,
-      countryCode: selectedCountryCode,
-      noFiatAccepted: true,
-      developerExonerationAccepted: true,
-      adRewardCommercialAccepted: true,
-    };
-    toast.success("Termini accettati con successo. Benvenuto su HAVE2WANT PLUS!");
-    onAcceptTerms(agreement);
-  };
-
   // Test autenticazione Pi Portal
   const handleTestPiAuth = async () => {
     setPiAuthLoading(true);
@@ -159,14 +131,6 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
     setPiAuthLoading(false);
     if (res.success && res.user) {
       setPiAuthUser(res.user);
-      login({
-        id: res.user.uid,
-        uid: res.firebaseUid || res.user.uid,
-        name: res.user.username,
-        username: res.user.username,
-        accessToken: res.accessToken,
-        verified_pioneer: !res.isSimulated,
-      });
       toast.success(`Autenticato con Pi Portal: ${res.user.username}`);
     } else {
       toast.error(res.error || "Impossibile autenticarsi con Pi Portal.");
@@ -229,24 +193,11 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                 <Award className="w-4 h-4 text-amber-400" />
                 <span>Paternità & Data Certa</span>
               </button>
+
               <button
-                onClick={handleQuickAcceptAndEnter}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
-                title="Accetta rapidamente ed entra subito nella piattaforma"
-              >
-                <span>⚡ Entra Subito</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (onClose) {
-                    onClose();
-                  } else {
-                    handleConfirm();
-                  }
-                }}
-                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                title={onClose ? "Chiudi guida" : "Conferma spunte per chiudere"}
+                onClick={() => onAcceptTerms()}
+                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
+                title="Chiudi schermata"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -300,7 +251,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               }`}
             >
               <Mic className="w-3.5 h-3.5" />
-              <span>4. Note Vocali & Conferma di Acquisto</span>
+              <span>4. Note Vocali & Stretta di Mano</span>
             </button>
 
             <button
@@ -515,7 +466,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               </div>
             )}
 
-            {/* TAB 4: COME INTERAGIRE: NOTE VOCALI P2P & Conferma & Scambio */}
+            {/* TAB 4: COME INTERAGIRE: NOTE VOCALI P2P & STRETTA DI MANO */}
             {activeTab === "p2p_voice" && (
               <div className="space-y-4">
                 <div className="p-4 rounded-2xl bg-teal-950/20 border border-teal-500/40 space-y-3">
@@ -525,7 +476,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm sm:text-base font-black text-teal-300">
-                        Come Interagire: Note Vocali Private e Conferma di Acquisto con PIN
+                        Come Interagire: Note Vocali Private e Stretta di Mano con PIN
                       </h3>
                       <p className="text-xs text-slate-300">
                         Comunica a voce senza rivelare il tuo numero privato; sigilla l'accordo con il protocollo a doppio PIN.
@@ -547,10 +498,10 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
                       <div className="flex items-center gap-2 font-bold text-white">
                         <Handshake className="w-4 h-4 text-amber-400" />
-                        <span>Protocollo "Conferma di Acquisto"</span>
+                        <span>Protocollo "Stretta di Mano"</span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Quando vi incontrate di persona per concludere lo scambio, attivate la <em>"Conferma di Acquisto"</em>: un PIN di sicurezza a 4 cifre viene digitato da entrambe le parti per registrare l'onorabilità dello scambio e aggiornare il Trust Score comunitario.
+                        Quando vi incontrate di persona per concludere lo scambio, attivate la <em>"Stretta di Mano"</em>: un PIN di sicurezza a 4 cifre viene digitato da entrambe le parti per registrare l'onorabilità dello scambio e aggiornare il Trust Score comunitario.
                       </p>
                     </div>
                   </div>
@@ -612,7 +563,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Il pagamento viene processato tramite il bridge Pi.</span>
+                  <span className="text-slate-400">Il pagamento viene processato con window.Pi.createPayment.</span>
                   <button
                     onClick={() => setActiveTab("pi_sdk")}
                     className="px-3 py-1 rounded-xl bg-purple-400 hover:bg-purple-300 text-slate-950 font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0"
@@ -667,7 +618,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Invoca il metodo di autenticazione Pi per identificare l'utente Pioneer in modo sicuro senza password.
+                        Invoca <code>window.Pi.authenticate(['username', 'payments'])</code> per identificare l'utente Pioneer in modo sicuro senza password.
                       </p>
                       <button
                         onClick={handleTestPiAuth}
@@ -689,7 +640,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Invoca il metodo di pagamento Pi con callback server approval e completion senza toccare la chiave privata dell'utente.
+                        Invoca <code>window.Pi.createPayment</code> con callback server approval e completion senza toccare la chiave privata dell'utente.
                       </p>
                       <button
                         onClick={handleTestPiPayment}
@@ -935,7 +886,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     </div>
                   </div>
 
-                  {/* SPUNTA 5: Conferma & Scambio P2P & SUPPORTO SOLIDALE NON MEDICO */}
+                  {/* SPUNTA 5: STRETTA DI MANO P2P & SUPPORTO SOLIDALE NON MEDICO */}
                   <div
                     onClick={() => setCheckP2PHealth(!checkP2PHealth)}
                     className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer select-none ${
@@ -955,7 +906,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center justify-between">
                           <h5 className="font-bold text-white text-xs sm:text-sm">
-                            5. Conferma di Acquisto P2P, Verifica dei Beni & Esonero Medico/Clinico
+                            5. Stretta di Mano P2P, Verifica dei Beni & Esonero Medico/Clinico
                           </h5>
                           <span className="text-[9px] font-mono uppercase text-teal-400 bg-teal-500/15 px-2 py-0.5 rounded font-bold">
                             P2P & Salute
@@ -992,17 +943,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
-              {!canProceed && (
-                <button
-                  type="button"
-                  onClick={handleQuickAcceptAndEnter}
-                  className="w-full sm:w-auto px-5 py-3 rounded-2xl font-black text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center gap-2 transition-all shadow-lg cursor-pointer active:scale-95 border border-amber-300"
-                >
-                  <Sparkles className="w-4 h-4 text-slate-950" />
-                  <span>⚡ Accetta Tutte le Clausole ed Entra Subito</span>
-                </button>
-              )}
+            <div className="flex items-center gap-2.5 w-full sm:w-auto">
               <button
                 onClick={handleConfirm}
                 disabled={!canProceed}

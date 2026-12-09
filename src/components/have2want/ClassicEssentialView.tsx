@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import {
   Search,
@@ -16,6 +15,7 @@ import {
   AlertTriangle,
   ExternalLink
 } from 'lucide-react';
+import { WORLD_EMERGENCY_SERVICES } from '@/lib/externalGatewayServices';
 import { SAMPLE_GLOBAL_CARPOOLS } from '@/data/carpoolTrips';
 import { PRACTICAL_MEMORY_GUIDES } from '@/data/craftMemoryGuides';
 import { toast } from 'sonner';
@@ -277,7 +277,7 @@ export function ClassicEssentialView({
 
                     <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{listing.city || listing.locationArea || 'Territorio Locale'}</span>
+                      <span>{listing.city || 'Italia'}</span>
                     </span>
 
                     {listing.privacy_mode_active && (
@@ -327,7 +327,7 @@ export function ClassicEssentialView({
                     className="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95 transition-all"
                   >
                     <Handshake className="w-4 h-4 stroke-[2.5]" />
-                    <span>Conferma di Acquisto</span>
+                    <span>Stretta di Mano</span>
                   </button>
                 </div>
               </div>

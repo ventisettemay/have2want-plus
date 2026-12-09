@@ -70,7 +70,6 @@ export const RegisterShopModal: React.FC<RegisterShopModalProps> = ({
       type,
       description: description.trim(),
       acceptsPi,
-      acceptsEuro: false,
       acceptsBarter,
       barterConditions: acceptsBarter ? barterConditions.trim() : undefined,
       isKYCVerified: true,

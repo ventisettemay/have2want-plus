@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { Sparkles, Globe, ShieldCheck, Zap, Megaphone, Mic, Store, ExternalLink, X, Copy, Check, Coins, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';

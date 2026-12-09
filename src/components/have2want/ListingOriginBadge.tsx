@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 import { ExternalLink, FlaskConical, ShieldCheck } from 'lucide-react';
 import { getListingOriginBadge, ExternalBadgeInfo } from '@/lib/listingOrigin';

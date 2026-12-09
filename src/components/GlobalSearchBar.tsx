@@ -1,6 +1,4 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from "react";
-import { toast } from "sonner";
 import {
   Search,
   Globe,
@@ -17,7 +15,7 @@ import {
   Mic,
   MicOff
 } from "lucide-react";
-import { HaveWantListing, CommerceShop } from "@/types";
+import { HaveWantListing, CommerceShop } from "../types";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
 
 export type SearchTargetType = "nation" | "city" | "product";
@@ -39,6 +37,7 @@ interface GlobalSearchBarProps {
   shops: CommerceShop[];
   listings: HaveWantListing[];
   onFlyToTarget: (target: FlightTarget) => void;
+  onSearch?: (query: string) => void;
   className?: string;
 }
 
@@ -66,10 +65,19 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
   shops,
   listings,
   onFlyToTarget,
+  onSearch,
   className = "",
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+
+  // Propaga il testore di ricerca al componente genitore
+  useEffect(() => {
+    if (onSearch) {
+      onSearch(searchTerm);
+    }
+  }, [searchTerm, onSearch]);
+
   const [activeFilter, setActiveFilter] = useState<"all" | "nation" | "city" | "product">("all");
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -80,7 +88,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      toast.error("Riconoscimento vocale non supportato da questo browser.");
+      alert("Riconoscimento vocale non supportato da questo browser.");
       return;
     }
 
@@ -133,7 +141,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const cleanQuery = searchTerm?.trim().toLowerCase();
+  const cleanQuery = searchTerm.trim().toLowerCase();
 
   // Polymorphic Match Calculations
   // 1. Nations Match (Macro LOD)
@@ -269,7 +277,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
               : "text-slate-400 hover:text-sky-300 hover:bg-slate-800"
           }`}
         >
-          {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          {isListening ? <Mic className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
         </button>
 
         {searchTerm && (

@@ -1,6 +1,5 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useRef } from "react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Plus,
   X,
@@ -9,29 +8,33 @@ import {
   Sparkles,
   MapPin,
   GraduationCap,
+  Image as ImageIcon,
   CheckCircle2,
+  BookOpen,
   Mic,
+  MicOff,
+  Upload,
   Camera,
   Trash2,
   FlaskConical,
   Globe,
-  ArrowRightLeft
+  Camera,
+  AlertCircle,
+  AlertTriangle
 } from "lucide-react";
 import {
   HaveWantListing,
   InteractionIntent,
-  PioneerUser,
   RealCategoryKey,
-  RealSubcategoryKey
+  RealSubcategoryKey,
+  PioneerUser
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
 import { publishProductApi } from "../lib/testnetEngine";
-import { publishListingToCloud } from "../lib/firestoreService";
-import { getCachedPiMarketData } from "../lib/piRealPriceService";
-import { findCountryByNameOrCode, isValidCoord, WORLD_COUNTRIES } from "../lib/worldAtlas";
-import { useRewardedAd } from "../components/ads/AdBannerSlot";
-import type { SponsoredBusiness } from "../components/ads/AdBannerSlot";
+import { awardPoints, pointsToPi } from "../lib/communityRewardsService";
+import { useH2W, H2W_COST, H2W_LIMITS } from "@/lib/h2wContext";
+import { useMemo } from "react";
 
 // Coordinates dictionary for major Italian cities and default centroid
 const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
@@ -57,73 +60,54 @@ interface CreateListingModalProps {
   currentUser: PioneerUser;
   defaultIntent?: InteractionIntent;
   defaultCategory?: RealCategoryKey;
-  sponsoredBusinesses?: SponsoredBusiness[];
-  userCoords?: { lat: number; lng: number } | null;
 }
 
-const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
+export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   isOpen,
   onClose,
   onAddListing,
   currentUser,
   defaultIntent = "BARATTO_SCAMBIO",
-  defaultCategory = "casa_fai_da_te",
-  sponsoredBusinesses = [],
-  userCoords = null,
+  defaultCategory = "casa_fai_da_te"
 }) => {
-  // Rewarded Ad per pubblicazione annuncio (azione complessa: 2 spot)
-  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
-    placement: 'create_listing',
-    sponsoredBusinesses,
-    userCoords,
-    proximityKm: 50,
-  });
   const [newTitle, setNewTitle] = useState("");
   const [newIntent, setNewIntent] = useState<InteractionIntent>(defaultIntent);
   const [newCategory, setNewCategory] = useState<RealCategoryKey>(defaultCategory);
   const [newSubcategory, setNewSubcategory] = useState<RealSubcategoryKey>("arredamento_mobili");
   const [newDescription, setNewDescription] = useState("");
-  const [newPiPrice, setNewPiPrice] = useState<number>(148.37);
-  const [localFiatPrice, setLocalFiatPrice] = useState<number>(10.00);
-  const [selectedCurrency, setSelectedCurrency] = useState<string>("EUR");
-
-  const marketData = getCachedPiMarketData();
-  const currentRate = selectedCurrency === "USD" ? marketData.marketPrice.priceUsd : marketData.marketPrice.priceEur;
-
-  const handleFiatChange = (valStr: string) => {
-    const val = parseFloat(valStr);
-    if (isNaN(val) || val < 0) {
-      setLocalFiatPrice(0);
-      setNewPiPrice(0);
-      return;
-    }
-    setLocalFiatPrice(val);
-    const convertedPi = Number((val / (currentRate || 1)).toFixed(2));
-    setNewPiPrice(convertedPi);
-  };
-
-  const handlePiChange = (valStr: string) => {
-    const val = parseFloat(valStr);
-    if (isNaN(val) || val < 0) {
-      setNewPiPrice(0);
-      setLocalFiatPrice(0);
-      return;
-    }
-    setNewPiPrice(val);
-    const convertedFiat = Number((val * (currentRate || 1)).toFixed(2));
-    setLocalFiatPrice(convertedFiat);
-  };
-
+  const [newPiPrice, setNewPiPrice] = useState<number | string>(1.5);
   const [newDesiredExchange, setNewDesiredExchange] = useState("");
-  const [newCity, setNewCity] = useState(currentUser.city?.split("/")[0]?.trim() || "");
-  const [newProvince, setNewProvince] = useState(currentUser.province || "");
+  const [newCity, setNewCity] = useState(currentUser.city?.split("/")[0]?.trim() || "Asti");
+  const [newProvince, setNewProvince] = useState(currentUser.province || "AT");
   const [newImageUrl, setNewImageUrl] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isDemoListing, setIsDemoListing] = useState<boolean>(false);
+  const [listingVariant, setListingVariant] = useState<"VOICE_AI" | "PHOTO_TEXT">("VOICE_AI");
   const [dictatingField, setDictatingField] = useState<"title" | "description" | "exchange" | null>(null);
-  const [hasUsedVoiceAI, setHasUsedVoiceAI] = useState(false);
+  const { 
+    canPublish, 
+    h2wDaily, 
+    h2wWeekly, 
+    h2wMonthly,
+    getRemainingDaily,
+    getRemainingWeekly,
+    getRemainingMonthly,
+    incrementDaily,
+    incrementWeekly,
+    incrementMonthly,
+  } = useH2W();
+  
+  // Computed values for esercenti limits display
+  const isExerciser = currentUser.isExerciser === true;
+  const dailyRemaining = useMemo(() => getRemainingDaily(isExerciser), [getRemainingDaily, isExerciser]);
+  const weeklyRemaining = useMemo(() => getRemainingWeekly(isExerciser), [getRemainingWeekly, isExerciser]);
+  const monthlyRemaining = useMemo(() => getRemainingMonthly(isExerciser), [getRemainingMonthly, isExerciser]);
+  const dailyUsed = H2W_LIMITS.DAILY - dailyRemaining;
+  const weeklyUsed = H2W_LIMITS.WEEKLY - weeklyRemaining;
+  const monthlyUsed = H2W_LIMITS.MONTHLY - monthlyRemaining;
+  const canPublishNow = canPublish(isExerciser, listingVariant);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeRecognitionRef = useRef<any>(null);
 
@@ -154,7 +138,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 
     const rec = new SpeechRecognition();
     rec.continuous = false;
-    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
+    rec.lang = "it-IT";
     rec.interimResults = false;
 
     rec.onstart = () => {
@@ -171,7 +155,6 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
       } else if (field === "exchange") {
         setNewDesiredExchange((prev) => (prev ? `${prev} ${transcript}` : transcript));
       }
-      setHasUsedVoiceAI(true);
       setDictatingField(null);
       toast.success("Testo acquisito a voce!");
     };
@@ -220,53 +203,27 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle?.trim() || !newDescription?.trim()) {
+    if (!newTitle.trim() || !newDescription.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
       return;
     }
 
-    // Pubblicazione annuncio — Azione complessa: 2 spot rewarded
-    // Spot 1: prima della creazione
-    const rewarded1 = await showRewardedAd();
-    if (!rewarded1) {
-      toast.info("Pubblicazione annullata: primo spot non completato");
-      return;
-    }
-    // Spot 2: prima del salvataggio cloud/testnet
-    const rewarded2 = await showRewardedAd();
-    if (!rewarded2) {
-      toast.info("Pubblicazione annullata: secondo spot non completato");
+    // Verifica limiti per esercenti
+    if (!canPublishNow) {
+      toast.error("Hai raggiunto il limite di pubblicazioni per questo periodo");
       return;
     }
 
-    const normCity = newCity?.trim().toLowerCase();
-    let cityCoord: { lat: number; lng: number } | null = CITY_COORDINATES[normCity] || null;
-    let resolvedCountryCode: string | undefined;
+    // Calcola punti in base alla variante
+    const pointsEarned = listingVariant === "VOICE_AI" ? H2W_COST.FOTO_VOCE : H2W_COST.TESTO_FOTO;
 
-    if (!cityCoord && normCity) {
-      const matchedCountry = findCountryByNameOrCode(newCity?.trim());
-      if (matchedCountry && isValidCoord(matchedCountry.lat, matchedCountry.lng)) {
-        cityCoord = { lat: matchedCountry.lat, lng: matchedCountry.lng };
-        resolvedCountryCode = matchedCountry.code;
-      } else {
-        for (const c of WORLD_COUNTRIES) {
-          const reg = c.regions?.find(
-            (r) => r.name.toLowerCase() === normCity || (r.capital && r.capital.toLowerCase() === normCity)
-          );
-          if (reg && isValidCoord(reg.lat, reg.lng)) {
-            cityCoord = { lat: reg.lat, lng: reg.lng };
-            resolvedCountryCode = c.code;
-            break;
-          }
-        }
-      }
-    }
-
-    if (!cityCoord && isValidCoord((currentUser as any)?.lat, (currentUser as any)?.lng)) {
-      cityCoord = { lat: (currentUser as any).lat, lng: (currentUser as any).lng };
-    }
+    const normCity = newCity.trim().toLowerCase();
+    const cityCoord = CITY_COORDINATES[normCity] || {
+      lat: 44.9008 + (Math.random() - 0.5) * 0.05,
+      lng: 8.2068 + (Math.random() - 0.5) * 0.05
+    };
 
     const fuzzyOffsetLat = (Math.random() - 0.5) * 0.012;
     const fuzzyOffsetLng = (Math.random() - 0.5) * 0.012;
@@ -274,27 +231,25 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
     const newListing: HaveWantListing = {
       id: `list-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       intent: newIntent,
-      title: newTitle?.trim(),
-      description: newDescription?.trim(),
+      title: newTitle.trim(),
+      description: newDescription.trim(),
       category: newCategory,
       subcategory: newSubcategory,
-      piPrice: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(newPiPrice) : 0,
-      price: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(localFiatPrice) : 0,
-      currency: selectedCurrency,
-      concreteExchange: newIntent !== "VENDO" && newDesiredExchange?.trim() ? {
+      piPrice: newIntent === "VENDO" ? (typeof newPiPrice === "number" ? newPiPrice : parseFloat(newPiPrice) || 0) : 0,
+      concreteExchange: newIntent !== "VENDO" && newDesiredExchange.trim() ? {
         offer: {
-          item: newTitle?.trim(),
+          item: newTitle.trim(),
           quantity: 1,
           unit: "pezzi",
           condition: "usato_ottimo"
         },
         wanted: {
-          item: newDesiredExchange?.trim(),
+          item: newDesiredExchange.trim(),
           quantity: 1,
           unit: "pezzi"
         },
         territorialScope: "citta_area",
-        itemOrServiceAccepted: newDesiredExchange?.trim()
+        itemOrServiceAccepted: newDesiredExchange.trim()
       } : undefined,
       author: {
         name: currentUser.name || "Pioniere Solidale",
@@ -302,16 +257,14 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
         avatar: currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
         reputation: currentUser.reputation || 5.0,
         isPioneerVerified: true,
-        city: newCity?.trim(),
-        province: newProvince?.trim().toUpperCase()
+        city: newCity.trim(),
+        province: newProvince.trim().toUpperCase()
       },
-      ...(cityCoord && isValidCoord(cityCoord.lat, cityCoord.lng)
-        ? { lat: cityCoord.lat + fuzzyOffsetLat, lng: cityCoord.lng + fuzzyOffsetLng }
-        : {}),
-      ...(resolvedCountryCode ? { countryCode: resolvedCountryCode } : {}),
-      locationArea: `${newCity?.trim()} (${newProvince?.trim().toUpperCase()})`,
+      lat: cityCoord.lat + fuzzyOffsetLat,
+      lng: cityCoord.lng + fuzzyOffsetLng,
+      locationArea: `${newCity.trim()} (${newProvince.trim().toUpperCase()})`,
       isFuzzyLocation: true,
-      imageUrl: newImageUrl?.trim() || (
+      imageUrl: newImageUrl.trim() || (
         newCategory === "libri_scuola_cultura"
           ? "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&auto=format&fit=crop&q=80"
           : newCategory === "auto_moto_veicoli"
@@ -323,63 +276,59 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
       createdAt: new Date().toISOString(),
       tags: [newCategory, newIntent, newSubcategory],
       status: "active",
+      planetId: "planet-possibilita",
+      satelliteId: "sat-scambi",
       isDemo: isDemoListing
     };
 
-    // Coordinate con fallback 0 (cityCoord può essere null)
-    const coordLat = cityCoord ? cityCoord.lat + fuzzyOffsetLat : 0;
-    const coordLng = cityCoord ? cityCoord.lng + fuzzyOffsetLng : 0;
-
     onAddListing(newListing);
 
-    // 1) Firestore = fonte canonica degli annunci (allineato a subscribeToCloudListings)
-    let cloudSaved = false;
-    try {
-      cloudSaved = await publishListingToCloud(newListing);
-    } catch (err) {
-      console.warn("Firestore publish error:", err);
-    }
-
-    // 2) Sincronizzazione Testnet se disponibile
-    let testnetSaved = false;
-    try {
-      const tn = await publishProductApi({
-        product_name: newTitle?.trim(),
-        specs_anno: "2024",
-        user_lat: coordLat,
-        user_lng: coordLng,
-        is_18_plus: false,
-        imageFile: selectedFile,
-        imageUrl: newImageUrl?.trim() || undefined,
-      });
-      testnetSaved = tn?.status === "success" && !!tn?.product_id;
-    } catch (err) {
+    // Sincronizzazione con il Flat DB / Backend API REST Testnet
+    publishProductApi({
+      product_name: newTitle.trim(),
+      specs_anno: "2024",
+      user_lat: cityCoord.lat + fuzzyOffsetLat,
+      user_lng: cityCoord.lng + fuzzyOffsetLng,
+      is_18_plus: false,
+      imageFile: selectedFile,
+      imageUrl: newImageUrl.trim() || undefined
+    }).catch((err) => {
       console.warn("Testnet sync notification:", err);
+    });
+
+    // Assegna punti H2W in base alla variante
+    const pointsEarned = listingVariant === "VOICE_AI" ? H2W_COST.FOTO_VOCE : H2W_COST.TESTO_FOTO;
+    
+    // Incrementa contatori H2W per esercenti (solo per annunci reali, non demo)
+    if (!isDemoListing && currentUser.isExerciser) {
+      incrementDaily(pointsEarned);
+      incrementWeekly(pointsEarned);
+      incrementMonthly(pointsEarned);
     }
-
-    const persisted = cloudSaved || testnetSaved;
-
-    if (persisted) {
-      toast.success("🎉 Annuncio Pubblicato!", {
-        description: "Il tuo annuncio è ora online.",
+    
+    if (!isDemoListing) {
+      // Annuncio reale: assegna punti ad alto valore proporzionali al valore effettivo (120 Punti ~ 0.12 Pi)
+      const res = awardPoints('REAL_LISTING_VERIFIED', `Pubblicazione annuncio reale: "${newTitle.trim()}"`);
+      toast.success("🎉 Annuncio Reale Pubblicato!", {
+        description: `Hai guadagnato +${res.pointsEarned + pointsEarned} Punti Comunitari (~${pointsToPi(res.pointsEarned + pointsEarned)} π). Accumula per raggiungere la soglia di prelievo (0.50 π)!`,
       });
     } else {
-      toast.warning("Annuncio aggiunto in locale", {
-        description: "Salvataggio cloud non confermato.",
-      });
+      toast.success("🧪 Annuncio di Prova Pubblicato con successo!");
     }
 
-    setHasUsedVoiceAI(false);
+    // Mostra punti H2W guadagnati per la variante
+    toast.info(`+${pointsEarned} Punti H2W per la variante ${listingVariant === "VOICE_AI" ? "Voce+AI" : "Foto+Testo"}!`);
+
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto overscroll-contain">
       <motion.div
         initial={{ scale: 0.95, opacity: 0, y: 15 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 15 }}
-        className="w-full max-w-xl bg-slate-900 rounded-3xl border border-slate-700/80 p-5 sm:p-7 space-y-4 sm:space-y-5 shadow-2xl my-6 text-slate-100 relative"
+        className="w-full max-w-xl bg-slate-900 rounded-3xl border border-slate-700/80 p-4 sm:p-7 space-y-4 sm:space-y-5 shadow-2xl my-auto text-slate-100 relative max-h-[92vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
@@ -421,7 +370,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "VENDO"
                     ? "bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20 ring-2 ring-emerald-300"
-                    : "bg-slate-950 text-slate-400 hover:bg-slate-800"
+                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
                 }`}
               >
                 <Coins className="w-4 h-4" />
@@ -434,7 +383,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "BARATTO_SCAMBIO"
                     ? "bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 ring-2 ring-amber-300"
-                    : "bg-slate-950 text-slate-400 hover:bg-slate-800"
+                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
                 }`}
               >
                 <HeartHandshake className="w-4 h-4" />
@@ -447,7 +396,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "ACQUISTO_CERCO"
                     ? "bg-sky-400 text-slate-950 shadow-md shadow-sky-500/20 ring-2 ring-sky-300"
-                    : "bg-slate-950 text-slate-400 hover:bg-slate-800"
+                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
@@ -456,8 +405,42 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             </div>
           </div>
 
-          {/* Title */}
+          {/* 🎯 VARIANTE ANNUNCIO: Voce+AI vs Foto+Testo */}
           <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              Modalità Annuncio <span className="text-amber-400">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setListingVariant("VOICE_AI")}
+                className={`p-3 rounded-2xl border-2 font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
+                  listingVariant === "VOICE_AI"
+                    ? "bg-emerald-400/10 border-emerald-400/60 text-emerald-300 ring-1 ring-emerald-400/40"
+                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
+                }`}
+              >
+                <Mic className="w-5 h-5" />
+                <span className="font-black text-xs">VARIANTE A</span>
+                <span className="text-[10px] text-slate-400">Voce + Immagini AI + Trascrizione</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setListingVariant("PHOTO_TEXT")}
+                className={`p-3 rounded-2xl border-2 font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
+                  listingVariant === "PHOTO_TEXT"
+                    ? "bg-sky-400/10 border-sky-400/60 text-sky-300 ring-1 ring-sky-400/40"
+                    : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
+                }`}
+              >
+                <Camera className="w-5 h-5" />
+                <span className="font-black text-xs">VARIANTE B</span>
+                <span className="text-[10px] text-slate-400">Foto + Testo Scritto</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Title */}
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold text-slate-300">
                 Titolo dell'Oggetto, Bene o Servizio <span className="text-amber-400">*</span>
@@ -482,7 +465,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
               placeholder="Es: Libri di Matematica 3° Superiore, Trapano Bosch, Bicicletta..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -491,8 +474,8 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setNewCategory("libri_scuola_cultura" as RealCategoryKey);
-                setNewSubcategory("libri_scolastici" as RealSubcategoryKey);
+                setNewCategory("libri_scuola_cultura");
+                setNewSubcategory("libri_scolastici");
                 if (!newTitle) setNewTitle("Libri Scolastici Usati");
                 toast.info("Impostata categoria: Libri Scolastici e Cultura");
               }}
@@ -517,7 +500,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                     setNewSubcategory(catObj.subcategories[0].key as RealSubcategoryKey);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
               >
                 {REAL_CATEGORIES_MATRIX.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -527,79 +510,23 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
               </select>
             </div>
 
-            {newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO" ? (
-              <div className="col-span-1 sm:col-span-2 p-3.5 rounded-2xl bg-slate-900 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <label className="block text-xs font-bold text-slate-200">
-                    {newIntent === "VENDO" ? "Prezzo di Vendita" : "Budget / Prezzo d'Acquisto"} (Conversione Automatica)
-                  </label>
-                  {/* Riferimento Reale CoinMarketCap */}
-                  <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-xl text-[10px] text-emerald-400 font-mono">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    CoinMarketCap Live: 1 π ≈ {currentRate} {selectedCurrency}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-[1fr,auto,1fr] items-center gap-2.5">
-                  {/* Input Valuta Locale */}
-                  <div className="relative">
-                    <label className="text-[10px] text-slate-400 font-bold block mb-1">
-                      Prezzo in Valuta Locale ({selectedCurrency})
-                    </label>
-                    <div className="flex items-center rounded-xl bg-slate-950 border border-slate-700 overflow-hidden focus-within:border-amber-400">
-                      <select
-                        value={selectedCurrency}
-                        onChange={(e) => setSelectedCurrency(e.target.value)}
-                        className="bg-slate-900 text-white font-bold text-xs px-2.5 py-2 border-r border-slate-800 focus:outline-none cursor-pointer"
-                      >
-                        <option value="EUR">€ EUR</option>
-                        <option value="USD">$ USD</option>
-                        <option value="GBP">£ GBP</option>
-                        <option value="CHF">CHF</option>
-                      </select>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        value={localFiatPrice || ""}
-                        onChange={(e) => handleFiatChange(e.target.value)}
-                        placeholder="Es: 50.00"
-                        className="w-full px-3 py-2 bg-transparent text-white font-mono font-bold text-xs focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Icona Sync Bidirezionale */}
-                  <div className="hidden sm:flex items-center justify-center pt-5 text-amber-400">
-                    <ArrowRightLeft className="w-4 h-4" />
-                  </div>
-
-                  {/* Input Pi Coin Calcolato Automaticamente */}
-                  <div className="relative">
-                    <label className="text-[10px] text-amber-400 font-bold block mb-1">
-                      Equivalente Convertito in Pi Coin (π)
-                    </label>
-                    <div className="flex items-center rounded-xl bg-slate-950 border border-amber-500/50 overflow-hidden focus-within:border-amber-400">
-                      <span className="px-3 py-2 bg-amber-500/10 text-amber-400 font-bold text-xs border-r border-slate-800 font-mono">
-                        π
-                      </span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        required
-                        value={newPiPrice || ""}
-                        onChange={(e) => handlePiChange(e.target.value)}
-                        placeholder="Es: 1.59"
-                        className="w-full px-3 py-2 bg-transparent text-amber-300 font-mono font-bold text-xs focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-[10px] text-slate-400 flex items-center justify-between pt-1">
-                  <span>Tasso di cambio: <strong>1 π ≈ {currentRate} {selectedCurrency}</strong></span>
-                  <span className="text-emerald-400 font-mono">Conversione automatica attiva ✓</span>
+            {newIntent === "VENDO" ? (
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  Prezzo in Pi Coin (π) <span className="text-amber-400">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    pattern="[0-9]*[.,]?[0-9]*"
+                    required
+                    value={newPiPrice}
+                    onChange={(e) => setNewPiPrice(e.target.value)}
+                    className="w-full pl-8 pr-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-amber-300 font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 touch-manipulation"
+                    placeholder="1.5"
+                  />
+                  <span className="absolute left-3 top-2 text-xs font-bold text-amber-400 font-mono">π</span>
                 </div>
               </div>
             ) : (
@@ -624,7 +551,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                   placeholder="Es: Libri di narrativa, attrezzi..."
                   value={newDesiredExchange}
                   onChange={(e) => setNewDesiredExchange(e.target.value)}
-                  className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
             )}
@@ -656,32 +583,32 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
               placeholder="Descrivi dettagli, condizioni d'uso, disponibilità per lo scambio in presenza..."
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+              className="w-full px-3.5 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
             />
           </div>
 
           {/* Location Area & Privacy Masking */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Città o Territorio</label>
+              <label className="block text-xs font-bold text-slate-300 mb-1">Città o Comune</label>
               <input
                 type="text"
                 required
                 value={newCity}
                 onChange={(e) => setNewCity(e.target.value)}
-                placeholder="Es. Roma, Paris, Madrid, New York..."
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400"
+                placeholder="Asti, Torino, Milano..."
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Regione / Sigla Territoriale</label>
+              <label className="block text-xs font-bold text-slate-300 mb-1">Provincia (Sigla)</label>
               <input
                 type="text"
-                maxLength={4}
+                maxLength={2}
                 value={newProvince}
                 onChange={(e) => setNewProvince(e.target.value.toUpperCase())}
-                placeholder="Es. RM, 75, NY, 28..."
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 text-white text-xs focus:outline-none focus:border-amber-400 uppercase font-mono"
+                placeholder="AT, TO, MI..."
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 uppercase font-mono"
               />
             </div>
           </div>
@@ -706,11 +633,11 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             />
 
             {imagePreview || newImageUrl ? (
-              <div className="relative rounded-2xl overflow-hidden bg-slate-950">
+              <div className="relative rounded-2xl border border-slate-800 overflow-hidden bg-slate-950 p-2 flex items-center gap-3">
                 <img
                   src={imagePreview || newImageUrl}
                   alt="Anteprima"
-                  className="w-full h-36 object-cover"
+                  className="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-slate-200 truncate">Immagine allegata</p>
@@ -745,7 +672,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                     : "border-slate-800 hover:border-slate-700 bg-slate-950/60 hover:bg-slate-950"
                 }`}
               >
-                <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-amber-400">
+                <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-amber-400">
                   <Camera className="w-4 h-4" />
                 </div>
                 <div>
@@ -769,13 +696,13 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
                   setNewImageUrl(e.target.value);
                   setImagePreview(e.target.value || null);
                 }}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-950/60/80 text-white text-[11px] focus:outline-none focus:border-amber-400 placeholder-slate-500"
+                className="w-full px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-white text-[11px] focus:outline-none focus:border-amber-400 placeholder-slate-500"
               />
             </div>
           </div>
 
           {/* Natura dell'Annuncio: Trasparenza Community (Reale vs Di Prova) */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/80 space-y-2">
+          <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-amber-400" />
@@ -827,7 +754,7 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
           </div>
 
           {/* Privacy Note */}
-          <div className="p-2.5 rounded-xl bg-slate-950/60 flex items-start gap-2 text-[11px] text-slate-400">
+          <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start gap-2 text-[11px] text-slate-400">
             <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
             <span>
               <strong>Protezione Privacy:</strong> La posizione viene posizionata come baricentro urbano fuzzy per proteggere l'indirizzo privato. L'incontro avverrà nei Punti Certificati.
@@ -836,6 +763,35 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
 
           {/* Actions */}
           <div className="flex gap-2 pt-1">
+            {/* Limits display for esercenti */}
+            {isExerciser && (
+              <div className="flex-1 w-full flex flex-col gap-1.5">
+                <div className="grid grid-cols-3 gap-2 text-[10px]">
+                  <div className="p-2 rounded-xl bg-slate-900/60 border border-slate-700 text-center">
+                    <div className="text-amber-400 font-bold text-lg">{dailyUsed}/{H2W_LIMITS.DAILY}</div>
+                    <div className="text-slate-500">Giornaliero</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-900/60 border border-slate-700 text-center">
+                    <div className="text-emerald-400 font-bold text-lg">{weeklyUsed}/{H2W_LIMITS.WEEKLY}</div>
+                    <div className="text-slate-500">Settimanale</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-900/60 border border-slate-700 text-center">
+                    <div className="text-blue-400 font-bold text-lg">{monthlyUsed}/{H2W_LIMITS.MONTHLY}</div>
+                    <div className="text-slate-500">Mensile</div>
+                  </div>
+                </div>
+                <div className="flex gap-1 text-[10px] text-slate-400">
+                  <span className="flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    Costo: {listingVariant === "VOICE_AI" ? H2W_COST.FOTO_VOCE : H2W_COST.TESTO_FOTO} punti
+                  </span>
+                  <span className="flex items-center gap-1 ml-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    Rimanenti oggi: {dailyRemaining}
+                  </span>
+                </div>
+              </div>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -845,9 +801,14 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+              disabled={!canPublishNow}
+              className={`flex-1 py-2.5 rounded-2xl font-black text-xs shadow-lg shadow-amber-500/20 transition-all cursor-pointer ${
+                canPublishNow
+                  ? "bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20"
+                  : "bg-slate-700 text-slate-500 cursor-not-allowed"
+              }`}
             >
-              Pubblica Subito
+              {canPublishNow ? "Pubblica Subito" : "Limite raggiunto"}
             </button>
           </div>
         </form>
@@ -855,94 +816,4 @@ const CreateListingModalInner: React.FC<CreateListingModalProps> = ({
     </div>
   );
 };
-
-// ============================================================================
-// Wrapper con Guida Interattiva (Principiante / Esperto) — self-contained.
-// La Guida Interattiva è fornita dal componente condiviso ListingGuidePanel
-// (Principiante/Esperto, "? Come si fa?", controlli, anteprima, bozze,
-// conferma backend) così da essere riutilizzata anche da CreativeStudio,
-// BusinessSponsorModal e VideoCreator.
-// ============================================================================
-import ListingGuidePanel from "./have2want/ListingGuidePanel";
-import { AdBannerSlot } from "./ads/AdBannerSlot";
-
-// Regola creatore:
-// - Utente (costo 0): sblocca ogni passaggio (1..6) guardando 1 pubblicità +
-//   1 pubblicità finale per pubblicare.
-// - Commerciante: pacchetto a pagamento con pubblicazione VIP (nessun ad).
-function CreatorAccessGate({ isMerchant }: { isMerchant: boolean }) {
-  // Tutti gli hook sono chiamati in modo incondizionato al top-level (nessun return anticipato).
-  const unlockedAd = useRewardedAd({ placement: "creator-step-unlock" });
-  const finalAd = useRewardedAd({ placement: "creator-final-publish" });
-  const [unlocked, setUnlocked] = useState(false);
-  const [published, setPublished] = useState(false);
-
-  return isMerchant ? (
-    <div className="fixed top-12 right-4 z-20 w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-amber-500/40 bg-gradient-to-br from-amber-950/90 to-zinc-950/95 p-3 shadow-2xl">
-      <div className="flex items-center gap-1.5 mb-1">
-        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-amber-300 border border-amber-500/40">VIP</span>
-        <span className="text-[10px] text-amber-200/80 uppercase tracking-wider">Commerciante</span>
-      </div>
-      <div className="text-xs font-black text-white">Pacchetto a pagamento</div>
-      <p className="text-[10px] text-amber-100/80 mt-0.5">Pubblicazione VIP senza pubblicità, tutti i passaggi (1..6) sbloccati.</p>
-    </div>
-  ) : (
-    <>
-      <div className="fixed top-12 right-4 z-20 w-72 max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-black text-white">Accesso Creatore · Gratis</span>
-          <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${unlocked ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-zinc-800 text-zinc-400 border-zinc-700'}`}>
-            {unlocked ? 'Passaggi 1..6 ✓' : 'Bloccato'}
-          </span>
-        </div>
-        {!unlocked ? (
-          <>
-            <p className="text-[10px] text-zinc-300">Guarda 1 annuncio per sbloccare tutti i passaggi (1..6).</p>
-            <button
-              onClick={async () => { const ok = await unlockedAd.show(); if (ok) setUnlocked(true); }}
-              disabled={unlockedAd.loading}
-              className="w-full px-2 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold cursor-pointer disabled:opacity-60"
-            >
-              {unlockedAd.loading ? 'Caricamento...' : '▶ Guarda 1 annuncio'}
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-[10px] text-emerald-200">Tutti i passaggi sbloccati. Manca l'annuncio finale per pubblicare.</p>
-            {!published ? (
-              <button
-                onClick={async () => { const ok = await finalAd.show(); if (ok) setPublished(true); }}
-                disabled={finalAd.loading}
-                className="w-full px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[10px] font-bold cursor-pointer disabled:opacity-60"
-              >
-                {finalAd.loading ? 'Caricamento...' : '▶ Annuncio finale per pubblicare'}
-              </button>
-            ) : (
-              <div className="text-[10px] font-bold text-emerald-300">✓ Pubblicazione pronta · completa il form</div>
-            )}
-          </>
-        )}
-      </div>
-      <AdBannerSlot placement="creator-access" variant="inline" className="fixed bottom-4 left-4 z-20 w-72 max-w-[calc(100vw-2rem)]" />
-      {unlockedAd.overlay}
-      {finalAd.overlay}
-    </>
-  );
-}
-
-export function CreateListingModal(props: CreateListingModalProps & { isMerchant?: boolean }) {
-  return (
-    <>
-      <CreateListingModalInner {...props} />
-      <ListingGuidePanel
-        alwaysOpen={props.isOpen}
-        title="Guida Creazione Annuncio"
-        previewTitle="Il tuo annuncio"
-        previewSubtitle="Cosa Hai → Cosa Cerchi"
-      />
-      {props.isOpen && <CreatorAccessGate isMerchant={Boolean(props.isMerchant)} />}
-    </>
-  );
-}
-
 export default CreateListingModal;

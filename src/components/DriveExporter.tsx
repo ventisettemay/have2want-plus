@@ -1,6 +1,4 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from "react";
-import { toast } from "sonner";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import {
@@ -81,7 +79,7 @@ export const DriveExporter: React.FC<DriveExporterProps> = ({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      toast.error("Errore generazione PDF: " + (err?.message || "Errore sconosciuto"));
+      alert("Errore generazione PDF: " + (err?.message || "Errore sconosciuto"));
     } finally {
       setIsExportingPdf(false);
     }
@@ -360,7 +358,7 @@ export const DriveExporter: React.FC<DriveExporterProps> = ({
               Il documento integrale è archiviato permanentemente nel workspace come:
             </p>
             <code className="block p-1.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-amber-300">
-              /HAVE2WANT_MASTER_SPECIFICATION_1.1.md
+              /HAVE2WANT_MASTER_SPECIFICATION_v1.0.md
             </code>
           </div>
         </div>

@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Fuzzy Geocoding and Location Centroid Helper
 // Implements Privacy-by-Design:
 // - If full street and number are provided AND user authorized precise mode, returns exact coordinates.
@@ -53,7 +52,7 @@ export function fuzzyGeocode(
   rawInput: string,
   allowExactStreet: boolean = false
 ): GeocodingResult {
-  const cleaned = rawInput?.trim().toLowerCase();
+  const cleaned = rawInput.trim().toLowerCase();
 
   // If empty input, fallback to default community centroid
   if (!cleaned) {
@@ -77,7 +76,7 @@ export function fuzzyGeocode(
       return {
         lat: Number((value.lat + dispersionLat).toFixed(5)),
         lng: Number((value.lng + dispersionLng).toFixed(5)),
-        displayName: capitalizeWords(rawInput?.trim()),
+        displayName: capitalizeWords(rawInput.trim()),
         isFuzzyCentroid: !allowExactStreet,
         accuracyLevel: value.accuracy
       };
@@ -107,7 +106,7 @@ export function fuzzyGeocode(
   return {
     lat: Number(baseLat.toFixed(5)),
     lng: Number(baseLng.toFixed(5)),
-    displayName: capitalizeWords(rawInput?.trim()),
+    displayName: capitalizeWords(rawInput.trim()),
     isFuzzyCentroid: true,
     accuracyLevel: "city"
   };

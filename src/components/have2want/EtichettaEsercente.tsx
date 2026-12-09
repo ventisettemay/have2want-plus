@@ -1,10 +1,9 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from "react";
 import { LedIndicatorPro } from "../ui/LedIndicatorPro";
 
 interface EtichettaEsercenteProps {
   acceptsPi?: boolean;
-  size?: "xs" | "sm" | "md";
+  size?: "sm" | "md";
   className?: string;
 }
 
@@ -24,7 +23,7 @@ export function EtichettaEsercente({
       `}
     >
       <LedIndicatorPro
-        size={size === "xs" ? "xs" : size === "sm" ? "sm" : "md"}
+        size={size === "sm" ? "sm" : "md"}
         color="amber"
         pulse={true}
       />

@@ -1,27 +1,21 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
-import { toast } from 'sonner';
-import { useH2W } from '@/lib/h2wContext';
+import { useH2W } from '../../lib/h2wContext';
 
 export default function VetrinaAgenziePaywall({ currentUser }) {
   const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
-  const [shareLocation, setShareLocation] = useState(() => vaultGet('h2w_share_location') === 'true');
+  const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [newLocandina, setNewLocandina] = useState({ titolo: '', agenzia: '', descrizione: '', location: '', tariffaPeriodo: 'DAILY' });
   const [locandine, setLocandine] = useState([]);
 
   const handlePayAndPublish = (e) => {
     e.preventDefault();
-    const success = deductMerchantSubscription((acceptsPi ? `${newLocandina.tariffaPeriodo}_SCONTO` : newLocandina.tariffaPeriodo) as "DAILY" | "WEEKLY" | "MONTHLY" | "DAILY_SCONTO" | "WEEKLY_SCONTO" | "MONTHLY_SCONTO");
-    if (!success) {
-      toast.error("Saldo insufficiente sul tuo conto Pi per l'abbonamento.");
-      return;
-    }
+    const success = deductMerchantSubscription(acceptsPi ? `${newLocandina.tariffaPeriodo}_SCONTO` : newLocandina.tariffaPeriodo);
+    if (!success) { alert("Saldo insufficiente sul tuo merchantPiBalance."); return; }
     setLocandine([{ ...newLocandina, id: Date.now() }, ...locandine]);
     setShowUploadForm(false);
-    toast.success("Abbonamento commerciale Agenzia saldato con successo!");
+    alert("Abbonamento commerciale Agenzia saldato con successo!");
   };
 
   return (
@@ -50,17 +44,34 @@ export default function VetrinaAgenziePaywall({ currentUser }) {
             <input type="text" placeholder="Ufficio / Città di selezione" required value={newLocandina.location} onChange={e => setNewLocandina({...newLocandina, location: e.target.value})} className="p-2 rounded-xl text-sm" />
             <select value={newLocandina.tariffaPeriodo} onChange={e => setNewLocandina({...newLocandina, tariffaPeriodo: e.target.value})} className="p-2 rounded-xl text-sm">
               <option value="DAILY">Abbonamento Giornaliero (20π o 10π)</option>
+              <option value="WEEKLY">Abbonamento Settimanale (120π o 60π)</option>
+              <option value="MONTHLY">Abbonamento Mensile (475π o 237.5π)</option>
             </select>
           </div>
-          <button type="submit" className="bg-rose-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase">PAGA E PUBBLICA</button>
+          <label className="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl cursor-pointer">
+            <span className="text-xs font-bold text-slate-300">🤝 Accetti Pi Coin? (Sconto 50% su tutte le tariffe)</span>
+            <input type="checkbox" checked={acceptsPi} onChange={(e) => setAcceptsPi(e.target.checked)} className="bg-emerald-500" />
+          </label>
+          <div className="flex justify-end gap-2 text-xs font-bold">
+            <button type="button" onClick={() => setShowUploadForm(false)} className="bg-slate-700 px-4 py-2 rounded-xl">Annulla</button>
+            <button type="submit" className="bg-rose-500 text-white px-4 py-2 rounded-xl uppercase">Salda ed Inserisci</button>
+          </div>
         </form>
       )}
 
-      <div className="space-y-3">
-        {locandine.map((loc) => (
-          <div key={loc.id} className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-            <h3 className="font-bold text-white">{loc.titolo}</h3>
-            <p className="text-slate-400 text-sm">{loc.agenzia} • {loc.location}</p>
+      <div className="space-y-6">
+        {locandine.map((l, idx) => (
+          <div key={idx} className="bg-slate-800 border border-slate-700 p-4 rounded-xl flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-rose-950 rounded-lg flex items-center justify-center font-bold text-rose-400">🏢</div>
+              <div>
+                <h4 className="font-black text-slate-100">{l.titolo}</h4>
+                <p className="text-xs text-slate-400">🏢 Agenzia: {l.agenzia} • 📍 Sede: {l.location}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <button onClick={() => alert("Contatto Agenzia avviato")} className="bg-slate-700 text-xs font-black px-3 py-2 rounded-lg">💬 Chat Interinale (0.25π)</button>
+            </div>
           </div>
         ))}
       </div>

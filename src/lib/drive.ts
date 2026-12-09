@@ -1,5 +1,3 @@
-import { httpRequest } from '@/lib/httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Google Drive API integration helper using Google Identity Services (GIS) token client
 // Scopes: https://www.googleapis.com/auth/drive.file
 
@@ -45,7 +43,7 @@ export async function uploadFileToGoogleDrive({
   const metadata = {
     name: filename,
     mimeType: mimeType,
-    description: "HAVE2WANT Master Specification 1.1 - Documento Ufficiale",
+    description: "HAVE2WANT Master Specification v1.0 - Documento Ufficiale",
   };
 
   const form = new FormData();
@@ -60,21 +58,16 @@ export async function uploadFileToGoogleDrive({
     form.append("file", content);
   }
 
-  let res: Response;
-  try {
-    res = await httpRequest("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: form,
-    });
-  } catch (err: any) {
-    throw new Error(`Errore di rete durante il caricamento su Google Drive: ${err?.message || 'sconosciuto'}`);
-  }
+  const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: form,
+  });
 
   if (!res.ok) {
-    const errText = await res.text().catch(() => 'impossibile leggere corpo errore');
+    const errText = await res.text();
     throw new Error(`Errore durante il caricamento su Google Drive (${res.status}): ${errText}`);
   }
 

@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import {
   ExternalLink,
@@ -21,14 +20,12 @@ interface ExternalPlaceDetailModalProps {
   place: ExternalPlaceService | null;
   isOpen: boolean;
   onClose: () => void;
-  onNavigateInApp?: (place: ExternalPlaceService) => void;
 }
 
 export default function ExternalPlaceDetailModal({
   place,
   isOpen,
-  onClose,
-  onNavigateInApp,
+  onClose
 }: ExternalPlaceDetailModalProps) {
   if (!isOpen || !place) return null;
 
@@ -138,50 +135,29 @@ export default function ExternalPlaceDetailModal({
             </div>
           )}
 
-          {/* AZIONI PRINCIPALI: NAVIGAZIONE INTERNA IN-APP + GATEWAY UFFICIALE */}
+          {/* AZIONI PRINCIPALI (COLLEGAMENTI ESTERNI DIRETTI) */}
           <div className="pt-2 space-y-2.5">
-            {/* 1. Navigatore Interno 3D OSRM (Funziona direttamente nell'App senza uscire) */}
-            <button
-              type="button"
-              onClick={() => {
-                if (onNavigateInApp) {
-                  onNavigateInApp(place);
-                }
-                onClose();
-              }}
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-[#00ff66] hover:from-emerald-400 hover:to-emerald-300 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer active:scale-95"
-              title="Calcola percorso stradale OSRM direttamente nell'app 3D"
+            {/* 1. Navigatore Esterno Gratuito Google Maps / Smartphone ("Portami lì") */}
+            <a
+              href={place.navigationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
             >
-              <Navigation className="w-4 h-4 fill-current" />
-              <span>🧭 Calcola Percorso & Naviga nell'App (OSRM 3D)</span>
-            </button>
+              <Navigation className="w-4 h-4" />
+              <span>Portami lì con Google Maps (Navigatore Smartphone)</span>
+            </a>
 
-            {/* 2. Navigatore Esterno Alternativo Smartphone (Opzionale per supporto auto) */}
-            {place.navigationUrl && (
-              <a
-                href={place.navigationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-zinc-750 transition-colors cursor-pointer"
-                title="Apri indicazioni stradali sul navigatore del dispositivo"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Apri Navigatore Smartphone Esterno (Google Maps / Apple Maps)</span>
-              </a>
-            )}
-
-            {/* 3. Collegamento Diretto Ufficiale (Volantino, Sito Ufficiale, Locker Info) */}
-            {place.externalLink && (
-              <a
-                href={place.externalLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs flex items-center justify-center gap-2 border border-slate-700 transition-colors cursor-pointer"
-              >
-                <span>{place.externalLinkText}</span>
-                <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
-              </a>
-            )}
+            {/* 2. Collegamento Diretto Ufficiale (Volantino, Sito Ufficiale, Locker Info) */}
+            <a
+              href={place.externalLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs flex items-center justify-center gap-2 border border-slate-700 transition-colors cursor-pointer"
+            >
+              <span>{place.externalLinkText}</span>
+              <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+            </a>
           </div>
         </div>
 

@@ -23,7 +23,6 @@ import {
 import { toast } from 'sonner';
 import { getListingOriginBadge } from '@/lib/listingOrigin';
 import { getCountryRadar } from '@/lib/countryPortalsRadar';
-import { getMarketplaces } from '@/lib/externalMarketplaces';
 
 export default function CountryTerritorySheet({
   country,
@@ -42,13 +41,7 @@ export default function CountryTerritorySheet({
   if (!country) return null;
 
   const countryRadar = useMemo(() => {
-    try {
-      const id = country?.id || country?.code;
-      if (!id) return null;
-      return getCountryRadar(id);
-    } catch {
-      return null;
-    }
+    return getCountryRadar(country.id || country.code);
   }, [country]);
 
   // 1. Tutti gli annunci appartenenti a questo territorio
@@ -205,14 +198,14 @@ export default function CountryTerritorySheet({
 
         {/* Azioni rapide di testata */}
         <div className="flex items-center gap-2 self-end sm:self-center">
-          {countryRadar && countryRadar.popularSearchEngines && countryRadar.popularSearchEngines.length > 0 && (
+          {countryRadar && (
             <button
               onClick={() => setShowRadarModal(true)}
               className="px-3 py-1.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all"
               title={`Dove cercano e scambiano di solito in ${country.name}?`}
             >
               <Radar className="w-3.5 h-3.5 text-amber-400" />
-              <span>Radar Web ({countryRadar.popularSearchEngines[0]?.split(' ')[0] || 'Web'})</span>
+              <span>Radar Web ({countryRadar.popularSearchEngines[0].split(' ')[0]})</span>
             </button>
           )}
 
@@ -387,50 +380,21 @@ export default function CountryTerritorySheet({
             </div>
             <div>
               <h4 className="text-sm font-bold text-white">
-                Nessun annuncio privato per questa selezione in {country.name}
+                Nessun annuncio per questa selezione in {country.name}
               </h4>
               <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1">
-                Visualizza le offerte in tempo reale dai marketplace leader collegati a questo paese:
+                {selectedCategory !== 'ALL'
+                  ? `Non ci sono ancora annunci nella categoria "${selectedCategory}" in ${country.name}. Puoi scegliere un'altra categoria oppure pubblicare tu la prima offerta!`
+                  : `Nessun annuncio corrisponde ai criteri di ricerca in questo paese.`}
               </p>
             </div>
-
-            {/* Marketplace collegati in questo paese */}
-            <div className="w-full max-w-md mx-auto space-y-2 mt-2">
-              <div className="text-[10px] uppercase font-black tracking-wider text-zinc-400 text-left px-1">
-                🌐 Marketplace Ufficiali Collegati in {country.name}:
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
-                {getMarketplaces(country.id || country.code).map((mp) => {
-                  const targetUrl = mp.url.replace('{query}', encodeURIComponent(searchQuery.trim() || 'offerte'));
-                  return (
-                    <a
-                      key={mp.id}
-                      href={targetUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-850 border border-zinc-800 hover:border-[#00ff66] transition-all flex items-center justify-between group cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-base">{mp.flag || country.flag}</span>
-                        <div>
-                          <div className="text-xs font-black text-white group-hover:text-[#00ff66] transition-colors">{mp.name}</div>
-                          <div className="text-[10px] text-zinc-400">{searchQuery ? `Cerca "${searchQuery}"` : 'Vedi offerte live'}</div>
-                        </div>
-                      </div>
-                      <ExternalLink className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#00ff66] transition-colors shrink-0" />
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-
             {onAddListing && (
               <button
                 onClick={() => onAddListing(country)}
-                className="mt-3 px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-[#00ff66] border border-zinc-800 text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5"
+                className="mt-2 px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-[#00ff66] border border-zinc-800 text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Pubblica il primo annuncio Have2Want in {country.name}</span>
+                <span>Pubblica il primo annuncio in {country.name}</span>
               </button>
             )}
           </div>
@@ -451,49 +415,39 @@ export default function CountryTerritorySheet({
                   onClick={() => onSelectListing && onSelectListing(item)}
                   className={`p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border ${
                     originBadge.isExternal
-                      ? 'border-zinc-800 hover:border-zinc-600'
-                      : originBadge.isReal || !originBadge.isExternal
-                        ? 'border-2 border-[#00ff66] shadow-[0_0_14px_rgba(0,255,102,0.35)] ring-1 ring-[#00ff66]/30'
-                        : 'border-zinc-800 hover:border-[#00ff66]'
-                  } transition-all cursor-pointer flex flex-col justify-between gap-2.5 shadow-sm group`}
+                      ? 'border-amber-500/40 hover:border-amber-400'
+                      : 'border-zinc-800 hover:border-[#00ff66]'
+                  } transition-colors cursor-pointer flex flex-col justify-between gap-2.5 shadow-sm group`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
-                      {item.imageUrl ? (
-                        <div className="w-12 h-12 rounded-lg bg-black overflow-hidden shrink-0 border border-zinc-800">
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                            loading="lazy"
-                          />
-                        </div>
-                      ) : (
-                        <span className="text-xl mt-0.5">
-                          {isCarpool ? '🚗' : isBook ? '📚' : isService ? '🛠️' : '📦'}
-                        </span>
-                      )}
+                      <span className="text-base mt-0.5">
+                        {isCarpool ? '🚗' : isBook ? '📚' : isService ? '🛠️' : '📦'}
+                      </span>
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-black text-[#00ff66] border border-zinc-800">
                             {isCarpool ? 'Trasferta' : isSell ? 'Vendo' : isSwap ? 'Scambio' : isCerco ? 'Cerco' : isBook ? 'Libro' : 'Servizio'}
                           </span>
 
-                          {/* Badge LED INTERNO H2W vs ESTERNO con portale */}
-                          {!originBadge.isExternal ? (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-black/80 text-[#00ff66] border border-[#00ff66]/60 shadow-[0_0_8px_rgba(0,255,102,0.3)] flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#00ff66] animate-pulse" />
-                              H2W Diretto
-                            </span>
-                          ) : (
+                          {/* Badge ESTERNO con portale o ILLUSTRATIVO */}
+                          {originBadge.isExternal ? (
                             <span
-                              className="px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-zinc-900 text-amber-300 border border-amber-500/40 flex items-center gap-1 shadow-sm"
+                              className="px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-950/80 text-amber-300 border border-amber-500/50 flex items-center gap-1 shadow-sm"
                               title={originBadge.tooltip}
                             >
                               <ExternalLink className="w-2.5 h-2.5 text-amber-400" />
                               <span>{originBadge.sublabel}</span>
                             </span>
-                          )}
+                          ) : originBadge.isDemo ? (
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-sky-950/70 text-sky-300 border border-sky-600/40 flex items-center gap-1"
+                              title={originBadge.tooltip}
+                            >
+                              <Sparkles className="w-2.5 h-2.5 text-sky-400" />
+                              <span>{originBadge.label}</span>
+                            </span>
+                          ) : null}
 
                           <span className="text-[11px] text-zinc-400 flex items-center gap-1">
                             <MapPin className="w-3 h-3 text-zinc-500" />
@@ -513,10 +467,16 @@ export default function CountryTerritorySheet({
                     ) : null}
                   </div>
 
+                  {item.description && (
+                    <p className="text-xs text-zinc-300 line-clamp-2 bg-black p-2 rounded-lg border border-zinc-900">
+                      {item.description}
+                    </p>
+                  )}
+
                   <div className="flex items-center justify-between pt-2 border-t border-zinc-900 text-[11px] text-zinc-400">
-                    <span className="flex items-center gap-1 text-[#00ff66] font-semibold text-[10px]">
-                      <Sparkles className="w-3 h-3 text-[#00ff66]" />
-                      Tocca per scheda e specifiche
+                    <span className="truncate pr-2">
+                      👤 {item.author?.name || item.owner_name || '@pioniere'}
+                      {item.author?.reputation && ` (★ ${item.author.reputation})`}
                     </span>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -526,7 +486,7 @@ export default function CountryTerritorySheet({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/40 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                          className="px-2 py-1 rounded-lg bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 border border-amber-500/40 text-[10px] font-bold flex items-center gap-1 transition-colors"
                           title="Apri annuncio originale su portale esterno"
                         >
                           <ExternalLink className="w-3 h-3 text-amber-400" />
@@ -539,14 +499,14 @@ export default function CountryTerritorySheet({
                           if (onTriggerHandshake) {
                             onTriggerHandshake(item);
                           } else {
-                            toast.success(`Accordo di consegna a mano per ${item.title}`);
+                            toast.success(`Stretta di Mano avviata per ${item.title}`);
                           }
                         }}
                         className="px-2.5 py-1 rounded-lg bg-black hover:bg-zinc-900 text-[#00ff66] border border-zinc-800 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
-                        title="Accordo di scambio e consegna a mano di persona"
+                        title="Avvia accordo garantito P2P"
                       >
                         <Handshake className="w-3.5 h-3.5 text-[#00ff66]" />
-                        <span>Consegna a mano</span>
+                        <span>Stretta di Mano</span>
                       </button>
                     </div>
                   </div>
@@ -609,7 +569,7 @@ export default function CountryTerritorySheet({
                 <span>Portali e App Usate Popolarmente dagli Utenti</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(countryRadar.mainExchangePortals || []).map((portal, idx) => (
+                {countryRadar.mainExchangePortals.map((portal, idx) => (
                   <div
                     key={idx}
                     className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800/80 flex flex-col justify-between"
@@ -644,7 +604,7 @@ export default function CountryTerritorySheet({
               <div className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800">
                 <div className="text-zinc-400 text-[10px] uppercase font-bold">Metodi di accordo preferiti</div>
                 <div className="text-zinc-200 font-bold mt-0.5">
-                  {(countryRadar.preferredPaymentMethods || []).join(' • ')}
+                  {countryRadar.preferredPaymentMethods.join(' • ')}
                 </div>
               </div>
               <div className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800">

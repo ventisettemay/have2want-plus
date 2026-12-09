@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import { fetchExternal, ExternalListing } from '@/lib/externalMarketplaces';
 
@@ -13,7 +12,7 @@ export function ExternalListings({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!query?.trim() || country === 'ALL') {
+    if (!query.trim() || country === 'ALL') {
       setList([]);
       return;
     }

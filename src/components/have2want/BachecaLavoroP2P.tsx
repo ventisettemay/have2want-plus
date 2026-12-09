@@ -1,13 +1,10 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
-import { toast } from 'sonner';
 import { useH2W } from '../../lib/h2wContext';
 
 export default function BachecaLavoroP2P({ currentUser }) {
   const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
-  const [shareLocation, setShareLocation] = useState(() => vaultGet('h2w_share_location') === 'true');
+  const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [newAnnuncio, setNewAnnuncio] = useState({ titolo: '', azienda: '', descrizione: '', tipo: 'LAVORO_DIRETTO', location: '', compenso: '' });
   const [annunci, setAnnunci] = useState([
@@ -17,13 +14,10 @@ export default function BachecaLavoroP2P({ currentUser }) {
   const handlePayAndPublish = (e) => {
     e.preventDefault();
     const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
-    if (!success) {
-      toast.error("Saldo Pi insufficiente sul tuo conto.");
-      return;
-    }
+    if (!success) { alert("Saldo insufficiente."); return; }
     setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job" }, ...annunci]);
     setShowUploadForm(false);
-    toast.success("Abbonamento saldato e Locandina Lavoro pubblicata con successo!");
+    alert("Abbonamento saldato (20π/10π) e Locandina Lavoro pubblicata!");
   };
 
   return (
@@ -81,7 +75,7 @@ export default function BachecaLavoroP2P({ currentUser }) {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <button onClick={() => toast.info("🤝 Candidatura inviata: contatto protetto avviato (0.25 π)")} className="bg-indigo-500 text-white font-black text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-indigo-600 transition-colors">Candidati (0.25π)</button>
+              <button onClick={() => alert("Handshake avviato")} className="bg-indigo-500 text-white font-black text-xs px-3 py-2 rounded-lg">Candidati (0.25π)</button>
             </div>
           </div>
         ))}

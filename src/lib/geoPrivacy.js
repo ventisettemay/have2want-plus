@@ -1,9 +1,4 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import { spendPoints, pointsToPi } from '@/lib/communityRewardsService';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { isValidCoord } from '@/lib/worldAtlas';
+import { base44 } from '@/api/base44Client';
 
 /**
  * Centroidi noti dei principali comuni e capoluoghi per la privacy geografica
@@ -34,40 +29,10 @@ const KNOWN_MUNICIPALITY_CENTROIDS = {
 };
 
 /**
- * Risoluzione dinamica delle coordinate territoriali di base (evita vincoli obbligatori su un singolo Paese)
- */
-export function getDefaultTerritoryCoordinates() {
-  try {
-    const saved = typeof localStorage !== 'undefined' ? vaultGet('h2w_user_country_coords') : null;
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
-        return parsed;
-      }
-    }
-  } catch (e) {
-    // fallback sicuro
-  }
-  return { lat: 0, lng: 0, label: 'Globale (nessun territorio preselezionato)' };
-}
-
-export function setDefaultTerritoryCoordinates(lat, lng, label = 'Territorio Selezionato') {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      vaultSet('h2w_user_country_coords', JSON.stringify({ lat, lng, label }));
-    }
-  } catch (e) {}
-}
-
-/**
  * Calcola in modo deterministico il centroide di un comune partendo dal nome o dalle coordinate di base,
  * applicando un raggio di approssimazione (1.5 - 2.5 km) per proteggere l'utente.
  */
-export function calculateMunicipalityCentroid(cityName = '', rawLat = null, rawLng = null) {
-  const defaultCoords = getDefaultTerritoryCoordinates();
-  const effectiveLat = typeof rawLat === 'number' ? rawLat : defaultCoords.lat;
-  const effectiveLng = typeof rawLng === 'number' ? rawLng : defaultCoords.lng;
-
+export function calculateMunicipalityCentroid(cityName = '', rawLat = 0, rawLng = 0) {
   const normalized = (cityName || '').trim().toLowerCase();
   if (KNOWN_MUNICIPALITY_CENTROIDS[normalized]) {
     return {
@@ -88,14 +53,14 @@ export function calculateMunicipalityCentroid(cityName = '', rawLat = null, rawL
   const offsetLng = (((Math.abs(hash >> 3)) % 100) / 1000) - 0.05;
 
   // Arrotonda le coordinate a 2 decimali per rimuovere la granularità civica
-  const approxLat = Number((Math.round((effectiveLat + offsetLat) * 100) / 100).toFixed(4));
-  const approxLng = Number((Math.round((effectiveLng + offsetLng) * 100) / 100).toFixed(4));
+  const approxLat = Number((Math.round((rawLat + offsetLat) * 100) / 100).toFixed(4));
+  const approxLng = Number((Math.round((rawLng + offsetLng) * 100) / 100).toFixed(4));
 
   return {
     lat: approxLat,
     lng: approxLng,
     radiusKm: 2.5,
-    label: `Centroide Territoriale (${cityName || 'Territorio'})`
+    label: `Centroide Territoriale (${cityName || 'Comune'})`
   };
 }
 
@@ -108,14 +73,13 @@ export function calculateMunicipalityCentroid(cityName = '', rawLat = null, rawL
  */
 export function applyGeoPrivacy(listing, isGlobalDiscreetMode = false) {
   if (!listing) {
-    const defaultCoords = getDefaultTerritoryCoordinates();
     return {
-      lat: defaultCoords.lat,
-      lng: defaultCoords.lng,
+      lat: 0,
+      lng: 0,
       isMasked: false,
       mode: 'STANDARD',
       radiusKm: 0,
-      label: defaultCoords.label || 'Posizione globale'
+      label: 'Posizione non specificata'
     };
   }
 
@@ -139,9 +103,8 @@ export function applyGeoPrivacy(listing, isGlobalDiscreetMode = false) {
     }
 
     // Altrimenti calcola il centroide comunale sicuro
-    const defaultCoords = getDefaultTerritoryCoordinates();
-    const rawLat = listing.exact_lat ?? listing.lat ?? defaultCoords.lat;
-    const rawLng = listing.exact_lng ?? listing.lng ?? defaultCoords.lng;
+    const rawLat = listing.exact_lat ?? listing.lat ?? 0;
+    const rawLng = listing.exact_lng ?? listing.lng ?? 0;
     const centroid = calculateMunicipalityCentroid(listing.city || listing.locationArea, rawLat, rawLng);
 
     return {
@@ -155,14 +118,13 @@ export function applyGeoPrivacy(listing, isGlobalDiscreetMode = false) {
   }
 
   // Modalità standard con coordinate esatte
-  const defaultCoords = getDefaultTerritoryCoordinates();
   return {
-    lat: listing.exact_lat ?? listing.lat ?? defaultCoords.lat,
-    lng: listing.exact_lng ?? listing.lng ?? defaultCoords.lng,
+    lat: listing.exact_lat ?? listing.lat ?? 0,
+    lng: listing.exact_lng ?? listing.lng ?? 0,
     isMasked: false,
     mode: 'ESATTA',
     radiusKm: 0,
-    label: 'Coordinate dell\'annuncio'
+    label: 'Coordinate esatte dell\'annuncio'
   };
 }
 
@@ -234,23 +196,15 @@ export function passesModerationFilter(listing) {
  * - 'EVERYWHERE' (nessun limite)
  */
 export function isWithinProximityPreference(listing, userLocation = null, proximityPreference = 'EVERYWHERE') {
-  if (proximityPreference === 'EVERYWHERE' || !proximityPreference) {
-    return true;
-  }
-
-  const effectiveLocation =
-    userLocation && isValidCoord(userLocation.lat, userLocation.lng)
-      ? userLocation
-      : getDefaultTerritoryCoordinates();
-  if (!effectiveLocation || !isValidCoord(effectiveLocation.lat, effectiveLocation.lng)) {
+  if (proximityPreference === 'EVERYWHERE' || !proximityPreference || !userLocation) {
     return true;
   }
 
   const rawLat = listing.lat ?? listing.exact_lat ?? listing.municipality_centroid_lat;
   const rawLng = listing.lng ?? listing.exact_lng ?? listing.municipality_centroid_lng;
-  if (!isValidCoord(rawLat, rawLng)) return true;
+  if (rawLat === undefined || rawLng === undefined || userLocation.lat === 0 && userLocation.lng === 0) return true;
 
-  const distance = haversineDistanceKm(effectiveLocation.lat, effectiveLocation.lng, rawLat, rawLng);
+  const distance = haversineDistanceKm(userLocation.lat, userLocation.lng, rawLat, rawLng);
 
   if (proximityPreference === 'NEAR_YOU') {
     return distance <= 25;
@@ -263,57 +217,33 @@ export function isWithinProximityPreference(listing, userLocation = null, proxim
 
 /**
  * Visibility Manager completo che applica tutti i filtri:
- * Categoria + Moderazione + Vicinanza + Ricerca Testuale + Privacy Geografica
+ * Categoria + Moderazione + Vicinanza + Privacy Geografica
  */
 export function filterVisibleListings({
   listings = [],
   activeFilter = null,
-  searchQuery = '',
   userLocation = null,
   proximityPreference = 'EVERYWHERE',
   isDiscreetMode = false
 }) {
-  const effectiveLocation =
-    userLocation && isValidCoord(userLocation.lat, userLocation.lng)
-      ? userLocation
-      : null;
-  const normalizedQuery = (searchQuery || '').trim().toLowerCase();
+  if (!activeFilter) return []; // Mappa pulita se nessun filtro è attivo
 
   return listings.filter((item) => {
     // 1. Filtro di moderazione
     if (!passesModerationFilter(item)) return false;
 
     // 2. Filtro preferenze di vicinanza
-    if (!isWithinProximityPreference(item, effectiveLocation, proximityPreference)) return false;
+    if (!isWithinProximityPreference(item, userLocation, proximityPreference)) return false;
 
-    // 3. Filtro testuale per ricerca libera / esigenze dell'utente
-    if (normalizedQuery) {
-      const matchText = `${item.title || ''} ${item.description || ''} ${item.locationArea || ''} ${item.author?.city || item.city || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
-      if (!matchText.includes(normalizedQuery)) return false;
-    }
-
-    if (!activeFilter) return true;
-
-    // 4. Filtro per Categoria (VENDO, BARATTO/SCAMBIO, CERCO, TRASFERTE, SERVIZI, LIBRI)
+    // 3. Filtro per Categoria (VENDO, BARATTO, CERCO, LIBRI)
     if (activeFilter === 'VENDO') {
-      const isCarpool = item.subcategory === 'trasferte_passaggi_carpool';
-      return (item.action_type === 'vendo' || item.intent === 'VENDO') && !isCarpool;
+      return item.action_type === 'vendo' || item.intent === 'VENDO';
     }
-    if (activeFilter === 'BARATTO_SCAMBIO' || activeFilter === 'BARATTO' || activeFilter === 'SCAMBIO') {
+    if (activeFilter === 'BARATTO_SCAMBIO' || activeFilter === 'BARATTO') {
       return item.action_type === 'baratto_scambio' || item.intent === 'BARATTO_SCAMBIO' || item.action_type === 'baratto';
     }
     if (activeFilter === 'CERCO' || activeFilter === 'ACQUISTO_CERCO') {
       return item.action_type === 'acquisto_cerco' || item.intent === 'ACQUISTO_CERCO' || item.intent === 'CERCO';
-    }
-    if (activeFilter === 'TRASFERTE') {
-      const isCarpoolSubcat = item.subcategory === 'trasferte_passaggi_carpool';
-      const text = `${item.title || ''} ${item.description || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
-      return isCarpoolSubcat || text.includes('trasfert') || text.includes('passagg') || text.includes('carpool') || text.includes('viaggio');
-    }
-    if (activeFilter === 'SERVIZI') {
-      const isServiceCat = item.category === 'servizi_lavoro_buoni' || item.category === 'rete_specialisti_supporto' || item.subcategory === 'manodopera_mestieri_riparazioni';
-      const text = `${item.title || ''} ${item.description || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
-      return isServiceCat || text.includes('serviz') || text.includes('riparazion') || text.includes('lezion') || text.includes('manodopera');
     }
     if (activeFilter === 'LIBRI_SCOLASTICI' || activeFilter === 'LIBRI') {
       const isBookCat = item.category === 'libri_scuola_cultura' || item.subcategory === 'scambio_libri_scolastici';
@@ -341,53 +271,34 @@ export function filterVisibleListings({
  */
 export async function verifySpecialistCap(cityName, currentAbitanti) {
   try {
-    const maxAllowed = Math.max(1, Math.floor((currentAbitanti || 2500) / 2500));
-    if (!cityName) return true;
-    const normalizedCity = String(cityName).trim();
-    const q = query(
-      collection(db, 'shops'),
-      where('city', '==', normalizedCity),
-      where('category', '==', 'PROFESSIONISTA_SOCIALE')
-    );
-    const snap = await getDocs(q);
-    let verifiedCount = 0;
-    snap.forEach((docSnap) => {
-      const data = docSnap.data();
-      if (data && data.specialist_municipality_cap_verified) {
-        verifiedCount++;
-      }
+    const maxAllowed = Math.max(1, Math.floor(currentAbitanti / 2500));
+    const activeSpecialists = await base44.entities.Profile.filter({
+      category: "PROFESSIONISTA_SOCIALE",
+      city: cityName,
+      specialist_municipality_cap_verified: true
     });
-    return verifiedCount < maxAllowed;
+    return activeSpecialists.length < maxAllowed;
   } catch (err) {
-    // Consente l'accesso in assenza di rete o indice Firestore, evitando blocchi offline
-    return true;
+    return false;
   }
 }
 
 /**
- * Gestore della Tokenomics: Controlla ed addebita la Quota X (0.15 π = 150 punti) dal saldo comunitario unificato
+ * Gestore della Tokenomics: Controlla ed addebita la Quota X (0.15 crediti) per sbloccare la chat
  */
 export async function processChatInteractionBilling(profileId) {
   try {
-    const QUOTA_POINTS = 150; // 0.15 π equivalenti (1000 punti = 1.0 π)
-    const spend = spendPoints(
-      QUOTA_POINTS,
-      `Sblocco interazione chat discreta (${profileId || 'pioneer'})`
-    );
-
-    if (!spend.success) {
-      return {
-        success: false,
-        reason: `Saldo insufficiente: servono ${QUOTA_POINTS} punti (0.15 π) per avviare la chat discreta.`,
-        pointsRemaining: spend.newBalance,
-      };
+    const userProfile = await base44.entities.Profile.get(profileId);
+    if (!userProfile) return { success: false, reason: "Profilo non trovato" };
+    
+    const QUOTA_X = 0.15;
+    if ((userProfile.credit_balance || 0) < QUOTA_X) {
+      return { success: false, reason: "Saldo crediti insufficiente per avviare l'interazione discreta." };
     }
 
-    return {
-      success: true,
-      newBalance: pointsToPi(spend.newBalance),
-      pointsRemaining: spend.newBalance,
-    };
+    const newBalance = Number((userProfile.credit_balance - QUOTA_X).toFixed(2));
+    await base44.entities.Profile.update(profileId, { credit_balance: newBalance });
+    return { success: true, newBalance };
   } catch (err) {
     return { success: false, reason: "Errore nell'addebito della quota chat" };
   }

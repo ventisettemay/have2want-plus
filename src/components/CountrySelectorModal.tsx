@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useMemo } from 'react';
 import { Search, X, Globe, Check, MapPin } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -33,25 +32,17 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
   ];
 
   const filteredCountries = useMemo(() => {
-    const norm = (s?: string) =>
-      String(s || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim();
-
     return COUNTRIES.filter((country) => {
       if (activeContinent !== 'ALL' && country.continent !== activeContinent) {
         return false;
       }
-      if (searchQuery?.trim()) {
-        const q = norm(searchQuery);
-        const matchesName = norm(country.name).includes(q);
-        const matchesNative = norm(country.nativeName).includes(q);
-        const matchesCapital = norm(country.capital).includes(q);
-        const matchesLang = norm(country.lang).includes(q);
-        const matchesId = norm(country.id) === q;
-        if (!matchesName && !matchesNative && !matchesCapital && !matchesLang && !matchesId) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchesName = country.name.toLowerCase().includes(q);
+        const matchesCapital = country.capital.toLowerCase().includes(q);
+        const matchesLang = country.lang.toLowerCase().includes(q);
+        const matchesId = country.id.toLowerCase() === q;
+        if (!matchesName && !matchesCapital && !matchesLang && !matchesId) return false;
       }
       return true;
     });
@@ -164,115 +155,6 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                 </div>
               )}
             </button>
-
-            {/* Opzione Continente Intero (es. Tutta l'Africa, Tutta l'Europa) */}
-            {activeContinent !== 'ALL' && (
-              <button
-                onClick={() => {
-                  const continentConfigs: Record<string, CountryData> = {
-                    'Africa': {
-                      id: 'africa',
-                      name: 'Africa',
-                      flag: '🌍',
-                      currency: 'Valute Locali (Pi Network)',
-                      lang: 'Lingue Africane (Swahili, Arabo, Inglese, Francese)',
-                      lat: 2.0,
-                      lng: 21.0,
-                      capital: 'Continente Africano',
-                      continent: 'Africa',
-                    },
-                    'Europa': {
-                      id: 'europa',
-                      name: 'Europa',
-                      flag: '🇪🇺',
-                      currency: 'EUR (€)',
-                      lang: 'Lingue Europee',
-                      lat: 50.0,
-                      lng: 10.0,
-                      capital: 'Bruxelles',
-                      continent: 'Europa',
-                    },
-                    'Asia': {
-                      id: 'asia',
-                      name: 'Asia',
-                      flag: '🌏',
-                      currency: 'Valute Asiatiche (Pi Network)',
-                      lang: 'Lingue Asiatiche',
-                      lat: 34.0,
-                      lng: 100.0,
-                      capital: 'Continente Asiatico',
-                      continent: 'Asia',
-                    },
-                    'Nord America': {
-                      id: 'nord-america',
-                      name: 'Nord America',
-                      flag: '🌎',
-                      currency: 'USD / CAD',
-                      lang: 'Inglese / Francese / Spagnolo',
-                      lat: 40.0,
-                      lng: -100.0,
-                      capital: 'Continente Nordamericano',
-                      continent: 'Nord America',
-                    },
-                    'Sud America': {
-                      id: 'sud-america',
-                      name: 'Sud America',
-                      flag: '🌎',
-                      currency: 'Valute Sudamericane',
-                      lang: 'Spagnolo / Portoghese',
-                      lat: -15.0,
-                      lng: -60.0,
-                      capital: 'Continente Sudamericano',
-                      continent: 'Sud America',
-                    },
-                    'Oceania': {
-                      id: 'oceania',
-                      name: 'Oceania',
-                      flag: '🌏',
-                      currency: 'AUD / NZD',
-                      lang: 'Inglese',
-                      lat: -25.0,
-                      lng: 135.0,
-                      capital: 'Oceania',
-                      continent: 'Oceania',
-                    },
-                  };
-
-                  const config = continentConfigs[activeContinent];
-                  if (!config) return;
-
-                  onSelectCountry(config);
-                  onClose();
-                }}
-                className={`w-full p-3.5 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer border ${
-                  selectedCountry?.id === activeContinent.toLowerCase().replace(/\s+/g, '-')
-                    ? 'bg-emerald-950/80 border-[#00ff66]'
-                    : 'bg-zinc-900/90 hover:bg-zinc-850 border-emerald-500/40'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">
-                    {activeContinent === 'Africa' ? '🌍' : activeContinent === 'Europa' ? '🇪🇺' : activeContinent.includes('America') ? '🌎' : '🌏'}
-                  </span>
-                  <div>
-                    <div className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                      <span>Tutta l'{activeContinent} (Continente)</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-[#00ff66]">
-                        Filtro Macro Continente
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-zinc-400">
-                      Visualizza tutti gli annunci e i pionieri dell'{activeContinent}
-                    </p>
-                  </div>
-                </div>
-                {selectedCountry?.id === activeContinent.toLowerCase().replace(/\s+/g, '-') && (
-                  <div className="w-6 h-6 rounded-full bg-[#00ff66] text-black flex items-center justify-center shrink-0">
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  </div>
-                )}
-              </button>
-            )}
 
             {/* Separatore */}
             <div className="py-1">

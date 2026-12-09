@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * countryPortalsRadar.ts
  * Mappa globale e radar delle abitudini di ricerca e piattaforme di scambio

@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Modulo Carpooling & Trasferte Libere tra Utenti
 // ZERO commissioni, ZERO conversioni forzate, ZERO tariffe imposte dall'app.
 // Solo contatto libero e reciproco accordo tra privati.

@@ -1,10 +1,6 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Pause, Trash2, Send, Volume2, Sparkles, X, Check, Store } from 'lucide-react';
 import { toast } from 'sonner';
-import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '@/lib/firebase';
-import { listMessages, sendChatMessage } from '@/lib/chatApi';
 
 export default function VoiceNoteChat({
   recipientName = 'Inserzionista / Negozio',
@@ -13,48 +9,28 @@ export default function VoiceNoteChat({
   isOpen = false,
   onClose = () => {},
   onSendVoiceNote = () => {},
-  chatId = null,
-  participantUid = null,
-  currentUserId = null,
 }) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordDuration, setRecordDuration] = useState(0);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playProgress, setPlayProgress] = useState(0);
-  const [chatMessages, setChatMessages] = useState([]);
+  const [chatMessages, setChatMessages] = useState([
+    {
+      id: 'msg-welcome',
+      sender: 'store',
+      type: 'voice',
+      durationText: '0:14',
+      text: initialVoiceIntro || 'Ciao! Grazie per aver contattato la nostra attività. Come possiamo aiutarti? Lasciaci una nota vocale o un messaggio!',
+      timestamp: 'Adesso',
+    }
+  ]);
   const [textInput, setTextInput] = useState('');
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
 
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
-  const recordedBlobRef = useRef(null);
   const timerIntervalRef = useRef(null);
   const audioElementRef = useRef(null);
-
-  // Carica messaggi reali dalla chat
-  useEffect(() => {
-    if (!isOpen || !chatId) return;
-    let active = true;
-    setIsLoadingMessages(true);
-    listMessages(chatId)
-      .then((msgs) => {
-        if (!active) return;
-        setChatMessages(
-          msgs.map((m) => ({
-            id: m.id,
-            sender: currentUserId && m.senderUid === currentUserId ? 'user' : 'store',
-            type: m.type === 'voice' ? 'voice' : 'text',
-            durationText: m.voiceDurationSec ? `0:${String(m.voiceDurationSec).padStart(2, '0')}` : null,
-            text: m.type === 'voice' ? 'Nota vocale' : m.content,
-            voiceNoteUrl: m.voiceNoteUrl,
-            timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '',
-          }))
-        );
-      })
-      .finally(() => { if (active) setIsLoadingMessages(false); });
-    return () => { active = false; };
-  }, [isOpen, chatId, currentUserId]);
 
   // Gestione timer di registrazione
   useEffect(() => {
@@ -85,7 +61,6 @@ export default function VoiceNoteChat({
 
         mediaRecorderRef.current.onstop = () => {
           const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          recordedBlobRef.current = audioBlob;
           const url = URL.createObjectURL(audioBlob);
           setRecordedAudioUrl(url);
           // Ferma le tracce microfono
@@ -126,94 +101,59 @@ export default function VoiceNoteChat({
     setRecordDuration(0);
   };
 
-  const sendRecordedNote = async () => {
-    const hasText = textInput?.trim();
-    const hasAudio = !!recordedBlobRef.current || !!recordedAudioUrl;
-    if (!hasText && !hasAudio && recordDuration === 0) return;
-    if (!chatId) {
-      toast.error('Chat non disponibile: apri prima una chat dal venditore.');
-      return;
-    }
+  const sendRecordedNote = () => {
+    if (!recordedAudioUrl && recordDuration === 0 && !textInput.trim()) return;
 
-    try {
-      // Upload audio registrato su Firebase Storage per URL https persistente
-      let voiceNoteUrl;
-      if (recordedBlobRef.current) {
-        const fileName = `voice_${Date.now()}.webm`;
-        const sRef = storageRef(storage, `chat_voices/${chatId}/${fileName}`);
-        await uploadBytes(sRef, recordedBlobRef.current);
-        voiceNoteUrl = await getDownloadURL(sRef);
-      }
+    const newMsg = {
+      id: `msg-${Date.now()}`,
+      sender: 'user',
+      type: recordedAudioUrl ? 'voice' : 'text',
+      durationText: recordedAudioUrl ? `0:${recordDuration.toString().padStart(2, '0')}` : null,
+      text: textInput.trim() || 'Nota vocale inviata',
+      timestamp: 'Ora',
+    };
 
-      const content = hasText || (voiceNoteUrl ? 'Nota vocale' : '');
-      const res = await sendChatMessage(chatId, content, {
-        type: voiceNoteUrl ? 'voice' : 'text',
-        voiceNoteUrl,
-        voiceDurationSec: recordDuration || undefined,
-      });
+    setChatMessages((prev) => [...prev, newMsg]);
+    setRecordedAudioUrl(null);
+    setRecordDuration(0);
+    setTextInput('');
 
-      if (!res.success) {
-        toast.error('Invio messaggio fallito', { description: res.error || 'Riprova.' });
-        return;
-      }
+    toast.success('✨ Nota vocale inviata con successo al negozio!');
+    onSendVoiceNote(newMsg);
 
-      const newMsg = {
-        id: `local-${Date.now()}`,
-        sender: 'user',
-        type: voiceNoteUrl ? 'voice' : 'text',
-        durationText: voiceNoteUrl ? `0:${recordDuration.toString().padStart(2, '0')}` : null,
-        text: hasText || 'Nota vocale inviata',
-        timestamp: 'Ora',
-        voiceNoteUrl,
-      };
-      setChatMessages((prev) => [...prev, newMsg]);
-      setRecordedAudioUrl(null);
-      recordedBlobRef.current = null;
-      setRecordDuration(0);
-      setTextInput('');
-
-      toast.success('✨ Messaggio inviato con successo!');
-      onSendVoiceNote(newMsg);
-    } catch (err) {
-      console.warn('Errore invio nota vocale:', err);
-      toast.error('Errore durante l\'invio del messaggio.');
-    }
+    // Risposta automatica simulata del negozio dopo 2 secondi
+    setTimeout(() => {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-reply-${Date.now()}`,
+          sender: 'store',
+          type: 'text',
+          text: 'Abbiamo ricevuto la tua nota vocale! Ti rispondiamo al più presto su Pi Network.',
+          timestamp: 'Adesso',
+        },
+      ]);
+    }, 1800);
   };
 
-  // Riproduzione reale (URL audio) o simulazione forma d'onda
-  const togglePlayMock = (msg) => {
+  // Simula riproduzione forma d'onda
+  const togglePlayMock = () => {
     if (isPlaying) {
-      if (audioElementRef.current) {
-        audioElementRef.current.pause();
-        audioElementRef.current = null;
-      }
       setIsPlaying(false);
       setPlayProgress(0);
-      return;
-    }
-    if (msg?.voiceNoteUrl) {
-      const audio = new Audio(msg.voiceNoteUrl);
-      audioElementRef.current = audio;
+    } else {
       setIsPlaying(true);
-      audio.play().catch(() => {});
-      audio.onended = () => {
-        setIsPlaying(false);
-        setPlayProgress(0);
-        audioElementRef.current = null;
-      };
-      return;
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += 10;
+        setPlayProgress(progress);
+        if (progress >= 100) {
+          clearInterval(interval);
+          setIsPlaying(false);
+          setPlayProgress(0);
+        }
+      }, 300);
     }
-    setIsPlaying(true);
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 10;
-      setPlayProgress(progress);
-      if (progress >= 100) {
-        clearInterval(interval);
-        setIsPlaying(false);
-        setPlayProgress(0);
-      }
-    }, 300);
   };
 
   if (!isOpen) return null;
@@ -276,7 +216,7 @@ export default function VoiceNoteChat({
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
                         <button
-                          onClick={() => togglePlayMock(msg)}
+                          onClick={togglePlayMock}
                           className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-all cursor-pointer shrink-0"
                         >
                           {isPlaying ? (
@@ -383,7 +323,7 @@ export default function VoiceNoteChat({
               >
                 <Mic className="w-4 h-4" />
               </button>
-              {textInput?.trim() && (
+              {textInput.trim() && (
                 <button
                   onClick={sendRecordedNote}
                   className="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer transition-all"

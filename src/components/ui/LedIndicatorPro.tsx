@@ -1,8 +1,7 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from "react";
 
 type LedIndicatorProps = {
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg";
   /** Colore in formato hex (es. "10b981") o tailwind (es. "emerald-500") */
   color: string;
   /** Se vero, pulsa dolcemente (respira) */
@@ -11,7 +10,6 @@ type LedIndicatorProps = {
   blink?: boolean;
   /** Classe extra per styling ulteriore */
   extraClass?: string;
-  className?: string;
 };
 
 const LedIndicatorPro = ({
@@ -19,12 +17,10 @@ const LedIndicatorPro = ({
   color,
   pulse = true,
   blink = false,
-  extraClass = "",
-  className = ""
+  extraClass = ""
 }: LedIndicatorProps) => {
-  // Mappa dimensioni: w-2.5 h-2.5 fino a w-8 h-8
+  // Mappa dimensioni: w-4 h-4 fino a w-8 h-8
   const sizeMap = {
-    xs: "w-2.5 h-2.5 rounded-full",
     sm: "w-4 h-4 rounded-full",
     md: "w-6 h-6 rounded-full",
     lg: "w-8 h-8 rounded-full"
@@ -46,7 +42,6 @@ const LedIndicatorPro = ({
         position-relative
         ${animateClass}
         ${extraClass}
-        ${className}
         flex-shrink-0
       `}
       style={{
@@ -77,5 +72,4 @@ function hexToRgb(color: string): string {
   return mapped;
 }
 
-export { LedIndicatorPro, hexToRgb };
-export default LedIndicatorPro;
+export { hexToRgb };

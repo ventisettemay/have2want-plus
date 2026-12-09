@@ -1,50 +1,17 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // The 3 Rigid Real Action Switches for P2P Board (No Abstract / Deprecated Modes)
 export type InteractionIntent = "VENDO" | "BARATTO_SCAMBIO" | "ACQUISTO_CERCO";
 
-// 9 Forme di Interazione Reali (Specifiche per CreateListingModal)
-export type InteractionForm9 =
-  | "baratto_puro"
-  | "cessione_pi"
-  | "ricerca_bisogno"
-  | "prestito_temporaneo"
-  | "passaggio_carpool"
-  | "competenza_servizio"
-  | "km0_filiera_corta"
-  | "scambio_libri_scuola"
-  | "orientamento_gratuito_specialista";
-
 // Rigid Category and Subcategory Matrix (Real Commercial & Solidarity Taxonomy)
 export type RealCategoryKey =
-  | "attrezzi_lavoro"
-  | "alimentari_km0"
-  | "arredamento_casa"
-  | "auto_moto_veicoli"
-  | "elettronica_informatica"
-  | "abbigliamento_accessori"
   | "libri_scuola_cultura"
+  | "auto_moto_veicoli"
+  | "abbigliamento_accessori"
+  | "elettronica_informatica"
+  | "casa_fai_da_te"
   | "servizi_lavoro_buoni"
-  | "rete_specialisti_supporto"
-  | "casa_fai_da_te"; // Compatibilità pregressa
+  | "rete_specialisti_supporto";
 
 export type RealSubcategoryKey =
-  // attrezzi_lavoro
-  | "elettroutensili_professionali"
-  | "utensili_manuali_officina"
-  | "attrezzature_cantiere_edili"
-  | "giardinaggio_agricoltura_tecnica"
-  | "ferramenta_bulloneria"
-  | "attrezzi_lavoro_utensili"
-  // alimentari_km0
-  | "ortofrutta_fresca_stagione"
-  | "olio_vino_conserve"
-  | "formaggi_latticini_artigianali"
-  | "pane_farine_macinate_pietra"
-  // arredamento_casa
-  | "arredamento_mobili"
-  | "tavoli_sedie_massello"
-  | "armadi_credenze_restaurate"
-  | "illuminazione_complementi"
   // libri_scuola_cultura
   | "scambio_libri_scolastici"
   | "saggistica_narrativa"
@@ -57,11 +24,13 @@ export type RealSubcategoryKey =
   | "vestiario_abiti"
   | "calzature_scarpe"
   | "accessori_moda"
-  | "scarpe_antinfortunistiche_dpi"
-  // elettronica_informatica
+  // elettronica_informatica"
   | "telefonia_smartphone"
   | "hardware_computer"
   | "elettrodomestici"
+  // casa_fai_da_te
+  | "arredamento_mobili"
+  | "attrezzi_lavoro_utensili"
   // servizi_lavoro_buoni
   | "carte_prepagate_buoni_carburante"
   | "manodopera_mestieri_riparazioni"
@@ -76,15 +45,11 @@ export interface CategoryDefinition {
   label: string;
   iconName: string;
   description: string;
-  realImage: string; // Fotografia reale ad alta risoluzione
-  bannerImage: string;
-  badgeText?: string;
   subcategories: {
     key: RealSubcategoryKey;
     label: string;
     description: string;
     isCommunitySpecialist?: boolean; // Vetrina Gratis per supporto solidale in chat
-    realImage?: string;
   }[];
 }
 
@@ -171,10 +136,10 @@ export interface HaveWantListing {
   description: string;
   category: RealCategoryKey;
   subcategory: RealSubcategoryKey;
-  piPrice?: number; // Price in Pi Coin
-  price?: number; // Prezzo/Budget corrispondente in valuta locale (EUR, USD, etc.)
-  currency?: string; // Valuta locale di riferimento (es. "EUR", "USD")
+  piPrice?: number; // Price in Pi Coin (Fiat/Euro completely purged)
   concreteExchange?: ConcreteExchangeSpec;
+  acceptsPi?: boolean; // true se l'esercente accetta Pi Network
+  isExerciser?: boolean; // true se l'autore è un esercente/negozio
   author: {
     name: string;
     username: string;
@@ -183,61 +148,24 @@ export interface HaveWantListing {
     isPioneerVerified: boolean;
     city: string;
     province?: string;
+    genere?: 'uomo' | 'donna' | 'nonSpecificato';
   };
-  // Optional Geolocation coordinates (omitted if unresolved instead of Null Island 0,0)
-  lat?: number;
-  lng?: number;
-  countryCode?: string;
+  // Mandatory Geolocation coordinates for User-Driven Community Activation
+  lat: number;
+  lng: number;
   locationArea: string; // Generic area/neighborhood (Privacy Masked)
   isFuzzyLocation?: boolean; // True if using centroid rather than private street address
   createdAt: string;
   imageUrl?: string;
-  images?: string[]; // Multiple images for gallery
   tags: string[];
   status: "active" | "matched" | "completed";
-  channelId?: string; // Canale territoriale reale
-  mode?: string; // Modalità di scambio/esposizione (es. "VENDO", "SCAMBIO", "CERCO")
+  planetId: string;
+  satelliteId: string;
   // Indicatori di provenienza: portale esterno (es. Subito, Facebook, eBay) o demo/illustrativo
   isExternal?: boolean;
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
   externalUrl?: string; // Link diretto opzionale verso l'annuncio su portale esterno
   isDemo?: boolean; // Flag per annunci illustrativi di esempio
-  // Additional fields for extended marketplace
-  originType?: "EXTERNAL" | "REAL_P2P" | "SAMPLE" | "H2W" | "DEMO";
-  sourceMarketplace?: string; // Name of source marketplace if external
-  city?: string; // Specific city for the listing
-  interactionForm?: InteractionForm9; // Forma di interazione (9 tipi)
-  have_description?: string; // Descrizione dell'oggetto offerto (scambio)
-  want_description?: string; // Descrizione dell'oggetto cercato (scambio)
-}
-
-// ListingDetailItem for ListingDetailModal compatibility
-export interface ListingDetailItem {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  price?: number;
-  currency?: string;
-  images?: string[];
-  imageUrl?: string;
-  photos?: string[];
-  city?: string;
-  region?: string;
-  state?: string;
-  country?: string;
-  createdAt?: string | number;
-  authorName?: string;
-  authorUsername?: string;
-  authorRating?: number;
-  originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE' | 'H2W' | 'DEMO';
-  condition?: string;
-  wantsInExchange?: string;
-  acceptsPi?: boolean;
-  piPrice?: number;
-  lat?: number;
-  lng?: number;
-  deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
 }
 
 // Tokenomics & Ad-Reward State for P2P Board Monetization
@@ -283,6 +211,53 @@ export interface CommunityChatMessage {
   likes?: number;
 }
 
+export type CityStage = "paesino" | "borgo" | "citta" | "grande_citta" | "metropoli";
+
+export type CityBuildingId =
+  | "piazza"
+  | "giardino"
+  | "scuola"
+  | "officina"
+  | "memoria"
+  | "commercio"
+  | "studio_medico"
+  | "albero";
+
+export type CitizenAvailability = "disponibile" | "occupato" | "offline";
+
+export interface Citizen {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string;
+  role: string;
+  roleCategory: "agricoltura" | "insegnamento" | "meccanica" | "artigianato" | "sanita" | "digitale" | "commercio" | "arte";
+  availability: CitizenAvailability;
+  locationInCity: CityBuildingId;
+  currentActivity: string;
+  skills: string[];
+  reputation: number;
+  tradesCompleted: number;
+  city: string;
+  bio: string;
+  recentQuote?: string;
+  isOnline: boolean;
+}
+
+export interface MemoryArticle {
+  id: string;
+  title: string;
+  category: "mestieri_antichi" | "tradizioni_rurali" | "usi_e_costumi" | "testimonianze" | "tecniche_manuali";
+  period: string;
+  author: string;
+  content: string;
+  keyTeachings: string[];
+  multimediaType: "foto" | "audio" | "racconto" | "testimonianze";
+  tags: string[];
+  upvotes: number;
+  dateAdded: string;
+}
+
 export interface CommerceShop {
   id: string;
   name: string;
@@ -294,7 +269,6 @@ export interface CommerceShop {
   type: "bottega_artigiana" | "bazar_usato" | "emporio_bio" | "ciclofficina" | "libreria_saperi" | "servizi_consulenza" | "pescheria" | "gelateria" | "supermercato";
   description: string;
   acceptsPi: boolean;
-  acceptsEuro: boolean;
   acceptsBarter: boolean;
   barterConditions?: string;
   isKYCVerified: boolean;
@@ -334,13 +308,9 @@ export interface PioneerUser {
   avatar: string;
   piBalance: number;
   reputation: number; // 1.0 to 5.0
-  reputationStars?: number; // Alternative reputation field (e.g. 4.95)
   tradesCompleted: number;
   verifiedKYC: boolean;
   city: string;
-  province?: string;
-  lat?: number;
-  lng?: number;
   bio: string;
   rinnovoAutomatico?: boolean;
   creditBalance?: UserCreditBalance;
@@ -376,6 +346,18 @@ export interface TerritoryNucleus {
   firstCommerceCategory?: string;
 }
 
+export interface VisualWorldElement {
+  id: string;
+  buildingId: CityBuildingId;
+  zone: string;
+  entityType: "listing" | "citizen" | "guide" | "shop" | "memory";
+  entityId: string;
+  label: string;
+  iconName: string;
+  badge?: string;
+  coords: { x: number; y: number };
+}
+
 // 6. Certified Neutral Meeting Points on Google Earth 3D
 export type CertifiedMeetingPointType =
   | "piazza_comunale"
@@ -393,14 +375,14 @@ export interface CertifiedMeetingPoint {
   province: string;
   city: string;
   address: string;
-  lat?: number;
-  lng?: number;
+  lat: number;
+  lng: number;
   securityFeatures: string[]; // es. "Videosorveglianza attiva H24", "Presidio pubblico", "Illuminazione notturna"
   recommendedHours: string; // es. "08:00 - 20:00"
   description: string;
 }
 
-// Digital Handshake (La Conferma di Acquisto)
+// Digital Handshake (La Stretta di Mano Digitale)
 export interface DigitalHandshakeSession {
   id: string;
   listingId: string;
@@ -443,7 +425,7 @@ export interface LegalShieldAgreement {
 // Base44 BaaS Schemas & Re-exports
 export type ProfileCategory = "CITADINO_PRIVATO" | "PROFESSIONISTA_SOCIALE" | "AZIENDA_STABILE";
 export type ListingVisibilityLevel = "STANDARD" | "PREMIUM_ILLUMINATO" | "OFF_SPENTO";
-export type ReportTargetType = "listing" | "user" | "shop";
+export type ReportTargetType = "listing" | "user";
 
 export interface Base44Profile {
   id: string;
@@ -487,11 +469,6 @@ export interface Base44Report {
 
 // Abuse Report & Moderation Types
 export type AbuseReportReason =
-  | "spam"
-  | "fake_listing"
-  | "offensive"
-  | "scam"
-  | "other"
   | "richiesta_valuta_fiat_euro"
   | "categoria_illegale_proibita"
   | "molestie_comportamento_inappropriato"
@@ -510,10 +487,8 @@ export interface AbuseReportPayload {
   details: string;
   timestamp: string;
   status: "inviata" | "in_esame" | "confermata_ban";
-  listingId?: string;
 }
 
-// Banned Accounts & Auto-Purge Record
 // Banned Accounts & Auto-Purge Record
 export interface BannedAccountRecord {
   username: string;
@@ -523,32 +498,5 @@ export interface BannedAccountRecord {
   averageRating: number;
   purgedListingIds: string[];
 }
-
-
-// Order & Logistics Types (Separated Pricing Model)
-export interface Order {
-  id: string;
-  buyerUsername: string;
-  sellerUsername: string;
-  itemTitle: string;
-  itemPricePi: number;
-  shippingFeePi: number;
-  extraServiceFeePi: number;
-  totalPi: number;
-  isKmZeroPickup: boolean;
-  shippingAddress?: string;
-  trackingNumber?: string;
-  status: 'in_attesa_pagamento' | 'pagato_in_preparazione' | 'spedito' | 'in_consegna' | 'completato_ritirato' | 'contestato';
-  qrPickupCode?: string;
-  qrPickupValidated: boolean;
-  handshakeTxId?: string;
-  carrier?: string;
-  estimatedDelivery?: string;
-  currentLocation?: string;
-  trackingEvents?: Array<{ timestamp: string; status: string; location?: string; description: string }>;
-  createdAt: string;
-  updatedAt: string;
-}
-
 
 

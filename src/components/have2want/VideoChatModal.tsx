@@ -1,33 +1,16 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Video, Mic, MicOff, Settings, Minimize, Maximize2, Volume2, VolumeX, Users, MoreHorizontal, Monitor, PhoneOff } from "lucide-react";
-import { getDynamicIceServers } from '@/lib/turnService';
-import { createCall, sendSignal, getSignals, updateCallStatus, getPiAccessToken } from '@/lib/signalingService';
+import { X, Video, Mic, MicOff, Settings, Minimize, Maximize2, Volume2, VolumeX, Users, MoreHorizontal } from "lucide-react";
 
 interface VideoChatModalProps {
-  isOpen?: boolean;
+  isOpen: boolean;
   onClose: () => void;
-  listingId?: string;
-  otherUserName?: string;
+  listingId: string;
+  otherUserName: string;
   otherUserAvatar?: string;
-  currentUserId?: string;
-  /** UID Pi del chiamante remoto (callee) */
-  calleeUid?: string;
-  /** ICE servers opzionali (STUN/TURN). Se non forniti, usa quelli dinamici da turnService. */
-  iceServers?: RTCIceServer[];
 }
 
-export function VideoChatModal({ 
-  isOpen = true, 
-  onClose, 
-  listingId = "h2w_call", 
-  otherUserName = "Fornitore Partner", 
-  otherUserAvatar,
-  currentUserId,
-  calleeUid,
-  iceServers: propsIceServers
-}: VideoChatModalProps) {
+export function VideoChatModal({ isOpen, onClose, listingId, otherUserName, otherUserAvatar }: VideoChatModalProps) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [isMuted, setIsMuted] = useState(false);
@@ -37,40 +20,18 @@ export function VideoChatModal({
   const [peerConnection, setPeerConnection] = useState<RTCPeerConnection | null>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
-  const callIdRef = useRef<string | null>(null);
-  const pollRef = useRef<any>(null);
-  const pcRef = useRef<RTCPeerConnection | null>(null);
-  const pendingCandidates = useRef<any[]>([]);
 
-  // Usa ICE servers da props se forniti, altrimenti fallback statico + caricamento dinamico
-  const [iceServers, setIceServers] = useState<RTCIceServer[]>(
-    propsIceServers && propsIceServers.length > 0
-      ? propsIceServers
-      : [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-        ]
-  );
-
-  useEffect(() => {
-    // Se ICE servers non forniti via props, carica quelli dinamici (TURN Metered/OpenRelay)
-    if (!propsIceServers || propsIceServers.length === 0) {
-      const loadIceServers = async () => {
-        try {
-          const servers = await getDynamicIceServers();
-          setIceServers(servers);
-        } catch (err) {
-          console.warn('[VideoChatModal] Errore caricamento ICE servers dinamici:', err);
-        }
-      };
-      loadIceServers();
-    }
-  }, [propsIceServers]);
+  const ICE_SERVERS = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+    ]
+  };
 
   useEffect(() => {
     if (isOpen) {
-      initializePeerConnection();
       initializeMedia();
+      initializePeerConnection();
     } else {
       cleanup();
     }
@@ -87,102 +48,28 @@ export function VideoChatModal({
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = stream;
       }
-      // Aggiungi le tracce locali al PeerConnection e avvia il signaling
-      const pc = pcRef.current;
-      if (pc) {
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-        startSignaling(pc);
-      }
     } catch (err) {
       console.error('Errore accesso media:', err);
     }
   };
 
   const initializePeerConnection = () => {
-    const pc = new RTCPeerConnection({ iceServers });
-    pcRef.current = pc;
-
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS.iceServers });
+    
     pc.onicecandidate = (event) => {
-      if (event.candidate && callIdRef.current) {
-        sendSignal(getPiAccessToken() || '', callIdRef.current, 'ice-candidate', event.candidate.toJSON ? event.candidate.toJSON() : event.candidate).catch(() => {});
+      if (event.candidate) {
+        console.log('ICE candidate:', event.candidate);
       }
     };
 
     pc.ontrack = (event) => {
-      setRemoteStream(event.streams[0] || new MediaStream([event.track]));
+      setRemoteStream(event.streams[0]);
     };
 
     setPeerConnection(pc);
   };
 
-  // Negoziazione WebRTC via signalingService (createCall / sendSignal / getSignals)
-  const startSignaling = async (pc: RTCPeerConnection) => {
-    const token = getPiAccessToken();
-    if (!token || !calleeUid) {
-      console.warn('[VideoChatModal] Token Pi o calleeUid assente: signaling disabilitato.');
-      return;
-    }
-    try {
-      const created = await createCall(token, calleeUid, listingId);
-      if (!created.success || !created.callId) {
-        console.warn('[VideoChatModal] createCall fallito:', created.error);
-        return;
-      }
-      callIdRef.current = created.callId;
-      setConnectionState('connecting');
-
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await sendSignal(token, created.callId, 'offer', { sdp: offer.sdp, type: offer.type });
-
-      // Flush candidati ICE già raccolti
-      for (const c of pendingCandidates.current) {
-        await sendSignal(token, created.callId, 'ice-candidate', c).catch(() => {});
-      }
-      pendingCandidates.current = [];
-
-      // Polling segnali
-      pollRef.current = setInterval(async () => {
-        const res = await getSignals(token, created.callId);
-        if (!res.success) return;
-        for (const sig of res.signals) {
-          if (sig.senderUid === currentUserId) continue;
-          try {
-            if (sig.type === 'offer') {
-              await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
-              const answer = await pc.createAnswer();
-              await pc.setLocalDescription(answer);
-              await sendSignal(token, created.callId, 'answer', { sdp: answer.sdp, type: answer.type });
-            } else if (sig.type === 'answer') {
-              if (!pc.currentRemoteDescription) {
-                await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
-              }
-            } else if (sig.type === 'ice-candidate') {
-              if (pc.remoteDescription) {
-                await pc.addIceCandidate(new RTCIceCandidate(sig.payload));
-              } else {
-                pendingCandidates.current.push(sig.payload);
-              }
-            }
-          } catch (e) {
-            console.warn('[VideoChatModal] Errore segnale:', e);
-          }
-        }
-      }, 2000);
-    } catch (err) {
-      console.warn('[VideoChatModal] Errore signaling:', err);
-    }
-  };
-
   const cleanup = () => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
-    if (callIdRef.current) {
-      updateCallStatus(getPiAccessToken() || '', callIdRef.current, 'ended').catch(() => {});
-      callIdRef.current = null;
-    }
     if (localStream) {
       localStream.getTracks().forEach(track => track.stop());
     }
