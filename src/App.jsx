@@ -155,7 +155,7 @@ const DefiancePage = (props) => {
   const [showBottomAd, setShowBottomAd] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
   const [showVideoCreator, setShowVideoCreator] = useState(false);
-  const [activeTab, setActiveTab] = useState<'feed' | 'create'>('feed');
+  const [activeTab, setActiveTab] = useState('feed');
   const topBarTimerRef = useRef(null);
   const bottomAdTimerRef = useRef(null);
   const videoRefs = useRef([]);
@@ -624,7 +624,7 @@ const SoccorsoPage = ({ selectedCountry, sponsoredBusinesses = [], weatherAlerts
 );
 
 const ProfiloPage = ({ currentUser, savedCity, onSaveCity, onOpenPiVerification, onOpenZoneListings, setShowGuides, setShowDriveExport, setShowAuthorshipModal, sponsoredBusinesses = [], t = (k) => k, navigateToPage }) => {
-  const [activeTab, setActiveTab] = useState<'wallet' | 'rewards' | 'settings'>('wallet');
+  const [activeTab, setActiveTab] = useState('wallet');
 
   return (
     <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
