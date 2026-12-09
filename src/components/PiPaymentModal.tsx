@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { HaveWantListing } from "../types";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
+import { toast } from "sonner";
+import { executePiSdkPayment } from "@/lib/piSdkService";
 
 interface PiPaymentModalProps {
   listing: HaveWantListing;
@@ -37,19 +39,54 @@ export const PiPaymentModal: React.FC<PiPaymentModalProps> = ({
 
   const price = listing.piPrice && listing.piPrice > 0 ? listing.piPrice : 1;
 
-  const handleLaunchPiWallet = () => {
+  const handleLaunchPiWallet = async () => {
     setStep("connecting_wallet");
-    setTimeout(() => {
-      setStep("confirm_in_wallet");
-    }, 1200);
+
+    // Se siamo dentro il Pi Browser nativo con window.Pi.createPayment attivo
+    if (typeof window !== "undefined" && window.Pi && typeof window.Pi.createPayment === "function") {
+      try {
+        const result = await executePiSdkPayment({
+          amount: price,
+          memo: `HAVE2WANT #${listing.id}: ${listing.title.slice(0, 25)}`,
+          metadata: { listingId: listing.id, author: listing.author?.username }
+        });
+        if (result.success && result.txId) {
+          setTxId(result.txId);
+          setStep("confirmed");
+          if (onPaymentSuccess) {
+            onPaymentSuccess(result.txId);
+          }
+        } else {
+          toast.error(result.error || "Pagamento Pi annullato dall'utente.");
+          setStep("checkout");
+        }
+      } catch (err: any) {
+        toast.error("Errore durante l'apertura del Pi Wallet.");
+        setStep("checkout");
+      }
+    } else {
+      // Ambiente web preview: mostra il passaggio di conferma
+      setTimeout(() => {
+        setStep("confirm_in_wallet");
+      }, 1000);
+    }
   };
 
-  const handleConfirmPaymentOnExternalWallet = () => {
-    const mockTx = "pi_tx_" + Math.random().toString(36).substring(2, 11) + "_verified";
-    setTxId(mockTx);
-    setStep("confirmed");
-    if (onPaymentSuccess) {
-      onPaymentSuccess(mockTx);
+  const handleConfirmPaymentOnExternalWallet = async () => {
+    const result = await executePiSdkPayment({
+      amount: price,
+      memo: `HAVE2WANT #${listing.id}: ${listing.title.slice(0, 25)}`,
+      metadata: { listingId: listing.id, author: listing.author?.username }
+    });
+    if (result.success && result.txId) {
+      setTxId(result.txId);
+      setStep("confirmed");
+      if (onPaymentSuccess) {
+        onPaymentSuccess(result.txId);
+      }
+    } else {
+      toast.error(result.error || "Errore durante il pagamento Pi.");
+      setStep("checkout");
     }
   };
 
@@ -210,7 +247,7 @@ export const PiPaymentModal: React.FC<PiPaymentModalProps> = ({
                   Scambio & Contatto Sbloccato:
                 </div>
                 <p className="text-slate-400">
-                  Puoi ora accordarti in privato con <strong>{listing.author.name}</strong> nel Pianeta Vita per il ritiro o l'erogazione del servizio.
+                  Puoi ora accordarti in privato con <strong>{listing.author.name}</strong> tramite la bacheca territoriale per il ritiro o l'erogazione del servizio.
                 </p>
               </div>
 

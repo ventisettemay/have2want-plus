@@ -2,8 +2,7 @@
 // Struttura a 5 livelli: Mondo -> Stato (Nazione) -> Regione/Stato Federale -> Provincia/Distretto -> Comune/Città
 // Supporta TUTTI gli Stati del mondo con fallback su Geocoding Nominatim Live per qualsiasi comune
 
-import { WORLD_COUNTRIES } from './worldAtlas';
-import { COUNTRIES } from '../data/countries';
+import { findCountryByNameOrCode, WORLD_COUNTRIES, WorldCountry } from './worldAtlas';
 
 export interface ComuneData {
   name: string;
@@ -42,6 +41,7 @@ export interface NazioneData {
   currency: { code: string; symbol: string; name: string };
   lang: string;
   regions: RegioneData[];
+  fallbackGenerated?: boolean;
 }
 
 // Database gerarchico completo per i principali Stati, estendibile dinamicamente
@@ -1300,149 +1300,93 @@ export const GLOBAL_HIERARCHY: NazioneData[] = [
   },
 ];
 
-// Funzione di lookup gerarchico per trovare qualsiasi nazione del mondo
-export function getHierarchyForCountry(countryNameOrCode: string): NazioneData {
-  const query = (countryNameOrCode || '').toLowerCase().trim();
+function buildHierarchyFromWorldCountry(country: WorldCountry): NazioneData {
+  const sourceRegions =
+    country.regions && country.regions.length > 0
+      ? country.regions
+      : [
+          {
+            name: `Area Metropolitana ${country.capital || country.name}`,
+            capital: country.capital || country.name,
+            lat: country.lat,
+            lng: country.lng,
+          },
+        ];
 
-  // 1. Cerca nella gerarchia ad alta risoluzione
+  return {
+    code: country.code,
+    code3: country.code3,
+    name: country.name,
+    nativeName: country.nativeName,
+    flag: country.flag,
+    continent: country.continent,
+    capital: country.capital,
+    lat: country.lat,
+    lng: country.lng,
+    currency: {
+      code: country.currency.code,
+      symbol: country.currency.symbol,
+      name: country.currency.name,
+    },
+    lang: country.language.name,
+    regions: sourceRegions.map((reg) => ({
+      name: reg.name,
+      capital: reg.capital,
+      lat: reg.lat,
+      lng: reg.lng,
+      provinces: [
+        {
+          name: `${reg.name} (${reg.capital})`,
+          lat: reg.lat,
+          lng: reg.lng,
+          comuni: [
+            {
+              name: reg.capital || reg.name,
+              lat: reg.lat,
+              lng: reg.lng,
+              isCapital: true,
+            },
+          ],
+        },
+      ],
+    })),
+  };
+}
+
+// Funzione di lookup gerarchico per trovare una nazione (MAI fallback silenzioso su Italia/Roma)
+export function getHierarchyForCountry(countryNameOrCode: string): NazioneData | null {
+  const query = (countryNameOrCode || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (!query) return null;
+
   const found = GLOBAL_HIERARCHY.find(
     (c) =>
       c.code.toLowerCase() === query ||
       c.code3.toLowerCase() === query ||
-      c.name.toLowerCase() === query ||
-      c.nativeName.toLowerCase() === query
+      c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === query ||
+      c.nativeName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === query
   );
+
   if (found) return found;
 
-  // 2. Cerca nell'Atlante Mondiale (WORLD_COUNTRIES con 50+ nazioni e relative regioni/stati)
-  const worldMatch = WORLD_COUNTRIES.find(
-    (c) =>
-      c.code.toLowerCase() === query ||
-      c.code3.toLowerCase() === query ||
-      c.name.toLowerCase() === query ||
-      c.nativeName.toLowerCase() === query ||
-      c.capital.toLowerCase() === query
-  );
+  // Ricerca completa in WORLD_COUNTRIES (~197 Stati sovrani)
+  const worldMatch =
+    findCountryByNameOrCode(countryNameOrCode) ||
+    WORLD_COUNTRIES.find(
+      (c) =>
+        c.code.toLowerCase() === query ||
+        c.code3.toLowerCase() === query ||
+        c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === query ||
+        c.nativeName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === query
+    );
+
   if (worldMatch) {
-    const regions: RegioneData[] = (worldMatch.regions && worldMatch.regions.length > 0)
-      ? worldMatch.regions.map((r) => ({
-          name: r.name,
-          capital: r.capital,
-          lat: r.lat,
-          lng: r.lng,
-          provinces: [
-            {
-              name: r.capital || r.name,
-              lat: r.lat,
-              lng: r.lng,
-              comuni: [
-                { name: r.capital || r.name, lat: r.lat, lng: r.lng, isCapital: true }
-              ]
-            }
-          ]
-        }))
-      : [
-          {
-            name: worldMatch.capital || worldMatch.name,
-            capital: worldMatch.capital,
-            lat: worldMatch.lat,
-            lng: worldMatch.lng,
-            provinces: [
-              {
-                name: worldMatch.capital || worldMatch.name,
-                lat: worldMatch.lat,
-                lng: worldMatch.lng,
-                comuni: [{ name: worldMatch.capital || worldMatch.name, lat: worldMatch.lat, lng: worldMatch.lng, isCapital: true }]
-              }
-            ]
-          }
-        ];
-
-    return {
-      code: worldMatch.code,
-      code3: worldMatch.code3,
-      name: worldMatch.name,
-      nativeName: worldMatch.nativeName,
-      flag: worldMatch.flag,
-      continent: worldMatch.continent,
-      capital: worldMatch.capital,
-      lat: worldMatch.lat,
-      lng: worldMatch.lng,
-      currency: worldMatch.currency,
-      lang: worldMatch.language?.name || 'Lingua Locale',
-      regions,
-    };
+    return buildHierarchyFromWorldCountry(worldMatch);
   }
 
-  // 3. Cerca nel database completo dei territori mondiali (COUNTRIES)
-  const countryMatch = COUNTRIES.find(
-    (c) =>
-      c.id.toLowerCase() === query ||
-      c.name.toLowerCase() === query ||
-      c.capital.toLowerCase() === query
-  );
-  if (countryMatch) {
-    return {
-      code: countryMatch.id.toUpperCase(),
-      code3: countryMatch.id.toUpperCase(),
-      name: countryMatch.name,
-      nativeName: countryMatch.name,
-      flag: countryMatch.flag,
-      continent: countryMatch.continent,
-      capital: countryMatch.capital,
-      lat: countryMatch.lat,
-      lng: countryMatch.lng,
-      currency: { code: countryMatch.currency || 'EUR', symbol: '€', name: countryMatch.currency || 'Valuta Locale' },
-      lang: countryMatch.lang || 'Lingua Locale',
-      regions: [
-        {
-          name: countryMatch.capital || countryMatch.name,
-          capital: countryMatch.capital,
-          lat: countryMatch.lat,
-          lng: countryMatch.lng,
-          provinces: [
-            {
-              name: countryMatch.capital,
-              lat: countryMatch.lat,
-              lng: countryMatch.lng,
-              comuni: [{ name: countryMatch.capital, lat: countryMatch.lat, lng: countryMatch.lng, isCapital: true }]
-            }
-          ]
-        }
-      ]
-    };
-  }
-
-  // 4. Fallback sicuro
-  return {
-    code: query.slice(0, 2).toUpperCase() || 'GL',
-    code3: query.slice(0, 3).toUpperCase() || 'GLO',
-    name: countryNameOrCode || 'Mondo',
-    nativeName: countryNameOrCode || 'Mondo',
-    flag: '🌍',
-    continent: 'Mondo',
-    capital: countryNameOrCode || '',
-    lat: 0,
-    lng: 0,
-    currency: { code: 'EUR', symbol: '€', name: 'Valuta Globale' },
-    lang: 'Internazionale',
-    regions: [
-      {
-        name: `Territorio di ${countryNameOrCode}`,
-        capital: countryNameOrCode,
-        lat: 0,
-        lng: 0,
-        provinces: [
-          {
-            name: `Distretto Principale`,
-            lat: 0,
-            lng: 0,
-            comuni: [
-              { name: `${countryNameOrCode} Città`, lat: 0, lng: 0, isCapital: true }
-            ]
-          }
-        ]
-      }
-    ]
-  };
+  return null;
 }
+

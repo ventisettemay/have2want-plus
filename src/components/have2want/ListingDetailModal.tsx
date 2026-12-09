@@ -14,9 +14,12 @@ import {
   Calendar, 
   Tag, 
   UserCheck, 
-  AlertCircle 
+  AlertCircle,
+  Gift,
+  ShoppingBag,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 
 export interface ListingDetailItem {
   id: string;
@@ -42,6 +45,7 @@ export interface ListingDetailItem {
   acceptsPi?: boolean;
   piPrice?: number;
   deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
+  intent?: string;
 }
 
 interface ListingDetailModalProps {
@@ -50,7 +54,8 @@ interface ListingDetailModalProps {
   onClose: () => void;
   onProposeBarter: (listing: ListingDetailItem) => void;
   onContactSeller: (listing: ListingDetailItem) => void;
-  returnToLabel?: string;
+  onBuy?: (listing: ListingDetailItem) => void;
+  onGift?: (listing: ListingDetailItem) => void;
 }
 
 export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
@@ -59,12 +64,17 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   onClose,
   onProposeBarter,
   onContactSeller,
-  returnToLabel = 'Torna Indietro',
+  onBuy,
+  onGift,
 }) => {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState(false);
 
   if (!isOpen || !listing) return null;
+
+  const isInternalListing = listing.originType !== 'EXTERNAL';
+  const isForSale = listing.intent === 'VENDO';
+  const isPurchasable = isInternalListing && isForSale && typeof listing.piPrice === 'number' && listing.piPrice > 0;
 
   // Immagini disponibili
   const allImages: string[] = [];
@@ -96,7 +106,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const isSample = listing.originType === 'SAMPLE';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto overscroll-contain animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
       <div 
         className="relative w-full max-w-3xl bg-[#0e0e11] border border-zinc-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
@@ -209,12 +219,53 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                   <Coins className="w-3 h-3 text-amber-400" />
                   Pi Network
                 </span>
-                <span className="text-lg font-black text-amber-300 font-mono">
+                <span className="text-lg font-black text-amber-300 font-mono block">
                   {listing.piPrice ? `${listing.piPrice} π` : 'Accetta Pi'}
                 </span>
+                {listing.piPrice ? (
+                  <span className="text-[10px] text-zinc-400 font-mono block">
+                    ≈ {(listing.price !== undefined && listing.price > 0 ? listing.price : (listing.piPrice * PI_REAL_PRICE_EUR)).toFixed(2)} € (Mercato CMC ~0,075$)
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
+
+          {isPurchasable && (onBuy || onGift) && (
+            <div className="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-300 text-xs font-black uppercase tracking-wider">
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Acquisto Marketplace Interno</span>
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-1">
+                  Acquista in Pi Network oppure regala questo prodotto a un altro Pioneer.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {onBuy && (
+                  <button
+                    type="button"
+                    onClick={() => onBuy(listing)}
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black text-xs font-black flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    Acquista
+                  </button>
+                )}
+                {onGift && (
+                  <button
+                    type="button"
+                    onClick={() => onGift(listing)}
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <Gift className="w-4 h-4" />
+                    Regala
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Descrizione Integrale del Prodotto */}
           <div className="space-y-2">
@@ -268,7 +319,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 <div>
                   <h4 className="font-bold text-white text-xs">Ritiro a Mano Territoriale</h4>
                   <p className="text-[11px] text-zinc-400 leading-tight mt-0.5">
-                    Scambio gratuito sul posto con Stretta di Mano digitale e verifica di persona.
+                    Scambio gratuito sul posto con consegna a mano e verifica di persona.
                   </p>
                 </div>
               </div>
@@ -315,10 +366,9 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
         <div className="p-4 bg-black border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <button
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold transition-colors cursor-pointer"
           >
-            <span>←</span>
-            <span>{returnToLabel}</span>
+            Torna al Feed
           </button>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto">

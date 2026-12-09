@@ -24,12 +24,17 @@ import {
   FlaskConical,
   CheckCircle2,
   Filter,
-  Image as ImageIcon
+  ArrowRightLeft
 } from "lucide-react";
-import { Image as ImageIcon } from 'lucide-react';
-import ecosystemPreviewImg from '@/assets/images/have2want_ecosystem_preview_1790282388717.jpg';
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
+import {
+  getCachedPiMarketData,
+  PI_COMMUNITY_BASELINE_EUR,
+  PI_COMMUNITY_BASELINE_USD,
+  PI_REAL_PRICE_EUR
+} from "@/lib/piRealPriceService";
+import { GLOBAL_PHYSICAL_PRODUCTS } from "@/lib/globalProductsCatalog";
 import {
   HaveWantListing,
   InteractionIntent,
@@ -39,12 +44,17 @@ import {
   AbuseReportPayload
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
+import { spendPoints, awardPoints } from "@/lib/communityRewardsService";
 import { Country, COUNTRIES, getCountryForListing } from "@/data/countries";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
 import { getListingOriginBadge } from "@/lib/listingOrigin";
 import { PioneerRewardsHubModal } from "@/components/have2want/PioneerRewardsHubModal";
 import { TerritorialAdBanner } from "@/components/have2want/TerritorialAdBanner";
 import { ListingDetailModal } from "@/components/have2want/ListingDetailModal";
+import MarketplaceOrderModal from "@/components/have2want/MarketplaceOrderModal";
+import MarketplaceOrdersModal from "@/components/have2want/MarketplaceOrdersModal";
+import { DedicatedCategoryPage } from "@/components/DedicatedCategoryPage";
+import { GlobalMarketplaceView } from "@/components/have2want/GlobalMarketplaceView";
 
 export type SectionKey = 'VENDO' | 'SCAMBIO' | 'CERCO' | 'TRASFERTE' | 'SERVIZI' | 'LIBRI' | 'ESTERNI' | 'ALL';
 
@@ -53,7 +63,6 @@ interface HomeFeedViewProps {
   currentUser: PioneerUser;
   onAddListing: (listing: HaveWantListing) => void;
   onSelectListingForTrade: (listing: HaveWantListing) => void;
-  onNavigate?: (tab: string) => void;
   onReportAbuse?: (payload: AbuseReportPayload) => void;
   initialFilter?: string | null;
   onSectionSelect?: (section: string | null) => void;
@@ -62,6 +71,7 @@ interface HomeFeedViewProps {
   selectedCountry?: Country | null;
   onSelectCountry?: (country: Country | null) => void;
   onOpenCountrySelector?: () => void;
+  globalSearchQuery?: string;
 }
 
 export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
@@ -69,17 +79,22 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   currentUser,
   onAddListing,
   onSelectListingForTrade,
-  onNavigate,
   initialFilter,
   onSectionSelect,
   onOpenCarpoolModal,
   onBackToMap,
   selectedCountry,
   onSelectCountry,
-  onOpenCountrySelector
+  onOpenCountrySelector,
+  globalSearchQuery = ""
 }) => {
   // Search & Filter States
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(globalSearchQuery);
+
+  // La ricerca globale dell'header si propaga alla bacheca
+  React.useEffect(() => {
+    setSearchQuery(globalSearchQuery);
+  }, [globalSearchQuery]);
   const [isVoiceListening, setIsVoiceListening] = useState(false);
   const voiceRecRef = React.useRef<any>(null);
   const [dictatingField, setDictatingField] = useState<"title" | "description" | "exchange" | null>(null);
@@ -152,7 +167,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
 
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = "it-IT";
+      recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
       recognition.continuous = false;
       recognition.interimResults = false;
 
@@ -224,12 +239,25 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   };
 
   const [activeCategory, setActiveCategory] = useState<RealCategoryKey | "ALL">("ALL");
+  const [dedicatedCategory, setDedicatedCategory] = useState<string | null>(null);
   const [activeProvince, setActiveProvince] = useState<string>("ALL");
   const [activeOriginFilter, setActiveOriginFilter] = useState<"ALL" | "REAL_ONLY" | "EXTERNAL_ONLY" | "DEMO_ONLY">("ALL");
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    listings.forEach((item: any) => {
+      const k = item.category || item.category_key;
+      if (k) counts[k] = (counts[k] || 0) + 1;
+    });
+    return counts;
+  }, [listings]);
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showRewardsHub, setShowRewardsHub] = useState(false);
+  const [showOrdersModal, setShowOrdersModal] = useState(false);
+  const [orderModalListing, setOrderModalListing] = useState<HaveWantListing | null>(null);
+  const [orderModalMode, setOrderModalMode] = useState<'self' | 'gift'>('self');
   const [selectedListingForDetail, setSelectedListingForDetail] = useState<HaveWantListing | null>(null);
   const [quickContactListing, setQuickContactListing] = useState<HaveWantListing | null>(null);
   const [contactMessage, setContactMessage] = useState("");
@@ -241,10 +269,40 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   const [newCategory, setNewCategory] = useState<RealCategoryKey>("casa_fai_da_te");
   const [newSubcategory, setNewSubcategory] = useState<RealSubcategoryKey>("arredamento_mobili");
   const [newDescription, setNewDescription] = useState("");
-  const [newPiPrice, setNewPiPrice] = useState<number>(0);
+  const [newPiPrice, setNewPiPrice] = useState<number>(148.37);
+  const [localFiatPrice, setLocalFiatPrice] = useState<number>(10);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>("EUR");
+
+  const marketData = getCachedPiMarketData();
+  const currentRate = selectedCurrency === "USD" ? marketData.marketPrice.priceUsd : marketData.marketPrice.priceEur;
+
+  const handleFiatChange = (valStr: string) => {
+    const val = parseFloat(valStr);
+    if (isNaN(val) || val < 0) {
+      setLocalFiatPrice(0);
+      setNewPiPrice(0);
+      return;
+    }
+    setLocalFiatPrice(val);
+    const convertedPi = Number((val / (currentRate || 1)).toFixed(2));
+    setNewPiPrice(convertedPi);
+  };
+
+  const handlePiChange = (valStr: string) => {
+    const val = parseFloat(valStr);
+    if (isNaN(val) || val < 0) {
+      setNewPiPrice(0);
+      setLocalFiatPrice(0);
+      return;
+    }
+    setNewPiPrice(val);
+    const convertedFiat = Number((val * (currentRate || 1)).toFixed(2));
+    setLocalFiatPrice(convertedFiat);
+  };
+
   const [newDesiredExchange, setNewDesiredExchange] = useState("");
-  const [newCity, setNewCity] = useState(currentUser.city || "Asti");
-  const [newProvince, setNewProvince] = useState(currentUser.province || "AT");
+  const [newCity, setNewCity] = useState(currentUser.city || "");
+  const [newProvince, setNewProvince] = useState(currentUser.province || "");
   const [newImageUrl, setNewImageUrl] = useState("");
 
   const getCategoryIcon = (catKey: RealCategoryKey) => {
@@ -383,7 +441,9 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       description: newDescription.trim(),
       category: newCategory,
       subcategory: newSubcategory,
-      piPrice: newIntent === "VENDO" ? Number(newPiPrice) : 0,
+      piPrice: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(newPiPrice) : 0,
+      price: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(localFiatPrice) : 0,
+      currency: selectedCurrency,
       concreteExchange: newIntent !== "VENDO" && newDesiredExchange.trim() ? {
         offer: {
           item: newTitle.trim(),
@@ -402,24 +462,33 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         name: currentUser.name,
         username: currentUser.username,
         avatar: currentUser.avatar,
-        reputation: currentUser.reputationStars || 4.95,
+        reputation: currentUser.reputation || 4.95,
         isPioneerVerified: true,
-        city: newCity || "Asti",
-        province: newProvince || "AT",
+        city: newCity || "Territorio Locale",
+        province: newProvince || "",
       },
-      lat: 44.9008 + (Math.random() - 0.5) * 0.04,
-      lng: 8.2065 + (Math.random() - 0.5) * 0.04,
-      locationArea: `${newCity} (${newProvince})`,
+      lat: (typeof currentUser.lat === "number" ? currentUser.lat : 41.8902) + (Math.random() - 0.5) * 0.04,
+      lng: (typeof currentUser.lng === "number" ? currentUser.lng : 12.4922) + (Math.random() - 0.5) * 0.04,
+      locationArea: newProvince ? `${newCity || "Territorio"} (${newProvince})` : (newCity || "Territorio"),
       isFuzzyLocation: true,
       imageUrl: newImageUrl.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,
       createdAt: "Pochi istanti fa",
       tags: [newCategory, newIntent, newCity],
       status: "active",
-      planetId: "planet-possibilita",
-      satelliteId: "sat-oggetti",
     };
 
+    // Costo in punti: 2 punti per la pubblicazione manuale, 4 se è stata usata la dettatura vocale
+    const cost = 2;
+    const spent = spendPoints(cost, `Pubblicazione annuncio: "${newTitle.trim()}"`);
+    if (!spent.success) {
+      toast.error(`Ti servono ${cost} punti per pubblicare.`, {
+        description: `Saldo attuale: ${spent.newBalance} punti.`,
+      });
+      return;
+    }
+
     onAddListing(created);
+    awardPoints("REAL_LISTING_BASIC", `Pubblicazione annuncio: "${newTitle.trim()}"`);
     setShowCreateModal(false);
     setNewTitle("");
     setNewDescription("");
@@ -484,19 +553,49 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     },
     {
       key: 'ESTERNI' as SectionKey,
-      title: 'ESTERNI (Portali Terzi)',
-      subtitle: 'Annunci sincronizzati da portali esterni (Subito, eBay, ecc.).',
-      count: sectionCounts.ESTERNI,
+      title: '📦 PRODOTTI FISICI MONDO & WALLET',
+      subtitle: 'Catalogo prodotti reali con spedizione a casa & commissioni crypto USDT su wallet privato.',
+      count: GLOBAL_PHYSICAL_PRODUCTS.length,
       icon: Globe,
     },
     {
       key: 'ALL' as SectionKey,
       title: 'TUTTI GLI ANNUNCI',
-      subtitle: 'Tutte le categorie e proposte attive in bacheca.',
+      subtitle: 'Tutte le categorie e proposte attive nel mercatino.',
       count: sectionCounts.ALL,
       icon: ShoppingBag,
     },
   ];
+
+  if (selectedSection === 'ESTERNI') {
+    return (
+      <GlobalMarketplaceView
+        onBack={() => handleSelectSection(null)}
+        onAddWantListing={(item) => {
+          onAddListing(item);
+          handleSelectSection(null);
+        }}
+        currentUser={currentUser}
+      />
+    );
+  }
+
+  if (dedicatedCategory) {
+    return (
+      <DedicatedCategoryPage
+        categoryKey={dedicatedCategory}
+        listings={listings}
+        currentUser={currentUser}
+        onBack={() => setDedicatedCategory(null)}
+        onSelectCategory={(key) => setDedicatedCategory(key)}
+        onTriggerHandshake={(item) => onSelectListingForTrade(item)}
+        onOpenCreateListing={(catKey) => {
+          if (catKey) setNewCategory(catKey as any);
+          setShowCreateModal(true);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="w-full min-h-screen bg-black text-white flex flex-col selection:bg-[#00ff66] selection:text-black">
@@ -521,6 +620,9 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             <span className="text-sm sm:text-base font-black tracking-tight text-white">
               HAVE2WANT <span className="text-[#00ff66]">ANNUNCI</span>
             </span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-black uppercase bg-emerald-950 text-[#00ff66] border border-emerald-500/50">
+              LIVE PI-BUILD
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -531,6 +633,14 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             >
               <Coins className="w-3.5 h-3.5 text-amber-400" />
               <span>π Hub</span>
+            </button>
+            <button
+              onClick={() => setShowOrdersModal(true)}
+              className="md:hidden px-2.5 py-1.5 rounded-xl bg-emerald-400/15 border border-emerald-400/40 text-emerald-300 font-black text-xs flex items-center gap-1 transition-transform active:scale-95 cursor-pointer"
+              title="I Miei Ordini del Marketplace Interno"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Ordini</span>
             </button>
             <button
               onClick={() => setShowCreateModal(true)}
@@ -580,6 +690,14 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         {/* Destra: Desktop Pubblica Annuncio & Hub Pi Network */}
         <div className="hidden md:flex items-center gap-2.5">
           <button
+            onClick={() => setShowOrdersModal(true)}
+            className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-sm"
+            title="I Miei Ordini del Marketplace Interno"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>Ordini</span>
+          </button>
+          <button
             onClick={() => setShowRewardsHub(true)}
             className="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 font-black text-xs flex items-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-sm"
             title="Hub Punti Comunitari & Prelievo Pi su Wallet"
@@ -597,25 +715,6 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         </div>
       </header>
 
-      {/* Banner Ecosistema HAVE2WANT */}
-      <div className="w-full px-4 sm:px-8 pb-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="relative rounded-3xl overflow-hidden border border-amber-500/30 bg-gradient-to-br from-amber-950/20 via-slate-900/50 to-slate-900">
-            <img
-              src={ecosystemPreviewImg}
-              alt="HAVE2WANT Ecosystem Preview"
-              className="w-full h-48 sm:h-64 md:h-80 object-cover opacity-90"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-            <div className="absolute bottom-4 left-4 right-4 text-center">
-              <h2 className="text-lg sm:text-2xl font-black text-white mb-1">HAVE2WANT ECOSYSTEM</h2>
-              <p className="text-xs sm:text-sm text-amber-300/90 max-w-2xl mx-auto">
-                L'ecosistema dove le persone si scambiano valore reale: beni, servizi, competenze e tempo. Tutto in π, niente euro.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* 2. CORPO PRINCIPALE: O LE SEZIONI/CATEGORIE O GLI ANNUNCI FILTRATI */}
       <main className="flex-1 w-full px-4 sm:px-8 py-6 max-w-none">
@@ -629,8 +728,40 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                 Cosa vuoi fare oggi?
               </h1>
               <p className="text-xs sm:text-sm text-zinc-400">
-                Scegli tra le 3 opzioni principali per entrare subito a vedere gli annunci.
+                Scegli tra le opzioni della comunità locale o apri il catalogo internazionale di prodotti fisici.
               </p>
+            </div>
+
+            {/* BANNER PRODOTTI DAL MONDO & BARATTO PI NETWORK */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-zinc-950 via-zinc-900 to-emerald-950/70 border-2 border-emerald-500/50 flex flex-col md:flex-row items-center justify-between gap-5 shadow-2xl relative overflow-hidden group">
+              <div className="space-y-2 text-left relative z-10 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-full bg-[#00ff66]/15 border border-[#00ff66]/40 text-[#00ff66] text-[11px] font-mono font-black uppercase tracking-wider">
+                    🌐 Prodotti Fisici dal Mondo
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-[10px] font-bold">
+                    Spedizioni a Casa • Rete Pi Network
+                  </span>
+                </div>
+                <h2 className="text-lg sm:text-xl font-black text-white">
+                  Catalogo Internazionale & Conversione in Baratto
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                  Scopri prodotti fisici autentici dai partner mondiali con consegna a domicilio. Vuoi scambiare senza spendere denaro? Clicca <strong className="text-[#00ff66]">"Cerco in Baratto"</strong> per trasformare qualsiasi prodotto in una richiesta nella bacheca Have2Want in Pi Coin!
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto relative z-10 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleSelectSection('ESTERNI')}
+                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-[#00ff66]/20 transition-all cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
+                  <span>Apri Prodotti dal Mondo</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* LE 3 GRANDI SCHEDE REGINE: VENDO • SCAMBIO • CERCO */}
@@ -788,27 +919,49 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               </div>
             </div>
 
-            {/* Catalogo Categorie Merceologiche Dirette */}
+            {/* Catalogo Categorie Merceologiche Dirette con Fotografie Reali */}
             <div className="space-y-3 pt-4">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-400">
-                Oppure sfoglia per Categoria Merceologica
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                  Pagine Dedicate per Tipologia
+                </h2>
+                <span className="text-[11px] text-[#00ff66] font-mono font-bold">
+                  8 Pagine Indipendenti
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {REAL_CATEGORIES_MATRIX.map((cat) => {
-                  const Icon = getCategoryIcon(cat.key);
+                  const count = categoryCounts[cat.key] || 0;
                   return (
                     <button
                       key={cat.key}
                       onClick={() => {
-                        setActiveCategory(cat.key);
-                        handleSelectSection('ALL');
+                        setDedicatedCategory(cat.key);
                       }}
-                      className="p-4 rounded-xl bg-[#0e0e11] hover:bg-[#16161b] transition-colors text-left flex flex-col items-start gap-2 cursor-pointer group"
+                      className="relative h-28 rounded-2xl overflow-hidden border-2 border-zinc-800 hover:border-[#00ff66] transition-all text-left flex flex-col justify-end p-3 cursor-pointer group shadow-lg"
                     >
-                      <Icon className="w-5 h-5 text-zinc-400 group-hover:text-[#00ff66] transition-colors" />
-                      <span className="text-xs font-bold text-white group-hover:text-[#00ff66] transition-colors line-clamp-1">
-                        {cat.label}
-                      </span>
+                      <img
+                        src={cat.realImage}
+                        alt={cat.label}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-75 contrast-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+                      <div className="relative z-10 space-y-0.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-black uppercase tracking-wider text-[#00ff66] bg-black/80 px-1.5 py-0.5 rounded border border-emerald-500/40">
+                            PAGINA
+                          </span>
+                          {count > 0 && (
+                            <span className="text-[10px] font-mono font-bold text-zinc-300">
+                              {count}
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="text-xs font-black text-white group-hover:text-[#00ff66] transition-colors line-clamp-1 drop-shadow-sm">
+                          {cat.label}
+                        </h4>
+                      </div>
                     </button>
                   );
                 })}
@@ -869,15 +1022,18 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                   onChange={(e) => setActiveProvince(e.target.value)}
                   className="px-3 py-2 rounded-xl bg-black text-white text-xs font-bold focus:outline-none cursor-pointer border-0"
                 >
-                  <option value="ALL">Tutte le Province</option>
-                  <option value="AT">Asti (AT)</option>
-                  <option value="TO">Torino (TO)</option>
-                  <option value="CN">Cuneo (CN)</option>
-                  <option value="AL">Alessandria (AL)</option>
-                  <option value="MI">Milano (MI)</option>
-                  <option value="RM">Roma (RM)</option>
-                  <option value="BO">Bologna (BO)</option>
-                  <option value="FI">Firenze (FI)</option>
+                  <option value="ALL">Tutti i Territori / Province</option>
+                  <option value="LOCAL">📍 Più Vicini a Te</option>
+                  <option value="RM">Roma & Lazio</option>
+                  <option value="MI">Milano & Lombardia</option>
+                  <option value="TO">Torino & Piemonte</option>
+                  <option value="NA">Napoli & Campania</option>
+                  <option value="PARIS">Parigi / Île-de-France</option>
+                  <option value="MADRID">Madrid & Centro</option>
+                  <option value="BERLIN">Berlino & Brandeburgo</option>
+                  <option value="LONDON">Londra & Greater London</option>
+                  <option value="NEWYORK">New York & Tri-State</option>
+                  <option value="TOKYO">Tokyo & Kanto</option>
                 </select>
 
                 <button
@@ -998,82 +1154,83 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                 {filteredListings.map((item) => {
                   const isVendo = item.intent === "VENDO";
                   const isBaratto = item.intent === "BARATTO_SCAMBIO";
+                  const isInternal = item.originType === 'REAL_P2P' || (!item.isExternal && item.originType !== 'EXTERNAL');
+
                   return (
                     <div
                       key={item.id}
                       onClick={() => setSelectedListingForDetail(item)}
-                      className="rounded-2xl bg-[#0e0e11] hover:bg-[#15151a] overflow-hidden transition-all flex flex-col justify-between group cursor-pointer border border-zinc-900 hover:border-zinc-700"
+                      className={`group relative h-80 sm:h-96 w-full rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 transform hover:-translate-y-1 ${
+                        isInternal
+                          ? "border-2 border-[#00ff66] shadow-[0_0_18px_rgba(0,255,102,0.42)] ring-1 ring-[#00ff66]/40 hover:shadow-[0_0_28px_rgba(0,255,102,0.7)]"
+                          : "border border-zinc-800 hover:border-zinc-500 shadow-lg"
+                      }`}
                     >
-                      {/* Immagine con badge neon */}
-                      <div className="relative h-44 w-full bg-black overflow-hidden shrink-0">
-                        <img
-                          src={item.imageUrl || "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?w=600&auto=format&fit=crop&q=80"}
-                          alt={item.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-[#00ff66] text-black">
-                            {isVendo ? `VENDO • ${item.piPrice} π` : isBaratto ? "SCAMBIO" : "CERCO"}
+                      {/* Foto Reale a Schermo Intero */}
+                      <img
+                        src={item.imageUrl || "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?w=800&auto=format&fit=crop&q=80"}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
+                        loading="lazy"
+                      />
+
+                      {/* Gradiente Scuro Cinematografico per Massima Leggibilità */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-black/60 pointer-events-none" />
+
+                      {/* Top Bar: Intento/Prezzo + Segnalatore LED Interno H2W + Territorio */}
+                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none">
+                        <div className="flex flex-col gap-1.5 items-start">
+                          <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg bg-[#00ff66] text-black shadow-lg tracking-wider">
+                            {isVendo 
+                              ? (item.piPrice && item.piPrice > 0 
+                                  ? `${item.piPrice} π (≈ ${item.price !== undefined && item.price > 0 ? `${item.price}€` : (item.piPrice * PI_REAL_PRICE_EUR).toFixed(item.piPrice >= 15 ? 0 : 2) + '€'})` 
+                                  : `VENDO`) 
+                              : isBaratto 
+                              ? "SCAMBIO" 
+                              : (item.piPrice && item.piPrice > 0 
+                                  ? `CERCO • ${item.piPrice} π (≈ ${item.price !== undefined && item.price > 0 ? `${item.price}€` : (item.piPrice * PI_REAL_PRICE_EUR).toFixed(item.piPrice >= 15 ? 0 : 2) + '€'})` 
+                                  : "CERCO")}
                           </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/80 text-white backdrop-blur-md">
-                            {item.author.city || "Asti"}
-                          </span>
+                          {isInternal ? (
+                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-black/85 text-[#00ff66] border border-[#00ff66]/70 shadow-[0_0_10px_rgba(0,255,102,0.5)] flex items-center gap-1 backdrop-blur-md">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#00ff66] animate-pulse" />
+                              H2W Diretto
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-900/90 text-amber-300 border border-amber-500/40 backdrop-blur-md">
+                              {item.sourceMarketplace || 'Portale Esterno'}
+                            </span>
+                          )}
                         </div>
+
+                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/80 text-white backdrop-blur-md border border-white/10 shadow-md flex items-center gap-1 shrink-0">
+                          <MapPin className="w-3 h-3 text-[#00ff66]" />
+                          <span className="truncate max-w-[110px]">{item.author?.city || item.city || "Mondo"}</span>
+                        </span>
                       </div>
 
-                      {/* Informazioni Annuncio */}
-                      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <ListingOriginBadge listing={item} size="xs" />
-                            {item.category && (
-                              <span className="text-[10px] text-zinc-500 font-mono">
-                                {item.category.replace(/_/g, ' ')}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-sm sm:text-base font-bold text-white line-clamp-1 group-hover:text-[#00ff66] transition-colors">
-                            {item.title}
-                          </h3>
-                          <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                            {item.description}
-                          </p>
+                      {/* Bottom Overlay: SOLO Titolo Pulito + Categoria + 'Tocca per specifiche' (Zero muri di testo) */}
+                      <div className="absolute bottom-0 inset-x-0 p-4 pointer-events-none flex flex-col justify-end">
+                        <div className="flex items-center gap-2 mb-1">
+                          {item.category && (
+                            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white/15 text-zinc-200 backdrop-blur-sm">
+                              {item.category.replace(/_/g, ' ')}
+                            </span>
+                          )}
                         </div>
 
-                        {item.concreteExchange?.itemOrServiceAccepted && (
-                          <div className="p-2.5 rounded-xl bg-black text-xs text-[#00ff66]">
-                            <span className="font-bold text-white block text-[10px] mb-0.5">Accetta in baratto:</span>
-                            <span className="line-clamp-1">{item.concreteExchange.itemOrServiceAccepted}</span>
-                          </div>
-                        )}
+                        <h3 className="text-base sm:text-lg font-black text-white leading-tight drop-shadow-md group-hover:text-[#00ff66] transition-colors line-clamp-1">
+                          {item.title}
+                        </h3>
 
-                        {/* Autore e Azioni (Nero, Neon, Bianco) */}
-                        <div className="pt-3 border-t border-zinc-900 space-y-3">
-                          <div className="flex items-center justify-between text-xs text-zinc-400">
-                            <span>{item.author.name}</span>
-                            <span className="text-[10px]">{item.createdAt}</span>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onSelectListingForTrade(item);
-                              }}
-                              className="py-2 px-3 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs text-center transition-colors cursor-pointer"
-                            >
-                              Proponi Baratto
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setQuickContactListing(item);
-                              }}
-                              className="py-2 px-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs text-center transition-colors cursor-pointer"
-                            >
-                              Contatta
-                            </button>
-                          </div>
+                        <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-300">
+                          <span className="flex items-center gap-1 font-semibold text-[#00ff66] group-hover:underline">
+                            <Sparkles className="w-3 h-3 text-[#00ff66]" />
+                            Tocca per specifiche complete
+                          </span>
+                          <span className="text-zinc-400 font-mono text-[10px]">
+                            {item.images && item.images.length > 1 ? `📷 ${item.images.length} foto` : '📷 Foto'}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -1193,18 +1350,80 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                     </select>
                   </div>
 
-                  {newIntent === "VENDO" ? (
-                    <div>
-                      <label className="block text-xs font-bold text-zinc-300 mb-1">Prezzo Pi Coin (π)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        required
-                        value={newPiPrice}
-                        onChange={(e) => setNewPiPrice(Number(e.target.value))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-black text-[#00ff66] font-mono font-bold text-xs focus:outline-none"
-                      />
+                  {newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO" ? (
+                    <div className="col-span-1 sm:col-span-2 p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <label className="block text-xs font-bold text-zinc-300">
+                          {newIntent === "VENDO" ? "Prezzo di Vendita" : "Budget / Prezzo d'Acquisto"} (Conversione Automatica)
+                        </label>
+                        {/* Riferimento Reale CoinMarketCap */}
+                        <div className="flex items-center gap-1.5 bg-black px-2.5 py-1 rounded-lg border border-zinc-800 text-[10px] text-emerald-400 font-mono">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          CoinMarketCap Live: 1 π ≈ {currentRate} {selectedCurrency}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr,auto,1fr] items-center gap-2">
+                        {/* Valuta Locale */}
+                        <div>
+                          <label className="text-[10px] text-zinc-400 font-bold block mb-1">
+                            Valuta Locale ({selectedCurrency})
+                          </label>
+                          <div className="flex items-center rounded-lg bg-black border border-zinc-700 overflow-hidden focus-within:border-[#00ff66]">
+                            <select
+                              value={selectedCurrency}
+                              onChange={(e) => setSelectedCurrency(e.target.value)}
+                              className="bg-zinc-900 text-white font-bold text-xs px-2 py-2 border-r border-zinc-800 focus:outline-none cursor-pointer"
+                            >
+                              <option value="EUR">€ EUR</option>
+                              <option value="USD">$ USD</option>
+                              <option value="GBP">£ GBP</option>
+                              <option value="CHF">CHF</option>
+                            </select>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              value={localFiatPrice || ""}
+                              onChange={(e) => handleFiatChange(e.target.value)}
+                              placeholder="Es: 50.00"
+                              className="w-full px-2.5 py-2 bg-transparent text-white font-mono font-bold text-xs focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Icona Sync */}
+                        <div className="hidden sm:flex items-center justify-center pt-4 text-[#00ff66]">
+                          <ArrowRightLeft className="w-3.5 h-3.5" />
+                        </div>
+
+                        {/* Equivalente Pi Coin */}
+                        <div>
+                          <label className="text-[10px] text-[#00ff66] font-bold block mb-1">
+                            Equivalente Pi Coin (π)
+                          </label>
+                          <div className="flex items-center rounded-lg bg-black border border-[#00ff66]/50 overflow-hidden focus-within:border-[#00ff66]">
+                            <span className="px-2.5 py-2 bg-[#00ff66]/10 text-[#00ff66] font-bold text-xs border-r border-zinc-800 font-mono">
+                              π
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              value={newPiPrice || ""}
+                              onChange={(e) => handlePiChange(e.target.value)}
+                              placeholder="Es: 1.59"
+                              className="w-full px-2.5 py-2 bg-transparent text-[#00ff66] font-mono font-bold text-xs focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-[10px] text-zinc-400 flex items-center justify-between pt-0.5">
+                        <span>1 π ≈ {currentRate} {selectedCurrency}</span>
+                        <span className="text-[#00ff66] font-mono">Conversione automatica attiva ✓</span>
+                      </div>
                     </div>
                   ) : (
                     <div>
@@ -1371,8 +1590,9 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             city: selectedListingForDetail.author?.city || 'Territorio Locale',
             authorName: selectedListingForDetail.author?.name,
             authorUsername: selectedListingForDetail.author?.username,
-            originType: selectedListingForDetail.originType,
+            originType: (selectedListingForDetail.originType as any),
             piPrice: selectedListingForDetail.piPrice,
+            intent: selectedListingForDetail.intent,
             wantsInExchange: selectedListingForDetail.concreteExchange?.itemOrServiceAccepted,
           }}
           onClose={() => setSelectedListingForDetail(null)}
@@ -1386,8 +1606,40 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               setQuickContactListing(selectedListingForDetail);
             }
           }}
+          onBuy={() => {
+            setOrderModalMode('self');
+            setOrderModalListing(selectedListingForDetail);
+          }}
+          onGift={() => {
+            setOrderModalMode('gift');
+            setOrderModalListing(selectedListingForDetail);
+          }}
         />
       )}
+
+      {orderModalListing && (
+        <MarketplaceOrderModal
+          isOpen={!!orderModalListing}
+          listing={{
+            id: orderModalListing.id,
+            title: orderModalListing.title,
+            price: orderModalListing.price,
+            piPrice: orderModalListing.piPrice,
+            sellerName: orderModalListing.author?.name,
+            sellerUsername: orderModalListing.author?.username,
+          }}
+          currentUser={{ name: currentUser.name, username: currentUser.username }}
+          initialMode={orderModalMode}
+          onClose={() => setOrderModalListing(null)}
+          onOpenOrders={() => setShowOrdersModal(true)}
+        />
+      )}
+
+      <MarketplaceOrdersModal
+        isOpen={showOrdersModal}
+        onClose={() => setShowOrdersModal(false)}
+        currentUser={{ name: currentUser.name, username: currentUser.username }}
+      />
 
     </div>
   );

@@ -2,24 +2,27 @@ import React, { useState } from 'react';
 import { Store, Megaphone, Sparkles, MapPin, Phone, Globe, X, Check, Mic, DollarSign, Calendar, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { getWeeklyAdvertisingPrice, COUNTRY_PRICING_CATALOG } from '@/lib/countryAdvertisingPricing';
+import { useH2W } from '@/lib/h2wContext';
 
 export default function BusinessSponsorModal({
   isOpen = false,
   onClose = () => {},
   onAddSponsoredBusiness = () => {},
-  currentLocation = null
+  currentLocation = { lat: 41.8902, lng: 12.4922, city: 'Roma', region: 'Lazio', countryCode: 'IT' }
 }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('artigianato');
-  const [countryCode, setCountryCode] = useState(currentLocation?.countryCode || '');
-  const [city, setCity] = useState(currentLocation?.city || '');
-  const [region, setRegion] = useState(currentLocation?.region || '');
+  const [countryCode, setCountryCode] = useState(currentLocation.countryCode || 'IT');
+  const [city, setCity] = useState(currentLocation.city || 'Roma');
+  const [region, setRegion] = useState(currentLocation.region || 'Lazio');
   const [description, setDescription] = useState('');
   const [promo, setPromo] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
   const [hours, setHours] = useState('Lun-Sab: 09:00 - 19:30');
   const [piAccepted, setPiAccepted] = useState(true);
+  const [hasAd, setHasAd] = useState(true);
+  const { spendMerchantPi, merchantPiBalance } = useH2W();
 
   const pricing = getWeeklyAdvertisingPrice(countryCode);
 
@@ -32,23 +35,38 @@ export default function BusinessSponsorModal({
       return;
     }
 
+    const effectivePi = Boolean(piAccepted);
+    const effectiveAd = Boolean(hasAd || promo.trim().length > 0);
+    const effectivePromo = effectiveAd ? (promo.trim() || 'Volantino promozionale attivo in vetrina') : '';
+
+    // Addebito reale del prezzo pubblicitario settimanale dal saldo esercente
+    if (!spendMerchantPi(pricing.currentPricePi, `Vetrina sponsorizzata 7 giorni (${countryCode})`)) {
+      toast.error('Saldo Pi esercente insufficiente', {
+        description: `Servono ${pricing.currentPricePi} π. Ricarica il credito esercente dall'Hub Ricompense.`,
+      });
+      return;
+    }
+
     const newBiz = {
       id: `biz-${Date.now()}`,
       name: name.trim(),
       category,
       categoryLabel: category === 'ospitalita' ? 'Hotel, B&B & Ospitalità' : category === 'ristorazione' ? 'Ristorazione & Bar' : category === 'tecnologia' ? 'Informatica & Rigenerazione' : category === 'bio_agricoltura' ? 'Prodotti Bio & KM0' : 'Artigianato & Servizi',
-      badge: 'Verificato',
+      badge: effectivePi && effectiveAd ? 'Gold Verified' : effectivePi ? 'Pi Merchant' : 'Gold Verified',
       city,
       region,
       countryCode,
-      lat: (currentLocation?.lat || 0) + (Math.random() - 0.5) * 0.004,
-      lng: (currentLocation?.lng || 0) + (Math.random() - 0.5) * 0.004,
+      lat: currentLocation.lat + (Math.random() - 0.5) * 0.004,
+      lng: currentLocation.lng + (Math.random() - 0.5) * 0.004,
       rating: 5.0,
       reviewCount: 1,
       description: description.trim(),
-      promo: promo.trim() || 'Vetrina Pi Network attiva!',
-      piAccepted: true,
-      p2pDirectWallet: true,
+      promo: effectivePromo,
+      adHeadline: effectiveAd ? effectivePromo : undefined,
+      piAccepted: effectivePi,
+      hasAd: effectiveAd,
+      isAd: effectiveAd,
+      p2pDirectWallet: effectivePi,
       durationDays: 7,
       durationLabel: 'Settimanale (7 giorni)',
       paidPricePi: pricing.currentPricePi,
@@ -62,7 +80,7 @@ export default function BusinessSponsorModal({
 
     onAddSponsoredBusiness(newBiz);
     toast.success(`Vetrina "${name}" attivata per 7 giorni!`, {
-      description: `Spazio settimanale attivo sulla mappa 3D (${pricing.currentPricePi} π)`,
+      description: `Addebitati ${pricing.currentPricePi} π dal credito esercente (saldo residuo: ${Math.max(0, merchantPiBalance - pricing.currentPricePi).toFixed(2)} π).`,
       duration: 4000
     });
     onClose();
@@ -202,19 +220,37 @@ export default function BusinessSponsorModal({
           <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-black border border-zinc-800 text-[#00ff66] font-black flex items-center justify-center text-sm">
+                <div className="w-7 h-7 rounded-lg bg-black border border-purple-500/50 text-purple-300 font-black flex items-center justify-center text-sm">
                   π
                 </div>
                 <div>
                   <span className="font-bold text-white">Accetta Pi Network (π)</span>
-                  <p className="text-[11px] text-zinc-400">Attiva il badge "Pi Merchant 3D"</p>
+                  <p className="text-[11px] text-zinc-400">Pin Viola/Oro lampeggiante (o Doppio Anello con volantino)</p>
                 </div>
               </div>
               <input
                 type="checkbox"
                 checked={piAccepted}
                 onChange={(e) => setPiAccepted(e.target.checked)}
-                className="w-4 h-4 accent-[#00ff66] cursor-pointer"
+                className="w-4 h-4 accent-[#8b5cf6] cursor-pointer"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-zinc-900">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-black border border-amber-500/50 text-amber-300 font-black flex items-center justify-center text-sm">
+                  📢
+                </div>
+                <div>
+                  <span className="font-bold text-white">Vetrina & Volantino Pubblicitario</span>
+                  <p className="text-[11px] text-zinc-400">Pin Oro Puro (o Doppio Anello se accetti anche Pi)</p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={hasAd}
+                onChange={(e) => setHasAd(e.target.checked)}
+                className="w-4 h-4 accent-amber-400 cursor-pointer"
               />
             </div>
 

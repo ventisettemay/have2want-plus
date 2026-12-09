@@ -3,17 +3,39 @@ export type InteractionIntent = "VENDO" | "BARATTO_SCAMBIO" | "ACQUISTO_CERCO";
 
 // Rigid Category and Subcategory Matrix (Real Commercial & Solidarity Taxonomy)
 export type RealCategoryKey =
-  | "libri_scuola_cultura"
+  | "attrezzi_lavoro"
+  | "alimentari_km0"
+  | "arredamento_casa"
   | "auto_moto_veicoli"
-  | "abbigliamento_accessori"
   | "elettronica_informatica"
-  | "casa_fai_da_te"
+  | "abbigliamento_accessori"
+  | "libri_scuola_cultura"
   | "servizi_lavoro_buoni"
-  | "rete_specialisti_supporto";
+  | "rete_specialisti_supporto"
+  | "casa_fai_da_te"; // Compatibilità pregressa
 
 export type RealSubcategoryKey =
+  // attrezzi_lavoro
+  | "elettroutensili_professionali"
+  | "utensili_manuali_officina"
+  | "attrezzature_cantiere_edili"
+  | "giardinaggio_agricoltura_tecnica"
+  | "ferramenta_bulloneria"
+  | "attrezzi_lavoro_utensili"
+  // alimentari_km0
+  | "ortofrutta_fresca_stagione"
+  | "olio_vino_conserve"
+  | "formaggi_latticini_artigianali"
+  | "pane_farine_macinate_pietra"
+  // arredamento_casa
+  | "arredamento_mobili"
+  | "tavoli_sedie_massello"
+  | "armadi_credenze_restaurate"
+  | "illuminazione_complementi"
   // libri_scuola_cultura
   | "scambio_libri_scolastici"
+  | "libri_scolastici"
+  | "libri_scolastici"
   | "saggistica_narrativa"
   // auto_moto_veicoli
   | "pneumatici_accessori"
@@ -24,13 +46,11 @@ export type RealSubcategoryKey =
   | "vestiario_abiti"
   | "calzature_scarpe"
   | "accessori_moda"
-  // elettronica_informatica"
+  | "scarpe_antinfortunistiche_dpi"
+  // elettronica_informatica
   | "telefonia_smartphone"
   | "hardware_computer"
   | "elettrodomestici"
-  // casa_fai_da_te
-  | "arredamento_mobili"
-  | "attrezzi_lavoro_utensili"
   // servizi_lavoro_buoni
   | "carte_prepagate_buoni_carburante"
   | "manodopera_mestieri_riparazioni"
@@ -45,11 +65,15 @@ export interface CategoryDefinition {
   label: string;
   iconName: string;
   description: string;
+  realImage: string; // Fotografia reale ad alta risoluzione
+  bannerImage: string;
+  badgeText?: string;
   subcategories: {
     key: RealSubcategoryKey;
     label: string;
     description: string;
     isCommunitySpecialist?: boolean; // Vetrina Gratis per supporto solidale in chat
+    realImage?: string;
   }[];
 }
 
@@ -136,10 +160,10 @@ export interface HaveWantListing {
   description: string;
   category: RealCategoryKey;
   subcategory: RealSubcategoryKey;
-  piPrice?: number; // Price in Pi Coin (Fiat/Euro completely purged)
+  piPrice?: number; // Price in Pi Coin
+  price?: number; // Prezzo/Budget corrispondente in valuta locale (EUR, USD, etc.)
+  currency?: string; // Valuta locale di riferimento (es. "EUR", "USD")
   concreteExchange?: ConcreteExchangeSpec;
-  acceptsPi?: boolean; // true se l'esercente accetta Pi Network
-  isExerciser?: boolean; // true se l'autore è un esercente/negozio
   author: {
     name: string;
     username: string;
@@ -148,19 +172,21 @@ export interface HaveWantListing {
     isPioneerVerified: boolean;
     city: string;
     province?: string;
-    genere?: 'uomo' | 'donna' | 'nonSpecificato';
   };
   // Mandatory Geolocation coordinates for User-Driven Community Activation
   lat: number;
   lng: number;
   locationArea: string; // Generic area/neighborhood (Privacy Masked)
   isFuzzyLocation?: boolean; // True if using centroid rather than private street address
+  city?: string;
+  images?: string[];
+  originType?: 'internal' | 'external' | 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE' | 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
+  sourceMarketplace?: string;
   createdAt: string;
   imageUrl?: string;
   tags: string[];
   status: "active" | "matched" | "completed";
-  planetId: string;
-  satelliteId: string;
+  channelId?: string; // Canale territoriale reale
   // Indicatori di provenienza: portale esterno (es. Subito, Facebook, eBay) o demo/illustrativo
   isExternal?: boolean;
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
@@ -209,53 +235,6 @@ export interface CommunityChatMessage {
   timestamp: string;
   room: "piazza-generale" | "aiuto-reciproco" | "baratto-pi" | "idee-futuro";
   likes?: number;
-}
-
-export type CityStage = "paesino" | "borgo" | "citta" | "grande_citta" | "metropoli";
-
-export type CityBuildingId =
-  | "piazza"
-  | "giardino"
-  | "scuola"
-  | "officina"
-  | "memoria"
-  | "commercio"
-  | "studio_medico"
-  | "albero";
-
-export type CitizenAvailability = "disponibile" | "occupato" | "offline";
-
-export interface Citizen {
-  id: string;
-  name: string;
-  username: string;
-  avatar: string;
-  role: string;
-  roleCategory: "agricoltura" | "insegnamento" | "meccanica" | "artigianato" | "sanita" | "digitale" | "commercio" | "arte";
-  availability: CitizenAvailability;
-  locationInCity: CityBuildingId;
-  currentActivity: string;
-  skills: string[];
-  reputation: number;
-  tradesCompleted: number;
-  city: string;
-  bio: string;
-  recentQuote?: string;
-  isOnline: boolean;
-}
-
-export interface MemoryArticle {
-  id: string;
-  title: string;
-  category: "mestieri_antichi" | "tradizioni_rurali" | "usi_e_costumi" | "testimonianze" | "tecniche_manuali";
-  period: string;
-  author: string;
-  content: string;
-  keyTeachings: string[];
-  multimediaType: "foto" | "audio" | "racconto" | "testimonianze";
-  tags: string[];
-  upvotes: number;
-  dateAdded: string;
 }
 
 export interface CommerceShop {
@@ -311,6 +290,9 @@ export interface PioneerUser {
   tradesCompleted: number;
   verifiedKYC: boolean;
   city: string;
+  province?: string;
+  lat?: number;
+  lng?: number;
   bio: string;
   rinnovoAutomatico?: boolean;
   creditBalance?: UserCreditBalance;
@@ -344,18 +326,6 @@ export interface TerritoryNucleus {
   status: "in_aggregazione" | "massa_critica_raggiunta" | "nuovo_paese";
   evolvedPaeseName?: string;
   firstCommerceCategory?: string;
-}
-
-export interface VisualWorldElement {
-  id: string;
-  buildingId: CityBuildingId;
-  zone: string;
-  entityType: "listing" | "citizen" | "guide" | "shop" | "memory";
-  entityId: string;
-  label: string;
-  iconName: string;
-  badge?: string;
-  coords: { x: number; y: number };
 }
 
 // 6. Certified Neutral Meeting Points on Google Earth 3D
@@ -490,6 +460,7 @@ export interface AbuseReportPayload {
 }
 
 // Banned Accounts & Auto-Purge Record
+// Banned Accounts & Auto-Purge Record
 export interface BannedAccountRecord {
   username: string;
   reason: string;
@@ -498,5 +469,29 @@ export interface BannedAccountRecord {
   averageRating: number;
   purgedListingIds: string[];
 }
+
+// 4 Satellite Constellations Configuration
+
+// Order & Logistics Types (Separated Pricing Model)
+export interface Order {
+  id: string;
+  buyerUsername: string;
+  sellerUsername: string;
+  itemTitle: string;
+  itemPricePi: number;
+  shippingFeePi: number;
+  extraServiceFeePi: number;
+  totalPi: number;
+  isKmZeroPickup: boolean;
+  shippingAddress?: string;
+  trackingNumber?: string;
+  status: 'in_attesa_pagamento' | 'pagato_in_preparazione' | 'spedito' | 'in_consegna' | 'completato_ritirato' | 'contestato';
+  qrPickupCode?: string;
+  qrPickupValidated: boolean;
+  handshakeTxId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 
 

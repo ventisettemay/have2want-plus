@@ -1,5 +1,5 @@
 // Servizio di integrazione e ponte per Pi Network SDK 2.0 (Autenticazione e Pagamenti)
-// Compatibile sia con Pi Browser nativo (window.Pi) sia con simulatore reattivo per anteprima web
+// Compatibile con Pi Browser nativo (window.Pi), endpoint backend Express (/api/pi/*) e preview web
 
 declare global {
   interface Window {
@@ -42,12 +42,39 @@ export interface PiAuthState {
   loading: boolean;
 }
 
-// Configurazione Ufficiale Pi App Wallet (Testnet)
+// Configurazione Ufficiale Pi App Wallet
 export const PI_APP_WALLET_ADDRESS = 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X';
 export const PI_SANDBOX_APP_URL = 'https://sandbox.minepi.com/app/have2want-plus-zc2j';
 
-// Inizializza Pi SDK in modo sicuro
-export function initPiSdk(sandbox: boolean = true) {
+/**
+ * Risolve dinamicamente la modalità sandbox senza blocco fisso a true:
+ * - true se esplicitamente richiesto o se VITE_PI_SANDBOX="true" / ?sandbox=true / host sandbox.minepi.com
+ * - false di default (Mainnet-ready in produzione)
+ */
+export function resolvePiSandboxMode(explicitSandbox?: boolean): boolean {
+  if (typeof explicitSandbox === 'boolean') return explicitSandbox;
+
+  try {
+    const envVal = (import.meta as any)?.env?.VITE_PI_SANDBOX;
+    if (envVal === 'true') return true;
+    if (envVal === 'false') return false;
+  } catch {
+    // ignore outside Vite
+  }
+
+  if (typeof window !== 'undefined' && window.location) {
+    const href = window.location.href || '';
+    const host = window.location.hostname || '';
+    if (host.includes('sandbox.minepi.com') || href.includes('sandbox=true')) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// Inizializza Pi SDK in modo sicuro rispettando l'ambiente reale configurato
+export function initPiSdk(sandbox: boolean = resolvePiSandboxMode()) {
   if (typeof window !== 'undefined' && window.Pi) {
     try {
       window.Pi.init({ version: '2.0', sandbox });
@@ -69,20 +96,31 @@ export function checkIsPiBrowser(): boolean {
 }
 
 // Esegue l'autenticazione tramite Portale Pi
-export async function authenticateWithPiPortal(): Promise<{
+export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promise<{
   success: boolean;
-  user?: { uid: string; username: string };
+  user?: { uid: string; username: string; firebaseUid?: string; accessToken?: string };
+  firebaseUid?: string;
+  accessToken?: string;
   isSimulated?: boolean;
+  sandbox?: boolean;
   error?: string;
 }> {
+  const isSandbox = resolvePiSandboxMode(sandboxOverride);
   try {
-    initPiSdk(true);
+    initPiSdk(isSandbox);
 
     if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.authenticate === 'function') {
       const authResult = await window.Pi.authenticate(
         ['username', 'payments'],
         (incompletePayment) => {
           console.log('Pagamento incompleto da completare:', incompletePayment);
+          if (incompletePayment?.identifier && typeof fetch === 'function') {
+            fetch('/api/pi/approve', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ paymentId: incompletePayment.identifier }),
+            }).catch(() => {});
+          }
         }
       );
 
@@ -90,10 +128,9 @@ export async function authenticateWithPiPortal(): Promise<{
         success: true,
         user: authResult.user,
         isSimulated: false,
+        sandbox: isSandbox,
       };
     } else {
-      // Fallback controllato per ambiente anteprima / browser standard
-      // Simula il login con credenziali Pioneer salvate o generate
       const storedPioneer = localStorage.getItem('have2want_pioneer_user');
       const pioneerUsername = storedPioneer || `@pioneer_${Math.floor(1000 + Math.random() * 9000)}`;
       if (!storedPioneer) {
@@ -107,6 +144,7 @@ export async function authenticateWithPiPortal(): Promise<{
           username: pioneerUsername,
         },
         isSimulated: true,
+        sandbox: isSandbox,
       };
     }
   } catch (err: any) {
@@ -117,19 +155,104 @@ export async function authenticateWithPiPortal(): Promise<{
   }
 }
 
-// Esegue un pagamento tramite funzione Pi SDK
+async function notifyServerApproval(paymentId: string): Promise<boolean> {
+  if (typeof fetch !== 'function') return false;
+  try {
+    const response = await fetch('/api/pi/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paymentId }),
+    });
+    return Boolean(response.ok);
+  } catch {
+    return false;
+  }
+}
+
+async function notifyServerCompletion(paymentId: string, txid: string): Promise<boolean> {
+  if (typeof fetch !== 'function') return false;
+  try {
+    const response = await fetch('/api/pi/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paymentId, txid }),
+    });
+    return Boolean(response.ok);
+  } catch {
+    return false;
+  }
+}
+
+export function getCurrentPiAccessToken(): string | null {
+  if (typeof window !== 'undefined' && window.location) {
+    const stored = localStorage.getItem('have2want_pi_access_token');
+    if (stored) return stored;
+    try {
+      const url = new URL(window.location.href || '');
+      const token = url.searchParams.get('pi_access_token') || url.searchParams.get('access_token');
+      if (token) return token;
+    } catch {}
+  }
+  return null;
+}
+
+export function clearPiSession(): void {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem('have2want_pi_access_token');
+      localStorage.removeItem('have2want_pioneer_user');
+    } catch {}
+    if (typeof window.location !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('pi_access_token');
+        url.searchParams.delete('access_token');
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
+    }
+  }
+}
+
+export async function exchangePiTokenForFirebaseSession(piToken: string): Promise<{
+  success: boolean;
+  firebaseToken?: string;
+  error?: string;
+}> {
+  if (typeof fetch !== 'function') {
+    return { success: false, error: 'Fetch API non disponibile' };
+  }
+  try {
+    const response = await fetch('/api/pi/exchange', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ piToken }),
+    });
+    if (!response.ok) {
+      return { success: false, error: `Server rispose ${response.status}` };
+    }
+    const data = await response.json();
+    return { success: true, firebaseToken: data?.firebaseToken || data?.token };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Errore nello scambio token Pi→Firebase' };
+  }
+}
+
+// Esegue un pagamento tramite funzione Pi SDK con approvazione/completamento su backend Express
 export async function executePiSdkPayment(options: {
   amount: number;
   memo: string;
   metadata?: Record<string, any>;
+  sandbox?: boolean;
 }): Promise<{
   success: boolean;
   txId?: string;
   isSimulated?: boolean;
+  sandbox?: boolean;
   error?: string;
 }> {
+  const isSandbox = resolvePiSandboxMode(options.sandbox);
   try {
-    initPiSdk(true);
+    initPiSdk(isSandbox);
 
     if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.createPayment === 'function') {
       return new Promise((resolve) => {
@@ -142,18 +265,30 @@ export async function executePiSdkPayment(options: {
           {
             onReadyForServerApproval: (paymentId: string) => {
               console.log('Pi Payment Pronto per Approvazione:', paymentId);
+              void notifyServerApproval(paymentId);
             },
             onReadyForServerCompletion: (paymentId: string, txid: string) => {
-              resolve({
-                success: true,
-                txId: txid,
-                isSimulated: false,
+              void notifyServerCompletion(paymentId, txid).then((confirmed) => {
+                if (confirmed) {
+                  resolve({
+                    success: true,
+                    txId: txid,
+                    isSimulated: false,
+                    sandbox: isSandbox,
+                  });
+                } else {
+                  resolve({
+                    success: false,
+                    error: 'Il server non ha confermato il completamento del pagamento.',
+                    sandbox: isSandbox,
+                  });
+                }
               });
             },
             onCancel: () => {
               resolve({
                 success: false,
-                error: 'Pagamento Pi annullato dall\'utente.',
+                error: "Pagamento Pi annullato dall'utente.",
               });
             },
             onError: (error: Error) => {
@@ -166,13 +301,12 @@ export async function executePiSdkPayment(options: {
         );
       });
     } else {
-      // Simulatore di transazione Pi Wallet Non-Custodial per Web Preview
-      await new Promise((r) => setTimeout(r, 1200));
-      const simulatedTxId = 'pi_tx_' + Math.random().toString(36).substring(2, 12) + '_verified';
+      // Senza Pi Browser non è possibile eseguire un pagamento reale: nessun fallback simulato
       return {
-        success: true,
-        txId: simulatedTxId,
-        isSimulated: true,
+        success: false,
+        isSimulated: false,
+        sandbox: isSandbox,
+        error: 'Pi Browser non disponibile: il pagamento reale non può essere completato.',
       };
     }
   } catch (err: any) {

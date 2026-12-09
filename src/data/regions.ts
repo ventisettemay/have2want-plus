@@ -293,16 +293,24 @@ export interface SponsoredBusiness {
   rating: number;
   reviewCount: number;
   description: string;
-  promo: string;
+  promo?: string;
   piAccepted: boolean;
   fiatAccepted: boolean;
   phone: string;
   website: string;
   hours: string;
   voiceIntro?: string; // Descrizione vocale del titolare
+  hasAd?: boolean;
+  isAd?: boolean;
+  adHeadline?: string;
+  flyerUrl?: string;
+  durationDays?: number;
+  paidPricePi?: number;
+  expiresAt?: string; // ISO date: scadenza automatica della vetrina sponsorizzata
 }
 
 export const SPONSORED_BUSINESSES: SponsoredBusiness[] = [
+  // 1. CATEGORIA DOPPIO ANELLO (Accetta Pi + Pubblicizza con Volantino)
   {
     id: 'biz-roma-1',
     name: 'Bottega d\'Arte & Restauro Roma',
@@ -319,6 +327,9 @@ export const SPONSORED_BUSINESSES: SponsoredBusiness[] = [
     promo: 'Sconto 15% pagando con Pi Network (π) o baratto con materiali d\'epoca.',
     piAccepted: true,
     fiatAccepted: true,
+    hasAd: true,
+    isAd: true,
+    adHeadline: 'Campagna Restauro Autunno: -15% in Pi Coin sul restauro ligneo',
     phone: '+39 06 6982 4110',
     website: 'https://bottegaroma-example.it',
     hours: 'Lun-Sab: 09:00 - 19:30',
@@ -340,6 +351,9 @@ export const SPONSORED_BUSINESSES: SponsoredBusiness[] = [
     promo: 'Valutazione immediata del tuo usato in Pi Coin o sconto sul nuovo!',
     piAccepted: true,
     fiatAccepted: true,
+    hasAd: true,
+    isAd: true,
+    adHeadline: 'Volantino Rigenerati 2026: Notebook garantiti 24 mesi con Pi Wallet',
     phone: '+39 02 8734 5520',
     website: 'https://techcircular-example.it',
     hours: 'Lun-Ven: 09:30 - 19:00',
@@ -361,30 +375,110 @@ export const SPONSORED_BUSINESSES: SponsoredBusiness[] = [
     promo: 'Colazione Pi: Caffè speciale + sfogliatella a 0.2 π',
     piAccepted: true,
     fiatAccepted: true,
+    hasAd: true,
+    isAd: true,
+    adHeadline: 'Offerta Pioneer: Colazione completa con espresso e sfogliatella a 0.2 Pi',
     phone: '+39 081 552 1904',
     website: 'https://caffetradizione-example.it',
     hours: 'Tutti i giorni: 06:30 - 21:00',
     voiceIntro: 'Profumo di caffè e sfogliatella calda! Vi aspettiamo nel cuore di Napoli.'
   },
+
+  // 2. CATEGORIA VIOLA E ORO LAMPEGGIANTE (Solo Accettazione Pi, no campagna pubblicitaria)
   {
-    id: 'biz-firenze-1',
-    name: 'Libreria del Ponte & Manoscritti',
+    id: 'biz-torino-pi',
+    name: 'Studio Odontoiatrico & Igiene Sanitaria',
     category: 'servizi',
-    categoryLabel: 'Libri Antichi & Scolastici',
+    categoryLabel: 'Salute & Servizi Medici',
     badge: 'Pi Merchant',
-    city: 'Firenze',
-    region: 'Toscana',
-    lat: 43.7680,
-    lng: 11.2530,
+    city: 'Torino',
+    region: 'Piemonte',
+    lat: 45.0680,
+    lng: 7.6830,
     rating: 4.9,
-    reviewCount: 76,
-    description: 'Compravendita testi universitari, narrativa rara, mappe geografiche e scambio testi.',
-    promo: 'Punto scambio scolastico convenzionato con l\'app Salvatutto!',
+    reviewCount: 64,
+    description: 'Ambulatorio polispecialistico convenzionato: visite dentistiche e igiene orale professionale.',
+    promo: '',
     piAccepted: true,
     fiatAccepted: true,
-    phone: '+39 055 214 789',
-    website: 'https://libreriaponte-example.it',
-    hours: 'Lun-Sab: 10:00 - 19:30',
-    voiceIntro: 'Benvenuti a Firenze: libri rari, saggi e testi scolastici per tutti.'
+    hasAd: false,
+    isAd: false,
+    phone: '+39 011 443 8912',
+    website: 'https://studiosanitario-torino.it',
+    hours: 'Lun-Ven: 08:30 - 19:00',
+    voiceIntro: 'Studio convenzionato per la salute del sorriso con pagamenti digitali Pi Network.'
+  },
+  {
+    id: 'biz-bologna-pi',
+    name: 'Farmacia Sanitaria & Fitoterapia Naturale',
+    category: 'servizi',
+    categoryLabel: 'Salute & Benessere',
+    badge: 'Pi Merchant',
+    city: 'Bologna',
+    region: 'Emilia-Romagna',
+    lat: 44.4960,
+    lng: 11.3410,
+    rating: 4.9,
+    reviewCount: 112,
+    description: 'Preparazioni galeniche, integratori naturali e articoli sanitari di prima necessità.',
+    promo: '',
+    piAccepted: true,
+    fiatAccepted: true,
+    hasAd: false,
+    isAd: false,
+    phone: '+39 051 228 901',
+    website: 'https://farmaciasanitaria-bologna.it',
+    hours: 'Lun-Sab: 08:00 - 20:00 (Turno notturno disponibile)',
+    voiceIntro: 'Farmacia convenzionata: accetta pagamenti in valuta locale e Pi Coin.'
+  },
+
+  // 3. CATEGORIA ORO PURO (Esercizio Pubblicizzato / Volantino, Non accetta Pi)
+  {
+    id: 'biz-venezia-ad',
+    name: 'Grand Hotel & Residenza Belle Arti',
+    category: 'servizi',
+    categoryLabel: 'Ospitalità & Turismo Storico',
+    badge: 'Gold Verified',
+    city: 'Venezia',
+    region: 'Veneto',
+    lat: 45.4320,
+    lng: 12.3280,
+    rating: 4.8,
+    reviewCount: 310,
+    description: 'Palazzo veneziano del Settecento affacciato sul Canal Grande. Suite storiche e ristorante tipico.',
+    promo: 'Volantino Soggiorni Primavera: -20% su prenotazioni anticipate dirette',
+    piAccepted: false,
+    fiatAccepted: true,
+    hasAd: true,
+    isAd: true,
+    adHeadline: 'Campagna Primavera Venezia: Prenotazione anticipata con cena degustazione inclusa',
+    phone: '+39 041 520 0211',
+    website: 'https://hotelbellearti-venezia.it',
+    hours: 'Reception: 24h / 24h',
+    voiceIntro: 'Benvenuti a Venezia. Scoprite il fascino della laguna nel nostro palazzo storico.'
+  },
+  {
+    id: 'biz-verona-ad',
+    name: 'Concessionaria & Noleggio Mobilità Verona',
+    category: 'tecnologia',
+    categoryLabel: 'Veicoli Elettrici & Mobilità',
+    badge: 'Gold Verified',
+    city: 'Verona',
+    region: 'Veneto',
+    lat: 45.4380,
+    lng: 10.9920,
+    rating: 4.7,
+    reviewCount: 95,
+    description: 'Vendita e noleggio a lungo termine di autovetture elettriche, scooter e furgoni commerciali.',
+    promo: 'Offerta Noleggio Week-End: Scooter elettrici e citycar con chilometraggio illimitato',
+    piAccepted: false,
+    fiatAccepted: true,
+    hasAd: true,
+    isAd: true,
+    adHeadline: 'Locandina Mobilità Verde: Noleggio a tariffa agevolata per residenti',
+    phone: '+39 045 801 3490',
+    website: 'https://mobilitaverona-example.it',
+    hours: 'Lun-Sab: 08:30 - 19:30',
+    voiceIntro: 'Mobilità sostenibile a Verona: veicoli ecologici per ogni esigenza.'
   }
 ];

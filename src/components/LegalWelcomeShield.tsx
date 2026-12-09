@@ -39,17 +39,21 @@ import {
   executePiSdkPayment,
   checkIsPiBrowser
 } from "../lib/piSdkService";
+import { useAuth } from "../lib/AuthContext";
 import { toast } from "sonner";
 
 interface LegalWelcomeShieldProps {
   onAcceptTerms: (agreement?: LegalShieldAgreement) => void;
+  onClose?: () => void;
 }
 
 type ShieldTab = "intro" | "no_fiat" | "ads_credits" | "p2p_voice" | "commercial_pi" | "pi_sdk" | "legal_compliance";
 
 export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
   onAcceptTerms,
+  onClose,
 }) => {
+  const { login } = useAuth();
   const [activeTab, setActiveTab] = useState<ShieldTab>("intro");
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>("IT");
   const [showCertificate, setShowCertificate] = useState(false);
@@ -124,6 +128,33 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
     toast.success("Tutte le clausole di conformità sono state selezionate.");
   };
 
+  const handleQuickAcceptAndEnter = () => {
+    setCheckDeveloperDisclaimer(true);
+    setCheckNoFiat(true);
+    setCheckPrivacy(true);
+    setCheckAdCommercial(true);
+    setCheckP2PHealth(true);
+    try {
+      localStorage.setItem("have2want_legal_accepted", "true");
+      localStorage.setItem("have2want_legal_timestamp", new Date().toISOString());
+      localStorage.setItem("have2want_legal_country", selectedCountryCode);
+    } catch (e) {}
+    const agreement: LegalShieldAgreement = {
+      accepted: true,
+      acceptedAt: new Date().toISOString(),
+      version: "4.0.0-LEGAL-GLOBAL-PI-COMPLIANCE",
+      p2pDisclaimerAccepted: true,
+      specialistHealthShieldAccepted: true,
+      privacyFuzzyGeocodingAccepted: true,
+      countryCode: selectedCountryCode,
+      noFiatAccepted: true,
+      developerExonerationAccepted: true,
+      adRewardCommercialAccepted: true,
+    };
+    toast.success("Termini accettati con successo. Benvenuto su HAVE2WANT PLUS!");
+    onAcceptTerms(agreement);
+  };
+
   // Test autenticazione Pi Portal
   const handleTestPiAuth = async () => {
     setPiAuthLoading(true);
@@ -131,6 +162,14 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
     setPiAuthLoading(false);
     if (res.success && res.user) {
       setPiAuthUser(res.user);
+      login({
+        id: res.user.uid,
+        uid: res.firebaseUid || res.user.uid,
+        name: res.user.username,
+        username: res.user.username,
+        accessToken: res.accessToken,
+        verified_pioneer: !res.isSimulated,
+      });
       toast.success(`Autenticato con Pi Portal: ${res.user.username}`);
     } else {
       toast.error(res.error || "Impossibile autenticarsi con Pi Portal.");
@@ -193,11 +232,24 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                 <Award className="w-4 h-4 text-amber-400" />
                 <span>Paternità & Data Certa</span>
               </button>
-
               <button
-                onClick={() => onAcceptTerms()}
-                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
-                title="Chiudi schermata"
+                onClick={handleQuickAcceptAndEnter}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                title="Accetta rapidamente ed entra subito nella piattaforma"
+              >
+                <span>⚡ Entra Subito</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onClose) {
+                    onClose();
+                  } else {
+                    handleConfirm();
+                  }
+                }}
+                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                title={onClose ? "Chiudi guida" : "Conferma spunte per chiudere"}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -943,7 +995,17 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+              {!canProceed && (
+                <button
+                  type="button"
+                  onClick={handleQuickAcceptAndEnter}
+                  className="w-full sm:w-auto px-5 py-3 rounded-2xl font-black text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center gap-2 transition-all shadow-lg cursor-pointer active:scale-95 border border-amber-300"
+                >
+                  <Sparkles className="w-4 h-4 text-slate-950" />
+                  <span>⚡ Accetta Tutte le Clausole ed Entra Subito</span>
+                </button>
+              )}
               <button
                 onClick={handleConfirm}
                 disabled={!canProceed}
