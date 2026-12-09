@@ -1053,7 +1053,7 @@ const ActionFlowPage = ({ sponsoredBusinesses = [] }) => (
 // La navigazione (Indietro / Home / Esci) è demandata al FloatingMenu globale.
 // ============================================================================
 const PageShell = ({ onBack, onHome, children, active = true }) => (
-  <div className="relative w-full h-full flex flex-col bg-black">{children}</div>
+  <div className="relative w-full h-full flex flex-col bg-black overflow-y-auto">{children}</div>
 );
 
 function Have2WantPlusMain() {
@@ -1168,6 +1168,7 @@ function Have2WantPlusMain() {
   const METEO_NAV = 3;
   const [currentPageIndex, setCurrentPageIndex] = useState(0); // Partiamo dalla prima pagina (Soccorso)
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
+  const [showGlobe, setShowGlobe] = useState(true); // Globo 3D renderizzato solo nella vista Home
   // homeActive: true quando l'utente è su HOME (verticalLevel 0) -> globo riceve touch, carousel no
   const homeActive = verticalLevel === 0;
   /** @type {{ lat: number; lng: number } | null} */
@@ -1272,6 +1273,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
   flushSync(() => {
     setCurrentPageIndex(targetIndex);
     setVerticalLevel(0);
+    setShowGlobe(false);
     // Sync DOM classes immediately for guard check
     if (!Array.isArray(pageElementsRef.current)) {
       pageElementsRef.current = [];
@@ -2179,48 +2181,52 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
       data-vertical-level={verticalLevel}
       className="h2w-borderless w-full h-[100dvh] relative overflow-hidden bg-black text-white select-none flex flex-col font-sans"
     >
-      {/* LIVELLO 0: HOME — sempre nel DOM per guard check */}
-      <div data-vertical-level="0" className="absolute inset-0" style={{ opacity: verticalLevel === 0 ? 1 : 0, pointerEvents: verticalLevel === 0 ? 'auto' : 'none' }} />
-      <MapView3DContainer
-        ref={globeRef}
-        hideOverlayBars={true}
-        globeAction={globeAction}
-        listings={listings}
-        currentProfile={user}
-        filter={activeFilter}
-        searchQuery={searchQuery}
-        viewMode="GLOBO"
-        onViewModeChange={setViewMode}
-        onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-        resetWorldTrigger={resetWorldCount}
-        onResetToWorld={handleResetToWorld}
-        focusItalyTrigger={focusItalyCount}
-        selectedCountryId={selectedCountry?.id || null}
-        countrySelectTrigger={countrySelectCount}
-        onSelectCountry={setSelectedCountry}
-        openPiHubTrigger={openPiHubCount}
-        openAdModalTrigger={openAdModalCount}
-        openVoiceChatTrigger={openVoiceChatCount}
-        isDiscreetMode={isDiscreetMode}
-        onToggleDiscreetMode={handleToggleDiscreetMode}
-        proximityPreference={proximityPreference}
-        onProximityPreferenceChange={setProximityPreference}
-        onTriggerHandshake={handleTriggerHandshake}
-        onSelectListing={handleBuildingSelect}
-        onOpenAdHub={handleOpenAdHub}
-        onOpenCreateListing={() => setShowCreateModal(true)}
-        onOpenGuides={() => setShowGuides(true)}
-        onOpenTutor={() => setShowTutorModal(true)}
-        activeSatelliteChannel={verticalLevel === 3 ? 'WEATHER' : activeSatelliteChannel}
-        onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-        focusedSatelliteId={focusedSatelliteId}
-        focusSatelliteTrigger={focusSatelliteTrigger}
-        initialGlobeSubMode={verticalLevel === 1 ? 'GEO' : '3D'}
-        isActiveLevel={verticalLevel === 0 || verticalLevel === 1 || verticalLevel === 3}
-        onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
-        onLocationChange={verticalLevel === 3 ? handleMeteoNav : null}
-        verticalLevel={verticalLevel}
-      />
+      {/* LIVELLO 0: HOME — globo 3D visibile solo nella schermata Home */}
+      {showGlobe && verticalLevel === 0 && (
+        <>
+          <div data-vertical-level="0" className="absolute inset-0" />
+          <MapView3DContainer
+            ref={globeRef}
+            hideOverlayBars={true}
+            globeAction={globeAction}
+            listings={listings}
+            currentProfile={user}
+            filter={activeFilter}
+            searchQuery={searchQuery}
+            viewMode="GLOBO"
+            onViewModeChange={setViewMode}
+            onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
+            resetWorldTrigger={resetWorldCount}
+            onResetToWorld={handleResetToWorld}
+            focusItalyTrigger={focusItalyCount}
+            selectedCountryId={selectedCountry?.id || null}
+            countrySelectTrigger={countrySelectCount}
+            onSelectCountry={setSelectedCountry}
+            openPiHubTrigger={openPiHubCount}
+            openAdModalTrigger={openAdModalCount}
+            openVoiceChatTrigger={openVoiceChatCount}
+            isDiscreetMode={isDiscreetMode}
+            onToggleDiscreetMode={handleToggleDiscreetMode}
+            proximityPreference={proximityPreference}
+            onProximityPreferenceChange={setProximityPreference}
+            onTriggerHandshake={handleTriggerHandshake}
+            onSelectListing={handleBuildingSelect}
+            onOpenAdHub={handleOpenAdHub}
+            onOpenCreateListing={() => setShowCreateModal(true)}
+            onOpenGuides={() => setShowGuides(true)}
+            onOpenTutor={() => setShowTutorModal(true)}
+            activeSatelliteChannel={verticalLevel === 3 ? 'WEATHER' : activeSatelliteChannel}
+            onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+            focusedSatelliteId={focusedSatelliteId}
+            focusSatelliteTrigger={focusSatelliteTrigger}
+            initialGlobeSubMode={verticalLevel === 1 ? 'GEO' : '3D'}
+            isActiveLevel={verticalLevel === 0 || verticalLevel === 1 || verticalLevel === 3}
+            onOpenSatellite={(channel) => setActiveSatelliteChannel(channel)}
+            onLocationChange={verticalLevel === 3 ? handleMeteoNav : null}
+            verticalLevel={verticalLevel}
+          />
+        </>
+      )}
 
       {/* LIVELLO 1: GEO — sempre nel DOM per guard check */}
       <div data-vertical-level="1" className="absolute inset-0 z-50 transition-opacity duration-300" style={{ opacity: verticalLevel === 1 ? 1 : 0, pointerEvents: verticalLevel === 1 ? 'auto' : 'none' }}>
@@ -2271,7 +2277,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
             key={page.id}
             ref={(el) => { pageElementsRef.current[index] = el; }}
             data-page-index={index}
-            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-hidden bg-black relative ${index === currentPageIndex ? 'z-20' : 'invisible pointer-events-none'}`}
+            className={`w-screen min-w-[100vw] h-full snap-start shrink-0 min-h-0 flex flex-col overflow-y-auto bg-black relative ${index === currentPageIndex ? 'z-20' : 'invisible pointer-events-none'}`}
             style={{ scrollSnapAlign: 'start' }}
           >
             {shouldMountPage(index) ? renderPage(index) : null}
