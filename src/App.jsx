@@ -1168,7 +1168,7 @@ function Have2WantPlusMain() {
   const METEO_NAV = 3;
   const [currentPageIndex, setCurrentPageIndex] = useState(0); // Partiamo dalla prima pagina (Soccorso)
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=Home, 1=GEO, 2=MAPPA, 3=METEO
-  const [showGlobe, setShowGlobe] = useState(true); // Globo 3D renderizzato solo nella vista Home
+  const [showGlobe, setShowGlobe] = useState(false); // Globo 3D visibile solo nella Home pura, mai sulle pagine del carosello
   // homeActive: true quando l'utente è su HOME (verticalLevel 0) -> globo riceve touch, carousel no
   const homeActive = verticalLevel === 0;
   /** @type {{ lat: number; lng: number } | null} */
@@ -1302,6 +1302,13 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
 
   el.scrollLeft = targetIndex * el.clientWidth;
 }, [isAutoRotating]);
+
+// Quando l'utente naviga su qualsiasi pagina del carosello (0-10: Soccorso, Pubblicità,
+// Defiance, Market, ActionFlow, Profilo, ecc.) il globo 3D deve sparire completamente.
+// È visibile SOLO nella Home pura (verticalLevel === 0 senza pagina dedicata attiva).
+useEffect(() => {
+  setShowGlobe(false);
+}, [currentPageIndex]);
 
   // Auto-rotation effect - stops on any user interaction
   useEffect(() => {
@@ -2183,7 +2190,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
     >
       {/* LIVELLO 0: HOME — globo 3D visibile solo nella schermata Home */}
       {showGlobe && verticalLevel === 0 && (
-        <>
+        <div className="h-screen w-full relative overflow-hidden bg-black">
           <div data-vertical-level="0" className="absolute inset-0" />
           <MapView3DContainer
             ref={globeRef}
@@ -2225,7 +2232,7 @@ const navigateToPage = useCallback((rawIndex, { fromAutoRotate = false } = {}) =
             onLocationChange={verticalLevel === 3 ? handleMeteoNav : null}
             verticalLevel={verticalLevel}
           />
-        </>
+        </div>
       )}
 
       {/* LIVELLO 1: GEO — sempre nel DOM per guard check */}
