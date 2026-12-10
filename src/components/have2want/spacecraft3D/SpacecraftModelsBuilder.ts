@@ -10,7 +10,7 @@ import { SatelliteConfig, SatelliteId } from '@/lib/satelliteModularEngine';
 export type SatelliteLightMode = 'BLINKING' | 'NORMAL' | 'BRIGHT';
 
 export function getSatelliteLightMode(id: SatelliteId): SatelliteLightMode {
-  if (id === 'METEO_SAT') return 'BLINKING';
+  if (id === 'METEO_SAT' || id === 'MAP_SAT') return 'BLINKING';
   if (id === 'EXTERNAL_MARKET_SAT') return 'NORMAL';
   return 'BRIGHT';
 }

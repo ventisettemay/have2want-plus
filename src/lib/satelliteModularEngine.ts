@@ -4,22 +4,17 @@
 // e la persistenza locale/cloud, preservando l'integrità di tutti i servizi esistenti.
 
 export type SatelliteId =
+  | 'MAP_SAT'
   | 'METEO_SAT'
   | 'KM0_SAT'
-  | 'STREET_360_SAT'
-  | 'PI_CHAT_SAT'
   | 'GLOBAL_MARKET_SAT'
-  | 'EXTERNAL_MARKET_SAT'
-  | 'COMMUNITY_RESCUE_SAT'
-  | 'BUSINESS_ADS_SAT'
-  | 'WEBCAM'
-  | 'METEO_ROUTE'
-  | 'MAP_SAT'
-  | 'ACTIONFLOW_SAT'
-  | 'DEFIANCE_PULSE_SAT'
+  | 'PI_CHAT_SAT'
   | 'SOCCORSO_SAT'
-  | 'RADAR_SAT'
-  | 'RADAR';
+  | 'DEFIANCE_PULSE_SAT'
+  | 'ACTIONFLOW_SAT'
+  | 'EXTERNAL_MARKET_SAT'
+  | 'CREATOR_ADS_SAT'
+  | 'PUBLISH_STORE_SAT';
 
 export type PresetType =
   | 'ACCENDI_TUTTI'
@@ -29,6 +24,7 @@ export type PresetType =
   | 'KM0_METEO'
   | 'SOLO_MERCATI'
   | 'SOLO_TERRITORIO'
+  | 'SOLO_CREATOR'
   | 'RIPRISTINA_TUTTI';
 
 export interface SatelliteConfig {
@@ -52,8 +48,28 @@ export interface SatelliteConfig {
   isPhysicalSpacecraft?: boolean;
 }
 
-// Configurazione Ingegneristica dei 10 Satelliti Canonici (6 fisici NORAD + 4 relay logici H2W)
+// Configurazione Ingegneristica degli 11 Satelliti Ufficiali
 export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
+  {
+    id: 'MAP_SAT',
+    name: 'Mappa & Navigazione',
+    codeName: 'MAPSAT-1',
+    category: 'TERRITORIO',
+    icon: '🗺️',
+    color: '#06b6d4',
+    foilColor: 0x18181b,
+    altitudeKm: null,
+    orbitMultiplier: 1.25,
+    speed: 0.0008,
+    inclination: 0.60,
+    startAngle: 0.90,
+    h2wRole: 'Mappa 3D, navigazione GPS, strade e rotte OSRM globali.',
+    targetComponent: 'MapView3DContainer',
+    isActive: true,
+    noradId: null,
+    officialDesignation: 'MAPSAT-1',
+    isPhysicalSpacecraft: false,
+  },
   {
     id: 'METEO_SAT',
     name: 'Meteo & Clima Live',
@@ -71,6 +87,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     targetComponent: 'LiveWeatherModal',
     isActive: true,
     noradId: 54743,
+    officialDesignation: 'METEOSAT-3G',
     isPhysicalSpacecraft: true,
   },
   {
@@ -90,44 +107,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     targetComponent: 'VetrinaKmZero',
     isActive: true,
     noradId: 40697,
-    isPhysicalSpacecraft: true,
-  },
-  {
-    id: 'STREET_360_SAT',
-    name: 'Stradario & Vista 360°',
-    codeName: 'WORLDVIEW-3',
-    category: 'TERRITORIO',
-    icon: '🧭',
-    color: '#06b6d4',
-    foilColor: 0x18181b,
-    altitudeKm: 617,
-    orbitMultiplier: 1.26,
-    speed: 0.0008,
-    inclination: 0.75,
-    startAngle: 1.57,
-    h2wRole: 'Navigazione urbana tridimensionale, passeggiata stradale e incroci.',
-    targetComponent: 'StreetView360Modal',
-    isActive: true,
-    noradId: 42064,
-    isPhysicalSpacecraft: true,
-  },
-  {
-    id: 'PI_CHAT_SAT',
-    name: 'Chat Vocale & Video',
-    codeName: 'STARLINK-COMM',
-    category: 'COMUNICAZIONE',
-    icon: '🎙️',
-    color: '#22c55e',
-    foilColor: 0x18181b,
-    altitudeKm: 550,
-    orbitMultiplier: 1.22,
-    speed: 0.0010,
-    inclination: -0.92,
-    startAngle: 2.356,
-    h2wRole: 'Messaggistica discreta, note vocali da microfono e videochiamata diretta',
-    targetComponent: 'VoiceNoteChat',
-    isActive: true,
-    noradId: 49143,
+    officialDesignation: 'SENTINEL-2 (ESA)',
     isPhysicalSpacecraft: true,
   },
   {
@@ -147,11 +127,32 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     targetComponent: 'GlobalMarketplaceView',
     isActive: true,
     noradId: 43562,
+    officialDesignation: 'TELSTAR 19V',
     isPhysicalSpacecraft: true,
   },
   {
-    id: 'COMMUNITY_RESCUE_SAT',
-    name: 'Comunità & Soccorso',
+    id: 'PI_CHAT_SAT',
+    name: 'Chat Vocale & Video',
+    codeName: 'STARLINK-COMM',
+    category: 'COMUNICAZIONE',
+    icon: '🎙️',
+    color: '#22c55e',
+    foilColor: 0x18181b,
+    altitudeKm: 550,
+    orbitMultiplier: 1.22,
+    speed: 0.0010,
+    inclination: -0.92,
+    startAngle: 2.356,
+    h2wRole: 'Messaggistica discreta, note vocali da microfono e videochiamata diretta',
+    targetComponent: 'PiChatUnifiedHub',
+    isActive: true,
+    noradId: 49143,
+    officialDesignation: 'STARLINK-COMM',
+    isPhysicalSpacecraft: true,
+  },
+  {
+    id: 'SOCCORSO_SAT',
+    name: 'Soccorso & Emergenze',
     codeName: 'COSPAS-SARSAT',
     category: 'COMUNITA',
     icon: '🤝',
@@ -166,7 +167,48 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     targetComponent: 'WorldEmergencyModal',
     isActive: true,
     noradId: 43566,
+    officialDesignation: 'COSPAS-SARSAT',
     isPhysicalSpacecraft: true,
+  },
+  {
+    id: 'DEFIANCE_PULSE_SAT',
+    name: 'Defiance Pulse',
+    codeName: 'DEFIANCE-PULSE',
+    category: 'CREATOR',
+    icon: '🎬',
+    color: '#ec4899',
+    foilColor: 0x18181b,
+    altitudeKm: null,
+    orbitMultiplier: 1.30,
+    speed: 0.0009,
+    inclination: 0.80,
+    startAngle: 1.20,
+    h2wRole: 'Video creator, Defiance Pulse Hub, contenuti AI e creator.',
+    targetComponent: 'DefiancePulseHub',
+    isActive: true,
+    noradId: null,
+    officialDesignation: 'DEFIANCE-PULSE',
+    isPhysicalSpacecraft: false,
+  },
+  {
+    id: 'ACTIONFLOW_SAT',
+    name: 'ActionFlow Hub',
+    codeName: 'ACTIONFLOW-1',
+    category: 'AZIONE',
+    icon: '⚡',
+    color: '#8b5cf6',
+    foilColor: 0x18181b,
+    altitudeKm: null,
+    orbitMultiplier: 1.35,
+    speed: 0.0010,
+    inclination: -0.50,
+    startAngle: 2.10,
+    h2wRole: 'Airdrop verificati, campagne ufficiali, ActionFlow Hub.',
+    targetComponent: 'ActionFlowHubModal',
+    isActive: true,
+    noradId: null,
+    officialDesignation: 'ACTIONFLOW-1',
+    isPhysicalSpacecraft: false,
   },
   {
     id: 'EXTERNAL_MARKET_SAT',
@@ -185,68 +227,74 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     targetComponent: 'ExternalListings',
     isActive: true,
     noradId: null,
+    officialDesignation: 'GATEWAY-RELAIS',
     isPhysicalSpacecraft: false,
   },
   {
-    id: 'BUSINESS_ADS_SAT',
-    name: 'Pubblicità Esercenti',
-    codeName: 'BEACON-BUSINESS',
-    category: 'TERRITORIO',
-    icon: '🏪',
-    color: '#e11d48',
-    foilColor: 0xd4af37,
-    altitudeKm: null,
-    orbitMultiplier: 1.34,
-    speed: 0.0009,
-    inclination: -0.38,
-    startAngle: 5.497,
-    h2wRole: 'Locandine e spazi pubblicitari per negozi ed esercenti con Quota X (0.15)',
-    targetComponent: 'BusinessSponsorModal',
-    isActive: true,
-    noradId: null,
-    isPhysicalSpacecraft: false,
-  },
-  {
-    id: 'WEBCAM',
-    name: 'Webcam Pubbliche Live',
-    codeName: 'CAMSAT-OBS',
-    category: 'TERRITORIO',
-    icon: '📹',
-    color: '#06b6d4',
+    id: 'CREATOR_ADS_SAT',
+    name: 'Pubblicità Creator',
+    codeName: 'CREATOR-ADS-1',
+    category: 'CREATOR',
+    icon: '🎨',
+    color: '#ffd700',
     foilColor: 0x18181b,
     altitudeKm: null,
     orbitMultiplier: 1.28,
     speed: 0.00085,
-    inclination: 0.45,
-    startAngle: 6.1,
-    h2wRole: 'Webcam pubbliche, turistiche e di traffico in tempo reale.',
-    targetComponent: 'LiveWebcamModal',
+    inclination: 0.40,
+    startAngle: 5.00,
+    h2wRole: 'Spazi pubblicitari per creator e contenuti sponsorizzati.',
+    targetComponent: 'CreativeStudio',
     isActive: true,
     noradId: null,
+    officialDesignation: 'CREATOR-ADS-1',
     isPhysicalSpacecraft: false,
   },
   {
-    id: 'METEO_ROUTE',
-    name: 'Meteo Navigazione',
-    codeName: 'WX-NAV-SAT',
-    category: 'METEO',
-    icon: '🧭',
-    color: '#38bdf8',
-    foilColor: 0xe2e8f0,
+    id: 'PUBLISH_STORE_SAT',
+    name: 'Pubblicazione Vetrina',
+    codeName: 'PUBLISH-STORE-1',
+    category: 'TERRITORIO',
+    icon: '🏪',
+    color: '#8b5cf6',
+    officialDesignation: 'PUBLISH-STORE-1',
+    foilColor: 0xd4af37,
     altitudeKm: null,
-    orbitMultiplier: 1.70,
-    speed: 0.0006,
-    inclination: 0.10,
-    startAngle: 0.30,
-    h2wRole: 'Meteo lungo i percorsi di navigazione (auto/bici/piedi).',
-    targetComponent: 'MeteoNavigazioneModal',
+    orbitMultiplier: 1.32,
+    speed: 0.00088,
+    inclination: -0.30,
+    startAngle: 5.80,
+    h2wRole: 'Pubblicazione e gestione vetrine esercenti, Quota X (0.15).',
+    targetComponent: 'BusinessSponsorModal',
     isActive: true,
     noradId: null,
     isPhysicalSpacecraft: false,
   },
 ];
 
-const STORAGE_KEY = 'h2w_satellites_modular_state_v2';
+const STORAGE_KEY = 'h2w_satellites_modular_state_v4';
+const VAULT_KEY = 'h2w_vault_seed';
+
+function xorEncode(raw: string): string {
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    out += String.fromCharCode(raw.charCodeAt(i) ^ VAULT_KEY.charCodeAt(i % VAULT_KEY.length));
+  }
+  return btoa(out);
+}
+
+function xorDecode(enc: string): string | null {
+  try {
+    const raw = atob(enc);
+    let out = '';
+    for (let i = 0; i < raw.length; i++) {
+      out += String.fromCharCode(raw.charCodeAt(i) ^ VAULT_KEY.charCodeAt(i % VAULT_KEY.length));
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
 
 class SatelliteModularEngine {
   private state: Record<SatelliteId, boolean>;
@@ -266,12 +314,15 @@ class SatelliteModularEngine {
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
-          const parsed = JSON.parse(stored);
-          INITIAL_SATELLITES_CATALOG.forEach((sat) => {
-            if (typeof parsed[sat.id] === 'boolean') {
-              defaultState[sat.id] = parsed[sat.id];
-            }
-          });
+          const decoded = xorDecode(stored);
+          if (decoded) {
+            const parsed = JSON.parse(decoded);
+            INITIAL_SATELLITES_CATALOG.forEach((sat) => {
+              if (typeof parsed[sat.id] === 'boolean') {
+                defaultState[sat.id] = parsed[sat.id];
+              }
+            });
+          }
         }
       } catch (err) {
         console.warn('Impossibile caricare stato satelliti da localStorage:', err);
@@ -283,7 +334,7 @@ class SatelliteModularEngine {
   private saveState() {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        localStorage.setItem(STORAGE_KEY, xorEncode(JSON.stringify(this.state)));
       } catch (err) {
         console.warn('Impossibile salvare stato satelliti su localStorage:', err);
       }
@@ -386,10 +437,19 @@ class SatelliteModularEngine {
         INITIAL_SATELLITES_CATALOG.forEach((sat) => {
           newState[sat.id] =
             sat.id === 'KM0_SAT' ||
-            sat.id === 'STREET_360_SAT' ||
-            sat.id === 'BUSINESS_ADS_SAT' ||
-            sat.id === 'WEBCAM' ||
-            sat.id === 'METEO_ROUTE';
+            sat.id === 'MAP_SAT' ||
+            sat.id === 'PUBLISH_STORE_SAT' ||
+            sat.id === 'CREATOR_ADS_SAT';
+        });
+        break;
+
+      case 'SOLO_CREATOR':
+        INITIAL_SATELLITES_CATALOG.forEach((sat) => {
+          newState[sat.id] =
+            sat.id === 'DEFIANCE_PULSE_SAT' ||
+            sat.id === 'ACTIONFLOW_SAT' ||
+            sat.id === 'CREATOR_ADS_SAT' ||
+            sat.id === 'PI_CHAT_SAT';
         });
         break;
 
@@ -415,43 +475,55 @@ export const satelliteEngine = new SatelliteModularEngine();
 
 // Mappatura satellite -> canale territoriale (per integrazione con moduli AI Studio)
 export const SATELLITE_TO_CHANNEL: Record<SatelliteId, string> = {
-  METEO_SAT: 'meteo',
-  KM0_SAT: 'km0',
-  STREET_360_SAT: 'street360',
-  PI_CHAT_SAT: 'pi-chat',
-  GLOBAL_MARKET_SAT: 'global-market',
-  EXTERNAL_MARKET_SAT: 'external-market',
-  COMMUNITY_RESCUE_SAT: 'community-rescue',
-  BUSINESS_ADS_SAT: 'business-ads',
-  WEBCAM: 'webcam',
-  METEO_ROUTE: 'meteo-route',
-  MAP_SAT: 'map',
-  ACTIONFLOW_SAT: 'actionflow',
-  DEFIANCE_PULSE_SAT: 'defiance-pulse',
-  SOCCORSO_SAT: 'SOCCORSO',
-  RADAR_SAT: 'RADAR',
-  RADAR: 'RADAR',
+  MAP_SAT: 'MAP',
+  METEO_SAT: 'WEATHER',
+  KM0_SAT: 'KMZERO',
+  GLOBAL_MARKET_SAT: 'SUPERMARKET',
+  PI_CHAT_SAT: 'CHAT',
+  SOCCORSO_SAT: 'EMERGENCY',
+  DEFIANCE_PULSE_SAT: 'DEFIANCE_PULSE',
+  ACTIONFLOW_SAT: 'ACTIONFLOW',
+  EXTERNAL_MARKET_SAT: 'EXTERNAL',
+  CREATOR_ADS_SAT: 'CREATOR_ADS',
+  PUBLISH_STORE_SAT: 'PUBLISH_STORE',
 };
 
 // Mappatura satellite -> componente React target
 export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
+  MAP_SAT: 'MapView3DContainer',
   METEO_SAT: 'LiveWeatherModal',
   KM0_SAT: 'VetrinaKmZero',
-  STREET_360_SAT: 'StreetView360Modal',
-  PI_CHAT_SAT: 'VoiceNoteChat',
   GLOBAL_MARKET_SAT: 'GlobalMarketplaceView',
-  EXTERNAL_MARKET_SAT: 'ExternalListings',
-  COMMUNITY_RESCUE_SAT: 'WorldEmergencyModal',
-  BUSINESS_ADS_SAT: 'BusinessSponsorModal',
-  WEBCAM: 'LiveWebcamModal',
-  METEO_ROUTE: 'MeteoNavigazioneModal',
-  MAP_SAT: 'MapView3DContainer',
-  ACTIONFLOW_SAT: 'ActionFlowModal',
+  PI_CHAT_SAT: 'PiChatUnifiedHub',
+  SOCCORSO_SAT: 'WorldEmergencyModal',
   DEFIANCE_PULSE_SAT: 'DefiancePulseHub',
-  SOCCORSO_SAT: 'SOCCORSO',
-  RADAR_SAT: 'RADAR',
-  RADAR: 'RADAR',
+  ACTIONFLOW_SAT: 'ActionFlowHubModal',
+  EXTERNAL_MARKET_SAT: 'ExternalListings',
+  CREATOR_ADS_SAT: 'BusinessSponsorModal',
+  PUBLISH_STORE_SAT: 'MerchantDetailModal',
 };
+
+// Mappatura canale -> colore (per UI globo e indicatori)
+export const CHANNEL_TO_COLOR: Record<string, string> = {
+  MAP: '#06b6d4',
+  WEATHER: '#38bdf8',
+  KMZERO: '#10b981',
+  SUPERMARKET: '#a855f7',
+  CHAT: '#22c55e',
+  EMERGENCY: '#ef4444',
+  DEFIANCE_PULSE: '#ec4899',
+  ACTIONFLOW: '#8b5cf6',
+  EXTERNAL: '#f97316',
+  CREATOR_ADS: '#ffd700',
+  PUBLISH_STORE: '#8b5cf6',
+};
+
+/**
+ * Risolve il colore associato a un canale.
+ */
+export function resolveChannelColor(channel: string): string {
+  return CHANNEL_TO_COLOR[channel] ?? '#06b6d4';
+}
 
 /**
  * Risolve il canale territoriale associato a un satellite.

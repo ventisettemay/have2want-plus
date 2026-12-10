@@ -163,28 +163,34 @@ export function getWeeklyAdvertisingPrice(
   const code = (countryCodeInput || 'IT').toUpperCase();
   const tier = COUNTRY_PRICING_CATALOG[code] || COUNTRY_PRICING_CATALOG.GLOBAL;
 
-  // Stima o rilevazione delle visualizzazioni settimanali dello Stato (default: traffico di lancio < 1000)
+  // Stima o rilevazione delle visualizzazioni settimanali dello Stato (default: traffico in crescita per test)
   const views = typeof simulatedViews === 'number' 
     ? simulatedViews 
-    : 450; // Valore di lancio iniziale
+    : 1500; // Valore di lancio: traffico in crescita (Tier 2)
 
   let coefficient = 0.20;
+  let tierMultiplier = 1.0;
   let trafficTierLabel = 'Fase iniziale';
 
   if (views >= 50000) {
     coefficient = 1.00;
     trafficTierLabel = 'Alta affluenza';
+    tierMultiplier = 1.5;
   } else if (views >= 10000) {
     coefficient = 0.80;
     trafficTierLabel = 'Traffico consolidato';
+    tierMultiplier = 1.25;
   } else if (views >= 1000) {
     coefficient = 0.50;
     trafficTierLabel = 'Traffico in crescita';
+    tierMultiplier = 1.25;
   } else {
     coefficient = 0.20;
     trafficTierLabel = 'Traffico iniziale';
+    tierMultiplier = 1.0;
   }
 
+  const listPricePi = Math.round(tier.fullListPricePi * tierMultiplier);
   const currentPricePi = Math.round(tier.fullListPricePi * coefficient);
 
   return {
@@ -193,7 +199,7 @@ export function getWeeklyAdvertisingPrice(
     currencySymbol: tier.currencySymbol,
     durationDays: 7,
     durationLabel: 'Settimanale (7 giorni)',
-    listPricePi: tier.fullListPricePi,
+    listPricePi,
     currentPricePi,
     weeklyViews: views,
     trafficTierLabel,

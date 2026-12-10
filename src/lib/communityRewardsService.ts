@@ -60,6 +60,11 @@ export const REWARDS_CONFIG = {
   },
 };
 
+export const WITHDRAWAL_CONFIG = {
+  MIN_WITHDRAWAL_PI: REWARDS_CONFIG.MIN_WITHDRAWAL_PI,
+  BLOCKCHAIN_TRANSACTION_FEE_PI: REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI,
+};
+
 const STORAGE_KEY = 'have2want_pioneer_rewards_v1';
 const WALLET_USER_KEY = 'have2want_active_wallet_id';
 
