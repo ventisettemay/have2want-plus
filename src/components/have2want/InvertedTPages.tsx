@@ -44,6 +44,16 @@ import { COUNTRIES } from '@/data/countries';
 import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
 import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
+import PageHeader from '@/components/ui/PageHeader';
+import CarouselIndicator from '@/components/ui/CarouselIndicator';
+import LanguageSelectorModal from '@/components/LanguageSelectorModal';
+import PrivacyGate from '@/components/PrivacyGate';
+import { LegalShieldAndModeration } from '@/components/LegalShieldAndModeration';
+import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
+import { EmergencyBeacon } from '@/components/EmergencyBeacon';
+import { GlobalSearchBar } from '@/components/GlobalSearchBar';
+import AdBannerSlot from '@/components/ads/AdBannerSlot';
+import SupplyCompareHub from '@/components/have2want/SupplyCompareHub';
 
 // ============================================================================
 // PAGE SHELL — contenitore a schermo pieno per ogni pagina orizzontale
@@ -77,20 +87,9 @@ const SoccorsoPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-600 dark:text-rose-400">
-            <AlertTriangle className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Soccorso</h1>
-            <p className="text-sm text-rose-600/80 dark:text-rose-400/80">Emergenze mondiali, mutuo aiuto, presidi civici</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <EmergencyBeacon userCity={selectedCountry?.name || 'Italia'} />
       <WorldEmergencyModal
         isOpen={true}
         onClose={() => navigateToPage?.(HOME_INDEX)}
@@ -112,21 +111,10 @@ const VetrinaPinPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
-            <MapPin className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Vetrina PIN</h1>
-            <p className="text-sm text-amber-600/80 dark:text-amber-400/80">Visualizzazione Pubblicità & PIN Globo</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={MapPin} title="Vetrina PIN" subtitle="Visualizzazione Pubblicità & PIN Globo" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
+        <AdBannerSlot />
         <TerritorialAdBanner
           onOpenRewardsHub={() => {}}
           variant="feed_inline"
@@ -155,19 +143,7 @@ const PubblicitaPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
-            <Megaphone className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Creatore Pubblicità</h1>
-            <p className="text-sm text-amber-600/80 dark:text-amber-400/80">Creazione spot, immagini, video con AI</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={Megaphone} title="Creatore Pubblicità" subtitle="Creazione spot, immagini, video con AI" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
         <CreativeStudio
@@ -254,19 +230,7 @@ const ChatPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-green-50 dark:bg-green-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-green-500/20 text-green-600 dark:text-green-400">
-            <MessageSquare className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Chat e Videochat</h1>
-            <p className="text-sm text-green-600/80 dark:text-green-400/80">Messaggistica privata, note vocali, videochiamate P2P</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={MessageSquare} title="Chat e Videochat" subtitle="Messaggistica privata, note vocali, videochiamate P2P" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <PiChatUnifiedHub
         currentUserId={currentUser?.id}
@@ -311,19 +275,7 @@ const MarketplacePage = ({
   sponsoredBusinesses?: any[];
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-purple-50 dark:bg-purple-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-600 dark:text-purple-400">
-            <ShoppingBag className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Marketplace Interno</h1>
-            <p className="text-sm text-purple-600/80 dark:text-purple-400/80">Merce comune, baratto, lavoro, punti sicuri, filtro prossimità</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={ShoppingBag} title="Marketplace Interno" subtitle="Merce comune, baratto, lavoro, punti sicuri, filtro prossimità" color="purple" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="flex flex-wrap gap-2 mb-4">
@@ -341,6 +293,7 @@ const MarketplacePage = ({
             </button>
           ))}
         </div>
+        <GlobalSearchBar onSearch={(q) => {}} onFilterChange={() => {}} />
         <GlobalMarketplaceView
           listings={listings}
           currentProfile={currentUser}
@@ -366,25 +319,10 @@ const SupplyComparePage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-slate-500/20 text-slate-600 dark:text-slate-400">
-            <Building2 className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Confronta e Risparmia</h1>
-            <p className="text-sm text-slate-600/80 dark:text-slate-400/80">Comparazione prezzi e offerte tra commercianti</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={Building2} title="Confronta e Risparmia" subtitle="Comparazione prezzi e offerte tra commercianti" color="indigo" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
-        <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900/30 border border-slate-300 dark:border-slate-700">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3">Confronta & Risparmia</h3>
-          <p className="text-slate-700 dark:text-slate-300">Seleziona due o più annunci per confrontare prezzi, condizioni e disponibilità.</p>
-        </div>
+        <SupplyCompareHub onBack={() => navigateToPage?.(HOME_INDEX)} currentUser={currentUser} />
       </div>
     </div>
   </div>
@@ -406,16 +344,8 @@ const MarketEsterniPage = ({
     <div className="w-full h-full flex flex-col min-h-screen bg-orange-50 dark:bg-orange-950/20">
       <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
         <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-3 rounded-2xl bg-orange-500/20 text-orange-600 dark:text-orange-400">
-              <ExternalLink className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Market Esterni</h1>
-              <p className="text-sm text-orange-600/80 dark:text-orange-400/80">Partner, Gift Card, eSIM, Wallet</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <PageHeader icon={ExternalLink} title="Market Esterni" subtitle="Partner, Gift Card, eSIM, Wallet" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
+          <div className="flex flex-wrap items-center gap-2 mt-2">
             <button
               onClick={() => setChannel('pi')}
               className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'pi' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700'}`}
@@ -462,19 +392,7 @@ const Km0Page = ({
   sponsoredBusinesses?: any[];
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-            <TreePine className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Km 0</h1>
-            <p className="text-sm text-emerald-600/80 dark:text-emerald-400/80">Agricoltura, macelleria, ittico e produttori locali a filiera corta</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={TreePine} title="Km 0" subtitle="Agricoltura, macelleria, ittico e produttori locali a filiera corta" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <VetrinaKmZero
         listings={listings}
@@ -496,19 +414,7 @@ const ActionFlowPage = ({
   sponsoredBusinesses?: any[];
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-violet-50 dark:bg-violet-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-violet-500/20 text-violet-600 dark:text-violet-400">
-            <Gamepad2 className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">ActionFlow Hub</h1>
-            <p className="text-sm text-violet-600/80 dark:text-violet-400/80">Campagne ufficiali verificate</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={Gamepad2} title="ActionFlow Hub" subtitle="Campagne ufficiali verificate" color="purple" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto">
         <ActionFlowHubModal isOpen={true} onClose={() => {}} />
@@ -542,19 +448,7 @@ const ProfiloPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-            <Wallet className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Profilo e Wallet</h1>
-            <p className="text-sm text-emerald-600/80 dark:text-emerald-400/80">Pi Studio Hub, Impostazioni, Modalità Discreta</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={Wallet} title="Profilo e Wallet" subtitle="Pi Studio Hub, Impostazioni, Modalità Discreta" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-6">
         <PioneerRewardsHubModal
@@ -562,6 +456,12 @@ const ProfiloPage = ({
           onClose={() => navigateToPage?.(HOME_INDEX)}
           inline={true}
         />
+        <div className="space-y-3">
+          <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
+          <PrivacyGate isOpen={true} onClose={() => {}} inline={true} />
+          <LegalShieldAndModeration isOpen={true} onClose={() => {}} inline={true} />
+          <ProfileWalletModal isOpen={true} onClose={() => {}} inline={true} />
+        </div>
         <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             onClick={() => setShowGuides(true)}
@@ -709,19 +609,7 @@ const GeopoliticoLevel = ({
   onBack: () => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-zinc-950 dark:bg-zinc-900">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-zinc-800/50 text-zinc-400 dark:text-zinc-400">
-            <Globe className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Geopolitico</h1>
-            <p className="text-sm text-zinc-600/80 dark:text-zinc-400/80">Confini politici e 195 paesi del mondo</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={Globe} title="Geopolitico" subtitle="Confini politici e 195 paesi del mondo" color="indigo" onBack={onBack} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <CountrySelectorModal
         isOpen={true}
@@ -767,19 +655,7 @@ const MappaLevel = ({
   onLocationChange: (p: any) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-cyan-50 dark:bg-cyan-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-cyan-500/20 text-cyan-600 dark:text-cyan-400">
-            <Map className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Mappa 3D</h1>
-            <p className="text-sm text-cyan-600/80 dark:text-cyan-400/80">GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={Map} title="Mappa 3D" subtitle="GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam" color="sky" onBack={onBack} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <Urbano3D
         centroLat={targetCoords?.lat ?? selectedCountry?.lat}
@@ -835,19 +711,7 @@ const MeteoLevel = ({
   onBack: () => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-sky-50 dark:bg-sky-950/20">
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 rounded-2xl bg-sky-500/20 text-sky-600 dark:text-sky-400">
-            <CloudSun className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">Meteo Live</h1>
-            <p className="text-sm text-sky-600/80 dark:text-sky-400/80">Previsioni Open-Meteo, radar 3D, allerte mondiali</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader icon={CloudSun} title="Meteo Live" subtitle="Previsioni Open-Meteo, radar 3D, allerte mondiali" color="sky" onBack={onBack} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="p-4 rounded-2xl bg-sky-100 dark:bg-sky-900/30 border border-sky-300 dark:border-sky-700">
@@ -1189,6 +1053,11 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
       {/* Pagina orizzontale (sempre visibile) */}
       <div className="w-full h-full">
         {renderHorizontalPage()}
+      </div>
+
+      {/* Indicatore carosello */}
+      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30">
+        <CarouselIndicator total={11} current={currentPageIndex} onDotClick={onPageChange} />
       </div>
 
       {/* Livello verticale sovrapposto (solo se verticalLevel > 0) */}

@@ -24,7 +24,7 @@ import {
   PioneerRewardsState,
 } from '@/lib/communityRewardsService';
 import AdRewardHub from './AdRewardHub';
-import PioneerRewardsHubModal from './PioneerRewardsHubModal';
+import { PioneerRewardsHubModal } from './PioneerRewardsHubModal';
 
 export interface ProfileWalletModalProps {
   isOpen: boolean;
