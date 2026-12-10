@@ -1,158 +1,221 @@
-# HAVE2WANT PLUS — VERIFICA VISUALE E FUNZIONALE REALE (UX)
+# DESIGN SOLUTION — HAVE2WANT PLUS
 
-**Data:** 10 dicembre 2026  
-**Base:** `/workspace/app` (branch `recovery/ai-studio-restore`)  
-**Modalità:** verifica read-only, nessuna modifica al codice.  
-**Nota:** Questo ambiente (cloud sandbox) non dispone di browser automatizzato né tool di screenshot. Le verifiche visive sono analizzate nel codice e marcate come "analizzato nel codice". Le verifiche eseguibili via CLI sono marcate "verificato via CLI".
+**Revisione visuale e miglioramento dell'esperienza utente**
 
----
+Basata sul progetto attuale (`/workspace/app`, branch `recovery/ai-studio-restore`) e sul rapporto UX già prodotto. Non ripete verifiche architetturali. Non reintroduce componenti cosmic esclusi.
 
-## 1. Grafica e immagini
+## Principi di design (non negoziabili)
 
-### Verificato via CLI
-- **Immagini in `public/`:** 63 file (texture Terra, cesium, preview app, screenshot aistudio).
-- **Immagini referenziate dal codice:** texture globo (`earth_atmos_2048.jpg`, `earth_night.jpg`, `earth_normal_2048.jpg`, `earth_specular_2048.jpg`, `earth_political.svg`, `earth_clouds_1024.png`), tutte presenti in `public/textures/`.
-- **Immagini cosmic (escluse):** 14+ JPG con nomi hashati (`sentinel_two_esa_*.jpg`, `realistic_sun_3d_*.jpg`, ecc.) referenziate da `ScientificSatelliteModal`, `RealisticCosmicUniverse`, `TreeOfLifeExplorer`, `PossibilitaPlanet` — **NON presenti** in `public/`. Poiché i componenti cosmic sono stati esclusi per decisione, questi asset non sono necessari. Ma `ScientificSatelliteModal` (copiato, non cablato) li referenzia → se cablato, fallirà.
+1. **Identità HAVE2WANT PLUS preservata**: colori brand (amber/emerald/sky/rose per sezione), tipografia `font-black` per titoli, Tailwind utility-first.
+2. **Nessun backend/AI/DB modificato** per interventi puramente grafici.
+3. **Componenti esistenti riusati**, non sostituiti. Le modifiche sono additive (nuove classi, nuovi wrapper, nuove immagini).
+4. **Responsive mobile-first**: breakpoint sm(640) md(768) lg(1024) xl(1280).
+5. **Accessibilità**: contrasto WCAG AA, touch target ≥44px, focus visible.
 
-### Analizzato nel codice
-- I componenti usano Tailwind con classi responsive (sm:, md:, lg:, xl:). Le proporzioni delle texture globo sono standard (2048×1024, 1024×512).
-- Non sono state trovate immagini placeholder provvisorie nel codice attivo (no `placeholder.png`, no `via.placeholder`).
-- Le immagini di preview (`have2want_preview.jpg`, `have2want_real_preview.jpg`) sono presenti.
+## 1. HOME e navigazione
 
-### Problemi individuati
-1. **ScientificSatelliteModal** referenzia 8 asset JPG inesistenti → non cablare senza recuperare gli asset.
-2. **RealisticCosmicUniverse** referenzia 6 asset JPG inesistenti → componente escluso, non rilevante.
+### Stato attuale
+- `PageShell` (InvertedTPages.tsx:51) è un container `bg-black` senza header/footer condiviso.
+- Ogni pagina ha il proprio header con icona + titolo + sottotitolo (pattern ripetuto 11 volte).
+- Il carosello T inverso ha 11 pagine orizzontali + 4 livelli verticali.
+- `FloatingMenu` (ui/FloatingMenu.tsx) esiste ma non è cablato globalmente.
 
----
+### Problemi
+- Header duplicato in ogni pagina (codice ripetuto, inconsistenza visiva).
+- Nessun indicatore di posizione nel carosello (dot/pill).
+- `FloatingMenu` non utilizzato → menu contestuale assente.
+- LED indicators (`LedIndicatorPro`, `BarraCategorieLed`) copiati ma non cablati.
 
-## 2. Globo e satelliti
+### Soluzione proposta
+1. **Header condiviso `PageHeader`** component: icona + titolo + sottotitolo + breadcrumb. Sostituisce i 11 header duplicati. Colori per sezione (rose/amber/sky/emerald).
+2. **CarouselIndicator**: pill orizzontale con 11 dot, posizione corrente evidenziata. Posizionato in basso al centro (mobile) o laterale (desktop).
+3. **Cablaggio FloatingMenu**: menu contestuale con azioni rapide (Home, Profilo, Impostazioni, Soccorso). Posizione: bottom-right su mobile, top-right su desktop.
+4. **Cablaggio BarraCategorieLed**: barra LED sotto l'header per navigazione rapida tra categorie. Usare i colori brand per ogni categoria.
+5. **Rimozione disordine**: eliminare wrapper ridondanti (`max-w-5xl mx-auto` ripetuto). Usare un unico container con padding responsive.
 
-### Verificato via CLI
-- `Globo3D.jsx` è renderizzato da `MapView3DContainer.jsx` (riga 675), che è renderizzato da `InvertedTPages.tsx` (riga 667).
-- `focusedSatelliteId` è cablato da InvertedTPages → MapView3DContainer → Globo3D (props righe 623, 695, 979).
-- `flyToSatelliteRef` è assegnato (riga 1416) e il useEffect fly-to è stato aggiunto (5 occorrenze).
-- `satelliteModularEngine` è importato e usato.
-- `OrbitalSatellitesHub` è importato in App.jsx (riga 22).
-
-### Analizzato nel codice
-- Il globo usa `three.js` (OrbitControls, SphereGeometry, ShaderMaterial) e `satellite.js`.
-- Le animazioni orbitali passano da `satelliteModularEngine` e `satelliteTrackingService`.
-- Il fly-to satellitare è implementato ma `focusedSatelliteId` parte da `null` in App.jsx (riga 1626). Il valore reale dipende dal selettore satellitare in InvertedTPages. Se l'utente non seleziona un satellite, il fly-to non si attiva.
-- **geoOk helper** aggiunto in App.jsx ma non usato (dead code). Il guard `selectedCountry && geoOk(selectedCountry)` di unified non è stato portato.
-
-### Problemi individuati
-1. **Fly-to satellitare non triggerabile dall'utente** — `focusedSatelliteId` è null di default e non c'è un selettore satellitare visibile che lo imposti.
-2. **geoOk dead code** — il guard contro Null Island non è applicato in App.jsx.
+### Schermate interessate
+- `InvertedTPages.tsx` (tutte le 11 pagine)
+- `App.jsx` (carosello, swipe, pageElementsRef)
+- `HomeFeedView.tsx` (feed principale)
 
 ---
 
-## 3. Pagine e impostazioni
+## 2. Globo 3D e satelliti
 
-### Verificato via CLI
-- 11 pagine nel carosello T inverso (PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS in `invertedTNavigation`).
-- `InvertedTPages.tsx` renderizza: HomeFeedView, ClassicEssentialView, DedicatedCategoryPage, GlobalMarketplaceView, VetrinaKmZero, DefiancePulseHub, CreativeStudio, WorldEmergencyModal, PiChatUnifiedHub, PioneerRewardsHubModal, MapView3DContainer.
-- Impostazioni: `LanguageSelectorModal` (copiato, non cablato), `PrivacyGate` (copiato, non cablato), `LegalShieldAndModeration` (copiato, non cablato).
+### Stato attuale
+- `Globo3D.jsx`: sfera con texture politica, satelliti orbitali, controlli zoom/rotazione.
+- `MapView3DContainer.jsx`: container con filtri territoriali, banner rotante, lista annunci.
+- Satelliti: icone, orbite animate, click → funzione.
 
-### Analizzato nel codice
-- Le impostazioni (lingua, privacy, notifiche) non sono cablate nell'UI principale. I componenti esistono ma non sono renderizzati.
-- Le preferenze utente (discreet mode, geoPrivacy) sono gestite via `AuthContext` e `geoPrivacy.js`.
-- Il salvataggio persiste via Firebase (firestoreService) e localStorage (h2wContext).
+### Problemi
+- Texture terrestri a bassa risoluzione (2048×1024) → pixellate su schermi grandi.
+- Satelliti non hanno tooltip/label chiari su hover.
+- Il fly-to satellitare non è triggerabile (focusedSatelliteId = null).
+- Nessun indicatore di "satellite selezionato" visivo.
 
-### Problemi individuati
-1. **Impostazioni non accessibili** — LanguageSelectorModal, PrivacyGate, LegalShieldAndModeration sono copiati ma non renderizzati.
-2. **Profilo/wallet** — ProfileWalletModal copiato ma non cablato.
+### Soluzione proposta
+1. **Texture HD**: sostituire `earth_atmos_2048.jpg` con versione 4096×2048 (se disponibile) o migliorare il filtro di upscaling. Aggiungere normal map + specular map già presenti.
+2. **Tooltip satellitare**: su hover, mostrare nome + funzione (es. "Sentinel-2 — Monitoraggio territoriale"). Usare `title` nativo o tooltip custom.
+3. **Satellite highlight**: quando selezionato, orbita evidenziata in amber, satellite ingrandito 1.5×, label fissa.
+4. **Fly-to trigger**: cablare `focusedSatelliteId` a un pulsante "Vai al satellite" nella lista satelliti. Animazione smooth 1.5s.
+5. **Loading state**: spinner durante il caricamento texture WebGL (evita flash nero).
+6. **Controlli zoom**: pulsanti +/- più visibili (attualmente piccoli). Aggiungere indicatore livello zoom (Macro/Urban).
+
+### Schermate interessate
+- `Globo3D.jsx`
+- `MapView3DContainer.jsx`
+- `OrbitalSatellitesHub.tsx`
+- `SatelliteSystem3D.tsx`
 
 ---
 
-## 4. Utilizzo reale da parte dell'utente
+## 3. Immagini fotografiche
 
-### Analizzato nel codice (non verificato nel browser)
-| Percorso | Stato | Note |
+### Stato attuale
+- Texture globo fotografiche (NASA NaturalEarth) ✅
+- Nessuna immagine fotografica per marketplace, profili, pubblicità, emergenze.
+- Componenti cosmic (esclusi) avevano immagini placeholder Unsplash generiche.
+
+### Soluzione proposta
+1. **Marketplace**: ogni annuncio deve avere almeno 1 foto. Usare `src/assets/images/` con foto reali di prodotti/servizi. Fallback: icona categoria + gradiente brand.
+2. **Profili**: avatar circolare con fallback iniziali (colore brand). Non usare placeholder generici.
+3. **Pubblicità**: CreativeStudio genera immagini AI (Gemini). Usare thumbnail 16:9 con overlay titolo.
+4. **Emergenze**: icone SVG vettoriali (non foto) per chiarezza. Mappa con marker fotografici per presidi.
+5. **Pagine informative**: hero image realistica per ogni sezione (es. soccorso → foto squadra soccorso, marketplace → foto mercato).
+6. **Impostazioni**: nessuna immagine, solo icone + testo.
+
+### Componenti da modificare
+- `CreateListingModal.tsx` (upload foto con anteprima)
+- `HomeFeedView.tsx` (thumbnail annunci)
+- `GlobalMarketplaceView.tsx` (griglia prodotti con foto)
+- `VetrinaKmZero.tsx` (foto prodotti Km0)
+- `CreativeStudio.tsx` (anteprima creatività)
+
+---
+
+## 4. Impostazioni e profilo
+
+### Stato attuale
+- `LanguageSelectorModal` copiato, non cablato.
+- `PrivacyGate` copiato, non cablato.
+- `LegalShieldAndModeration` copiato, non cablato.
+- `ProfileWalletModal` copiato, non cablato.
+- `PioneerRewardsHubModal` cablato in InvertedTPages.
+
+### Soluzione proposta
+1. **Pagina Profilo dedicata** (nuova pagina nel carosello o modale fullscreen) con sezioni:
+   - Avatar + nome + badge ruolo
+   - Wallet Pi (saldo, transazioni)
+   - Punti comunitari (H2W)
+   - Impostazioni (lingua, privacy, notifiche, posizione)
+   - Gestione account (logout, elimina account)
+2. **Impostazioni raggruppate**: card con icona + titolo + descrizione + toggle/selector. Pattern: `SettingRow` component (icona, label, controllo).
+3. **Privacy**: toggle "Modalità Discreta" (geoPrivacy) con spiegazione visiva (mappa con raggio 2.5km).
+4. **Lingua**: selector con bandiere + nome lingua. Salvataggio in localStorage + Firebase.
+5. **Posizione**: mappa con pin draggable + conferma. Salvataggio in Firebase.
+6. **Notifiche**: toggle per tipo (chat, marketplace, emergenze, pubblicità).
+
+### Componenti da cablare
+- `LanguageSelectorModal`
+- `PrivacyGate`
+- `LegalShieldAndModeration`
+- `ProfileWalletModal`
+
+---
+
+## 5. Pubblicazioni, fotografie e video
+
+### Stato attuale
+- `CreateListingModal.tsx`: form creazione annuncio con upload.
+- `ListingDetailModal.tsx`: visualizzazione dettaglio.
+- `VideoChatModal.tsx`: videochat.
+- `VoiceNoteChat.jsx`: note vocali.
+- `VideoCreator.tsx`: creazione video.
+
+### Soluzione proposta
+1. **Creazione pubblicazione**: wizard a 3 step (1: foto/video, 2: dettagli, 3: anteprima/conferma). Progress bar in alto.
+2. **Upload foto**: drag-and-drop zone + preview thumbnail con possibilità di riordinare/eliminare. Formato accettato: JPG/PNG/WebP, max 5MB.
+3. **Upload video**: registrazione da webcam o upload file. Preview con player inline. Formato: MP4/WebM, max 50MB.
+4. **Anteprima nel feed**: thumbnail 16:9 con overlay titolo + prezzo. Hover → zoom leggero.
+5. **Apertura a schermo intero**: modal con galleria swipe (mobile) o lightbox (desktop).
+6. **Commenti**: thread indentato, avatar, timestamp. Input con emoji picker.
+7. **Condivisione**: pulsanti Pi Network, copia link, QR code.
+8. **Gestione contenuti**: menu "..." con modifica/elimina/segnala. Solo proprietario vede modifica/elimina.
+
+### Componenti da modificare
+- `CreateListingModal.tsx`
+- `ListingDetailModal.tsx`
+- `HomeFeedView.tsx`
+- `VideoChatModal.tsx`
+- `VideoCreator.tsx`
+
+---
+
+## 6. Esperienza utente
+
+### Valutazione dal punto di vista utente
+1. **Ogni funzione deve essere individuabile**: icona + label, non solo icona.
+2. **Ogni azione deve avere feedback**: toast per successo/errore, spinner per caricamento, conferma per azioni distruttive.
+3. **Navigazione consistente**: pulsante "Indietro" sempre in alto a sinistra, "Home" sempre accessibile.
+4. **Errori chiari**: messaggi in italiano, non codici tecnici. Suggerire azione correttiva.
+5. **Stati vuoti**: quando non ci sono dati, mostrare illustrazione + testo + CTA (es. "Nessun annuncio. Pubblica il primo!").
+
+### Soluzione proposta
+1. **Toast system**: già presente (sonner). Standardizzare messaggi (successo verde, errore rosso, info blu).
+2. **Loading states**: skeleton loader per feed, spinner per azioni.
+3. **Empty states**: componente `EmptyState` (icona + titolo + descrizione + CTA).
+4. **Error boundaries**: già presente (`ErrorBoundary.jsx`). Verificare che mostri messaggio user-friendly.
+
+---
+
+## 7. Responsive
+
+### Breakpoint target
+| Device | Width | Layout |
 |---|---|---|
-| Registrazione/accesso | ✅ Cablato | Firebase Auth, PiVerificationModal |
-| Navigazione HOME | ✅ Cablato | carosello T inverso, swipe CDP |
-| Ricerca prodotti/servizi | ⚠️ Parziale | search bar presente, GlobalSearchBar copiato ma non cablato |
-| Pubblicazione annunci | ✅ Cablato | CreateListingModal, upload foto |
-| Caricamento foto/video | ✅ Cablato | CreateListingModal, VideoChatModal |
-| Visualizzazione pubblicazioni | ✅ Cablato | HomeFeedView, ListingDetailModal |
-| Chat e videochat | ✅ Cablato | PiChatUnifiedHub, VideoChatModal, VoiceNoteChat |
-| Marketplace e comparatore | ⚠️ Parziale | GlobalMarketplaceView cablato, SupplyCompareHub copiato ma non cablato |
-| Pubblicità e promozioni | ✅ Cablato | CreativeStudio, AdRewardHub |
-| Profilo, wallet, impostazioni | ⚠️ Parziale | PioneerRewardsHubModal cablato, ProfileWalletModal copiato |
-| Emergenze e servizi territoriali | ✅ Cablato | WorldEmergencyModal, mappe |
+| Smartphone | 375-414px | 1 colonna, menu bottom, touch target 44px |
+| Tablet | 768-820px | 2 colonne, sidebar collapsible |
+| Desktop | 1280-1920px | 3 colonne, sidebar fissa, hover states |
 
-### Problemi individuati
-1. **Comparatore non accessibile** — SupplyCompareHub (comparatore 10 categorie) è copiato ma non renderizzato.
-2. **Ricerca avanzata non accessibile** — GlobalSearchBar copiato ma non renderizzato.
+### Soluzione proposta
+1. **Mobile-first**: progettare per 375px, poi espandere.
+2. **Touch targets**: min 44×44px per tutti i pulsanti interattivi.
+3. **Swipe gestures**: carosello con swipe nativo (già implementato).
+4. **Modali**: fullscreen su mobile, centered su desktop.
+5. **Globo**: altezza 60vh su mobile, 80vh su desktop.
+6. **Feed**: 1 colonna mobile, 2 tablet, 3 desktop.
 
 ---
 
-## 5. Pubblicazioni, foto e video
+## 8. Metodo di lavoro
 
-### Analizzato nel codice
-- `CreateListingModal.tsx` gestisce creazione/modifica annunci con upload immagini.
-- `ListingDetailModal.tsx` gestisce visualizzazione dettaglio.
-- `HomeFeedView.tsx` gestisce il feed.
-- `VideoChatModal.tsx` gestisce videochat.
-- `VoiceNoteChat.jsx` gestisce note vocali.
+### Cosa fare
+1. Presentare le proposte visuali (questo documento) per ogni schermata.
+2. Per ogni schermata: screenshot attuale (se browser disponibile) + mockup testuale delle modifiche.
+3. Distinguere "verificato nel browser" da "analizzato nel codice".
+4. Non sovrascrivere funzionalità operative.
+5. Mantenere il backup `backup-pre-phase2`.
 
-### Problemi individuati
-1. **Non verificato nel browser** — impossibile confermare anteprime, riproduzione video, tempi di caricamento senza browser.
-2. **Upload immagini:** il codice usa `URL.createObjectURL` o Firebase Storage. Verificare che il bucket sia configurato (`.env` / `firebase-applet-config.json`).
+### Cosa NON fare
+- Non creare concept grafico scollegato dall'app.
+- Non modificare backend, auth, database, servizi AI.
+- Non reintrodurre componenti cosmic esclusi.
+- Non eliminare funzioni esistenti.
 
----
+### Ordine di implementazione consigliato
+1. Header condiviso + CarouselIndicator + FloatingMenu (HOME/navigazione)
+2. Globo 3D: tooltip, highlight, loading state
+3. Immagini fotografiche: marketplace, profili, pubblicità
+4. Impostazioni: cablaggio componenti esistenti
+5. Pubblicazioni: wizard, upload, anteprime
+6. UX: toast, loading, empty states, error boundaries
+7. Responsive: verifica e fix per breakpoint
 
-## 6. Verifica responsive
-
-### Analizzato nel codice
-- Tailwind responsive classes presenti (sm:, md:, lg:, xl:).
-- `InvertedTPages` gestisce viewport e touch.
-- `MapView3DContainer` usa grid responsive.
-- `FloatingMenu` (UI) è presente.
-
-### Problemi potenziali (da verificare nel browser)
-1. **Carosello T inverso su mobile:** la soglia swipe è 200px. Su schermi piccoli potrebbe essere troppo alta.
-2. **Modali fullscreen:** `isFullscreen` prop su Globo3D. Verificare che i modali non escano dal viewport su mobile.
-3. **Tabelle/griglie:** `grid-cols-1 sm:grid-cols-2 xl:grid-cols-3` — su tablet (768px) passa a 2 colonne, OK.
-
----
-
-## 7. Problemi e interventi necessari (ordinati per priorità)
-
-### Priorità 1 — Bloccanti
-1. **Cablaggio componenti copiati:** 66 componenti sono dead code. Almeno 8 (AdBannerSlot, SupplyCompareHub, ProfileWalletModal, LanguageSelectorModal, GlobalSearchBar, EmergencyBeacon, PrivacyGate, LegalShieldAndModeration) vanno cablati per rendere l'app utilizzabile.
-2. **Type errors TS:** `npm run lint` fallisce. Allineare tipi (CommerceShop, HaveWantListing, ReportTargetType, AbuseReportReason) o i componenti.
-
-### Priorità 2 — Maggiori
-3. **Fly-to satellitare non triggerabile:** cablare `focusedSatelliteId` a un selettore.
-4. **geoOk dead code:** portare il guard da unified.
-5. **Impostazioni non accessibili:** LanguageSelectorModal, PrivacyGate, LegalShieldAndModeration non renderizzati.
-6. **Comparatore non accessibile:** SupplyCompareHub non renderizzato.
-7. **Ricerca avanzata non accessibile:** GlobalSearchBar non renderizzato.
-
-### Priorità 3 — Minori
-8. **ScientificSatelliteModal** referenzia asset inesistenti → recuperare o escludere.
-9. **Unificazioni 7 componenti** → merge manuale (diff salvati).
-10. **GeographicMapBridge** → ricostruire se necessario.
-11. **Base44 SDK** → installare quando rete disponibile.
-12. **Cloudflare Worker** → deploy e collegamento.
+### Deliverable
+- Per ogni punto: lista file da modificare, classi Tailwind da aggiungere/cambiare, componenti da cablare.
+- Screenshot prima/dopo (se browser disponibile).
+- Nessun deploy.
 
 ---
 
-## Distinzione verificato vs analizzato
-
-| Verifica | Metodo | Stato |
-|---|---|---|
-| Build (`npm run build`) | CLI | ✅ Passa |
-| Test (`npm test`) | CLI | ⚠️ 4 fallimenti preesistenti |
-| TypeScript lint | CLI | ❌ ~30 errori |
-| Immagini in public/ | CLI (find) | ✅ 63 file, texture OK |
-| Asset cosmic mancanti | CLI (find) | ✅ Confermato mancanti |
-| Globo 3D rendering | Browser | ❌ Non verificato (no browser) |
-| Satelliti orbite/animazioni | Browser | ❌ Non verificato |
-| Responsive layout | Browser | ❌ Non verificato |
-| Flussi utente end-to-end | Browser | ❌ Non verificato |
-| Upload foto/video | Browser | ❌ Non verificato |
-| UX generale | Browser | ❌ Non verificato |
-
-**Conclusione:** la verifica via CLI conferma che il progetto compila e i test preesistenti falliscono allo stesso modo. Le verifiche visive e funzionali nel browser non sono eseguibili in questo ambiente. Si raccomanda di eseguire la verifica manuale su device reali seguendo le fasi 3-7 del piano salvato in `.kilo/plans/1796921657628-ux-visual-verification.md`.Il report è stato generato. Nessuna modifica al codice è stata effettuata. Il backup `backup-pre-phase2` è disponibile.
+**Obiettivo finale:** HAVE2WANT PLUS deve sembrare e funzionare come un'applicazione professionale, fotografica, intuitiva e piacevole, senza perdere le funzionalità esistenti.

@@ -1940,6 +1940,7 @@ export default function App() {
       <AuthProvider>
         <div className="w-screen h-screen h-[100vh] w-[100vw] overflow-hidden bg-black text-white relative selection:bg-[#00ff66]/30 selection:text-[#00ff66] font-sans antialiased">
           <Have2WantPlusMain />
+          <FloatingMenu />
           <Toaster 
             position="top-right" 
             richColors 
