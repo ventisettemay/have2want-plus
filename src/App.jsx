@@ -59,6 +59,17 @@ import {
   ExternalLink
 } from 'lucide-react';
 
+import { InvertedTPages } from '@/components/have2want/InvertedTPages';
+import {
+  PAGE_ORDER,
+  HOME_INDEX,
+  VERTICAL_LEVELS,
+  getPageByIndex,
+  getLevelByIndex,
+} from '@/lib/invertedTNavigation';
+import { ThemeProvider } from '@/lib/ThemeContext';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
+
 /* =========================================================================
    1. MODULO PRIVACY GEOGRAFICA (geoPrivacy)
    =========================================================================
@@ -344,6 +355,10 @@ function Have2WantPlusMain() {
   // Riferimento per test pre-esistenti: verifica modalità URBANO_3D
   const _isUrbano3D = viewMode === 'URBANO_3D';
   const [resetWorldCount, setResetWorldCount] = useState(0);
+
+  // 5. NAVIGAZIONE T INVERSA — 11 pagine orizzontali + 4 livelli verticali
+  const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
+  const [verticalLevel, setVerticalLevel] = useState(0); // 0=HOME, 1=GEOPOLITICO, 2=MAPPA, 3=METEO
 
   // CATEGORIA SELEZIONATA DAL MENU A TENDINA & PAGINA DEDICATA
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -1568,41 +1583,64 @@ function Have2WantPlusMain() {
             />
           </div>
         ) : (
-          <div className="w-full h-full relative">
-            <MapView3DContainer
-              listings={listings}
-              currentProfile={user}
-              filter={activeFilter}
-              searchQuery={searchQuery}
-              viewMode={viewMode}
-              onViewModeChange={setViewMode}
-              onResetFilter={() => {
-                setActiveFilter(null);
-                setSearchQuery('');
-              }}
-              resetWorldTrigger={resetWorldCount}
-              onResetToWorld={handleResetToWorld}
-              focusItalyTrigger={focusItalyCount}
-              selectedCountryId={selectedCountry?.id || null}
-              countrySelectTrigger={countrySelectCount}
-              onSelectCountry={setSelectedCountry}
-              openPiHubTrigger={openPiHubCount}
-              openAdModalTrigger={openAdModalCount}
-              openVoiceChatTrigger={openVoiceChatCount}
-              isDiscreetMode={isDiscreetMode}
-              onToggleDiscreetMode={handleToggleDiscreetMode}
-              proximityPreference={proximityPreference}
-              onProximityPreferenceChange={setProximityPreference}
-              onTriggerHandshake={handleTriggerHandshake}
-              onSelectListing={(item) => {
-                // Selezione listing
-              }}
-              onOpenAdHub={handleOpenAdHub}
-              onOpenTutor={() => setShowTutorModal(true)}
-              activeSatelliteChannel={activeSatelliteChannel}
-              onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-            />
-          </div>
+          <InvertedTPages
+            currentPageIndex={currentPageIndex}
+            verticalLevel={verticalLevel}
+            onPageChange={setCurrentPageIndex}
+            onLevelChange={setVerticalLevel}
+            onGoHome={() => {
+              setCurrentPageIndex(HOME_INDEX);
+              setVerticalLevel(0);
+            }}
+            listings={listings}
+            currentUser={pioneerUser}
+            activeFilter={activeFilter}
+            setActiveFilter={setActiveFilter}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            viewMode={viewMode}
+            setViewMode={setViewMode}
+            resetWorldCount={resetWorldCount}
+            handleResetToWorld={handleResetToWorld}
+            focusItalyCount={focusItalyCount}
+            selectedCountry={selectedCountry}
+            setSelectedCountry={setSelectedCountry}
+            countrySelectCount={countrySelectCount}
+            openPiHubCount={openPiHubCount}
+            openAdModalCount={openAdModalCount}
+            openVoiceChatCount={openVoiceChatCount}
+            isDiscreetMode={isDiscreetMode}
+            handleToggleDiscreetMode={handleToggleDiscreetMode}
+            proximityPreference={proximityPreference}
+            setProximityPreference={setProximityPreference}
+            handleTriggerHandshake={handleTriggerHandshake}
+            handleBuildingSelect={handleTriggerHandshake}
+            handleOpenAdHub={handleOpenAdHub}
+            setShowTutorModal={setShowTutorModal}
+            activeSatelliteChannel={activeSatelliteChannel}
+            setActiveSatelliteChannel={setActiveSatelliteChannel}
+            focusedSatelliteId={null}
+            setFocusedSatelliteId={() => {}}
+            focusSatelliteTrigger={0}
+            setFocusSatelliteTrigger={() => {}}
+            setShowCreateModal={setShowCreateModal}
+            globeAction={null}
+            sponsoredBusinesses={null}
+            creatorPromos={null}
+            activeChat={null}
+            targetCoords={null}
+            handleOpenVoiceChat={() => {}}
+            setSelectedExternalPlace={() => {}}
+            isFullscreenMap={false}
+            handleToggleFullscreen={() => {}}
+            savedCity={savedCity || ''}
+            onSaveCity={onSaveCity}
+            onOpenPiVerification={onOpenPiVerification}
+            onOpenZoneListings={onOpenZoneListings}
+            setShowGuides={setShowGuides}
+            setShowDriveExport={setShowDriveExport}
+            setShowAuthorshipModal={setShowAuthorshipModal}
+          />
         )}
       </main>
 
@@ -1894,21 +1932,23 @@ function Have2WantPlusMain() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <div className="w-screen h-screen h-[100vh] w-[100vw] overflow-hidden bg-black text-white relative selection:bg-[#00ff66]/30 selection:text-[#00ff66] font-sans antialiased">
-        <Have2WantPlusMain />
-        <Toaster 
-          position="top-right" 
-          richColors 
-          closeButton 
-          theme="dark" 
-          duration={5000}
-          toastOptions={{
-            className: '!text-sm sm:!text-[15px] !font-bold !py-3.5 !px-4 !bg-[#070b14] !border-2 !border-[#00ff66]/70 !shadow-[0_10px_30px_rgba(0,0,0,0.9)] !text-white',
-            descriptionClassName: '!text-xs !text-zinc-300',
-          }}
-        />
-      </div>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <div className="w-screen h-screen h-[100vh] w-[100vw] overflow-hidden bg-black text-white relative selection:bg-[#00ff66]/30 selection:text-[#00ff66] font-sans antialiased">
+          <Have2WantPlusMain />
+          <Toaster 
+            position="top-right" 
+            richColors 
+            closeButton 
+            theme="dark" 
+            duration={5000}
+            toastOptions={{
+              className: '!text-sm sm:!text-[15px] !font-bold !py-3.5 !px-4 !bg-[#070b14] !border-2 !border-[#00ff66]/70 !shadow-[0_10px_30px_rgba(0,0,0,0.9)] !text-white',
+              descriptionClassName: '!text-xs !text-zinc-300',
+            }}
+          />
+        </div>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
