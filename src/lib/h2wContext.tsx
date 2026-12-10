@@ -1,11 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
-import {
-  getPioneerRewardsState,
-  subscribeRewardsState,
-  adjustCommunityPoints,
-  addMerchantPiCredit,
-  spendMerchantPiBalance,
-} from "./communityRewardsService";
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from "react";
 
 export interface H2WContextValue {
   h2wPoints: number;
@@ -29,7 +22,6 @@ export interface H2WContextValue {
   getRemainingMonthly: (isExerciser: boolean) => number;
   deductMerchantSubscription: (period: "DAILY" | "WEEKLY" | "MONTHLY" | "DAILY_SCONTO" | "WEEKLY_SCONTO" | "MONTHLY_SCONTO") => boolean;
   addMerchantPiBalance: (amount: number) => void;
-  spendMerchantPi: (amountPi: number, description?: string) => boolean;
 }
 
 const H2WContext = createContext<H2WContextValue | null>(null);
@@ -38,15 +30,19 @@ interface H2WProviderProps {
   children: React.ReactNode;
 }
 
+// Chiavi localStorage
 const STORAGE_KEYS = {
+  POINTS: "h2w_points",
   DAILY: "h2w_daily",
   WEEKLY: "h2w_weekly",
   MONTHLY: "h2w_monthly",
   DAILY_RESET: "h2w_daily_reset_ts",
   WEEKLY_RESET: "h2w_weekly_reset_ts",
   MONTHLY_RESET: "h2w_monthly_reset_ts",
+  MERCHANT_PI_BALANCE: "h2w_merchant_pi_balance",
 } as const;
 
+// Costi punti per tipo annuncio (INVARIATI)
 export const H2W_COST = {
   CHAT: 1,
   TESTO_FOTO: 2,
@@ -54,12 +50,17 @@ export const H2W_COST = {
   ESERCENTE: 6,
 };
 
+// Limiti in PUNTI H2W per esercenti (derivati da tariffe π fisse)
+// Giornaliero: 20 π = 80 punti
+// Settimanale: 120 π = 480 punti
+// Mensile: 475 π = 1900 punti
 export const H2W_LIMITS = {
   DAILY: 80,
   WEEKLY: 480,
   MONTHLY: 1900,
 };
 
+// Tariffe fisse in π per abbonamento esercente (nessun coefficiente traffico)
 export const MERCHANT_SUBSCRIPTION_PI = {
   DAILY: 20,
   WEEKLY: 120,
@@ -69,10 +70,14 @@ export const MERCHANT_SUBSCRIPTION_PI = {
   MONTHLY_SCONTO: 237.5,
 } as const;
 
+// REGOLA FONDAMENTALE: 0.25 π = 1 punto H2W  →  1 π = 4 punti H2W
 export const TEST_MODE = true;
-export const AD_REWARD_POINTS = 1;
-export const AD_REWARD_PI = 0.25;
+export const AD_REWARD_POINTS = 1;        // 1 punto H2W per vista ads
+export const AD_REWARD_PI = 0.25;         // 0.25 π per vista ads
 
+/**
+ * Verifica se è passato un nuovo giorno (mezzanotte locale)
+ */
 function isNewDay(lastResetTs: number): boolean {
   const now = new Date();
   const lastReset = new Date(lastResetTs);
@@ -83,22 +88,29 @@ function isNewDay(lastResetTs: number): boolean {
   );
 }
 
+/**
+ * Verifica se è passata una nuova settimana (lunedì mattina)
+ */
 function isNewWeek(lastResetTs: number): boolean {
   const now = new Date();
   const lastReset = new Date(lastResetTs);
-
+  
+  // Calcola il lunedì di questa settimana
   const getMonday = (d: Date) => {
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    const day = d.getDay(); // 0 = domenica, 1 = lunedì, ...
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // aggiusta per lunedì
     return new Date(d.setDate(diff));
   };
-
+  
   const thisMonday = getMonday(new Date(now));
   const lastMonday = getMonday(new Date(lastReset));
-
+  
   return thisMonday.getTime() > lastMonday.getTime();
 }
 
+/**
+ * Verifica se è passato un nuovo mese (1 del mese)
+ */
 function isNewMonth(lastResetTs: number): boolean {
   const now = new Date();
   const lastReset = new Date(lastResetTs);
@@ -108,17 +120,22 @@ function isNewMonth(lastResetTs: number): boolean {
   );
 }
 
+/**
+ * Ottiene timestamp corrente per reset
+ */
 function getNowTs(): number {
   return Date.now();
 }
 
 export function H2WProvider({ children }: H2WProviderProps) {
-  // Unificato sulla singola fonte di verità communityRewardsService
-  const [h2wPoints, setH2wPoints] = useState<number>(() => getPioneerRewardsState().pointsBalance);
-  const [merchantPiBalance, setMerchantPiBalance] = useState<number>(() => getPioneerRewardsState().merchantPiBalance);
-  const merchantBalanceRef = useRef<number>(merchantPiBalance);
-  merchantBalanceRef.current = merchantPiBalance;
-
+  // Carica valori da localStorage all'inizializzazione
+  const [h2wPoints, setH2wPoints] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      return parseInt(localStorage.getItem(STORAGE_KEYS.POINTS) || "0", 10);
+    }
+    return 0;
+  });
+  
   const [h2wDaily, setH2wDaily] = useState<number>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem(STORAGE_KEYS.DAILY);
@@ -126,6 +143,7 @@ export function H2WProvider({ children }: H2WProviderProps) {
       if (stored && resetTs && !isNewDay(resetTs)) {
         return parseInt(stored, 10);
       }
+      // Reset se è un nuovo giorno
       if (resetTs && isNewDay(resetTs)) {
         localStorage.setItem(STORAGE_KEYS.DAILY, "0");
         localStorage.setItem(STORAGE_KEYS.DAILY_RESET, getNowTs().toString());
@@ -134,7 +152,7 @@ export function H2WProvider({ children }: H2WProviderProps) {
     }
     return 0;
   });
-
+  
   const [h2wWeekly, setH2wWeekly] = useState<number>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem(STORAGE_KEYS.WEEKLY);
@@ -142,6 +160,7 @@ export function H2WProvider({ children }: H2WProviderProps) {
       if (stored && resetTs && !isNewWeek(resetTs)) {
         return parseInt(stored, 10);
       }
+      // Reset se è una nuova settimana
       if (resetTs && isNewWeek(resetTs)) {
         localStorage.setItem(STORAGE_KEYS.WEEKLY, "0");
         localStorage.setItem(STORAGE_KEYS.WEEKLY_RESET, getNowTs().toString());
@@ -150,7 +169,7 @@ export function H2WProvider({ children }: H2WProviderProps) {
     }
     return 0;
   });
-
+  
   const [h2wMonthly, setH2wMonthly] = useState<number>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem(STORAGE_KEYS.MONTHLY);
@@ -158,6 +177,7 @@ export function H2WProvider({ children }: H2WProviderProps) {
       if (stored && resetTs && !isNewMonth(resetTs)) {
         return parseInt(stored, 10);
       }
+      // Reset se è un nuovo mese
       if (resetTs && isNewMonth(resetTs)) {
         localStorage.setItem(STORAGE_KEYS.MONTHLY, "0");
         localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, getNowTs().toString());
@@ -167,21 +187,18 @@ export function H2WProvider({ children }: H2WProviderProps) {
     return 0;
   });
 
-  // Sottoscrizione reattiva alla fonte unica di verità (localStorage + Firestore)
+  // Saldo Pi del commerciante per abbonamenti
+  const [merchantPiBalance, setMerchantPiBalance] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      return parseFloat(localStorage.getItem(STORAGE_KEYS.MERCHANT_PI_BALANCE) || "0");
+    }
+    return 0;
+  });
+
+  // Persistenza su localStorage ad ogni cambiamento
   useEffect(() => {
-    const syncNow = () => {
-      const state = getPioneerRewardsState();
-      setH2wPoints(state.pointsBalance);
-      merchantBalanceRef.current = state.merchantPiBalance;
-      setMerchantPiBalance(state.merchantPiBalance);
-    };
-    syncNow();
-    return subscribeRewardsState((state) => {
-      setH2wPoints(state.pointsBalance);
-      merchantBalanceRef.current = state.merchantPiBalance;
-      setMerchantPiBalance(state.merchantPiBalance);
-    });
-  }, []);
+    localStorage.setItem(STORAGE_KEYS.POINTS, h2wPoints.toString());
+  }, [h2wPoints]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.DAILY, h2wDaily.toString());
@@ -198,38 +215,46 @@ export function H2WProvider({ children }: H2WProviderProps) {
     localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, getNowTs().toString());
   }, [h2wMonthly]);
 
+  // Persistenza saldo Pi commerciante
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.MERCHANT_PI_BALANCE, merchantPiBalance.toFixed(8));
+  }, [merchantPiBalance]);
+
+  // Controlli periodici per reset automatico (ogni minuto)
   useEffect(() => {
     const interval = setInterval(() => {
       const now = getNowTs();
-
+      
+      // Check daily reset
       const dailyResetTs = parseInt(localStorage.getItem(STORAGE_KEYS.DAILY_RESET) || "0", 10);
       if (dailyResetTs && isNewDay(dailyResetTs)) {
         setH2wDaily(0);
         localStorage.setItem(STORAGE_KEYS.DAILY, "0");
         localStorage.setItem(STORAGE_KEYS.DAILY_RESET, now.toString());
       }
-
+      
+      // Check weekly reset
       const weeklyResetTs = parseInt(localStorage.getItem(STORAGE_KEYS.WEEKLY_RESET) || "0", 10);
       if (weeklyResetTs && isNewWeek(weeklyResetTs)) {
         setH2wWeekly(0);
         localStorage.setItem(STORAGE_KEYS.WEEKLY, "0");
         localStorage.setItem(STORAGE_KEYS.WEEKLY_RESET, now.toString());
       }
-
+      
+      // Check monthly reset
       const monthlyResetTs = parseInt(localStorage.getItem(STORAGE_KEYS.MONTHLY_RESET) || "0", 10);
       if (monthlyResetTs && isNewMonth(monthlyResetTs)) {
         setH2wMonthly(0);
         localStorage.setItem(STORAGE_KEYS.MONTHLY, "0");
         localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, now.toString());
       }
-    }, 60000);
-
+    }, 60000); // ogni minuto
+    
     return () => clearInterval(interval);
   }, []);
 
   const addPoints = useCallback((points: number) => {
-    const res = adjustCommunityPoints(points, points >= 0 ? "Accredito punti H2W" : "Utilizzo punti H2W");
-    setH2wPoints(res.newBalance);
+    setH2wPoints((prev) => prev + points);
   }, []);
 
   const incrementDaily = useCallback((points: number) => {
@@ -244,17 +269,19 @@ export function H2WProvider({ children }: H2WProviderProps) {
     setH2wMonthly((prev) => Math.min(prev + points, H2W_LIMITS.MONTHLY));
   }, []);
 
-  const canPublish = useCallback(
-    (isExerciser: boolean, variant: "VOICE_AI" | "PHOTO_TEXT" = "VOICE_AI"): boolean => {
-      if (!isExerciser) return true;
-      const cost = variant === "VOICE_AI" ? H2W_COST.FOTO_VOCE : H2W_COST.TESTO_FOTO;
-      const dailyRemaining = H2W_LIMITS.DAILY - h2wDaily;
-      const weeklyRemaining = H2W_LIMITS.WEEKLY - h2wWeekly;
-      const monthlyRemaining = H2W_LIMITS.MONTHLY - h2wMonthly;
-      return dailyRemaining >= cost && weeklyRemaining >= cost && monthlyRemaining >= cost;
-    },
-    [h2wDaily, h2wWeekly, h2wMonthly]
-  );
+  const canPublish = useCallback((isExerciser: boolean, variant: "VOICE_AI" | "PHOTO_TEXT" = "VOICE_AI"): boolean => {
+    if (!isExerciser) return true; // Utenti normali: nessun limite
+    
+    // Per esercenti: controlla limiti reali
+    const cost = variant === "VOICE_AI" ? H2W_COST.FOTO_VOCE : H2W_COST.TESTO_FOTO;
+    
+    // Verifica se c'è spazio nei limiti
+    const dailyRemaining = H2W_LIMITS.DAILY - h2wDaily;
+    const weeklyRemaining = H2W_LIMITS.WEEKLY - h2wWeekly;
+    const monthlyRemaining = H2W_LIMITS.MONTHLY - h2wMonthly;
+    
+    return dailyRemaining >= cost && weeklyRemaining >= cost && monthlyRemaining >= cost;
+  }, [h2wDaily, h2wWeekly, h2wMonthly]);
 
   const resetDaily = useCallback(() => {
     setH2wDaily(0);
@@ -274,125 +301,97 @@ export function H2WProvider({ children }: H2WProviderProps) {
     localStorage.setItem(STORAGE_KEYS.MONTHLY_RESET, getNowTs().toString());
   }, []);
 
-  // Aggiunge Pi al saldo commerciante in modo sincrono e persistente
+  // Aggiunge Pi al saldo commerciante
   const addMerchantPiBalance = useCallback((amount: number) => {
-    const updated = addMerchantPiCredit(amount);
-    merchantBalanceRef.current = updated;
-    setMerchantPiBalance(updated);
+    setMerchantPiBalance((prev) => prev + amount);
   }, []);
 
-  // Spesa generica dal saldo esercente (vetrine pubblicitarie, quota X, servizi)
-  const spendMerchantPi = useCallback((amountPi: number, description = 'Spesa vetrina esercente') => {
-    const result = spendMerchantPiBalance(amountPi, description);
-    if (!result.success) return false;
-    merchantBalanceRef.current = result.newMerchantBalance;
-    setMerchantPiBalance(result.newMerchantBalance);
-    return true;
+  // Scala la tariffa di abbonamento dal saldo Pi del commerciante
+  // Restituisce true se l'addebito è riuscito, false se saldo insufficiente
+  const deductMerchantSubscription = useCallback((period: "DAILY" | "WEEKLY" | "MONTHLY" | "DAILY_SCONTO" | "WEEKLY_SCONTO" | "MONTHLY_SCONTO"): boolean => {
+    const cost = MERCHANT_SUBSCRIPTION_PI[period];
+    let success = false;
+    setMerchantPiBalance((prev) => {
+      if (prev >= cost) {
+        success = true;
+        return parseFloat((prev - cost).toFixed(8));
+      }
+      return prev;
+    });
+    return success;
   }, []);
 
-  // BUG RISOLTO: Verifica e addebito SINCRONI (zero dipendenza dal batching asincrono di setState)
-  const deductMerchantSubscription = useCallback(
-    (period: "DAILY" | "WEEKLY" | "MONTHLY" | "DAILY_SCONTO" | "WEEKLY_SCONTO" | "MONTHLY_SCONTO"): boolean => {
-      const cost = MERCHANT_SUBSCRIPTION_PI[period];
-      const currentStored = getPioneerRewardsState().merchantPiBalance;
-      const available = Math.max(merchantBalanceRef.current, currentStored);
+  const getRemainingDaily = useCallback((isExerciser: boolean): number => {
+    if (!isExerciser) return Infinity;
+    return Math.max(0, H2W_LIMITS.DAILY - h2wDaily);
+  }, [h2wDaily]);
 
-      if (available < cost) {
-        return false;
-      }
+  const getRemainingWeekly = useCallback((isExerciser: boolean): number => {
+    if (!isExerciser) return Infinity;
+    return Math.max(0, H2W_LIMITS.WEEKLY - h2wWeekly);
+  }, [h2wWeekly]);
 
-      const result = spendMerchantPiBalance(cost, `Abbonamento Esercente (${period})`);
-      if (!result.success) {
-        return false;
-      }
+  const getRemainingMonthly = useCallback((isExerciser: boolean): number => {
+    if (!isExerciser) return Infinity;
+    return Math.max(0, H2W_LIMITS.MONTHLY - h2wMonthly);
+  }, [h2wMonthly]);
 
-      merchantBalanceRef.current = result.newMerchantBalance;
-      setMerchantPiBalance(result.newMerchantBalance);
-      return true;
-    },
-    []
-  );
-
-  const getRemainingDaily = useCallback(
-    (isExerciser: boolean): number => {
-      if (!isExerciser) return Infinity;
-      return Math.max(0, H2W_LIMITS.DAILY - h2wDaily);
-    },
-    [h2wDaily]
-  );
-
-  const getRemainingWeekly = useCallback(
-    (isExerciser: boolean): number => {
-      if (!isExerciser) return Infinity;
-      return Math.max(0, H2W_LIMITS.WEEKLY - h2wWeekly);
-    },
-    [h2wWeekly]
-  );
-
-  const getRemainingMonthly = useCallback(
-    (isExerciser: boolean): number => {
-      if (!isExerciser) return Infinity;
-      return Math.max(0, H2W_LIMITS.MONTHLY - h2wMonthly);
-    },
-    [h2wMonthly]
-  );
-
+  // Valori computed per l'UI
   const dailyUsed = h2wDaily;
   const weeklyUsed = h2wWeekly;
   const monthlyUsed = h2wMonthly;
 
-  const value = useMemo(
-    () => ({
-      h2wPoints,
-      h2wDaily,
-      h2wWeekly,
-      h2wMonthly,
-      dailyUsed,
-      weeklyUsed,
-      monthlyUsed,
-      merchantPiBalance,
-      addPoints,
-      incrementDaily,
-      incrementWeekly,
-      incrementMonthly,
-      canPublish,
-      resetDaily,
-      resetWeekly,
-      resetMonthly,
-      getRemainingDaily,
-      getRemainingWeekly,
-      getRemainingMonthly,
-      deductMerchantSubscription,
-      addMerchantPiBalance,
-      spendMerchantPi,
-    }),
-    [
-      h2wPoints,
-      h2wDaily,
-      h2wWeekly,
-      h2wMonthly,
-      dailyUsed,
-      weeklyUsed,
-      monthlyUsed,
-      merchantPiBalance,
-      addPoints,
-      incrementDaily,
-      incrementWeekly,
-      incrementMonthly,
-      canPublish,
-      resetDaily,
-      resetWeekly,
-      resetMonthly,
-      getRemainingDaily,
-      getRemainingWeekly,
-      getRemainingMonthly,
-      deductMerchantSubscription,
-      addMerchantPiBalance,
-      spendMerchantPi,
-    ]
-  );
+  const value = useMemo(() => ({
+    h2wPoints,
+    h2wDaily,
+    h2wWeekly,
+    h2wMonthly,
+    dailyUsed,
+    weeklyUsed,
+    monthlyUsed,
+    merchantPiBalance,
+    addPoints,
+    incrementDaily,
+    incrementWeekly,
+    incrementMonthly,
+    canPublish,
+    resetDaily,
+    resetWeekly,
+    resetMonthly,
+    getRemainingDaily,
+    getRemainingWeekly,
+    getRemainingMonthly,
+    deductMerchantSubscription,
+    addMerchantPiBalance,
+  }), [
+    h2wPoints,
+    h2wDaily,
+    h2wWeekly,
+    h2wMonthly,
+    dailyUsed,
+    weeklyUsed,
+    monthlyUsed,
+    merchantPiBalance,
+    addPoints,
+    incrementDaily,
+    incrementWeekly,
+    incrementMonthly,
+    canPublish,
+    resetDaily,
+    resetWeekly,
+    resetMonthly,
+    getRemainingDaily,
+    getRemainingWeekly,
+    getRemainingMonthly,
+    deductMerchantSubscription,
+    addMerchantPiBalance,
+  ]);
 
-  return <H2WContext.Provider value={value}>{children}</H2WContext.Provider>;
+  return (
+    <H2WContext.Provider value={value}>
+      {children}
+    </H2WContext.Provider>
+  );
 }
 
 export function useH2W() {
@@ -402,3 +401,5 @@ export function useH2W() {
   }
   return context;
 }
+
+export type { H2WContextValue };

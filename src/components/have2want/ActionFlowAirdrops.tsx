@@ -124,7 +124,7 @@ export const ActionFlowAirdrops: React.FC = () => {
             <img src={c.image} alt={c.name} className="w-14 h-14 rounded-xl object-cover" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-black text-white truncate">{c.name}</div>
+                <span className="text-[11px] font-black text-white truncate">{c.name}</span>
                 <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   VERIFICATA
                 </span>

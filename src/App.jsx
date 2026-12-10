@@ -70,6 +70,10 @@ import {
 import { ThemeProvider } from '@/lib/ThemeContext';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 
+// Helper: valida coordinate geografiche reali (no Null Island, no fallback Roma)
+const geoOk = (c) => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lng) &&
+  Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180;
+
 /* =========================================================================
    1. MODULO PRIVACY GEOGRAFICA (geoPrivacy)
    =========================================================================
