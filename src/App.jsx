@@ -616,7 +616,14 @@ function Have2WantPlusMain() {
   };
 
   // Selettore Territoriale / Nazione: impostato a null di default (Mondo intero pulito all'avvio)
-  const [selectedCountry, setSelectedCountry] = useState(null);
+  const [selectedCountry, setSelectedCountry] = useState(() => {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('h2w_selected_country') : null;
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [userPosition, setUserPosition] = useState(null);
   const [savedCity, setSavedCity] = useState('');
   const onSaveCity = (city) => setSavedCity(city);
@@ -669,6 +676,17 @@ function Have2WantPlusMain() {
     if (viewMode !== 'GLOBO') setViewMode('GLOBO');
     setResetWorldCount((prev) => prev + 1);
     toast.info('🌍 Vista Macro Globale (Tutto il Mondo)');
+  };
+
+  const handleSelectCountry = (country) => {
+    setSelectedCountry(country || null);
+    setCountrySelectCount((prev) => prev + 1);
+    if (viewMode !== 'GLOBO') setViewMode('GLOBO');
+    try {
+      if (country) localStorage.setItem('h2w_selected_country', JSON.stringify(country));
+      else localStorage.removeItem('h2w_selected_country');
+    } catch {}
+    if (country && country.name) toast.success((country.flag ? country.flag + " " : "") + country.name);
   };
 
   // Centratura istantanea su Italia e le sue 20 Regioni ("🇮🇹 ITALIA")
