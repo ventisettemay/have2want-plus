@@ -156,14 +156,6 @@ export default function Globo3D({
     };
   }, [userPosition]);
 
-  // Nascondi PIN quando un satellite è attivo (tap satellite = fly-to, nasconde PIN)
-  useEffect(() => {
-    const group = nationalMarkersGroupRef.current;
-    if (group) {
-      group.visible = !activeChannel;
-    }
-  }, [activeChannel]);
-
   // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
   const [isMacroZoom, setIsMacroZoom] = useState(true);
   const isMacroRef = useRef(true);
