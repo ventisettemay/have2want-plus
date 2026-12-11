@@ -157,3 +157,6 @@ export async function fetchWithFallback(primaryUrl: string, fallbackUrl?: string
   }
   return null;
 }
+
+// Durata predefinita annunci (giorni) - centralizzata
+export const DEFAULT_LISTING_EXPIRY_DAYS = 30;

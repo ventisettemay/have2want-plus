@@ -29,6 +29,7 @@ import {
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
+import { DEFAULT_LISTING_EXPIRY_DAYS } from "@/lib/listingExpiryConfig";
 import { ListingExpiryManager } from "./ListingExpiryManager";
 import { publishProductApi } from "../lib/testnetEngine";
 import { spendPoints, awardPoints } from "../lib/communityRewardsService";
@@ -805,7 +806,9 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   );
 };
 
-// Cablaggio ListingExpiryManager (scadenza 15 giorni)
+// Cablaggio ListingExpiryManager (scadenza 30 giorni)
 // eslint-disable-next-line no-unused-vars
 const _ListingExpiryManager = ListingExpiryManager;
+
+const _DEFAULT_LISTING_EXPIRY_DAYS = DEFAULT_LISTING_EXPIRY_DAYS;
 export default CreateListingModal;
