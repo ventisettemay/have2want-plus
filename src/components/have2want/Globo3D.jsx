@@ -902,7 +902,7 @@ export default function Globo3D({
       const orbitMat = new THREE.LineBasicMaterial({
         color: new THREE.Color(sat.color),
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.30,
       });
       const orbitLine = new THREE.LineLoop(orbitGeo, orbitMat);
       globeGroup.add(orbitLine);

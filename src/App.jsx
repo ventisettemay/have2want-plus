@@ -22,6 +22,7 @@ import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
+import { findNearestCountry } from '@/lib/worldAtlas';
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
@@ -583,6 +584,31 @@ function Have2WantPlusMain() {
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [countrySelectCount, setCountrySelectCount] = useState(0);
+
+  // Rilevamento automatico del Paese dell'utente via geolocalizzazione GPS
+  useEffect(() => {
+    if (selectedCountry) return; // già impostato
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        try {
+          const country = findNearestCountry(pos.coords.latitude, pos.coords.longitude);
+          if (country) {
+            setSelectedCountry(country);
+            setCountrySelectCount((prev) => prev + 1);
+            if (viewMode !== 'GLOBO') setViewMode('GLOBO');
+            toast.success(`${country.flag || '🌍'} Posizione rilevata: ${country.name}`);
+          }
+        } catch (e) {
+          console.warn('Geolocalizzazione: errore rilevamento paese', e);
+        }
+      },
+      (err) => {
+        console.warn('Geolocalizzazione non disponibile:', err?.message);
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  }, []);
 
   const handleSelectCountry = (country) => {
     setSelectedCountry(country);
