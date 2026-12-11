@@ -1,3 +1,4 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import {
   PhoneCall,
@@ -10,11 +11,8 @@ import {
   ChevronRight,
   Globe2,
   Lock,
-  Smartphone,
-  MapPin,
-  Send,
+  AlertTriangle
 } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   WORLD_EMERGENCY_SERVICES,
   CountryEmergencyNumbers,
@@ -25,12 +23,18 @@ interface WorldEmergencyModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultCountryCode?: string;
+  /** Allerte meteo inoltrate dal LiveWeatherModal (canale EMERGENCY / Soccorso) */
+  weatherAlerts?: Array<{ label?: string; level?: string; icon?: string; desc?: string; coords?: { lat: number; lng: number }; place?: string; countryName?: string }>;
+  /** Modalità inline: rende senza fixed inset-0, per paginazione fluida su sfondo LED */
+  inline?: boolean;
 }
 
 export default function WorldEmergencyModal({
   isOpen,
   onClose,
-  defaultCountryCode = 'GLOBAL'
+  defaultCountryCode = 'GLOBAL',
+  weatherAlerts = [],
+  inline = false
 }: WorldEmergencyModalProps) {
   const resolveCode = (raw?: string) => {
     const upper = String(raw || '').trim().toUpperCase();
@@ -38,52 +42,6 @@ export default function WorldEmergencyModal({
   };
 
   const [selectedCountryCode, setSelectedCountryCode] = useState(() => resolveCode(defaultCountryCode));
-  const [gpsPosition, setGpsPosition] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
-  const [gpsLoading, setGpsLoading] = useState(false);
-  const [gpsError, setGpsError] = useState<string | null>(null);
-
-  const getEmergencyGps = () => {
-    if (!navigator.geolocation) {
-      setGpsError('Geolocalizzazione non supportata da questo browser/dispositivo');
-      return;
-    }
-    setGpsLoading(true);
-    setGpsError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGpsPosition({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Math.round(pos.coords.accuracy),
-        });
-        setGpsLoading(false);
-      },
-      (err) => {
-        setGpsError(err.message === 'User denied geolocation'
-          ? 'Permesso posizione negato dall\'utente'
-          : 'Impossibile ottenere la posizione GPS');
-        setGpsLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  };
-
-  const shareGpsLink = () => {
-    if (!gpsPosition) return;
-    const { lat, lng } = gpsPosition;
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-    if (navigator.share) {
-      navigator.share({
-        title: 'Posizione di Emergenza',
-        text: `La mia posizione di emergenza: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
-        url: mapsUrl,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(mapsUrl).then(() => {
-        toast.success('Link posizione copiato negli appunti');
-      });
-    }
-  };
 
   useEffect(() => {
     if (isOpen) {
@@ -101,7 +59,7 @@ export default function WorldEmergencyModal({
   const emergencyEntries = Object.entries(WORLD_EMERGENCY_SERVICES);
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in font-sans">
+    <div className={inline ? "w-full animate-fade-in font-sans" : "fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in font-sans"}>
       <div className="w-full max-w-lg bg-slate-900 border border-red-500/30 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header con selettore nazione */}
         <div className="p-5 bg-gradient-to-r from-red-950/80 via-slate-900 to-slate-900 border-b border-red-500/20 flex items-center justify-between">
@@ -125,6 +83,32 @@ export default function WorldEmergencyModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Allerte Meteo inoltrate dal canale Meteo (EMERGENCY / Soccorso) */}
+        {weatherAlerts.length > 0 && (
+          <div className="px-5 py-3 bg-red-950/30 border-b border-red-500/30 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-red-300">
+              <AlertTriangle className="w-4 h-4" /> Allerte Meteo Attive
+            </div>
+            {weatherAlerts.map((alert, idx) => (
+              <div key={idx} className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{alert.icon || '⚠️'}</span>
+                  <span className="text-xs font-bold text-red-200">{alert.label || 'Allerta'}</span>
+                  {alert.level && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-500/30 text-red-100 border border-red-500/50">{alert.level}</span>
+                  )}
+                </div>
+                {alert.desc && <p className="text-[11px] text-red-100/90 mt-1 leading-snug">{alert.desc}</p>}
+                {(alert.place || alert.coords) && (
+                  <p className="text-[10px] text-red-300/80 mt-1 font-mono">
+                    {alert.place || alert.countryName || 'Area'}: {alert.coords?.lat?.toFixed(4)}, {alert.coords?.lng?.toFixed(4)}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Selettore Nazione (36+ Paesi + Standard Internazionale 112) */}
         <div className="px-5 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between gap-3">
@@ -267,50 +251,6 @@ export default function WorldEmergencyModal({
               <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
             </a>
           </div>
-        </div>
-
-        {/* CONDIVIDI POSIZIONE GPS DI EMERGENZA */}
-        <div className="mt-4 p-4 rounded-2xl bg-red-950/40 border border-red-500/30 space-y-3">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-red-400" />
-            <h4 className="font-black text-sm text-red-200">Condividi Posizione GPS di Emergenza</h4>
-          </div>
-          <p className="text-[11px] text-red-200/70 leading-relaxed">
-            Invia le tue coordinate esatte a contatti di fiducia o servizi di soccorso. Nessun dato salvato.
-          </p>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={getEmergencyGps}
-              disabled={gpsLoading}
-              className={`flex-1 sm:flex-auto px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${gpsLoading ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed' : 'bg-red-600 hover:bg-red-500 text-white border border-red-500/40'}`}
-            >
-              {gpsLoading ? <MapPin className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
-              <span>{gpsLoading ? 'Ricerca...' : 'Ottieni Posizione GPS'}</span>
-            </button>
-            {gpsPosition && (
-              <button
-                type="button"
-                onClick={shareGpsLink}
-                className="px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Condividi Link</span>
-              </button>
-            )}
-          </div>
-          {gpsPosition && (
-            <div className="p-3 rounded-xl bg-red-900/40 border border-red-500/30 text-xs text-red-100 flex items-center gap-2">
-              <span className="font-mono text-red-300">{gpsPosition.lat.toFixed(6)}, {gpsPosition.lng.toFixed(6)}</span>
-              <span className="text-red-200/60">• precisione ±{gpsPosition.accuracy}m</span>
-            </div>
-          )}
-          {gpsError && (
-            <div className="p-2.5 rounded-xl bg-red-900/20 border border-red-500/30 text-[11px] text-red-300/80 flex items-center gap-2">
-              <span className="w-3.5 h-3.5 text-red-400">⚠️</span>
-              <span>{gpsError}</span>
-            </div>
-          )}
         </div>
 
         {/* Footer Privacy */}

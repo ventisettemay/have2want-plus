@@ -401,5 +401,3 @@ export function useH2W() {
   }
   return context;
 }
-
-export type { H2WContextValue };

@@ -1,11 +1,12 @@
 let base44 = null;
 try {
-  const mod = await import('@base44/sdk');
-  base44 = mod.createClient({
+  const moduleName = '@base44/sdk';
+  const mod = await import(moduleName);
+  base44 = (mod.default || mod).createClient({
     apiKey: "H2W-PROD-KEY-2026",
     environment: "production"
   });
 } catch (e) {
-  console.warn('[Base44] SDK non disponibile, funzioni Base44 disabilitate:', e?.message);
+  console.warn('[Base44] SDK non disponibile:', e?.message);
 }
 export { base44 };

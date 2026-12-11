@@ -158,6 +158,9 @@ export interface HaveWantListing {
   intent: InteractionIntent; // VENDO, BARATTO_SCAMBIO, ACQUISTO_CERCO
   title: string;
   description: string;
+  mode?: string;
+  have_description?: string;
+  want_description?: string;
   category: RealCategoryKey;
   subcategory: RealSubcategoryKey;
   piPrice?: number; // Price in Pi Coin
@@ -248,6 +251,7 @@ export interface CommerceShop {
   type: "bottega_artigiana" | "bazar_usato" | "emporio_bio" | "ciclofficina" | "libreria_saperi" | "servizi_consulenza" | "pescheria" | "gelateria" | "supermercato";
   description: string;
   acceptsPi: boolean;
+  acceptsEuro?: boolean;
   acceptsBarter: boolean;
   barterConditions?: string;
   isKYCVerified: boolean;
@@ -395,7 +399,7 @@ export interface LegalShieldAgreement {
 // Base44 BaaS Schemas & Re-exports
 export type ProfileCategory = "CITADINO_PRIVATO" | "PROFESSIONISTA_SOCIALE" | "AZIENDA_STABILE";
 export type ListingVisibilityLevel = "STANDARD" | "PREMIUM_ILLUMINATO" | "OFF_SPENTO";
-export type ReportTargetType = "listing" | "user";
+export type ReportTargetType = "listing" | "user" | "shop" | "specialist" | "chat_user";
 
 export interface Base44Profile {
   id: string;
@@ -443,7 +447,12 @@ export type AbuseReportReason =
   | "categoria_illegale_proibita"
   | "molestie_comportamento_inappropriato"
   | "merce_contraffatta_non_conforme"
-  | "abuso_consulenza_specialistica";
+  | "abuso_consulenza_specialistica"
+  | "spam"
+  | "fake_listing"
+  | "offensive"
+  | "scam"
+  | "other";
 
 export interface AbuseReportPayload {
   id: string;
@@ -451,6 +460,7 @@ export interface AbuseReportPayload {
   targetUsername: string;
   targetType: ReportTargetType; // strictly enum ['listing', 'user']
   targetId: string;
+  listingId?: string;
   targetTitle?: string;
   reason: AbuseReportReason;
   reasonLabel: string;

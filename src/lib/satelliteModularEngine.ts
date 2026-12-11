@@ -14,7 +14,15 @@ export type SatelliteId =
   | 'ACTIONFLOW_SAT'
   | 'EXTERNAL_MARKET_SAT'
   | 'CREATOR_ADS_SAT'
-  | 'PUBLISH_STORE_SAT';
+  | 'PUBLISH_STORE_SAT'
+  | 'STREET_360_SAT'
+  | 'COMMUNITY_RESCUE_SAT'
+  | 'BUSINESS_ADS_SAT'
+  | 'RADAR_SAT'
+  | 'RADAR'
+  | 'WEBCAM'
+  | 'METEO_ROUTE'
+  | 'MAP';
 
 export type PresetType =
   | 'ACCENDI_TUTTI'
@@ -31,7 +39,7 @@ export interface SatelliteConfig {
   id: SatelliteId;
   name: string;
   codeName: string;
-  category: 'TERRITORIO' | 'METEO' | 'MERCATI' | 'COMUNICAZIONE' | 'COMUNITA';
+  category: 'TERRITORIO' | 'METEO' | 'MERCATI' | 'COMUNICAZIONE' | 'COMUNITA' | 'CREATOR' | 'AZIONE';
   icon: string;
   color: string;
   foilColor: number; // Colore lamina termica (oro 0xd4af37, argento 0xe2e8f0, titanio 0x64748b)
@@ -474,7 +482,7 @@ class SatelliteModularEngine {
 export const satelliteEngine = new SatelliteModularEngine();
 
 // Mappatura satellite -> canale territoriale (per integrazione con moduli AI Studio)
-export const SATELLITE_TO_CHANNEL: Record<SatelliteId, string> = {
+export const SATELLITE_TO_CHANNEL: Record<string, string> = {
   MAP_SAT: 'MAP',
   METEO_SAT: 'WEATHER',
   KM0_SAT: 'KMZERO',
@@ -486,10 +494,18 @@ export const SATELLITE_TO_CHANNEL: Record<SatelliteId, string> = {
   EXTERNAL_MARKET_SAT: 'EXTERNAL',
   CREATOR_ADS_SAT: 'CREATOR_ADS',
   PUBLISH_STORE_SAT: 'PUBLISH_STORE',
+  STREET_360_SAT: 'STRADARIO',
+  COMMUNITY_RESCUE_SAT: 'COMUNITA',
+  BUSINESS_ADS_SAT: 'BUSINESS_ADS',
+  RADAR_SAT: 'RADAR',
+  RADAR: 'RADAR',
+  WEBCAM: 'WEBCAM',
+  METEO_ROUTE: 'METEO_ROUTE',
+  MAP: 'MAP',
 };
 
 // Mappatura satellite -> componente React target
-export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
+export const SATELLITE_TO_COMPONENT: Record<string, string> = {
   MAP_SAT: 'MapView3DContainer',
   METEO_SAT: 'LiveWeatherModal',
   KM0_SAT: 'VetrinaKmZero',
@@ -501,6 +517,14 @@ export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
   EXTERNAL_MARKET_SAT: 'ExternalListings',
   CREATOR_ADS_SAT: 'BusinessSponsorModal',
   PUBLISH_STORE_SAT: 'MerchantDetailModal',
+  STREET_360_SAT: 'StreetView360Modal',
+  COMMUNITY_RESCUE_SAT: 'WorldEmergencyModal',
+  BUSINESS_ADS_SAT: 'BusinessSponsorModal',
+  RADAR_SAT: 'OrbitalSatellitesHub',
+  RADAR: 'OrbitalSatellitesHub',
+  WEBCAM: 'LiveWebcamsModal',
+  METEO_ROUTE: 'MeteoNavigazioneModal',
+  MAP: 'MapView3DContainer',
 };
 
 // Mappatura canale -> colore (per UI globo e indicatori)

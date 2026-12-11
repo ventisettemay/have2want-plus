@@ -94,7 +94,6 @@ const SoccorsoPage = ({
         isOpen={true}
         onClose={() => navigateToPage?.(HOME_INDEX)}
         defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
-        inline={true}
       />
     </div>
   </div>
@@ -114,7 +113,7 @@ const VetrinaPinPage = ({
     <PageHeader icon={MapPin} title="Vetrina PIN" subtitle="Visualizzazione Pubblicità & PIN Globo" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
-        <AdBannerSlot />
+        <AdBannerSlot placement="inline" />
         <TerritorialAdBanner
           onOpenRewardsHub={() => {}}
           variant="feed_inline"
@@ -150,9 +149,6 @@ const PubblicitaPage = ({
           isOpen={true}
           onClose={() => navigateToPage?.(HOME_INDEX)}
           currentUserId={currentUser?.id}
-          sponsoredBusinesses={sponsoredBusinesses}
-          userCoords={targetCoords ? { lat: targetCoords.lat, lng: targetCoords.lng } : (selectedCountry ? { lat: selectedCountry.lat, lng: selectedCountry.lng } : null)}
-          inline={true}
         />
         <div className="pt-4">
           <BusinessSponsorModal
@@ -166,7 +162,6 @@ const PubblicitaPage = ({
               region: selectedCountry?.name || '',
               countryCode: selectedCountry?.code || '',
             }}
-            inline={true}
           />
         </div>
       </div>
@@ -194,10 +189,6 @@ const DefiancePage = ({
     <DefiancePulseHub
       isOpen={true}
       onClose={() => navigateToPage?.(HOME_INDEX)}
-      currentUser={{ id: currentUser?.id || 'current_user', name: currentUser?.name }}
-      onPublishPromo={() => {}}
-      sponsoredBusinesses={sponsoredBusinesses}
-      inline={true}
     />
     <VideoCreatorPlaceholder />
   </div>
@@ -237,8 +228,6 @@ const ChatPage = ({
         isOpen={active}
         onClose={() => {}}
         recipientName={activeChat?.participantName}
-        chatId={activeChat?.chatId}
-        participantUid={activeChat?.participantUid}
       />
     </div>
   </div>
@@ -275,7 +264,7 @@ const MarketplacePage = ({
   sponsoredBusinesses?: any[];
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-purple-50 dark:bg-purple-950/20">
-    <PageHeader icon={ShoppingBag} title="Marketplace Interno" subtitle="Merce comune, baratto, lavoro, punti sicuri, filtro prossimità" color="purple" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={ShoppingBag} title="Marketplace Interno" subtitle="Merce comune, baratto, lavoro, punti sicuri, filtro prossimità" color="purple" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="flex flex-wrap gap-2 mb-4">
@@ -293,15 +282,9 @@ const MarketplacePage = ({
             </button>
           ))}
         </div>
-        <GlobalSearchBar onSearch={(q) => {}} onFilterChange={() => {}} />
+        <GlobalSearchBar shops={[]} listings={listings || []} onFlyToTarget={() => {}} />
         <GlobalMarketplaceView
-          listings={listings}
-          currentProfile={currentUser}
-          filter={activeFilter}
-          searchQuery={searchQuery}
-          onResetFilter={() => {}}
-          isDiscreetMode={isDiscreetMode}
-          onToggleDiscreetMode={handleToggleDiscreetMode}
+          currentUser={currentUser}
         />
       </div>
     </div>
@@ -366,7 +349,7 @@ const MarketEsterniPage = ({
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
         <div className="max-w-5xl mx-auto">
-          <ExternalListings countryCode={countryCode} channel={channel} />
+          <ExternalListings country={countryCode} query="" />
         </div>
       </div>
     </div>
@@ -392,16 +375,10 @@ const Km0Page = ({
   sponsoredBusinesses?: any[];
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
-    <PageHeader icon={TreePine} title="Km 0" subtitle="Agricoltura, macelleria, ittico e produttori locali a filiera corta" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={TreePine} title="Km 0" subtitle="Agricoltura, macelleria, ittico e produttori locali a filiera corta" color="emerald" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <VetrinaKmZero
-        listings={listings}
-        currentProfile={currentUser}
-        filter={activeFilter}
-        searchQuery={searchQuery}
-        onResetFilter={() => {}}
-        isDiscreetMode={isDiscreetMode}
-        onToggleDiscreetMode={handleToggleDiscreetMode}
+        currentUser={currentUser}
       />
     </div>
   </div>
@@ -414,7 +391,7 @@ const ActionFlowPage = ({
   sponsoredBusinesses?: any[];
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-violet-50 dark:bg-violet-950/20">
-    <PageHeader icon={Gamepad2} title="ActionFlow Hub" subtitle="Campagne ufficiali verificate" color="purple" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={Gamepad2} title="ActionFlow Hub" subtitle="Campagne ufficiali verificate" color="purple" />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto">
         <ActionFlowHubModal isOpen={true} onClose={() => {}} />
@@ -454,13 +431,12 @@ const ProfiloPage = ({
         <PioneerRewardsHubModal
           isOpen={true}
           onClose={() => navigateToPage?.(HOME_INDEX)}
-          inline={true}
         />
         <div className="space-y-3">
           <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
-          <PrivacyGate isOpen={true} onClose={() => {}} inline={true} />
-          <LegalShieldAndModeration isOpen={true} onClose={() => {}} inline={true} />
-          <ProfileWalletModal isOpen={true} onClose={() => {}} inline={true} />
+          <PrivacyGate isOpen={true} onAccept={() => {}} />
+          <LegalShieldAndModeration currentUser={currentUser || {}} isAgreementAccepted={true} onAcceptAgreement={() => {}} />
+          <ProfileWalletModal isOpen={true} onClose={() => {}} savedCity="" onSaveCity={() => {}} onOpenPiVerification={() => {}} />
         </div>
         <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
@@ -565,7 +541,6 @@ const HomeGloboPage = ({
 }) => (
   <div className="flex-1 min-h-0 w-full relative">
     <MapView3DContainer
-      hideOverlayBars={true}
       listings={listings}
       currentProfile={currentUser}
       filter={activeFilter}
@@ -592,8 +567,6 @@ const HomeGloboPage = ({
       onOpenTutor={() => setShowTutorModal(true)}
       activeSatelliteChannel={activeSatelliteChannel}
       onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-      focusedSatelliteId={focusedSatelliteId}
-      focusSatelliteTrigger={focusSatelliteTrigger}
     />
   </div>
 );
@@ -652,10 +625,10 @@ const MappaLevel = ({
   sponsoredBusinesses?: any[];
   creatorPromos?: any[];
   goVerticalDown: () => void;
-  onLocationChange: (p: any) => void;
+  onLocationChange?: (p?: any) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-cyan-50 dark:bg-cyan-950/20">
-    <PageHeader icon={Map} title="Mappa 3D" subtitle="GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam" color="sky" onBack={onBack} />
+    <PageHeader icon={Map} title="Mappa 3D" subtitle="GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam" color="sky" onBack={goVerticalDown} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <Urbano3D
         centroLat={targetCoords?.lat ?? selectedCountry?.lat}
@@ -666,7 +639,6 @@ const MappaLevel = ({
         countryName={selectedCountry?.name || 'Territorio'}
         isFullscreen={isFullscreenMap}
         onToggleFullscreen={handleToggleFullscreen}
-        activeChannel={activeSatelliteChannel}
         placeData={selectedCountry ? {
           name: selectedCountry.capital || selectedCountry.name,
           displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
@@ -690,9 +662,9 @@ const MappaLevel = ({
         selectedListing={null}
         onBackToGlobe={() => { goVerticalDown(); }}
         sponsoredBusinesses={sponsoredBusinesses}
-        creatorPromos={creatorPromos}
+        onHandshake={() => {}}
         onOpenVoiceChat={handleOpenVoiceChat}
-        onSelectExternalPlace={setSelectedExternalPlace}
+        onSelectExternalPlace={setSelectedExternalPlace as any}
       />
     </div>
   </div>
@@ -719,7 +691,9 @@ const MeteoLevel = ({
           <p className="text-sky-700 dark:text-sky-300">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale.</p>
         </div>
         <LiveWeatherModal
-          inline
+          isOpen={true}
+          onClose={() => {}}
+          weather={null}
           place={selectedCountry ? {
             name: selectedCountry.name,
             countryName: selectedCountry.name,
@@ -735,6 +709,7 @@ const MeteoLevel = ({
           } : null)}
           country={selectedCountry || null}
           weatherEffectsEnabled={true}
+          onToggleWeatherEffects={() => {}}
         />
       </div>
     </div>

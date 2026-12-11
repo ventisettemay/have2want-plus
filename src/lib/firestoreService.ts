@@ -12,7 +12,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { HaveWantListing } from '../types';
+import { HaveWantListing, ReportTargetType } from '../types';
 
 const LISTINGS_COLLECTION = 'listings';
 const SHOPS_COLLECTION = 'shops';
@@ -494,7 +494,7 @@ export function subscribeToCloudGuides(onUpdate: (guides: any[]) => void): () =>
 export async function submitAbuseReportToCloud(report: {
   targetId: string;
   listingId?: string;
-  targetType: 'listing' | 'shop' | 'user';
+  targetType: ReportTargetType;
   reason: string;
   details?: string;
 }): Promise<boolean> {

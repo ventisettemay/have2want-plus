@@ -1,6 +1,6 @@
+// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { submitHandshakeProposalToCloud, updateListingInCloud } from '@/lib/firestoreService';
-import { awardPoints } from '@/lib/communityRewardsService';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,7 @@ import { CheckCircle2, Lock, Sparkles, MapPin, Handshake, ChevronDown, ChevronUp
 import { getListingOriginBadge } from '@/lib/listingOrigin';
 
 /**
- * Consegna & Ritiro a Mano
+ * CONFERMA DI ACQUISTO
  * Azione semplice e umana tra due persone che si incontrano di persona.
  * Con un solo tocco: "Ho ritirato l'oggetto (Tutto a posto)".
  * Codice di sicurezza numerico solo facoltativo.
@@ -34,7 +34,7 @@ export default function StrettaDiMano({
 
   const handleConfirmExchange = async () => {
     if (expectedPin) {
-      if (pinInput.trim() !== expectedPin) {
+      if (pinInput?.trim() !== expectedPin) {
         toast.error('Codice PIN obbligatorio errato o mancante. Richiedi il codice esatto all\'altra parte.');
         setShowOptionalPin(true);
         return;
@@ -51,19 +51,19 @@ export default function StrettaDiMano({
             handshake_timestamp: new Date().toISOString(),
           });
           if (!updated) {
-            toast.error('Impossibile completare la stretta di mano su Firestore. Verifica l\'autenticazione Pi/Firebase.');
+            toast.error('Impossibile completare la Conferma di Acquisto su Firestore. Verifica l\'autenticazione Pi/Firebase.');
             return;
           }
         } else {
           if (!currentUid) {
-            toast.error('Accedi prima con Pi Network per avviare la stretta di mano a due parti.');
+            toast.error('Accedi prima con Pi Network per avviare la Conferma di Acquisto a due parti.');
             return;
           }
           const propRes = await submitHandshakeProposalToCloud(listing.id, {
             listingId: listing.id,
             ownerUid: listing.ownerUid,
             buyerUsername: requesterName,
-            note: 'Proposta stretta di mano inviata dal ritirante',
+            note: 'Proposta Conferma di Acquisto inviata dal ritirante',
             status: 'pending',
           });
           if (!propRes.ok) {
@@ -82,17 +82,10 @@ export default function StrettaDiMano({
         }
       }
 
-      const rewardRes = awardPoints(
-        'REAL_EXCHANGE_CONCLUDED',
-        `Stretta di mano conclusa: "${listing?.title || 'Scambio locale'}"`
-      );
-
       setIsConfirmed(true);
 
-      toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Stretta di Mano registrata!', {
-        description: rewardRes.success
-          ? `Grazie! +${rewardRes.pointsEarned} punti comunitari accreditati sul saldo unificato.`
-          : 'Operazione registrata su Have2Want.',
+      toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Conferma di Acquisto completata!' : 'Richiesta di Conferma di Acquisto registrata!', {
+        description: 'Operazione registrata su Have2Want.',
         duration: 4000,
       });
 
@@ -120,10 +113,10 @@ export default function StrettaDiMano({
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-xs font-bold uppercase tracking-wider mb-2">
             <Check className="w-3.5 h-3.5 text-emerald-400" />
-            Ritiro Completato
+            Conferma di Acquisto Completata
           </span>
           <h3 className="text-xl font-black text-white">
-            Consegna & Ritiro Fatto!
+            Conferma di Acquisto Registrata!
           </h3>
           <p className="text-xs text-zinc-300 mt-1 max-w-xs mx-auto leading-relaxed">
             L'accordo tra <strong className="text-white">{offererName}</strong> e <strong className="text-white">{requesterName}</strong> è andato a buon fine.
@@ -174,7 +167,7 @@ export default function StrettaDiMano({
           </div>
           <div>
             <h4 className="text-sm font-black tracking-wide text-white uppercase">
-              Consegna & Ritiro a Mano
+              CONFERMA DI ACQUISTO
             </h4>
             <p className="text-[11px] text-zinc-400">
               Conferma dell'incontro e passaggio del bene dal vivo

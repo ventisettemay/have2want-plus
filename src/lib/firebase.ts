@@ -15,6 +15,7 @@ import {
   getDocFromServer,
   type Firestore,
 } from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export enum OperationType {
@@ -87,6 +88,7 @@ function createFirestoreInstance(firebaseApp: FirebaseApp): Firestore {
 
 // Inizializzazione Firestore con databaseId dedicato e cache persistente sicura per Pi Browser
 export const db: Firestore = createFirestoreInstance(app);
+export const storage: FirebaseStorage = getStorage(app);
 
 export function createFirestoreErrorInfo(
   error: unknown,

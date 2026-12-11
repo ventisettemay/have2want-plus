@@ -84,7 +84,7 @@ export interface OrbitTrackPoint {
   altitudeKm: number;
 }
 
-export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalogTarget> = {
+export const TRACKABLE_SATELLITES_METADATA: Record<string, SatelliteCatalogTarget> = {
   METEO_SAT: {
     satelliteId: 'METEO_SAT',
     noradId: 54743,
