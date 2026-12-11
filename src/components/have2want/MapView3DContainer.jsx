@@ -979,7 +979,7 @@ export default function MapView3DContainer({
               listing={handshakeListing}
               currentProfile={currentProfile || { id: "pioneer_001", trust_rating: 4.9 }}
               onVerificationSuccess={() => {
-                toast.success("Stretta di mano registrata con successo!");
+                toast.success("Conferma di Acquisto registrata con successo!");
                 setHandshakeListing(null);
               }}
               onClose={() => setHandshakeListing(null)}

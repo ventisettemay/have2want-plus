@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
-import StrettaDiMano from '@/components/have2want/StrettaDiMano';
 import AdRewardHub from '@/components/have2want/AdRewardHub';
 import { HomeFeedView } from '@/components/HomeFeedView';
 import { ClassicEssentialView } from '@/components/have2want/ClassicEssentialView';
@@ -1662,41 +1661,6 @@ function Have2WantPlusMain() {
           onOpenInterruttori={() => setShowInterruttoriModal(true)}
           onOpenTutor={() => setShowTutorModal(true)}
         />
-      )}
-
-      {/* =================================================================
-          3. LOGICA "STRETTA DI MANO" (Transaction Flow Modal)
-          Accordo sicuro e anonimo tra chi offre e chi cerca con messaggio
-          di conferma a schermo.
-          ================================================================= */}
-      {selectedHandshakeListing && (
-        <div
-          id="handshake-flow-overlay"
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
-        >
-          <div className="relative w-full max-w-md">
-            <button
-              onClick={() => setSelectedHandshakeListing(null)}
-              className="absolute -top-3 -right-3 z-20 p-2 rounded-full bg-[#070b19] hover:bg-slate-800 text-slate-200 border border-slate-700 shadow-xl cursor-pointer"
-              title="Chiudi accordo"
-            >
-              ✕
-            </button>
-            <StrettaDiMano
-              listing={selectedHandshakeListing}
-              currentProfile={pioneerUser}
-              onVerificationSuccess={() => {
-                // Aggiornamento locale dello stato dell'annuncio
-                setListings((prev) =>
-                  prev.map((l) =>
-                    l.id === selectedHandshakeListing.id ? { ...l, handshake_confirmed: true, status: 'completed' } : l
-                  )
-                );
-              }}
-              onClose={() => setSelectedHandshakeListing(null)}
-            />
-          </div>
-        </div>
       )}
 
       {/* CREATE LISTING MODAL */}
