@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SATELLITE REAL TRACKING SERVICE – HAVE2WANT PLUS
 // Calcolo astronomico e tracciamento orbitale REALE tramite API pubblica CelesTrak GP/OMM.
 // Regole rigorose:
@@ -85,7 +84,7 @@ export interface OrbitTrackPoint {
   altitudeKm: number;
 }
 
-export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalogTarget> = {
+export const TRACKABLE_SATELLITES_METADATA: Record<string, SatelliteCatalogTarget> = {
   METEO_SAT: {
     satelliteId: 'METEO_SAT',
     noradId: 54743,
@@ -126,8 +125,8 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     orbitRegime: 'GEO',
     isPhysicalSpacecraft: true,
   },
-  SOCCORSO_SAT: {
-    satelliteId: 'SOCCORSO_SAT',
+  COMMUNITY_RESCUE_SAT: {
+    satelliteId: 'COMMUNITY_RESCUE_SAT',
     noradId: 43566,
     officialName: 'GSAT0219 (GALILEO 23 · SAR/COSPAS-SARSAT)',
     operator: 'EU / ESA / Cospas-Sarsat MEOSAR (Open)',
@@ -144,8 +143,8 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     nonPhysicalReason:
       'Canale logico HAVE2WANT (eBay/Amazon): nessun satellite fisico associato su NORAD/CelesTrak.',
   },
-  CREATOR_ADS_SAT: {
-    satelliteId: 'CREATOR_ADS_SAT',
+  BUSINESS_ADS_SAT: {
+    satelliteId: 'BUSINESS_ADS_SAT',
     noradId: null,
     officialName: 'BEACON-BUSINESS (Creazione Pubblicità Locali)',
     operator: 'HAVE2WANT Network',
@@ -174,16 +173,61 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     nonPhysicalReason:
       'Canale logico HAVE2WANT (Defiance Pulse): nessun satellite fisico associato su NORAD/CelesTrak.',
   },
-  PUBLISH_STORE_SAT: {
-    satelliteId: 'PUBLISH_STORE_SAT',
+  SOCCORSO_SAT: {
+    satelliteId: 'SOCCORSO_SAT',
     noradId: null,
-    officialName: 'BEACON-STORE (Vetrina Pubblica)',
+    officialName: 'SOCCORSO-SAT',
+    operator: 'HAVE2WANT Network',
+    orbitRegime: 'LOGICAL',
+    isPhysicalSpacecraft: false,
+    nonPhysicalReason: 'Canale logico.',
+  },
+  RADAR_SAT: {
+    satelliteId: 'RADAR_SAT',
+    noradId: null,
+    officialName: 'RADAR-SAT',
+    operator: 'HAVE2WANT Network',
+    orbitRegime: 'LOGICAL',
+    isPhysicalSpacecraft: false,
+    nonPhysicalReason: 'Canale logico.',
+  },
+  RADAR: {
+    satelliteId: 'RADAR',
+    noradId: null,
+    officialName: 'RADAR',
+    operator: 'HAVE2WANT Network',
+    orbitRegime: 'LOGICAL',
+    isPhysicalSpacecraft: false,
+    nonPhysicalReason: 'Canale logico.',
+  },
+  STREET_360_SAT: {
+    satelliteId: 'STREET_360_SAT',
+    noradId: 42064,
+    officialName: 'STREET-360 (Stradario & Vista 360°)',
+    operator: 'HAVE2WANT Network',
+    orbitRegime: 'LEO',
+    isPhysicalSpacecraft: true,
+  },
+  WEBCAM: {
+    satelliteId: 'WEBCAM',
+    noradId: null,
+    officialName: 'CAMSAT-OBS (Webcam Pubbliche Live)',
     operator: 'HAVE2WANT Network',
     orbitRegime: 'LOGICAL',
     isPhysicalSpacecraft: false,
     nonPhysicalReason:
-      'Canale logico HAVE2WANT (Vetrina Pubblica): nessun satellite fisico associato su NORAD/CelesTrak.',
-  }
+      'Canale logico HAVE2WANT (Webcam Pubbliche): nessun satellite fisico associato su NORAD/CelesTrak.',
+  },
+  METEO_ROUTE: {
+    satelliteId: 'METEO_ROUTE',
+    noradId: null,
+    officialName: 'WX-NAV-SAT (Meteo Navigazione)',
+    operator: 'HAVE2WANT Network',
+    orbitRegime: 'LOGICAL',
+    isPhysicalSpacecraft: false,
+    nonPhysicalReason:
+      'Canale logico HAVE2WANT (Meteo Navigazione): nessun satellite fisico associato su NORAD/CelesTrak.',
+  },
 };
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -198,7 +242,7 @@ function normalizeRad(angle: number): number {
 
 export function parseCelesTrakEpochMs(epochStr: string): number | null {
   if (!epochStr || typeof epochStr !== 'string') return null;
-  const trimmed = epochStr?.trim();
+  const trimmed = epochStr.trim();
   const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`;
   const ms = Date.parse(normalized);
   return Number.isFinite(ms) ? ms : null;
@@ -232,7 +276,7 @@ function isValidOmmRecord(raw: any): raw is CelesTrakOmmRecord {
 }
 
 function toSgp4OmmJson(omm: CelesTrakOmmRecord): OMMJsonObject {
-  const epochTrimmed = omm.EPOCH?.trim().replace(/Z$/i, '');
+  const epochTrimmed = omm.EPOCH.trim().replace(/Z$/i, '');
   return {
     OBJECT_NAME: omm.OBJECT_NAME,
     OBJECT_ID: omm.OBJECT_ID || '2000-001A',

@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import { CategoryDefinition, RealCategoryKey, RealSubcategoryKey } from "./types";
 
 export const CATEGORY_FALLBACK_IMAGE =

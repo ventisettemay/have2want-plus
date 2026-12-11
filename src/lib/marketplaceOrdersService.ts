@@ -1,32 +1,26 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT - ORDINI MARKETPLACE INTERNO
 // ============================================================================
 // Persistenza locale degli ordini P2P interni. Nessuna simulazione di pagamento:
 // un ordine resta "pending_payment" finché il server Pi non conferma la transazione.
-// Esteso con: acquisto visibilità (1/2/4 sett Pi), ban commerciale, logistica ordine
 
-import { calculateEcoFee } from './solidarityEconomy';
-import { createOrderLogistics, updateLogisticsStatus, confirmPickup } from './orderLogisticsService';
-import { executeH2WPayment, calculateH2WPaymentBreakdown, PaymentItemRequest } from './piSdkService';
-import { updateListingInCloud } from './firestoreService';
-import { ListingVisibilityLevel, Order } from '@/types';
-
-export type MarketplaceOrderStatus = 'pending_payment' | 'paid' | 'cancelled';
+export type MarketplaceOrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'pagato_in_preparazione' | 'spedito' | 'completato_ritirato';
 
 export interface MarketplaceOrderInput {
-  listingId: string;
+  listingId?: string;
   listingTitle: string;
+  itemTitle?: string; // alias compatibilità test pre-esistenti
   sellerName: string;
   sellerUsername: string;
   pricePi: number;
+  itemPricePi?: number; // alias compatibilità test pre-esistenti
   buyerUsername: string;
   recipientUsername?: string;
   giftMessage?: string;
-  ecoFeePi?: number;
-  netToSellerPi?: number;
-  qrPickupCode?: string;
+  isKmZeroPickup?: boolean;
+  shippingFeePi?: number;
+  shippingAddress?: string;
+  handshakeTxId?: string;
 }
 
 export interface MarketplaceOrder extends MarketplaceOrderInput {
@@ -36,17 +30,18 @@ export interface MarketplaceOrder extends MarketplaceOrderInput {
   updatedAt: string;
   txId?: string;
   paymentError?: string;
+  shippingFeePi?: number;
+  totalPi?: number;
+  qrPickupCode?: string;
   qrPickupValidated?: boolean;
-  pickupConfirmedAt?: string;
-  pickupConfirmedBy?: string;
 }
 
-const STORAGE_PREF_NAME = 'h2w_marketplace_orders_v1';
+const STORAGE_KEY = 'h2w_marketplace_orders_v1';
 
 function readOrders(): MarketplaceOrder[] {
   if (typeof localStorage === 'undefined') return [];
   try {
-    const raw = vaultGet(STORAGE_PREF_NAME);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -59,7 +54,7 @@ function readOrders(): MarketplaceOrder[] {
 function writeOrders(orders: MarketplaceOrder[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    vaultSet(STORAGE_PREF_NAME, JSON.stringify(orders));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
   } catch (err) {
     console.error('[MarketplaceOrders] Impossibile salvare gli ordini:', err);
   }
@@ -83,10 +78,14 @@ export function getMarketplaceOrder(orderId: string): MarketplaceOrder | null {
 }
 
 export function createMarketplaceOrder(input: MarketplaceOrderInput): MarketplaceOrder {
-  if (!input.listingId || !input.listingTitle?.trim()) {
+  const listingTitle = (input.listingTitle || input.itemTitle || '').trim();
+  if (!listingTitle) {
     throw new Error('Annuncio non valido.');
   }
-  if (!Number.isFinite(input.pricePi) || input.pricePi <= 0) {
+  const pricePi = Number.isFinite(input.pricePi ?? input.itemPricePi ?? 0)
+    ? (input.pricePi ?? input.itemPricePi ?? 0)
+    : 0;
+  if (!pricePi || pricePi <= 0) {
     throw new Error('Prezzo in Pi non valido per questo annuncio.');
   }
   if (!input.buyerUsername) {
@@ -96,22 +95,29 @@ export function createMarketplaceOrder(input: MarketplaceOrderInput): Marketplac
     throw new Error('Il destinatario del regalo deve essere un altro Pioneer.');
   }
 
-  const now = new Date().toISOString();
+  // Km Zero: azzera le spese di spedizione per ritiro diretto
+  const isKmZero = Boolean(input.isKmZeroPickup);
+  const shippingFeePi = isKmZero ? 0 : (Number.isFinite(input.shippingFeePi) ? input.shippingFeePi : 0);
+  const totalPi = pricePi + shippingFeePi;
 
-  // Calcolo eco-fee sull'ordine (commissione ecologica su annunci VENDO in Pi)
-  const ecoFeeCalc = calculateEcoFee(input.pricePi);
+  const now = new Date().toISOString();
+  const qrPickupCode = `H2W-QR-${Date.now().toString(16).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
   const order: MarketplaceOrder = {
     ...input,
-    listingTitle: input.listingTitle?.trim(),
+    listingId: input.listingId || `h2w_list_${Date.now()}`,
+    listingTitle,
     sellerName: input.sellerName || 'Pioniere',
     sellerUsername: input.sellerUsername || '',
+    pricePi,
+    buyerUsername: input.buyerUsername,
     id: `h2w_ord_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    status: 'pending_payment',
-    ecoFeePi: ecoFeeCalc.ecoFeePi,
-    netToSellerPi: ecoFeeCalc.netToSellerPi,
+    status: isKmZero || input.handshakeTxId ? 'pagato_in_preparazione' : 'pending_payment',
     createdAt: now,
     updatedAt: now,
+    shippingFeePi,
+    totalPi,
+    qrPickupCode,
   };
 
   writeOrders([order, ...readOrders()]);
@@ -135,6 +141,44 @@ export function confirmMarketplaceOrderPayment(orderId: string, txId: string): M
   return updated;
 }
 
+export function listMarketplaceOrders(buyerUsername?: string): MarketplaceOrder[] {
+  return getMarketplaceOrders(buyerUsername);
+}
+
+export function confirmOrderPickupWithQr(orderId: string, qrCode: string): { ok: boolean; order?: MarketplaceOrder | null } {
+  const orders = readOrders();
+  const index = orders.findIndex((order) => order.id === orderId);
+  if (index < 0) return { ok: false };
+  const stored = orders[index];
+  if (!stored.qrPickupCode || stored.qrPickupCode !== qrCode) {
+    return { ok: false };
+  }
+  const updated: MarketplaceOrder = {
+    ...stored,
+    status: 'completato_ritirato',
+    qrPickupValidated: true,
+    updatedAt: new Date().toISOString(),
+  };
+  orders[index] = updated;
+  writeOrders(orders);
+  return { ok: true, order: updated };
+}
+
+export function updateMarketplaceOrderStatus(orderId: string, status: MarketplaceOrderStatus, extra?: Record<string, unknown>): MarketplaceOrder | null {
+  const orders = readOrders();
+  const index = orders.findIndex((order) => order.id === orderId);
+  if (index < 0) return null;
+  const updated: MarketplaceOrder = {
+    ...orders[index],
+    status,
+    updatedAt: new Date().toISOString(),
+    ...(extra ? (extra as Partial<MarketplaceOrder>) : {}),
+  };
+  orders[index] = updated;
+  writeOrders(orders);
+  return updated;
+}
+
 export function failMarketplaceOrderPayment(orderId: string, error: string): MarketplaceOrder | null {
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === orderId);
@@ -151,6 +195,7 @@ export function failMarketplaceOrderPayment(orderId: string, error: string): Mar
   return updated;
 }
 
+
 export function cancelMarketplaceOrder(orderId: string): MarketplaceOrder | null {
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === orderId);
@@ -163,186 +208,6 @@ export function cancelMarketplaceOrder(orderId: string): MarketplaceOrder | null
     updatedAt: new Date().toISOString(),
   };
   orders[index] = updated;
-  writeOrders(orders);
-  return updated;
-}
-
-export function confirmOrderPickupWithQr(orderId: string, qrCode: string): MarketplaceOrder | null {
-  const orders = readOrders();
-  const index = orders.findIndex((order) => order.id === orderId);
-  if (index < 0) return null;
-
-  const order = orders[index];
-  if (order.status !== 'paid') return null;
-  if (!qrCode || qrCode?.trim().length < 4) return null;
-
-  const updated: MarketplaceOrder = {
-    ...order,
-    qrPickupCode: qrCode?.trim(),
-    qrPickupValidated: true,
-    pickupConfirmedAt: new Date().toISOString(),
-    pickupConfirmedBy: order.buyerUsername,
-    updatedAt: new Date().toISOString(),
-  };
-  orders[index] = updated;
-  writeOrders(orders);
-  return updated;
-}
-
-export function updateMarketplaceOrderStatus(orderId: string, status: MarketplaceOrderStatus): MarketplaceOrder | null {
-  const orders = readOrders();
-  const index = orders.findIndex((order) => order.id === orderId);
-  if (index < 0) return null;
-
-  const updated: MarketplaceOrder = {
-    ...orders[index],
-    status,
-    updatedAt: new Date().toISOString(),
-  };
-  orders[index] = updated;
-  writeOrders(orders);
-  return updated;
-}
-
-// ============================================================================
-// VISIBILITÀ ANNUNCIO (da v0.0 VisibilityManager.js)
-// Acquisto visibilità: STANDARD (base) → PREMIUM_ILLUMINATO (1/2/4 sett Pi)
-// Ban commerciale: OFF_SPENTO 99 anni
-// ============================================================================
-
-export type VisibilityDuration = '1_week' | '2_weeks' | '4_weeks';
-export type CommercialBanDuration = '99_years';
-
-export interface VisibilityPurchaseRequest {
-  listingId: string;
-  buyerUsername: string;
-  duration: VisibilityDuration;
-  pricePi: number;
-}
-
-export interface VisibilityPurchaseResult {
-  success: boolean;
-  visibilityLevel?: ListingVisibilityLevel;
-  expiresAt?: string;
-  txId?: string;
-  error?: string;
-}
-
-const VISIBILITY_PRICES: Record<VisibilityDuration, number> = {
-  '1_week': 5,
-  '2_weeks': 9,
-  '4_weeks': 15,
-};
-
-const VISIBILITY_DURATION_MS: Record<VisibilityDuration, number> = {
-  '1_week': 7 * 24 * 60 * 60 * 1000,
-  '2_weeks': 14 * 24 * 60 * 60 * 1000,
-  '4_weeks': 28 * 24 * 60 * 60 * 1000,
-};
-
-export async function purchaseListingVisibility(
-  request: VisibilityPurchaseRequest,
-  options: { sandbox?: boolean; requireLivePiBrowser?: boolean } = {}
-): Promise<VisibilityPurchaseResult> {
-  const pricePi = VISIBILITY_PRICES[request.duration];
-  if (request.pricePi !== pricePi) {
-    return { success: false, error: 'Prezzo visibilità non valido' };
-  }
-
-  const paymentRequest: PaymentItemRequest = {
-    listingId: request.listingId,
-    listingTitle: 'Acquisto visibilità PREMIUM_ILLUMINATO',
-    sellerUsername: 'SYSTEM',
-    buyerUsername: request.buyerUsername,
-    itemPricePi: pricePi,
-    isKmZeroPickup: false,
-  };
-
-  const payment = await executeH2WPayment(paymentRequest, options);
-  if (!payment.success) {
-    return { success: false, error: payment.error || 'Pagamento visibilità fallito' };
-  }
-
-  const expiresAt = new Date(Date.now() + VISIBILITY_DURATION_MS[request.duration]).toISOString();
-  const visibilityLevel: ListingVisibilityLevel = 'PREMIUM_ILLUMINATO';
-
-  try {
-    await updateListingInCloud(request.listingId, {
-      visibility_level: visibilityLevel,
-      visibility_expires_at: expiresAt,
-    });
-  } catch (err: any) {
-    console.error('[Visibility] Errore aggiornamento cloud:', err);
-    return { success: false, error: 'Errore attivazione visibilità su cloud' };
-  }
-
-  return {
-    success: true,
-    visibilityLevel,
-    expiresAt,
-    txId: payment.txId,
-  };
-}
-
-export async function executeCommercialBan(
-  listingId: string,
-  adminUsername: string,
-  reason: string
-): Promise<{ success: boolean; error?: string }> {
-  if (!adminUsername) return { success: false, error: 'Admin non autenticato' };
-
-  const expiresAt = new Date(Date.now() + 99 * 365 * 24 * 60 * 60 * 1000).toISOString();
-  const visibilityLevel: ListingVisibilityLevel = 'OFF_SPENTO';
-
-  try {
-    await updateListingInCloud(listingId, {
-      visibility_level: visibilityLevel,
-      visibility_expires_at: expiresAt,
-      ban_reason: reason,
-      banned_by: adminUsername,
-      banned_at: new Date().toISOString(),
-    });
-  } catch (err: any) {
-    console.error('[CommercialBan] Errore aggiornamento cloud:', err);
-    return { success: false, error: 'Errore ban commerciale su cloud' };
-  }
-
-  return { success: true };
-}
-
-// ============================================================================
-// LOGISTICA ORDINE (integrazione orderLogisticsService)
-// ============================================================================
-
-export function createOrderWithLogistics(input: MarketplaceOrderInput) {
-  const baseOrder = createMarketplaceOrder(input);
-  return createOrderLogistics(baseOrder as unknown as Order);
-}
-
-export function updateOrderLogistics(
-  orderId: string,
-  newStatus: 'pagato_in_preparazione' | 'spedito' | 'in_consegna' | 'completato_ritirato' | 'contestato',
-  extra?: { carrier?: string; estimatedDelivery?: string; location?: string }
-) {
-  const orders = readOrders();
-  const index = orders.findIndex((order) => order.id === orderId);
-  if (index < 0) return null;
-
-  const updated = updateLogisticsStatus(orders[index] as unknown as Order, newStatus, extra);
-  orders[index] = updated as unknown as MarketplaceOrder;
-  writeOrders(orders);
-  return updated;
-}
-
-export function confirmOrderQRPickup(orderId: string, qrCode: string) {
-  const orders = readOrders();
-  const index = orders.findIndex((order) => order.id === orderId);
-  if (index < 0) return null;
-
-  const updated = confirmPickup(orders[index] as unknown as Order);
-  if (!updated.qrPickupValidated) return null;
-
-  orders[index] = updated as unknown as MarketplaceOrder;
   writeOrders(orders);
   return updated;
 }

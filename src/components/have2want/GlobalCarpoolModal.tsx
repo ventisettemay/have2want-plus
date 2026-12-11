@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import {
   Car,
@@ -47,28 +46,28 @@ export default function GlobalCarpoolModal({
 
   const handlePublishTrip = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!origin?.trim() || !destination?.trim()) {
+    if (!origin.trim() || !destination.trim()) {
       toast.error('Inserisci almeno la città di partenza e di destinazione!');
       return;
     }
 
     const intermediateArray = stops
       .split(',')
-      .map((s) => s?.trim())
+      .map((s) => s.trim())
       .filter(Boolean);
 
     const newTrip: CarpoolTrip = {
       id: `trip-${Date.now()}`,
       driverName: 'Tu (Pioneer)',
       driverRating: 5.0,
-      originCity: origin?.trim(),
-      destinationCity: destination?.trim(),
+      originCity: origin.trim(),
+      destinationCity: destination.trim(),
       intermediateStops: intermediateArray,
       departureDate: date || 'Prossimamente',
       departureTime: time || '10:00',
       availableSeats: Number(seats) || 2,
       vehicleModel: 'Auto Personale',
-      notes: notes?.trim() || 'Viaggio condiviso tra privati in libertà.',
+      notes: notes.trim() || 'Viaggio condiviso tra privati in libertà.',
       contactType: 'chat_diretta',
       suggestedPiContribution: 'Accordo libero tra utenti'
     };
@@ -127,14 +126,6 @@ export default function GlobalCarpoolModal({
 
         {/* Modal Content */}
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
-          {/* 💡 AIUTO AUTOMATICO NON INVASIVO */}
-          <div className="px-3.5 py-2 rounded-xl bg-teal-950/40 border border-teal-500/30 flex items-center gap-2 text-xs text-teal-200">
-            <span className="text-base shrink-0">💡</span>
-            <span className="text-[11px] leading-tight text-teal-300">
-              <strong className="text-white font-semibold">Viaggi & Trasferte:</strong> Trova chi fa la tua stessa tratta o condividi i posti liberi della tua auto. Rimborso spese diretto in Pi Coin o baratto, senza intermediari né commissioni bancarie.
-            </span>
-          </div>
-
           {showCreateForm && (
             <form
               onSubmit={handlePublishTrip}

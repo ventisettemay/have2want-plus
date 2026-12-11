@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import * as maplibregl from 'maplibre-gl';

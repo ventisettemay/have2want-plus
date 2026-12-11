@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // MODULO GEOGRAFICO (Data)
 // Database mondiale completo derivato da worldAtlas (~197 Stati Sovrani e Territori)
 // Nessun fallback silenzioso su Italia/Roma.
@@ -22,10 +21,10 @@ export type Country = CountryData;
 
 function mapAtlasContinent(
   continent: 'Europa' | 'Americhe' | 'Asia' | 'Africa' | 'Oceania',
-  subContinent?: 'Nord America' | 'Sud America'
+  subContinent?: string | 'Nord America' | 'Sud America'
 ): CountryData['continent'] {
   if (continent === 'Americhe') {
-    return subContinent || 'Nord America';
+    return (subContinent || 'Nord America') as any;
   }
   return continent;
 }
@@ -119,7 +118,7 @@ export function getCountryForListing(
     }
 
     // Cerca nazione / capitale nell'atlante
-    const tokens = norm.split(/[,/()|-]+/).map((t) => t?.trim()).filter(Boolean);
+    const tokens = norm.split(/[,/()|-]+/).map((t) => t.trim()).filter(Boolean);
     for (const tok of [norm, ...tokens]) {
       const resolved = findCountryByNameOrCode(tok);
       if (resolved) {

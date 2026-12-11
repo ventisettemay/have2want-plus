@@ -1,5 +1,3 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import {
   Lightbulb,
@@ -26,7 +24,7 @@ export default function AutoTutorPill({
 }) {
   const [internalEnabled, setInternalEnabled] = useState(() => {
     try {
-      const saved = vaultGet('h2w_auto_tutor_enabled');
+      const saved = localStorage.getItem('h2w_auto_tutor_enabled');
       return saved !== null ? JSON.parse(saved) : true;
     } catch {
       return true;
@@ -48,7 +46,7 @@ export default function AutoTutorPill({
       const next = !internalEnabled;
       setInternalEnabled(next);
       try {
-        vaultSet('h2w_auto_tutor_enabled', JSON.stringify(next));
+        localStorage.setItem('h2w_auto_tutor_enabled', JSON.stringify(next));
       } catch {}
     }
   };
@@ -101,7 +99,7 @@ export default function AutoTutorPill({
         tag: 'BACHECA CERCO',
         icon: '🔵',
         title: 'Desideri & Necessità',
-        text: 'Stai vedendo chi cerca oggetti o aiuti. Se possiedi ciò che chiedono, proponi una Conferma di Acquisto.',
+        text: 'Stai vedendo chi cerca oggetti o aiuti. Se possiedi ciò che chiedono, proponi una Stretta di Mano.',
       });
       return;
     }

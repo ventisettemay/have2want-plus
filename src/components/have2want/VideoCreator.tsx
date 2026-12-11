@@ -1,5 +1,3 @@
-import { vaultGet } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Video Creator — Editor video browser-based (Punto 2).
 // Basato su HTML5 <video> + Canvas + MediaRecorder + WebAudio API (native del browser).
 // Importazione clip/immagini, timeline, taglio/unione, testi/sottotitoli, transizioni,
@@ -28,15 +26,19 @@ import {
   Link,
   ArrowLeft,
   Plus,
+  RefreshCw,
+  CloudUpload,
+  Film as FilmIcon,
 } from 'lucide-react';
-import { resolveApiUrl } from '@/lib/apiConfig';
-import ListingGuidePanel from './ListingGuidePanel';
-import { PresetBar } from '@/components/ui/PresetBar';
-import { VisualPreset, ContentTemplate, getContentTemplate } from '@/config/creativePresets';
-import { useRewardedAd } from '@/components/ads/AdBannerSlot';
-import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
 
-import { httpRequest } from '@/lib/httpClient';
+// FFmpeg browser-side (single-thread) per esportazione MP4
+// Tipi risolti dinamicamente (@ffmpeg/ffmpeg non shipping .d.ts)
+const fetchFile = async (url: string | URL): Promise<Uint8Array> => {
+  const res = await fetch(url.toString());
+  const ab = await res.arrayBuffer();
+  return new Uint8Array(ab);
+};
+
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
 const FORMAT_DIMENSIONS: Record<VideoFormat, { w: number; h: number }> = {
@@ -50,15 +52,15 @@ const FORMAT_DIMENSIONS: Record<VideoFormat, { w: number; h: number }> = {
 interface Clip {
   id: string;
   type: 'video' | 'image' | 'text';
-  url?: string;        // data URL o blob URL per video/immagine
-  content?: string;    // per testi
-  startTime: number;   // secondi sulla timeline
-  duration: number;    // secondi
-  x: number;           // posizione sul canvas (0-1)
+  url?: string;
+  content?: string;
+  startTime: number;
+  duration: number;
+  x: number;
   y: number;
-  scale: number;       // 0-2
-  rotate?: number;     // gradi
-  opacity: number;     // 0-1
+  scale: number;
+  rotate?: number;
+  opacity: number;
 }
 
 interface TextOverlay {
@@ -73,26 +75,11 @@ interface TextOverlay {
   fontFamily: string;
 }
 
-interface VideoProject {
-  id: string;
-  name: string;
-  format: VideoFormat;
-  width: number;
-  height: number;
-  clips: Clip[];
-  texts: TextOverlay[];
-  duration: number; // secondi totali
-  createdAt: number;
-  updatedAt: number;
-}
-
 interface VideoCreatorProps {
   isOpen: boolean;
   onClose: () => void;
   onExport?: (result: { format: string; width: number; height: number; blobUrl: string; mimeType: string }) => void;
   currentUserId?: string;
-  sponsoredBusinesses?: SponsoredBusiness[];
-  userCoords?: { lat: number; lng: number } | null;
 }
 
 export const VideoCreator: React.FC<VideoCreatorProps> = ({
@@ -100,8 +87,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   onClose,
   onExport,
   currentUserId,
-  sponsoredBusinesses = [],
-  userCoords = null,
 }) => {
   const { user } = useAuth();
   const [format, setFormat] = useState<VideoFormat>('16:9');
@@ -110,78 +95,30 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const [clips, setClips] = useState<Clip[]>([]);
   const [texts, setTexts] = useState<TextOverlay[]>([]);
   const [projectName, setProjectName] = useState<string>('Progetto video');
-  const [activePreset, setActivePreset] = useState<string | null>(null);
-  
-  // Rewarded Ad per azioni utente (non commercianti)
-  const { show: showRewardedAd, loading: rewardedAdLoading, overlay: rewardedAdOverlay } = useRewardedAd({
-    placement: 'video_creator',
-    sponsoredBusinesses,
-    userCoords,
-    proximityKm: 50,
-  });
-
-  // Template contenuto selezionato
-  const [selectedContentTemplate, setSelectedContentTemplate] = useState<ContentTemplate | null>(null);
-
-  const applyPreset = (p: VisualPreset) => {
-    setActivePreset(p.id);
-    if (p.format && ['16:9', '9:16', '1:1', '4:3'].includes(p.format)) {
-      setFormat(p.format as VideoFormat);
-    }
-    // Se il preset visivo ha un contentTemplateId associato, caricalo
-    if (p.contentTemplateId) {
-      const tpl = getContentTemplate(p.contentTemplateId);
-      if (tpl) {
-        setSelectedContentTemplate(tpl);
-        applyContentTemplate(tpl);
-      }
-    }
-  };
-
-  const applyContentTemplate = (tpl: ContentTemplate) => {
-    if (tpl.video) {
-      // Applica formato suggerito
-      if (tpl.video.suggestedFormat) {
-        setFormat(tpl.video.suggestedFormat);
-      }
-      // Aggiunge text overlay suggeriti
-      tpl.video.textOverlays.forEach((overlay) => {
-        const txt: TextOverlay = {
-          id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-          content: overlay.content,
-          startTime: overlay.startTime,
-          duration: overlay.duration,
-          x: overlay.position === 'top' ? 0.5 : overlay.position === 'center' ? 0.5 : 0.5,
-          y: overlay.position === 'top' ? 0.15 : overlay.position === 'center' ? 0.5 : 0.85,
-          fontSize: 36,
-          color: '#ffffff',
-          fontFamily: 'sans-serif',
-        };
-        setTexts((prev) => [...prev, txt]);
-      });
-      toast.success(`Template "${tpl.label}" applicato`, { description: tpl.description });
-    }
-    setSelectedContentTemplate(tpl);
-  };
-
-  const handleContentTemplateSelect = (tpl: ContentTemplate) => {
-    applyContentTemplate(tpl);
-  };
   const [isRendering, setIsRendering] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
-  const [previewLoaded, setPreviewLoaded] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [renderedBlobUrl, setRenderedBlobUrl] = useState<string | null>(null);
+
+  // --- Stati FFmpeg Step 3 ---
+  const [isFfmpegLoading, setIsFfmpegLoading] = useState(false);
+  const [isFfmpegExporting, setIsFfmpegExporting] = useState(false);
+  const [ffmpegProgress, setFfmpegProgress] = useState<string>('');
+  const ffmpegRef = useRef<any>(null);
+  const ffmpegAbortRef = useRef<AbortController | null>(null);
+
+  const MAX_WIDTH = 1280;   // 720p max
+  const MAX_HEIGHT = 720;
+  const MAX_WIDTH_1080 = 1920; // 1080p max
+  const MAX_HEIGHT_1080 = 1080;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const previewContainerRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const [renderedBlobUrl, setRenderedBlobUrl] = useState<string | null>(null);
 
   const dimensions = format === 'custom' ? { w: customWidth, h: customHeight } : FORMAT_DIMENSIONS[format];
 
@@ -192,12 +129,11 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       u?.accessToken ||
       u?.idToken ||
       u?.token ||
-      (typeof window !== 'undefined' ? vaultGet('access_token') || vaultGet('pi_access_token') : null);
+      (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);
 
-  // Calcola durata totale progetto
   useEffect(() => {
     const maxEnd = Math.max(
       0,
@@ -207,7 +143,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     setDuration(maxEnd || 5);
   }, [clips, texts]);
 
-  // Loop di anteprima (disegna frame corrente sul canvas)
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -216,13 +151,11 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     const drawFrame = (t: number) => {
       canvas.width = dimensions.w;
       canvas.height = dimensions.h;
-      // Sfondo nero
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, dimensions.w, dimensions.h);
 
       const time = isPlaying ? currentTime : 0;
 
-      // Disegna clip attivi a questo istante
       for (const clip of clips) {
         if (time < clip.startTime || time > clip.startTime + clip.duration) continue;
         ctx.save();
@@ -232,19 +165,10 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         const drawH = dimensions.h * (clip.scale ?? 1);
         const drawX = (dimensions.w - drawW) / 2 + clip.x * dimensions.w * 0.3;
         const drawY = (dimensions.h - drawH) / 2 + clip.y * dimensions.h * 0.3;
-        if (clip.type === 'video' || clip.type === 'image') {
-          if (clip.url) {
-            const img = new Image();
-            img.src = clip.url;
-            img.onload = () => ctx.drawImage(img, drawX, drawY, drawW, drawH);
-          } else {
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(drawX, drawY, drawW, drawH);
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '16px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(clip.type === 'video' ? 'Video clip' : 'Immagine', drawX + drawW / 2, drawY + drawH / 2);
-          }
+        if ((clip.type === 'video' || clip.type === 'image') && clip.url) {
+          const img = new Image();
+          img.src = clip.url;
+          img.onload = () => ctx.drawImage(img, drawX, drawY, drawW, drawH);
         } else if (clip.type === 'text' && clip.content) {
           ctx.fillStyle = '#ffffff';
           ctx.font = `bold ${Math.max(16, (clip.scale ?? 1) * 24)}px sans-serif`;
@@ -255,11 +179,9 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         ctx.restore();
       }
 
-      // Disegna sovrapposizioni testi
       for (const txt of texts) {
         if (time < txt.startTime || time > txt.startTime + txt.duration) continue;
         ctx.save();
-        ctx.globalAlpha = 1;
         ctx.fillStyle = txt.color ?? '#ffffff';
         ctx.font = `bold ${txt.fontSize}px ${txt.fontFamily}`;
         ctx.textAlign = 'center';
@@ -269,8 +191,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       }
 
       if (isPlaying) {
-        const elapsed = (t - startTimeRef.current) / 1000;
-        setCurrentTime(Math.min(elapsed, duration));
         rafRef.current = requestAnimationFrame(drawFrame);
       }
     };
@@ -300,7 +220,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     setCurrentTime(0);
   };
 
-  // Aggiungi clip video/immagine da file
   const handleMediaImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []) as File[];
     if (files.length === 0) return;
@@ -323,7 +242,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     setMediaOpen(false);
   };
 
-  // Aggiungi testo sovrapposto
   const addTextOverlay = () => {
     const txt: TextOverlay = {
       id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -348,25 +266,11 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const updateText = (id: string, patch: Partial<TextOverlay>) =>
     setTexts((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 
-  // Rendering video tramite MediaRecorder su canvas — Azione complessa: 2 spot rewarded
   const handleRender = async () => {
     if (clips.length === 0 && texts.length === 0) {
       toast.error('Aggiungi almeno un clip o un testo prima di renderizzare.');
       return;
     }
-    // Spot 1: prima del rendering
-    const rewarded1 = await showRewardedAd();
-    if (!rewarded1) {
-      toast.info('Rendering annullato: primo spot non completato');
-      return;
-    }
-    // Spot 2: prima del salvataggio/pubblicazione
-    const rewarded2 = await showRewardedAd();
-    if (!rewarded2) {
-      toast.info('Rendering annullato: secondo spot non completato');
-      return;
-    }
-
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
@@ -380,8 +284,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     let frame = 0;
 
     const stream = canvas.captureStream(fps);
-    const mimeType = 'video/webm; codecs=vp8';
-    const mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType as any });
+    const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm; codecs=vp8' as any });
     const chunks: Blob[] = [];
     mediaRecorderRef.current = mediaRecorder;
     chunksRef.current = chunks;
@@ -401,7 +304,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         onExport({ format, width: dimensions.w, height: dimensions.h, blobUrl, mimeType: 'video/webm' });
       }
 
-      // Salva progetto sul backend
       await saveProjectToBackend(blobUrl, 'video/webm');
       toast.success('Video renderizzato e progetto salvato');
     };
@@ -412,7 +314,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     const renderLoop = () => {
       if (frame >= totalFrames || !mediaRecorderRef.current) return;
       const t = (frame / fps);
-      // Disegna frame al tempo t
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, dimensions.w, dimensions.h);
       for (const clip of clips) {
@@ -458,10 +359,196 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     setIsRendering(false);
   };
 
+  // ------------------------------------------------------------------
+  // FFmpeg Step 3 — Export MP4 (single-thread, browser-side)
+  // ------------------------------------------------------------------
+  const ensureFfmpeg = async (): Promise<any> => {
+    if (ffmpegRef.current) return ffmpegRef.current;
+    setIsFfmpegLoading(true);
+    try {
+      const { FFmpeg } = await import('@ffmpeg/ffmpeg');
+      const ffmpeg = new FFmpeg();
+      ffmpeg.on('progress', ({ progress }: any) => {
+        setFfmpegProgress(Math.round(progress * 100) + '%');
+      });
+      ffmpeg.on('log', () => {});
+      await ffmpeg.load();
+      ffmpegRef.current = ffmpeg;
+      return ffmpeg;
+    } finally {
+      setIsFfmpegLoading(false);
+    }
+  };
+
+  const scaleForPiBrowser = (w: number, h: number): { w: number; h: number } => {
+    // Limite max 720p (1280x720) per compatibilità Pi Browser; 1080p opzionale
+    const ratio = w / h;
+    let maxW = MAX_WIDTH;
+    let maxH = MAX_HEIGHT;
+    if (w > MAX_WIDTH_1080 || h > MAX_HEIGHT_1080) {
+      maxW = MAX_WIDTH_1080;
+      maxH = MAX_HEIGHT_1080;
+    }
+    if (w > maxW || h > maxH) {
+      const scale = Math.min(maxW / w, maxH / h);
+      return { w: Math.round(w * scale), h: Math.round(h * scale) };
+    }
+    return { w, h };
+  };
+
+  const handleUploadVideoToCloud = async (blob: Blob, fileName: string) => {
+    setIsFfmpegExporting(true);
+    ffmpegAbortRef.current = new AbortController();
+    try {
+      const presignRes = await fetch('/api/uploads/presign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName,
+          contentType: 'video/mp4',
+          sizeBytes: blob.size,
+          advertiserId: (currentUserId || (user as any)?.id || 'local_user'),
+        }),
+        signal: ffmpegAbortRef.current.signal,
+      });
+      if (!presignRes.ok) throw new Error(`Presign fallito (${presignRes.status})`);
+      const presign = await presignRes.json();
+      if (!presign.success || !presign.uploadUrl) throw new Error(presign.error || 'Presign non valido');
+
+      const putRes = await fetch(presign.uploadUrl, {
+        method: 'PUT',
+        body: blob,
+        headers: { 'Content-Type': 'video/mp4' },
+        signal: ffmpegAbortRef.current.signal,
+      });
+      if (!putRes.ok) throw new Error(`Upload R2 fallito (${putRes.status})`);
+
+      toast.success(`Video caricato su cloud (R2): ${presign.fileKey}`);
+    } catch (err: any) {
+      if (err.name === 'AbortError') return;
+      toast.error('Upload video cloud fallito: ' + (err?.message || 'sconosciuto'));
+    } finally {
+      setIsFfmpegExporting(false);
+      ffmpegAbortRef.current = null;
+    }
+  };
+
+  const handleExportMp4 = async () => {
+    if (clips.length === 0 && texts.length === 0) {
+      toast.error('Aggiungi almeno un clip o un testo prima di esportare.');
+      return;
+    }
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+
+    const { w, h } = scaleForPiBrowser(dimensions.w, dimensions.h);
+    canvas.width = w;
+    canvas.height = h;
+
+    const fps = 24;
+    const totalFrames = Math.ceil(duration * fps);
+    let frame = 0;
+
+    try {
+      const ffmpeg = await ensureFfmpeg();
+      ffmpegAbortRef.current = new AbortController();
+
+      // Scrivi i frame come immagini PNG in una cartella temporanea FFmpeg
+      // Nota: FFmpeg nel browser non può leggere direttamente il canvas; scriviamo frame singoli
+      for (let i = 0; i < totalFrames; i++) {
+        const t = i / fps;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        for (const clip of clips) {
+          if (t < clip.startTime || t > clip.startTime + clip.duration) continue;
+          ctx.save();
+          ctx.globalAlpha = clip.opacity ?? 1;
+          if (clip.rotate) ctx.rotate((clip.rotate * Math.PI) / 180);
+          const drawW = w * (clip.scale ?? 1);
+          const drawH = h * (clip.scale ?? 1);
+          const drawX = (w - drawW) / 2 + clip.x * w * 0.3;
+          const drawY = (h - drawH) / 2 + clip.y * h * 0.3;
+          if ((clip.type === 'video' || clip.type === 'image') && clip.url) {
+            const img = new Image();
+            img.src = clip.url;
+            await new Promise((res) => { img.onload = res; });
+            ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          } else if (clip.type === 'text' && clip.content) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.max(16, (clip.scale ?? 1) * 24)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(clip.content, drawX + drawW / 2, drawY + drawH / 2);
+          }
+          ctx.restore();
+        }
+        for (const txt of texts) {
+          if (t < txt.startTime || t > txt.startTime + txt.duration) continue;
+          ctx.save();
+          ctx.fillStyle = txt.color ?? '#ffffff';
+          ctx.font = `bold ${txt.fontSize}px ${txt.fontFamily}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt.content, txt.x * w, txt.y * h);
+          ctx.restore();
+        }
+
+        const frameDataUrl = canvas.toDataURL('image/png');
+        const frameResp = await fetch(frameDataUrl);
+        const frameBlob = await frameResp.blob();
+        await ffmpeg.FS('writeFile', `frame_${String(i).padStart(5, '0')}.png`, await fetchFile(frameDataUrl));
+        setFfmpegProgress(`Frame ${i + 1}/${totalFrames}`);
+      }
+
+      // Esegui FFmpeg per assemblare i frame in MP4 (H.264, single-thread)
+      await ffmpeg.run(
+        '-framerate', String(fps),
+        '-i', 'frame_%05d.png',
+        '-c:v', 'libx264',
+        '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart',
+        '-preset', 'fast',
+        '-crf', '23',
+        'output.mp4'
+      );
+
+      const data = await ffmpeg.FS('readFile', 'output.mp4');
+      const blob = new Blob([data.buffer as ArrayBuffer], { type: 'video/mp4' });
+      const blobUrl = URL.createObjectURL(blob);
+      setRenderedBlobUrl(blobUrl);
+      setIsFfmpegExporting(false);
+
+      // Download locale
+      const link = document.createElement('a');
+      link.download = `video_${format}_${Date.now()}.mp4`;
+      link.href = blobUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success('Video MP4 esportato (FFmpeg single-thread, browser-side)');
+
+      // Upload su cloud R2
+      await handleUploadVideoToCloud(blob, `video_${format}_${Date.now()}.mp4`);
+
+      if (onExport) {
+        onExport({ format, width: w, height: h, blobUrl, mimeType: 'video/mp4' });
+      }
+    } catch (err: any) {
+      if (err.name === 'AbortError') return;
+      toast.error('Export FFmpeg fallito: ' + (err?.message || 'sconosciuto'));
+      setIsFfmpegExporting(false);
+    } finally {
+      setIsFfmpegLoading(false);
+      setFfmpegProgress('');
+    }
+  };
+
   const saveProjectToBackend = async (blobUrl: string, mimeType: string) => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await httpRequest(resolveApiUrl('/api/ads/creative/projects'), {
+      const res = await fetch('/api/ads/creative/projects', {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({
@@ -490,14 +577,14 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         }
       }
     } catch {
-      // ignora errori di rete in sviluppo
+      // ignora
     }
   };
 
   const handleSaveProject = async () => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await httpRequest(resolveApiUrl('/api/ads/creative/projects'), {
+      const res = await fetch('/api/ads/creative/projects', {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({
@@ -550,17 +637,8 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         </div>
 
         <div className="flex-1 overflow-hidden flex">
-          {/* Sidebar */}
           <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
             <div className="space-y-4">
-              <PresetBar
-  category="video"
-  activeId={activePreset}
-  onSelect={applyPreset}
-  onSelectContentTemplate={handleContentTemplateSelect}
-  showContentTemplates={true}
-  contentTagFilter="video"
-/>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
                 <input
@@ -696,10 +774,28 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
                   📥 Scarica WebM
                 </button>
               )}
+              <button
+                onClick={isFfmpegLoading ? undefined : handleExportMp4}
+                disabled={isFfmpegLoading || isFfmpegExporting}
+                className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all disabled:opacity-50 ${
+                  isFfmpegLoading || isFfmpegExporting
+                    ? 'bg-zinc-800 text-zinc-500'
+                    : 'bg-violet-500/10 text-violet-300 border border-violet-500/30 hover:bg-violet-500/20'
+                }`}
+              >
+                {isFfmpegLoading ? 'Carica FFmpeg...' : isFfmpegExporting ? 'Export MP4...' : '🎞️ Esporta MP4 (FFmpeg)'}
+              </button>
+              {ffmpegProgress && (
+                <div className="w-full py-1 rounded bg-zinc-900 border border-zinc-700">
+                  <div className="h-1.5 bg-violet-500 rounded-full" style={{ width: ffmpegProgress }}></div>
+                </div>
+              )}
+              <div className="text-[9px] text-zinc-500 text-center">
+                FFmpeg single-thread • max 720p/1080p (Pi Browser) • header COOP/COEP richiesti dal server
+              </div>
             </div>
           </div>
 
-          {/* Anteprima */}
           <div className="flex-1 flex items-center justify-center bg-zinc-950 p-4 relative overflow-auto">
             <div className="bg-black border border-zinc-800 rounded-xl shadow-2xl overflow-hidden relative">
               <canvas
@@ -708,7 +804,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
                 height={dimensions.h}
                 className="block max-w-full max-h-full"
               />
-              {!previewLoaded && clips.length === 0 && texts.length === 0 && (
+              {clips.length === 0 && texts.length === 0 && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-zinc-600">
                   <Film className="w-12 h-12 mb-2 opacity-20" />
                   <p className="text-xs">Importa video/immagini o aggiungi testi per iniziare</p>
@@ -722,7 +818,6 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
             </div>
           </div>
 
-          {/* Controlli playback */}
           <div className="px-4 py-3 bg-zinc-900 border-t border-zinc-800 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
@@ -746,19 +841,11 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
             </div>
           </div>
 
-          {/* Avviso FFmpeg assente */}
           <div className="px-4 py-2 bg-amber-950/20 border border-amber-500/30 text-[10px] text-amber-300 text-center">
             ⚠️ FFmpeg server-side non disponibile: il rendering avviene interamente nel browser tramite MediaRecorder su Canvas. Per progetti lunghi usa formati e risoluzioni moderate.
           </div>
         </div>
       </div>
-      <ListingGuidePanel
-        title="Guida Video"
-        previewTitle={projectName}
-        previewSubtitle="Video Creator • MediaRecorder"
-      />
-      {/* Rewarded Ad Overlay */}
-      {rewardedAdOverlay}
     </div>
   );
 };

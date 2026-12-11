@@ -1,5 +1,3 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 /**
  * communityRewardsService.ts
  * Fonte unica di verità (Single Source of Truth) per:
@@ -15,20 +13,22 @@ import {
   saveWalletToCloud,
   subscribeToWalletCloud,
 } from './firestoreService';
-import { buildApiUrl } from './apiConfig';
-import { auth } from './firebase';
-import { getCurrentPiAccessToken } from './piSdkService';
 
-import { httpRequest } from '@/lib/httpClient';
 export interface RewardTransaction {
   id: string;
-  type: 'EARN_REAL_LISTING' | 'EARN_COMMUNITY_ENGAGE' | 'WITHDRAW_PI';
+  type: 'EARN_REAL_LISTING' | 'EARN_AD_VIEW' | 'EARN_COMMUNITY_ENGAGE' | 'WITHDRAW_PI' | 'AD_IMPRESSION_VERIFIED';
   description: string;
   pointsDelta: number;
   piEquivalent?: number;
   timestamp: number;
   txHash?: string;
   status: 'completed' | 'pending' | 'rejected';
+  campaignId?: string;
+  impressionId?: string;
+  // Watch-to-Unlock: token azione monouso rilasciato dopo visione certificata
+  actionUnlockToken?: string;
+  actionType?: string; // 'UNLOCK_FEATURE' | 'FREE_POST' | 'STUDIO_EXPORT' | ...
+  expiresAt?: number;  // scadenza token (ms)
 }
 
 export interface PioneerRewardsState {
@@ -50,21 +50,22 @@ export const REWARDS_CONFIG = {
   MIN_WITHDRAWAL_POINTS: 500,
   BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
   EARN_RATES: {
-    // [H2W-1.1] Nessun punto/ricompensa per la visualizzazione di pubblicità.
-    // La pubblicazione annunci resta completamente gratuita (zero deduzioni punti).
+    QUICK_SPONSOR_AD: 4,
+    BANNER_CLICK: 2,
     COMMUNITY_SHARING: 5,
     REAL_LISTING_BASIC: 60,
     REAL_LISTING_VERIFIED: 120,
     REAL_EXCHANGE_CONCLUDED: 250,
+    AD_IMPRESSION_VERIFIED: 5,
   },
 };
 
 export const WITHDRAWAL_CONFIG = {
-  MIN_WITHDRAWAL_PI: 0.50,
-  BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
+  MIN_WITHDRAWAL_PI: REWARDS_CONFIG.MIN_WITHDRAWAL_PI,
+  BLOCKCHAIN_TRANSACTION_FEE_PI: REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI,
 };
 
-const STORAGE_PREF_NAME = 'have2want_pioneer_rewards_v1';
+const STORAGE_KEY = 'have2want_pioneer_rewards_v1';
 const WALLET_USER_KEY = 'have2want_active_wallet_id';
 
 type RewardsListener = (state: PioneerRewardsState) => void;
@@ -87,7 +88,7 @@ function isTestEnvironment(): boolean {
 function getActiveWalletId(): string {
   if (activeWalletIdCache) return activeWalletIdCache;
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    const saved = vaultGet(WALLET_USER_KEY);
+    const saved = localStorage.getItem(WALLET_USER_KEY);
     if (saved) {
       activeWalletIdCache = normalizeWalletId(saved);
       return activeWalletIdCache;
@@ -166,93 +167,6 @@ function scheduleCloudSync(state: PioneerRewardsState) {
   }, 250);
 }
 
-export async function syncWalletDeltaToCloud(params: {
-  state: PioneerRewardsState;
-  pointsDelta: number;
-  merchantPiDelta?: number;
-  actionType: string;
-  description: string;
-  txId: string;
-  piPaymentId?: string;
-  txHash?: string;
-  piEquivalent?: number;
-  adCompletedStreakDelta?: number;
-}): Promise<{ synced: boolean; pointsBalance?: number; reason?: string }> {
-  if (typeof window === 'undefined' || isTestEnvironment() || typeof fetch !== 'function') {
-    return { synced: false, reason: 'skipped_non_browser' };
-  }
-
-  try {
-    const firebaseIdToken = auth.currentUser
-      ? await auth.currentUser.getIdToken().catch(() => '')
-      : '';
-    const piAccessToken = getCurrentPiAccessToken() || '';
-    if (!firebaseIdToken && !piAccessToken) {
-      return { synced: false, reason: 'unauthenticated' };
-    }
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (piAccessToken) {
-      headers.Authorization = `Bearer ${piAccessToken}`;
-    }
-    if (firebaseIdToken) {
-      headers['X-Firebase-Token'] = firebaseIdToken;
-    }
-
-    const res = await httpRequest(buildApiUrl('/api/wallet/points'), {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        walletId: params.state.walletId,
-        pointsDelta: params.pointsDelta,
-        merchantPiDelta: params.merchantPiDelta ?? 0,
-        actionType: params.actionType,
-        description: params.description,
-        txId: params.txId,
-        piPaymentId: params.piPaymentId,
-        txHash: params.txHash,
-        piEquivalent: params.piEquivalent,
-        pioneerUsername: params.state.pioneerUsername,
-        pioneerWalletAddress: params.state.pioneerWalletAddress,
-        adStreamEnabled: params.state.adStreamEnabled,
-        adCompletedStreakDelta: params.adCompletedStreakDelta ?? 0,
-      }),
-    });
-
-    const data: any = await res.json().catch(() => null);
-    if (!res.ok || !data?.synced) {
-      return { synced: false, reason: data?.error || `http_${res.status}` };
-    }
-
-    const latest = getPioneerRewardsState();
-    if (latest.walletId === params.state.walletId) {
-      savePioneerRewardsState(
-        {
-          ...latest,
-          pointsBalance:
-            typeof data.pointsBalance === 'number' ? data.pointsBalance : latest.pointsBalance,
-          totalPointsEarned:
-            typeof data.totalPointsEarned === 'number'
-              ? data.totalPointsEarned
-              : latest.totalPointsEarned,
-          merchantPiBalance:
-            typeof data.merchantPiBalance === 'number'
-              ? data.merchantPiBalance
-              : latest.merchantPiBalance,
-          updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : Date.now(),
-        },
-        { skipCloudSync: true }
-      );
-    }
-
-    return { synced: true, pointsBalance: data.pointsBalance };
-  } catch {
-    return { synced: false, reason: 'network_error' };
-  }
-}
-
 export function subscribeRewardsState(listener: RewardsListener): () => void {
   listeners.add(listener);
   return () => {
@@ -266,7 +180,7 @@ export function getPioneerRewardsState(): PioneerRewardsState {
   }
 
   try {
-    const raw = vaultGet(STORAGE_PREF_NAME);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       return normalizeState(JSON.parse(raw));
     }
@@ -290,7 +204,7 @@ export function savePioneerRewardsState(
 
   if (typeof window !== 'undefined') {
     try {
-      vaultSet(STORAGE_PREF_NAME, JSON.stringify(normalized));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     } catch (err) {
       console.error('Errore salvataggio rewards state:', err);
     }
@@ -314,7 +228,7 @@ export async function setActiveWalletUser(
   activeWalletIdCache = walletId;
 
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    vaultSet(WALLET_USER_KEY, walletId);
+    localStorage.setItem(WALLET_USER_KEY, walletId);
   }
 
   const currentLocal = getPioneerRewardsState();
@@ -389,18 +303,25 @@ export function awardPoints(
   const state = getPioneerRewardsState();
   state.pointsBalance += points;
   state.totalPointsEarned += points;
+  if (actionType === 'QUICK_SPONSOR_AD') {
+    state.adCompletedStreak = (state.adCompletedStreak || 0) + 1;
+  }
 
   const descMap: Record<string, string> = {
+    QUICK_SPONSOR_AD: 'Visione sponsor rapido partner',
+    BANNER_CLICK: 'Interazione con banner territoriale',
     COMMUNITY_SHARING: 'Condivisione con la community locale',
     REAL_LISTING_BASIC: 'Pubblicazione nuovo annuncio reale P2P',
     REAL_LISTING_VERIFIED: 'Pubblicazione annuncio reale verificato con foto e geo',
-    REAL_EXCHANGE_CONCLUDED: 'Conferma di Acquisto e scambio reale completato',
+    REAL_EXCHANGE_CONCLUDED: 'Stretta di mano e scambio reale completato',
   };
 
   const newTx: RewardTransaction = {
     id: 'rew_' + Math.random().toString(36).substring(2, 9),
     type: actionType.startsWith('REAL_LISTING')
       ? 'EARN_REAL_LISTING'
+      : actionType === 'QUICK_SPONSOR_AD'
+      ? 'EARN_AD_VIEW'
       : 'EARN_COMMUNITY_ENGAGE',
     description: customDescription || descMap[actionType] || 'Azione comunitaria completata',
     pointsDelta: points,
@@ -410,15 +331,7 @@ export function awardPoints(
   };
 
   state.history.unshift(newTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: points,
-    actionType,
-    description: newTx.description,
-    txId: newTx.id,
-    piEquivalent: newTx.piEquivalent,
-  });
+  savePioneerRewardsState(state);
 
   return {
     success: true,
@@ -445,7 +358,7 @@ export function adjustCommunityPoints(
   const state = getPioneerRewardsState();
   state.pointsBalance += delta;
   state.totalPointsEarned += delta;
-  const adjTx: RewardTransaction = {
+  state.history.unshift({
     id: `tx_adj_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
     type: 'EARN_COMMUNITY_ENGAGE',
     description,
@@ -453,17 +366,8 @@ export function adjustCommunityPoints(
     piEquivalent: pointsToPi(delta),
     timestamp: Date.now(),
     status: 'completed',
-  };
-  state.history.unshift(adjTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: delta,
-    actionType: 'EARN_COMMUNITY_ENGAGE',
-    description,
-    txId: adjTx.id,
-    piEquivalent: adjTx.piEquivalent,
   });
+  savePioneerRewardsState(state);
   return { success: true, newBalance: state.pointsBalance, pointsDelta: delta };
 }
 
@@ -480,23 +384,13 @@ export function setAdStreamEnabledPreference(enabled: boolean): PioneerRewardsSt
 /**
  * Ricarica o scala il saldo Pi Esercente in modo sincrono e persistente
  */
-export function addMerchantPiCredit(amount: number, piPaymentId?: string): number {
+export function addMerchantPiCredit(amount: number): number {
   if (!Number.isFinite(amount) || amount <= 0) {
     return getPioneerRewardsState().merchantPiBalance;
   }
   const state = getPioneerRewardsState();
   state.merchantPiBalance = Number((state.merchantPiBalance + amount).toFixed(8));
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: 0,
-    merchantPiDelta: amount,
-    actionType: 'MERCHANT_REWARD_DEPOSIT',
-    description: `Ricarica credito esercente (+${amount} π)`,
-    txId: `tx_merch_in_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-    piPaymentId,
-    piEquivalent: amount,
-  });
+  savePioneerRewardsState(state);
   return state.merchantPiBalance;
 }
 
@@ -509,7 +403,7 @@ export function spendMerchantPiBalance(
     return { success: false, newMerchantBalance: state.merchantPiBalance };
   }
   state.merchantPiBalance = Number((state.merchantPiBalance - costPi).toFixed(8));
-  const merchTx: RewardTransaction = {
+  state.history.unshift({
     id: `tx_merch_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
     type: 'WITHDRAW_PI',
     description: `${description} (-${costPi} π)`,
@@ -517,18 +411,8 @@ export function spendMerchantPiBalance(
     piEquivalent: -costPi,
     timestamp: Date.now(),
     status: 'completed',
-  };
-  state.history.unshift(merchTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: 0,
-    merchantPiDelta: -costPi,
-    actionType: 'MERCHANT_PI_ADJUST',
-    description: merchTx.description,
-    txId: merchTx.id,
-    piEquivalent: -costPi,
   });
+  savePioneerRewardsState(state);
   return { success: true, newMerchantBalance: state.merchantPiBalance };
 }
 
@@ -587,42 +471,33 @@ export async function executePiWithdrawal(
     };
   }
 
-  if (!walletAddress || walletAddress?.trim().length < 6) {
+  if (!walletAddress || walletAddress.trim().length < 6) {
     return {
       success: false,
       error: 'Inserisci un indirizzo Pi Wallet o Username Pioneer valido.',
     };
   }
 
-  let txHash = 'pi_testnet_tx_' + Math.random().toString(36).substring(2, 12) + '_a2u';
-  let mode = 'structured_fallback';
+  let txHash = '';
+  let mode = 'live_pi_api';
   let netPiSent = breakdown.netReceivedPi;
   let feeDeducted = breakdown.feePi;
+  let confirmed = false;
 
   if (typeof fetch === 'function') {
     try {
-      const accessToken = getCurrentPiAccessToken();
-      const idempotencyKey = `wth_${state.walletId}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'Idempotency-Key': idempotencyKey,
-      };
-      if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`;
-      }
-      const response = await httpRequest(buildApiUrl('/api/pi/withdraw'), {
+      const response = await fetch('/api/pi/withdraw', {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           requestedPi,
-          walletAddress: walletAddress?.trim(),
+          walletAddress: walletAddress.trim(),
           pioneerUsername: pioneerUsername || state.pioneerUsername,
           uid,
-          idempotencyKey,
         }),
       });
       const payload = await response.json().catch(() => null);
-      if (!response.ok || payload?.success === false) {
+      if (!response.ok) {
         return {
           success: false,
           error: payload?.error || `Errore server prelievo Pi (HTTP ${response.status})`,
@@ -633,19 +508,18 @@ export async function executePiWithdrawal(
         mode = payload.mode || mode;
         netPiSent = typeof payload.netPiSent === 'number' ? payload.netPiSent : netPiSent;
         feeDeducted = typeof payload.feeDeducted === 'number' ? payload.feeDeducted : feeDeducted;
+        confirmed = true;
       }
-    } catch (err: any) {
-      if (!isTestEnvironment()) {
-        return {
-          success: false,
-          error: err?.message || 'Impossibile raggiungere il server per autorizzare il prelievo Pi.',
-        };
-      }
+    } catch {
+      confirmed = false;
     }
-  } else if (!isTestEnvironment()) {
+  }
+
+  // Senza conferma del server non si scala alcun punto e non si dichiara un prelievo riuscito
+  if (!confirmed) {
     return {
       success: false,
-      error: 'Connettività server assente per il prelievo Pi Network.',
+      error: 'Prelievo non confermato dal server Pi Network: nessun punto è stato addebitato.',
     };
   }
 
@@ -665,7 +539,7 @@ export async function executePiWithdrawal(
   };
 
   state.history.unshift(withdrawTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
+  savePioneerRewardsState(state);
 
   return {
     success: true,
@@ -703,14 +577,96 @@ export function spendPoints(
     status: 'completed',
   };
   state.history.unshift(tx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    pointsDelta: -amount,
-    actionType: 'SPEND_LISTING_FEATURE',
-    description,
-    txId: tx.id,
-    piEquivalent: tx.piEquivalent,
-  });
+  savePioneerRewardsState(state);
   return { success: true, newBalance: state.pointsBalance, pointsSpent: amount };
+}
+
+/**
+ * Costruisce una transazione premio AD_IMPRESSION_VERIFIED pura (senza effetti collaterali).
+ * Watch-to-Unlock: invece di pointsDelta accredita un actionUnlockToken monouso.
+ * Usabile sia dal frontend che dal backend per allineare la struttura della causale.
+ */
+export function buildAdImpressionTransaction({
+  points = 0,
+  campaignId,
+  impressionId,
+  userId,
+  description,
+  actionUnlockToken,
+  actionType,
+  expiresAt,
+}: {
+  points?: number;
+  campaignId: string;
+  impressionId: string;
+  userId?: string;
+  description?: string;
+  actionUnlockToken?: string;
+  actionType?: string;
+  expiresAt?: number;
+}): RewardTransaction {
+  return {
+    id: `tx_adimp_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    type: 'AD_IMPRESSION_VERIFIED',
+    description: description || 'Visione pubblicitaria certificata',
+    pointsDelta: points,
+    piEquivalent: pointsToPi(points),
+    timestamp: Date.now(),
+    status: 'completed',
+    campaignId,
+    impressionId,
+    actionUnlockToken,
+    actionType,
+    expiresAt,
+  };
+}
+
+/**
+ * Registra un'impressione pubblicitaria verificata in modalità Watch-to-Unlock.
+ * NON accredita punti: rilascia solo un record di audit con actionUnlockToken.
+ * Il token azione monouso è generato e firmato dal Blocco 2 e passato qui per audit.
+ * Frontend-only: opera su localStorage + sincronizzazione Firestore.
+ */
+export function recordAdImpressionUnlock({
+  actionUnlockToken,
+  actionType,
+  expiresAt,
+  campaignId,
+  impressionId,
+  userId,
+  description,
+}: {
+  actionUnlockToken: string;
+  actionType: string;
+  expiresAt?: number;
+  campaignId: string;
+  impressionId: string;
+  userId?: string;
+  description?: string;
+}): { success: boolean; actionUnlockToken: string } {
+  const state = getPioneerRewardsState();
+
+  // Idempotenza: evita doppio audit se stesso impressionId già presente
+  const alreadyExists = Array.isArray(state.history) && state.history.some(
+    (t) => t.impressionId === impressionId && t.type === 'AD_IMPRESSION_VERIFIED'
+  );
+  if (alreadyExists) {
+    return { success: true, actionUnlockToken };
+  }
+
+  const tx = buildAdImpressionTransaction({
+    points: 0,
+    campaignId,
+    impressionId,
+    userId,
+    description,
+    actionUnlockToken,
+    actionType,
+    expiresAt,
+  });
+
+  state.history.unshift(tx);
+  savePioneerRewardsState(state);
+
+  return { success: true, actionUnlockToken };
 }

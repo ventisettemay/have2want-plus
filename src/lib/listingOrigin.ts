@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Helper internazionalizzato per badge e informazioni di provenienza annunci
 // Fornisce l'etichetta "Esterno" / "Illustrativo" / "Diretto P2P" tradotta nella lingua dell'utente o del territorio
 

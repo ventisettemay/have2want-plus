@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 
 export function Input({ className = '', type = 'text', value, onChange, placeholder, maxLength, ...props }) {

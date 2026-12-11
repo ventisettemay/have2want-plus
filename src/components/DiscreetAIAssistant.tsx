@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect, useRef } from "react";
 import {
   Bot,
@@ -9,18 +8,21 @@ import {
   MicOff,
   Navigation,
   ArrowRight,
+  Info,
+  CheckCircle2,
   AlertCircle,
   Camera,
-  X
+  ImagePlus,
+  X,
+  Paperclip
 } from "lucide-react";
 import { HaveWantListing, SalvavatuttoGuide } from "../types";
-import { classifyIntent, ProcessedProduct, IntentResult } from "../lib/testnetEngine";
+import { classifyIntent, processTestnetRequest, ProcessedProduct } from "../lib/testnetEngine";
 
-import { httpRequest } from '@/lib/httpClient';
 interface DiscreetAIAssistantProps {
   listings: HaveWantListing[];
   guides: SalvavatuttoGuide[];
-  onNavigate: (target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB" | number, options?: { verticalLevel?: 0 | 1 | 2; targetCoords?: { lat: number; lng: number } }) => void;
+  onNavigate: (target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB") => void;
 }
 
 interface Message {
@@ -32,9 +34,7 @@ interface Message {
   productPayload?: ProcessedProduct;
   suggestedAction?: {
     label: string;
-    target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB" | number;
-    verticalLevel?: 0 | 1 | 2;
-    targetCoords?: { lat: number; lng: number };
+    target: "BACHECA" | "SALVAVATUTTO" | "PI_HUB";
   };
 }
 
@@ -43,23 +43,23 @@ export function WelcomeTechnologyCard() {
   return (
     <div className="bg-gray-900 text-white p-4 rounded-xl border border-blue-500 shadow-lg my-4">
       <h3 className="text-lg font-bold text-blue-400 mb-2 flex items-center gap-2">
-        <span>✨ Assistente Virtuale</span>
+        <span>✨ Piattaforma Avanzata Testnet Attiva</span>
       </h3>
       <p className="text-sm text-gray-300 mb-3">
         Benvenuto nel marketplace. Puoi interagire liberamente <strong>digitando</strong>, parlando a <strong>voce</strong> o <strong>allegando foto</strong>:
       </p>
       <ul className="text-xs space-y-2 text-gray-400">
         <li>
-          🎙️ <strong className="text-white">Ricerca Vocale:</strong> Cerca e interagisci parlando al microfono. La voce viene elaborata sul dispositivo nel rispetto della privacy.
+          🎙️ <strong className="text-white">Conversational Search & Dettatura:</strong> Puoi cercare e interagire parlando al microfono. La voce viene elaborata all'istante on-device nel rispetto della privacy.
         </li>
         <li>
-          📷 <strong className="text-white">Ricerca per Foto:</strong> Scatta o carica foto di articoli per classificarli e pubblicarli all'istante.
+          📷 <strong className="text-white">Visual & Photo Recognition:</strong> Puoi scattare o caricare foto di articoli per classificazione immediata, verifica conformità e pubblicazione istantanea.
         </li>
         <li>
-          🧠 <strong className="text-white">Controlli di Sicurezza:</strong> Tutti i contenuti del catalogo sono monitorati in tempo reale per un ambiente conforme e protetto.
+          🧠 <strong className="text-white">AI Guardian Shield:</strong> Tutti i contenuti del catalogo sono monitorati e validati in tempo reale da algoritmi di intelligenza artificiale per assicurare un ambiente conforme e protetto.
         </li>
         <li>
-          📍 <strong className="text-white">Prossimità Geografica:</strong> Distanza calcolata automaticamente in chilometri dalla tua posizione.
+          📍 <strong className="text-white">Geospatial Proximity:</strong> Calcolo automatico della distanza geospaziale Haversine basato su coordinate GPS, con prossimità esatta in chilometri.
         </li>
       </ul>
     </div>
@@ -74,7 +74,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: "ai",
-      text: "Assistente virtuale attivo.\nI tuoi comandi possono essere digitati o impartiti a voce tramite il microfono.",
+      text: "Assistente Ufficiale Testnet & Simply Discreet attivo.\nI tuoi comandi possono essere digitati o impartiti a voce tramite il microfono.\nGestione dati: Flat DB con calcolo geospaziale Haversine e conformità informativa 18+.",
     },
   ]);
   const [inputQuery, setInputQuery] = useState("");
@@ -230,12 +230,15 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
     }
   };
 
-  // Funzione sendToBackend asincrona con endpoint Python Flask (POST /api/testnet/query)
+  // Funzione sendToBackend asincrona con supporto endpoint Python Flask (POST /api/testnet/query)
   const sendToBackend = async (text: string, lat: number, lng: number) => {
-    const endpoints = ["/api/testnet/query"];
+    const endpoints = [
+      "http://localhost:5000/api/testnet/query",
+      "/api/testnet/query"
+    ];
     for (const url of endpoints) {
       try {
-        const res = await httpRequest(url, {
+        const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query_text: text, user_lat: lat, user_lng: lng })
@@ -257,7 +260,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
     imgPayload?: { dataUrl: string; name: string; file?: File } | null
   ) => {
     const currentImg = imgPayload !== undefined ? imgPayload : attachedImageRef.current;
-    const text = rawText?.trim();
+    const text = rawText.trim();
     if (!text && !currentImg) return;
 
     const userDisplayText = text || (currentImg ? `[Foto: ${currentImg.name}]` : "");
@@ -287,10 +290,10 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
         formData.append("user_lng", String(lng));
         formData.append("specs_anno", "2024");
 
-        const endpoints = ["/api/testnet/publish"];
+        const endpoints = ["http://localhost:5000/api/testnet/publish", "/api/testnet/publish"];
         for (const ep of endpoints) {
           try {
-            await httpRequest(ep, { method: "POST", body: formData });
+            await fetch(ep, { method: "POST", body: formData });
             break;
           } catch (e) {}
         }
@@ -306,28 +309,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
     // 1. Verifica Intent sul Flat DB Testnet tramite Haversine e regole tassative
     const intentResult = classifyIntent(queryToSend, lat, lng);
 
-    // Helper per creare suggestedAction dai nuovi intent di navigazione
-    const createNavAction = (intent: IntentResult): Message["suggestedAction"] | undefined => {
-      if (intent.targetPageIndex !== undefined) {
-        return {
-          label: `Vai a ${intent.intent_type.replace('navigate_', '').replace('_', ' ')}`,
-          target: intent.targetPageIndex,
-          verticalLevel: intent.verticalLevel,
-          targetCoords: intent.targetCoords,
-        };
-      }
-      // Fallback per intent vecchi (product_lookup, catalog_list)
-      if (intent.intent_type === 'product_lookup') {
-        return { label: 'Esplora Bacheca Possibilità', target: 'BACHECA' };
-      }
-      if (intent.intent_type === 'catalog_list') {
-        return { label: 'Esplora Bacheca Possibilità', target: 'BACHECA' };
-      }
-      return undefined;
-    };
-
     if (intentResult.matched) {
-      const navAction = createNavAction(intentResult);
       setMessages([
         ...nextMessages,
         {
@@ -335,7 +317,6 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
           text: intentResult.text_response,
           is18PlusNotice: intentResult.product?.is_18_plus,
           productPayload: intentResult.product,
-          suggestedAction: navAction,
         },
       ]);
     } else if (currentImg) {
@@ -357,7 +338,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
           ...nextMessages,
           {
             sender: "ai",
-            text: `📷 [Analisi Foto]\n- Riconoscimento elemento: "${cleanName}"\n- Calcolo distanza: posizione rilevata (${lat.toFixed(4)}, ${lng.toFixed(4)})\n- Integrità e Conformità: Superato con successo.\n- Puoi interrogare il catalogo per scambi simili o confermarne la pubblicazione.`,
+            text: `📷 [Analisi Visiva AI Guardian]\n- Riconoscimento elemento: "${cleanName}"\n- Calcolo geospaziale: Haversine attivo su GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})\n- Integrità e Conformità: Superato con successo.\n- Puoi interrogare il catalogo per scambi simili o confermarne la pubblicazione.`,
             imageUrl: currentImg.dataUrl,
             suggestedAction: {
               label: "Esplora annunci simili nel catalogo",
@@ -367,17 +348,12 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
         ]);
       }
     } else {
-      // 3. Query generale di orientamento piattaforma - usa intentResult per navigazione reale
+      // 3. Query generale di orientamento piattaforma
       const q = text.toLowerCase();
       let reply = "";
       let action: Message["suggestedAction"] | undefined = undefined;
 
-      // Prima prova a usare l'intentResult se è un intent di navigazione
-      const navAction = createNavAction(intentResult);
-      if (navAction) {
-        reply = intentResult.text_response;
-        action = navAction;
-      } else if (q.includes("scamb") || q.includes("baratt") || q.includes("offr") || q.includes("cerc")) {
+      if (q.includes("scamb") || q.includes("baratt") || q.includes("offr") || q.includes("cerc")) {
         reply = `Nel catalogo comunitario ci sono ${listings.length} scambi attivi. Puoi esplorare la bacheca generale o effettuare baratti protetti.`;
         action = { label: "Esplora Bacheca Possibilità", target: "BACHECA" };
       } else if (q.includes("guida") || q.includes("salva") || q.includes("soccorso")) {
@@ -404,7 +380,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
   const handleAsk = (e: React.FormEvent) => {
     e.preventDefault();
-    const text = inputQuery?.trim();
+    const text = inputQuery.trim();
     if (!text && !attachedImage) return;
     sendToBackendAndClassify(text, userCoords.lat, userCoords.lng, attachedImage);
   };
@@ -420,13 +396,13 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-100">Assistente Virtuale</h3>
+                <h3 className="text-sm font-bold text-slate-100">Assistente Ufficiale Testnet</h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> Online
+                  <ShieldCheck className="w-3 h-3" /> Intent Engine
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <span>Posizione: {userCoords.lat.toFixed(2)}, {userCoords.lng.toFixed(2)}</span>
+                <span>Coordinate: {userCoords.lat.toFixed(2)}, {userCoords.lng.toFixed(2)}</span>
                 <span className="text-slate-600">•</span>
                 <span className={gpsStatus === "gps_active" ? "text-cyan-400" : "text-amber-400"}>
                   {gpsStatus === "gps_active" ? "GPS Rilevato" : "Posizione Stimata"}
@@ -437,18 +413,18 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
           <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
             <Navigation className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Posizione Attiva</span>
+            <span>Haversine Attivo</span>
           </div>
         </div>
 
         {/* AI Protection Badge */}
         <div className="ai-protection-badge px-3 py-2 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-xs text-cyan-200 leading-relaxed">
-          <p>🧠 <strong>Ambiente Protetto:</strong> Tutti i contenuti del catalogo sono monitorati in tempo reale per garantire un ambiente conforme e sicuro.</p>
+          <p>🧠 <strong>AI Guardian Shield:</strong> Tutti i contenuti disponibili nel catalogo sono validati e monitorati in tempo reale da algoritmi di intelligenza artificiale per garantire un ambiente conforme e sicuro.</p>
         </div>
 
         {/* Results Header: Dynamic Data Enrichment */}
         <header className="results-header px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-slate-400 text-xs">
-          <p className="text-sm italic">⚡ <strong>Risultati in tempo reale:</strong> Elenco aggiornato istantaneamente con dati multimediali e geolocalizzazione attiva.</p>
+          <p className="text-sm italic">⚡ <strong>Dynamic Data Enrichment:</strong> Elenco generato istantaneamente tramite sistemi automatizzati di recupero multimediale e geolocalizzazione geospaziale attiva.</p>
         </header>
       </div>
 
@@ -530,10 +506,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
               {m.suggestedAction && (
                 <button
-                  onClick={() => onNavigate(m.suggestedAction!.target, {
-                    verticalLevel: m.suggestedAction!.verticalLevel,
-                    targetCoords: m.suggestedAction!.targetCoords,
-                  })}
+                  onClick={() => onNavigate(m.suggestedAction!.target)}
                   className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 text-[11px] transition-all cursor-pointer"
                 >
                   <span>{m.suggestedAction.label}</span>
@@ -646,10 +619,10 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
       {/* Secure Conversational Search Info & Multimodal Triad */}
       <div className="pt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 border-t border-slate-800/60 text-xs text-gray-400">
         <span className="leading-normal">
-          🎙️ <strong>Interazione Multipla:</strong> Puoi digitare, parlare al microfono o allegare foto per analisi e pubblicazione.
+          🎙️ <strong>Triplice Interazione Attiva:</strong> Puoi digitare, parlare al microfono con invio automatico su silenzio o allegare foto per analisi e pubblicazione geospaziale immediata.
         </span>
         <span className="text-[11px] text-cyan-400 shrink-0 font-medium">
-          🛡️ Privacy Protetta
+          🛡️ Privacy On-Device & AI Guardian
         </span>
       </div>
     </div>

@@ -1,6 +1,3 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-import { httpRequest } from '@/lib/httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT PLUS - SERVIZIO CENTRALIZZATO DEI CAMBI VALUTARI REALI (FOREX)
 // ============================================================================
@@ -47,7 +44,7 @@ const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 ore di validità cache
 
 export function getCachedForexRates(): ExchangeRateData {
   try {
-    const raw = vaultGet(CACHE_KEY);
+    const raw = localStorage.getItem(CACHE_KEY);
     if (raw) {
       const parsed: ExchangeRateData = JSON.parse(raw);
       const age = Date.now() - new Date(parsed.timestamp).getTime();
@@ -72,7 +69,7 @@ export function getCachedForexRates(): ExchangeRateData {
 export async function fetchLiveForexRates(): Promise<ExchangeRateData> {
   try {
     // Frankfurter API: Gratuita, open source, tracciata direttamente sui tassi BCE (nessuna API key richiesta)
-    const res = await httpRequest('https://api.frankfurter.app/latest?from=EUR', {
+    const res = await fetch('https://api.frankfurter.app/latest?from=EUR', {
       headers: { Accept: 'application/json' },
     });
 
@@ -89,7 +86,7 @@ export async function fetchLiveForexRates(): Promise<ExchangeRateData> {
       };
 
       try {
-        vaultSet(CACHE_KEY, JSON.stringify(data));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       } catch (err) {
         // Ignora errori di quota localStorage
       }

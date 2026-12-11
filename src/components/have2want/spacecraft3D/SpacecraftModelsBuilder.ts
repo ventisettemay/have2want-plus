@@ -1,6 +1,5 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-// BUILDER 3D DEGLI 11 VEICOLI SPAZIALI UFFICIALI – HAVE2WANT PLUS
-// Ciascun modello rappresenta un satellite reale NASA/NOAA tracciato via CelesTrak
+// BUILDER 3D DEI 10 VEICOLI SPAZIALI INGEGNERISTICI – HAVE2WANT PLUS
+// Ciascun modello rappresenta i 10 canali canonici (6 fisici NORAD + 4 relay logici H2W)
 // con geometrie metalliche PBR ad alta fedeltà, pannelli solari fotovoltaici, parabole,
 // sensori ottici, alone orbitale luminoso e targhetta billboard nitida.
 // Geometrie e materiali condivisi per 60 FPS fluidi su Pi Browser, Mobile e Desktop.
@@ -260,16 +259,16 @@ export function createCraftBadge(
       ctx.strokeRect(x, y, w, h);
     }
 
-    // Nome Canale HAVE2WANT (grande e immediato anche su mobile, mai troncato ai lati)
+    // Nome Canale HAVE2WANT (grande e immediato anche su mobile)
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 60px "Inter", -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${icon} ${h2wName.toUpperCase()}`, 384, 96, 700);
+    ctx.fillText(`${icon} ${h2wName.toUpperCase()}`, 384, 96);
 
-    // Codice identificativo orbitale / missione (mai troncato ai lati)
+    // Codice identificativo orbitale / missione
     ctx.fillStyle = colorHex;
     ctx.font = '800 36px "Inter", -apple-system, sans-serif';
-    ctx.fillText(codeName.toUpperCase(), 384, 158, 700);
+    ctx.fillText(codeName.toUpperCase(), 384, 158);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -282,11 +281,10 @@ export function createCraftBadge(
   });
   const sprite = new THREE.Sprite(mat);
   // Posizionato radialmente sopra il satellite (+Y = lontano dalla superficie terrestre)
-  // Adattato per scala 4.7x (2x): posizione e scala raddoppiate
-  sprite.position.set(0, 27.6, 0);
-  sprite.scale.set(41, 11.2, 1);
+  sprite.position.set(0, 13.8, 0);
+  sprite.scale.set(20.5, 5.6, 1);
   sprite.renderOrder = 30;
-  sprite.userData = { baseLocalY: 27.6 };
+  sprite.userData = { baseLocalY: 13.8 };
   return sprite;
 }
 
@@ -297,10 +295,10 @@ export function buildEngineeredSpacecraft(
   _textureLoader?: any
 ): SpacecraftBuildResult {
   const craftGroup = new THREE.Group();
-  // Contenitore interno ingrandito (4.7x = 2x precedente) così il veicolo è ben visibile su mobile/desktop
+  // Contenitore interno ingrandito (2.35x) così il veicolo è ben visibile su mobile/desktop
   // mantenendo craftGroup.scale = 0.50 per compatibilità orbitale
   const group = new THREE.Group();
-  group.scale.set(4.7, 4.7, 4.7);
+  group.scale.set(2.35, 2.35, 2.35);
   craftGroup.add(group);
   const clickables: THREE.Object3D[] = [];
   const {
@@ -315,17 +313,6 @@ export function buildEngineeredSpacecraft(
     ionPlasmaMat,
   } = materials;
 
-  // Materiale ali fotovoltaiche per-satellite: colore identificativo + emissive LED pulsante
-  const wingMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(sat.color),
-    emissive: new THREE.Color(sat.color),
-    emissiveIntensity: 0.8,
-    metalness: 0.88,
-    roughness: 0.16,
-    ...(solarCellMat.map ? { map: solarCellMat.map } : {}),
-  });
-  wingMat.userData = { pulseLed: true, baseColor: sat.color };
-
   const lightMode = getSatelliteLightMode(sat.id);
   const neonEmissiveIntensity =
     lightMode === 'BRIGHT' ? 2.2 : lightMode === 'BLINKING' ? 1.5 : 0.35;
@@ -337,8 +324,8 @@ export function buildEngineeredSpacecraft(
     roughness: 0.1,
   });
 
-  const leftBeaconPos = new THREE.Vector3(-6, 0, 0);
-  const rightBeaconPos = new THREE.Vector3(6, 0, 0);
+  let leftBeaconPos = new THREE.Vector3(-6, 0, 0);
+  let rightBeaconPos = new THREE.Vector3(6, 0, 0);
 
   switch (sat.id) {
     // -------------------------------------------------------------------------
@@ -374,7 +361,7 @@ export function buildEngineeredSpacecraft(
       const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.6, 8), titaniumMat);
       yoke.rotation.z = Math.PI / 2;
       yoke.position.set(-2.8, 0, 0);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.22), wingMat);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.22), solarCellMat);
       wing.position.set(-7.5, 0, 0);
       group.add(yoke, wing);
       clickables.push(wing);
@@ -426,7 +413,7 @@ export function buildEngineeredSpacecraft(
       const solarArm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 8), titaniumMat);
       solarArm.rotation.z = Math.PI / 2;
       solarArm.position.set(-3.2, 0, 0);
-      const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.8, 0.2), wingMat);
+      const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.8, 0.2), solarCellMat);
       solarPanel.position.set(-7.2, 0, 0);
       group.add(solarArm, solarPanel);
       clickables.push(solarPanel);
@@ -476,9 +463,9 @@ export function buildEngineeredSpacecraft(
       clickables.push(dishL, dishR);
 
       // Ali fotovoltaiche bilaterali
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 0.18), wingMat);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 0.18), solarCellMat);
       wingL.position.set(-5.6, 0, 0);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 0.18), wingMat);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 0.18), solarCellMat);
       wingR.position.set(5.6, 0, 0);
       group.add(wingL, wingR);
       clickables.push(wingL, wingR);
@@ -508,9 +495,9 @@ export function buildEngineeredSpacecraft(
       clickables.push(bigMeshDish);
 
       // Ali solari ad altissimo rendimento energetico
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.22), wingMat);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.22), solarCellMat);
       wingL.position.set(-6.8, 0, 0);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.22), wingMat);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 0.22), solarCellMat);
       wingR.position.set(6.8, 0, 0);
       group.add(wingL, wingR);
       clickables.push(wingL, wingR);
@@ -545,9 +532,9 @@ export function buildEngineeredSpacecraft(
       });
 
       // Ali fotovoltaiche con concentratori solari laterali
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.0, 0.2), wingMat);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.0, 0.2), solarCellMat);
       wingL.position.set(-6.8, 0, 0);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.0, 0.2), wingMat);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.0, 0.2), solarCellMat);
       wingR.position.set(6.8, 0, 0);
       group.add(wingL, wingR);
       clickables.push(wingL, wingR);
@@ -558,9 +545,46 @@ export function buildEngineeredSpacecraft(
     }
 
     // -------------------------------------------------------------------------
-    // 14. CREATOR_ADS_SAT: INTELSAT-40E / TEMPO – Piattaforma Spettrometro
+    // 13. COMMUNITY_RESCUE_SAT: COSPAS-SARSAT MEOSAR – Soccorso & Emergenza
     // -------------------------------------------------------------------------
-    case 'CREATOR_ADS_SAT': {
+    case 'COMMUNITY_RESCUE_SAT': {
+      // Chassis ad alta visibilità con bande alternate bianche e rosso soccorso (#dc2626)
+      const busWhite = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, 3.4), whiteRadiatorMat);
+      const busRedStripe = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.4, 3.5), rescueRedMat);
+      group.add(busWhite, busRedStripe);
+      clickables.push(busWhite, busRedStripe);
+
+      // Antenna SAR elicoidale spirale a 406 MHz per localizzazione beacon di soccorso
+      const spiralMast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.4, 12), titaniumMat);
+      spiralMast.rotation.x = Math.PI / 2;
+      spiralMast.position.set(0, 0, 3.2);
+      const helixRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.12, 8, 24), neonMat);
+      helixRing1.position.set(0, 0, 2.4);
+      const helixRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.12, 8, 24), neonMat);
+      helixRing2.position.set(0, 0, 3.4);
+      const helixRing3 = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 8, 24), neonMat);
+      helixRing3.position.set(0, 0, 4.4);
+      group.add(spiralMast, helixRing1, helixRing2, helixRing3);
+      clickables.push(spiralMast, helixRing1, helixRing2, helixRing3);
+
+      // Ali solari rinforzate con cerniere in lamina dorata
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 0.18), solarCellMat);
+      wingL.position.set(-5.4, 0, 0);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 0.18), solarCellMat);
+      wingR.position.set(5.4, 0, 0);
+      group.add(wingL, wingR);
+      clickables.push(wingL, wingR);
+
+      // Fari stroboscopici di soccorso ad alta intensità
+      leftBeaconPos.set(-8.2, 0, 0);
+      rightBeaconPos.set(8.2, 0, 0);
+      break;
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. BUSINESS_ADS_SAT: INTELSAT-40E / TEMPO – Piattaforma Spettrometro
+    // -------------------------------------------------------------------------
+    case 'BUSINESS_ADS_SAT': {
       // Piattaforma commerciale geostazionaria Maxar 1300 con lamina Kapton oro
       const bus = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.2, 4.6), goldFoilMat);
       group.add(bus);
@@ -588,9 +612,9 @@ export function buildEngineeredSpacecraft(
       clickables.push(dishL, dishR);
 
       // Ali solari a 5 segmenti ad altissima ampiezza
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.22), wingMat);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.22), solarCellMat);
       wingL.position.set(-7.8, 0, 0);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.22), wingMat);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.2, 0.22), solarCellMat);
       wingR.position.set(7.8, 0, 0);
       group.add(wingL, wingR);
       clickables.push(wingL, wingR);
@@ -614,7 +638,7 @@ export function buildEngineeredSpacecraft(
       // 3 moduli ponte esterni simbolici (slot App Esterne ActionFlow)
       for (let i = 0; i < 3; i++) {
         const angle = (i * Math.PI * 2) / 3;
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.8, 0.22), wingMat);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.8, 0.22), solarCellMat);
         arm.position.set(Math.cos(angle) * 4.4, Math.sin(angle) * 4.4, 0);
         arm.rotation.z = angle;
         group.add(arm);
@@ -636,9 +660,9 @@ export function buildEngineeredSpacecraft(
       group.add(pulseCore, harmonicRing);
       clickables.push(pulseCore, harmonicRing);
 
-      const sailL = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.8, 0.2), wingMat);
+      const sailL = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.8, 0.2), solarCellMat);
       sailL.position.set(-6.4, 0, 0);
-      const sailR = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.8, 0.2), wingMat);
+      const sailR = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.8, 0.2), solarCellMat);
       sailR.position.set(6.4, 0, 0);
       group.add(sailL, sailR);
       clickables.push(sailL, sailR);
@@ -701,9 +725,9 @@ export function buildEngineeredSpacecraft(
       frameLMesh.position.set(-frameL / 2 - 0.3, 0, 0);
       const frameRMesh = new THREE.Mesh(new THREE.BoxGeometry(frameL, frameH, frameW), titaniumMat);
       frameRMesh.position.set(frameL / 2 + 0.3, 0, 0);
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(cellW, cellH, 0.14), wingMat);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(cellW, cellH, 0.14), solarCellMat);
       wingL.position.set(-5.35, 0, 0);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(cellW, cellH, 0.14), wingMat);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(cellW, cellH, 0.14), solarCellMat);
       wingR.position.set(5.35, 0, 0);
       group.add(frameLMesh, frameRMesh, wingL, wingR);
       clickables.push(frameLMesh, frameRMesh, wingL, wingR);
@@ -713,126 +737,6 @@ export function buildEngineeredSpacecraft(
       rightBeaconPos.set(10.6, 0, 0);
       break;
     }
-
-    // -------------------------------------------------------------------------
-    // 11. MAP_SAT: WORLDVIEW-3 COMPOSITE – Stradario 360° + Webcam + Meteo-Nav
-    // -------------------------------------------------------------------------
-    case 'MAP_SAT': {
-      // Chassis modulare composito: corpo centrale con 3 payload integrati
-      const bus = new THREE.Mesh(new THREE.BoxGeometry(4.0, 4.0, 4.4), titaniumMat);
-      group.add(bus);
-      clickables.push(bus);
-
-      // PAYLOAD 1: Telescopio fotogrammetrico WORLDVIEW-3 style (Strade/Edifici 3D sub-metrico)
-      const telescopeTube = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 5.0, 20), carbonFiberMat);
-      telescopeTube.rotation.x = Math.PI / 2;
-      telescopeTube.position.set(-1.6, 0, 1.2);
-      const sunshadeRing = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.12, 16, 24), goldFoilMat);
-      sunshadeRing.position.set(-1.6, 0, 3.7);
-      const apertureLens = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), neonMat);
-      apertureLens.position.set(-1.6, 0, 3.65);
-      group.add(telescopeTube, sunshadeRing, apertureLens);
-      clickables.push(telescopeTube, apertureLens);
-
-      // PAYLOAD 2: Array di sensori WEBCAM live (multi-angolo, cupole ottiche)
-      const webcamArray = new THREE.Group();
-      for (let i = 0; i < 4; i++) {
-        const angle = (i * Math.PI) / 2;
-        const camHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 12), silverFoilMat);
-        camHousing.position.set(Math.cos(angle) * 1.0, Math.sin(angle) * 1.0, 2.5);
-        camHousing.rotation.x = -Math.PI / 6;
-        const camLens = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), neonMat);
-        camLens.position.set(Math.cos(angle) * 1.0, Math.sin(angle) * 1.0, 2.65);
-        webcamArray.add(camHousing, camLens);
-      }
-      group.add(webcamArray);
-      clickables.push(webcamArray);
-
-      // PAYLOAD 3: Modulo METEO-NAV (OSRM + Radar meteo su percorsi)
-      const meteoNavPod = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 1.8), carbonFiberMat);
-      meteoNavPod.position.set(1.6, 0, 1.2);
-      const meteoRadarDish = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2), dishMeshMat);
-      meteoRadarDish.position.set(1.6, 0, 2.3);
-      meteoRadarDish.rotation.x = -Math.PI / 4;
-      group.add(meteoNavPod, meteoRadarDish);
-      clickables.push(meteoNavPod, meteoRadarDish);
-
-      // Modulo avionico e giroscopi CMG posteriore
-      const avionicsBus = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.6, 2.2), silverFoilMat);
-      avionicsBus.position.set(0, 0, -2.0);
-      group.add(avionicsBus);
-      clickables.push(avionicsBus);
-
-      // Pannelli solari ad angolo per massimizzare la ricarica in orbita eliosincrona
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.8, 0.2), wingMat);
-      wingL.position.set(-5.2, 0, -1.6);
-      wingL.rotation.y = 0.25;
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.8, 0.2), wingMat);
-      wingR.position.set(5.2, 0, -1.6);
-      wingR.rotation.y = -0.25;
-      group.add(wingL, wingR);
-      clickables.push(wingL, wingR);
-
-      // Antenna X-band ad alto guadagno orientabile per download dati compositi
-      const xBandDish = new THREE.Mesh(new THREE.SphereGeometry(1.0, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2), dishMeshMat);
-      xBandDish.rotation.x = Math.PI / 2;
-      xBandDish.position.set(1.4, 1.4, 0);
-      group.add(xBandDish);
-
-      leftBeaconPos.set(-8.2, 0, -1.6);
-      rightBeaconPos.set(8.2, 0, -1.6);
-      break;
-    }
-
-    // -------------------------------------------------------------------------
-    // 12. SOCCORSO_SAT: COSPAS-SARSAT – Ricerca e Soccorso
-    // -------------------------------------------------------------------------
-    case 'SOCCORSO_SAT': {      // Chassis in lamina argento con accenti rossi emergenza (alta visibilità)
-      const bus = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.6, 3.8), silverFoilMat);
-      const redStripe = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.8, 3.9), rescueRedMat);
-      redStripe.position.set(0, 0, 1.8);
-      group.add(bus, redStripe);
-      clickables.push(bus, redStripe);
-
-      // Antenna SAR (Search and Rescue) 406 MHz - grande parabola orientabile
-      const sarDish = new THREE.Mesh(new THREE.SphereGeometry(1.8, 20, 20, 0, Math.PI * 2, 0, Math.PI / 2.2), dishMeshMat);
-      sarDish.position.set(0, 1.8, 2.8);
-      sarDish.rotation.y = Math.PI / 4;
-      group.add(sarDish);
-      clickables.push(sarDish);
-
-      // Array di ripetitori di emergenza (4 moduli angolari)
-      for (let i = 0; i < 4; i++) {
-        const angle = (i * Math.PI) / 2;
-        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.2, 8), rescueRedMat);
-        beacon.position.set(Math.cos(angle) * 1.6, Math.sin(angle) * 1.6, 2.0);
-        beacon.material.emissive = new THREE.Color(0xdc2626);
-        beacon.material.emissiveIntensity = 0.8;
-        group.add(beacon);
-        clickables.push(beacon);
-      }
-
-      // Modulo carpooling solidale / punti incontro (simbolo mani unite)
-      const handshakePod = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.12, 8, 16), goldFoilMat);
-      handshakePod.rotation.x = Math.PI / 2;
-      handshakePod.position.set(0, 0, -1.5);
-      group.add(handshakePod);
-      clickables.push(handshakePod);
-
-      // Ali solari ad alta efficienza per operatività continua emergenza
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.0, 0.2), wingMat);
-      wingL.position.set(-5.8, 0, 0);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.0, 0.2), wingMat);
-      wingR.position.set(5.8, 0, 0);
-      group.add(wingL, wingR);
-      clickables.push(wingL, wingR);
-
-      leftBeaconPos.set(-8.8, 0, 0);
-      rightBeaconPos.set(8.8, 0, 0);
-      break;
-    }
-
-
   }
 
   // Targhetta billboard ad alta leggibilità sopra il satellite (+Y radiale lontano dalla Terra)
@@ -872,11 +776,11 @@ export function buildEngineeredSpacecraft(
 
   // Alone luminoso ai fari laterali e corona orbitale per riconoscere i satelliti a colpo d'occhio
   if (isBright) {
-    const haloGeo = new THREE.SphereGeometry(1.15, 12, 12);
+    const haloGeo = new THREE.SphereGeometry(1.75, 12, 12);
     const haloMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(sat.color),
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.48,
       depthWrite: false,
     });
     const leftHalo = new THREE.Mesh(haloGeo, haloMat);
@@ -886,12 +790,12 @@ export function buildEngineeredSpacecraft(
     group.add(leftHalo, rightHalo);
   }
 
-  // Corona luminosa centrale attorno al satellite (AdditiveBlending) — contenuta, non copre la struttura
-  const coronaGeo = new THREE.SphereGeometry(5.0, 16, 16);
+  // Corona luminosa centrale attorno al satellite (AdditiveBlending)
+  const coronaGeo = new THREE.SphereGeometry(9.0, 16, 16);
   const coronaMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(sat.color),
     transparent: true,
-    opacity: isBright ? 0.16 : isBlinking ? 0.14 : 0.10,
+    opacity: isBright ? 0.26 : isBlinking ? 0.22 : 0.16,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -905,12 +809,12 @@ export function buildEngineeredSpacecraft(
   craftGroup.add(hitSphere);
   clickables.push(hitSphere);
 
-  // Anello radar luminoso attorno al satellite in orbita — proporzionato al veicolo spaziale
-  const pulseGeo = new THREE.RingGeometry(5.0, isBright ? 6.8 : 6.0, 32);
+  // Anello radar luminoso ben visibile attorno al satellite in orbita
+  const pulseGeo = new THREE.RingGeometry(8.2, isBright ? 10.4 : 9.6, 32);
   const pulseMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(sat.color),
     transparent: true,
-    opacity: isBright ? 0.42 : isBlinking ? 0.34 : 0.22,
+    opacity: isBright ? 0.6 : isBlinking ? 0.5 : 0.3,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
@@ -918,7 +822,7 @@ export function buildEngineeredSpacecraft(
   radarPulse.rotation.x = Math.PI / 2;
   craftGroup.add(radarPulse);
 
-  // Scala esterna 0.50 invariata (geometria interna scalata 4.7x = 2x precedente + corona + badge grande)
+  // Scala esterna 0.50 invariata (geometria interna scalata 2.35x + corona + badge grande)
   craftGroup.scale.set(0.50, 0.50, 0.50);
 
   // Metadati per interazione raycasting touch/click (preservando eventuali campi esistenti es. baseLocalY)

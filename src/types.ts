@@ -1,18 +1,5 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // The 3 Rigid Real Action Switches for P2P Board (No Abstract / Deprecated Modes)
 export type InteractionIntent = "VENDO" | "BARATTO_SCAMBIO" | "ACQUISTO_CERCO";
-
-// 9 Forme di Interazione Reali (Specifiche per CreateListingModal)
-export type InteractionForm9 =
-  | "baratto_puro"
-  | "cessione_pi"
-  | "ricerca_bisogno"
-  | "prestito_temporaneo"
-  | "passaggio_carpool"
-  | "competenza_servizio"
-  | "km0_filiera_corta"
-  | "scambio_libri_scuola"
-  | "orientamento_gratuito_specialista";
 
 // Rigid Category and Subcategory Matrix (Real Commercial & Solidarity Taxonomy)
 export type RealCategoryKey =
@@ -47,6 +34,8 @@ export type RealSubcategoryKey =
   | "illuminazione_complementi"
   // libri_scuola_cultura
   | "scambio_libri_scolastici"
+  | "libri_scolastici"
+  | "libri_scolastici"
   | "saggistica_narrativa"
   // auto_moto_veicoli
   | "pneumatici_accessori"
@@ -169,6 +158,9 @@ export interface HaveWantListing {
   intent: InteractionIntent; // VENDO, BARATTO_SCAMBIO, ACQUISTO_CERCO
   title: string;
   description: string;
+  mode?: string;
+  have_description?: string;
+  want_description?: string;
   category: RealCategoryKey;
   subcategory: RealSubcategoryKey;
   piPrice?: number; // Price in Pi Coin
@@ -184,60 +176,25 @@ export interface HaveWantListing {
     city: string;
     province?: string;
   };
-  // Optional Geolocation coordinates (omitted if unresolved instead of Null Island 0,0)
-  lat?: number;
-  lng?: number;
-  countryCode?: string;
+  // Mandatory Geolocation coordinates for User-Driven Community Activation
+  lat: number;
+  lng: number;
   locationArea: string; // Generic area/neighborhood (Privacy Masked)
   isFuzzyLocation?: boolean; // True if using centroid rather than private street address
+  city?: string;
+  images?: string[];
+  originType?: 'internal' | 'external' | 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE' | 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
+  sourceMarketplace?: string;
   createdAt: string;
   imageUrl?: string;
-  images?: string[]; // Multiple images for gallery
   tags: string[];
   status: "active" | "matched" | "completed";
   channelId?: string; // Canale territoriale reale
-  mode?: string; // Modalità di scambio/esposizione (es. "VENDO", "SCAMBIO", "CERCO")
   // Indicatori di provenienza: portale esterno (es. Subito, Facebook, eBay) o demo/illustrativo
   isExternal?: boolean;
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
   externalUrl?: string; // Link diretto opzionale verso l'annuncio su portale esterno
   isDemo?: boolean; // Flag per annunci illustrativi di esempio
-  // Additional fields for extended marketplace
-  originType?: "EXTERNAL" | "REAL_P2P" | "SAMPLE" | "H2W" | "DEMO";
-  sourceMarketplace?: string; // Name of source marketplace if external
-  city?: string; // Specific city for the listing
-  interactionForm?: InteractionForm9; // Forma di interazione (9 tipi)
-  have_description?: string; // Descrizione dell'oggetto offerto (scambio)
-  want_description?: string; // Descrizione dell'oggetto cercato (scambio)
-}
-
-// ListingDetailItem for ListingDetailModal compatibility
-export interface ListingDetailItem {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  price?: number;
-  currency?: string;
-  images?: string[];
-  imageUrl?: string;
-  photos?: string[];
-  city?: string;
-  region?: string;
-  state?: string;
-  country?: string;
-  createdAt?: string | number;
-  authorName?: string;
-  authorUsername?: string;
-  authorRating?: number;
-  originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE' | 'H2W' | 'DEMO';
-  condition?: string;
-  wantsInExchange?: string;
-  acceptsPi?: boolean;
-  piPrice?: number;
-  lat?: number;
-  lng?: number;
-  deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
 }
 
 // Tokenomics & Ad-Reward State for P2P Board Monetization
@@ -294,7 +251,7 @@ export interface CommerceShop {
   type: "bottega_artigiana" | "bazar_usato" | "emporio_bio" | "ciclofficina" | "libreria_saperi" | "servizi_consulenza" | "pescheria" | "gelateria" | "supermercato";
   description: string;
   acceptsPi: boolean;
-  acceptsEuro: boolean;
+  acceptsEuro?: boolean;
   acceptsBarter: boolean;
   barterConditions?: string;
   isKYCVerified: boolean;
@@ -334,7 +291,6 @@ export interface PioneerUser {
   avatar: string;
   piBalance: number;
   reputation: number; // 1.0 to 5.0
-  reputationStars?: number; // Alternative reputation field (e.g. 4.95)
   tradesCompleted: number;
   verifiedKYC: boolean;
   city: string;
@@ -393,14 +349,14 @@ export interface CertifiedMeetingPoint {
   province: string;
   city: string;
   address: string;
-  lat?: number;
-  lng?: number;
+  lat: number;
+  lng: number;
   securityFeatures: string[]; // es. "Videosorveglianza attiva H24", "Presidio pubblico", "Illuminazione notturna"
   recommendedHours: string; // es. "08:00 - 20:00"
   description: string;
 }
 
-// Digital Handshake (La Conferma di Acquisto)
+// Digital Handshake (La Stretta di Mano Digitale)
 export interface DigitalHandshakeSession {
   id: string;
   listingId: string;
@@ -443,7 +399,7 @@ export interface LegalShieldAgreement {
 // Base44 BaaS Schemas & Re-exports
 export type ProfileCategory = "CITADINO_PRIVATO" | "PROFESSIONISTA_SOCIALE" | "AZIENDA_STABILE";
 export type ListingVisibilityLevel = "STANDARD" | "PREMIUM_ILLUMINATO" | "OFF_SPENTO";
-export type ReportTargetType = "listing" | "user" | "shop";
+export type ReportTargetType = "listing" | "user" | "shop" | "specialist" | "chat_user";
 
 export interface Base44Profile {
   id: string;
@@ -487,16 +443,16 @@ export interface Base44Report {
 
 // Abuse Report & Moderation Types
 export type AbuseReportReason =
-  | "spam"
-  | "fake_listing"
-  | "offensive"
-  | "scam"
-  | "other"
   | "richiesta_valuta_fiat_euro"
   | "categoria_illegale_proibita"
   | "molestie_comportamento_inappropriato"
   | "merce_contraffatta_non_conforme"
-  | "abuso_consulenza_specialistica";
+  | "abuso_consulenza_specialistica"
+  | "spam"
+  | "fake_listing"
+  | "offensive"
+  | "scam"
+  | "other";
 
 export interface AbuseReportPayload {
   id: string;
@@ -504,13 +460,13 @@ export interface AbuseReportPayload {
   targetUsername: string;
   targetType: ReportTargetType; // strictly enum ['listing', 'user']
   targetId: string;
+  listingId?: string;
   targetTitle?: string;
   reason: AbuseReportReason;
   reasonLabel: string;
   details: string;
   timestamp: string;
   status: "inviata" | "in_esame" | "confermata_ban";
-  listingId?: string;
 }
 
 // Banned Accounts & Auto-Purge Record
@@ -524,6 +480,7 @@ export interface BannedAccountRecord {
   purgedListingIds: string[];
 }
 
+// 4 Satellite Constellations Configuration
 
 // Order & Logistics Types (Separated Pricing Model)
 export interface Order {
@@ -542,10 +499,6 @@ export interface Order {
   qrPickupCode?: string;
   qrPickupValidated: boolean;
   handshakeTxId?: string;
-  carrier?: string;
-  estimatedDelivery?: string;
-  currentLocation?: string;
-  trackingEvents?: Array<{ timestamp: string; status: string; location?: string; description: string }>;
   createdAt: string;
   updatedAt: string;
 }

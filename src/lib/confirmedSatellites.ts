@@ -1,108 +1,164 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-// SATELLITI CONFERMATI – ALLINEAMENTO CON have2want-aistudio
-// Elenco canonico degli 11 satelliti ufficiali usato per la barra rotante LED.
-// Colori e NORAD IDs tracciabili via CelesTrak (satelliteModularEngine.ts).
+// REGISTRO CANONICO DEGLI 11 SATELLITI CONFERMATI — HAVE2WANT PLUS
+// Copre tutti gli 11 canali operativi confermati dal proprietario mantenendo piena compatibilità
+// con il motore 3D orbitale (satelliteModularEngine.ts) senza alterare Globo3D.jsx o src/types.ts.
 
-export interface ConfirmedSatellite {
-  id: string;
+export type ConfirmedSatelliteId =
+  | 'SOCCORSO_SAT'
+  | 'MAP_SAT'
+  | 'ACTIONFLOW_SAT'
+  | 'DEFIANCE_PULSE_SAT'
+  | 'RADAR_SAT'
+  | 'METEO_SAT'
+  | 'KM0_SAT'
+  | 'PI_CHAT_SAT'
+  | 'GLOBAL_MARKET_SAT'
+  | 'EXTERNAL_MARKET_SAT'
+  | 'BUSINESS_ADS_SAT';
+
+export interface ConfirmedSatelliteSpec {
+  id: ConfirmedSatelliteId;
+  orbitEngineId: string;
+  channel: string;
   name: string;
-  shortName: string;
   icon: string;
   color: string;
+  targetComponent: string;
   shortDescription: string;
 }
 
-export const CONFIRMED_SATELLITES: ConfirmedSatellite[] = [
-  {
-    id: 'MAP_SAT',
-    name: 'MAPPA 3D — Navigazione & Territorio',
-    shortName: 'Mappa 3D',
-    icon: '🛰️',
-    color: '#06b6d4',
-    shortDescription: 'GPS, stradario 360°, webcam, meteo integrato',
-  },
-  {
-    id: 'METEO_SAT',
-    name: 'METEO LIVE — Globo Mondiale',
-    shortName: 'Meteo Live',
-    icon: '🌤️',
-    color: '#38bdf8',
-    shortDescription: 'Previsioni Open-Meteo, radar 3D, allerte',
-  },
-  {
-    id: 'KM0_SAT',
-    name: 'KM 0 — Filiera Corta',
-    shortName: 'Km 0',
-    icon: '🌾',
-    color: '#10b981',
-    shortDescription: 'Produttori locali, filiera corta a chilometro zero',
-  },
-  {
-    id: 'GLOBAL_MARKET_SAT',
-    name: 'PRODOTTI DEL MONDO — Marketplace Interno',
-    shortName: 'Marketplace',
-    icon: '🛒',
-    color: '#a855f7',
-    shortDescription: 'Annunci utenti, compravendita P2P, pagamenti Pi',
-  },
-  {
-    id: 'PI_CHAT_SAT',
-    name: 'CHAT & VIDEOCHAT — Comunicazione Diretta',
-    shortName: 'Chat & Video',
-    icon: '💬',
-    color: '#22c55e',
-    shortDescription: 'Chat privata, note vocali, videochiamate P2P',
-  },
+export const CONFIRMED_SATELLITES: ConfirmedSatelliteSpec[] = [
   {
     id: 'SOCCORSO_SAT',
-    name: 'SOCCORSO — Emergenze & Mutuo Aiuto',
-    shortName: 'Soccorso',
-    icon: '🆘',
-    color: '#ef4444',
-    shortDescription: 'Numeri emergenza globali, mutuo aiuto, presidi civici',
+    orbitEngineId: 'COMMUNITY_RESCUE_SAT',
+    channel: 'EMERGENCY',
+    name: 'SOCCORSO',
+    icon: '🚨',
+    color: '#f97316',
+    targetComponent: 'WorldEmergencyModal',
+    shortDescription: 'Numeri di emergenza e soccorso mondiale immediato.',
   },
   {
-    id: 'DEFIANCE_PULSE_SAT',
-    name: 'DEFIANCE PULSE — Multimedia AI',
-    shortName: 'Defiance Pulse',
-    icon: '⚡',
-    color: '#ec4899',
-    shortDescription: 'Creator, musica e video AI',
+    id: 'MAP_SAT',
+    orbitEngineId: 'MAP_SAT',
+    channel: 'MAP',
+    name: 'MAPPA 3D',
+    icon: '🗺️',
+    color: '#ffffff',
+    targetComponent: 'MapView3DContainer',
+    shortDescription: 'Mappa 3D, strade OSM, navigazione GPS, Stradario 360° e Webcam.',
   },
   {
     id: 'ACTIONFLOW_SAT',
-    name: 'ACTIONFLOW HUB — Portal App Esterne',
-    shortName: 'ActionFlow',
-    icon: '🎮',
-    color: '#8b5cf6',
-    shortDescription: 'Ponte per collegare fino a 3 app esterne',
+    orbitEngineId: 'ACTIONFLOW_SAT',
+    channel: 'ACTIONFLOW',
+    name: 'ACTIONFLOW HUB',
+    icon: '⚡',
+    color: '#22c55e',
+    targetComponent: 'ActionFlowHubModal',
+    shortDescription: 'Bridge per 3 applicazioni esterne configurabili.',
+  },
+  {
+    id: 'DEFIANCE_PULSE_SAT',
+    orbitEngineId: 'DEFIANCE_PULSE_SAT',
+    channel: 'DEFIANCE_PULSE',
+    name: 'DEFIANCE PULSE',
+    icon: '🎙️',
+    color: '#c084fc',
+    targetComponent: 'DefiancePulseHub',
+    shortDescription: 'Spazio Creator, Musica, Video e Promozione interna.',
+  },
+  {
+    id: 'RADAR_SAT',
+    orbitEngineId: 'MAP_SAT',
+    channel: 'RADAR',
+    name: 'RADAR PROSSIMITÀ',
+    icon: '📡',
+    color: '#38bdf8',
+    targetComponent: 'RadarProximityModal',
+    shortDescription: 'Scansione locale Haversine di annunci e attività vicine a costo zero.',
+  },
+  {
+    id: 'METEO_SAT',
+    orbitEngineId: 'METEO_SAT',
+    channel: 'WEATHER',
+    name: 'METEO LIVE',
+    icon: '🌩️',
+    color: '#ef4444',
+    targetComponent: 'LiveWeatherModal',
+    shortDescription: 'Previsioni Open-Meteo, venti, onde e precipitazioni radar.',
+  },
+  {
+    id: 'KM0_SAT',
+    orbitEngineId: 'KM0_SAT',
+    channel: 'KMZERO',
+    name: 'KM 0',
+    icon: '🌾',
+    color: '#00ff66',
+    targetComponent: 'VetrinaKmZero',
+    shortDescription: 'Produttori agricoli locali, artigiani e filiera corta entro 100 km.',
+  },
+  {
+    id: 'PI_CHAT_SAT',
+    orbitEngineId: 'PI_CHAT_SAT',
+    channel: 'CHAT',
+    name: 'CHAT E VIDEO',
+    icon: '💬',
+    color: '#10b981',
+    targetComponent: 'PiChatUnifiedHub',
+    shortDescription: 'Chat privata, note vocali, gruppi quartiere e videochiamata WebRTC gratuita.',
+  },
+  {
+    id: 'GLOBAL_MARKET_SAT',
+    orbitEngineId: 'GLOBAL_MARKET_SAT',
+    channel: 'SUPERMARKET',
+    name: 'PRODOTTI DEL MONDO',
+    icon: '🌍',
+    color: '#06b6d4',
+    targetComponent: 'GlobalMarketplaceView',
+    shortDescription: 'Marketplace internazionale, Baratto, Cerco e Lavoro P2P.',
   },
   {
     id: 'EXTERNAL_MARKET_SAT',
-    name: 'MARKETPLACE ESTERNI — Canali Esterni',
-    shortName: 'Market Esterni',
+    orbitEngineId: 'EXTERNAL_MARKET_SAT',
+    channel: 'EXTERNAL',
+    name: 'MARKETPLACE ESTERNI',
     icon: '🛒',
-    color: '#f97316',
-    shortDescription: 'Amazon, eBay, AliExpress, commissioni crypto',
+    color: '#38bdf8',
+    targetComponent: 'ExternalListings',
+    shortDescription: 'Cataloghi esterni con regolamento esclusivamente in criptovalute.',
   },
   {
-    id: 'CREATOR_ADS_SAT',
-    name: 'CREATOR ADS — Pubblicità VIP',
-    shortName: 'Pubblicità H2W',
+    id: 'BUSINESS_ADS_SAT',
+    orbitEngineId: 'BUSINESS_ADS_SAT',
+    channel: 'BUSINESS_ADS',
+    name: 'CREAZIONE PUBBLICITÀ',
     icon: '📢',
-    color: '#ffd700',
-    shortDescription: 'Banner, volantini, spot per Pin e Vetrine',
-  },
-  {
-    id: 'PUBLISH_STORE_SAT',
-    name: 'PUBLISH & STORE — Vetrina Pubblica',
-    shortName: 'Vetrine & Negozi',
-    icon: '🏪',
-    color: '#8b5cf6',
-    shortDescription: 'Vetrina pubblica per negozi e professionisti',
+    color: '#fbbf24',
+    targetComponent: 'BusinessSponsorModal',
+    shortDescription: 'Creazione e gestione spilli, banner video e volantini promozionali.',
   },
 ];
 
-export function getConfirmedSatelliteById(id: string): ConfirmedSatellite | undefined {
-  return CONFIRMED_SATELLITES.find((s) => s.id === id);
+export const CONFIRMED_SATELLITE_TO_COMPONENT: Record<ConfirmedSatelliteId, string> = {
+  SOCCORSO_SAT: 'WorldEmergencyModal',
+  MAP_SAT: 'MapView3DContainer',
+  ACTIONFLOW_SAT: 'ActionFlowHubModal',
+  DEFIANCE_PULSE_SAT: 'DefiancePulseHub',
+  RADAR_SAT: 'RadarProximityModal',
+  METEO_SAT: 'LiveWeatherModal',
+  KM0_SAT: 'VetrinaKmZero',
+  PI_CHAT_SAT: 'PiChatUnifiedHub',
+  GLOBAL_MARKET_SAT: 'GlobalMarketplaceView',
+  EXTERNAL_MARKET_SAT: 'ExternalListings',
+  BUSINESS_ADS_SAT: 'BusinessSponsorModal',
+};
+
+export function getConfirmedSatelliteById(id: string): ConfirmedSatelliteSpec | undefined {
+  if (id === 'COMMUNITY_RESCUE_SAT' || id === 'EMERGENCY') {
+    return CONFIRMED_SATELLITES.find((s) => s.id === 'SOCCORSO_SAT');
+  }
+  if (id === 'RADAR') {
+    return CONFIRMED_SATELLITES.find((s) => s.id === 'RADAR_SAT');
+  }
+  return CONFIRMED_SATELLITES.find((s) => s.id === id || s.channel === id);
 }

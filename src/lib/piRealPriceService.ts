@@ -1,6 +1,3 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-import { httpRequest } from '@/lib/httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // ============================================================================
 // HAVE2WANT PLUS - MOTORE ECONOMICO E PREZZO REALE PI NETWORK (CMC / COINGECKO)
 // ============================================================================
@@ -65,7 +62,7 @@ export function getCachedPiMarketData(): PiMarketData {
   let market = DEFAULT_REAL_MARKET;
 
   try {
-    const raw = vaultGet(PI_MARKET_CACHE_KEY);
+    const raw = localStorage.getItem(PI_MARKET_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.priceUsd && parsed.priceUsd > 0) {
@@ -101,7 +98,7 @@ export async function fetchLivePiMarketData(): Promise<PiMarketData> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-    const res = await httpRequest('https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd,eur&include_24hr_vol=true&include_24hr_change=true', {
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd,eur&include_24hr_vol=true&include_24hr_change=true', {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
@@ -123,7 +120,7 @@ export async function fetchLivePiMarketData(): Promise<PiMarketData> {
         };
 
         try {
-          vaultSet(PI_MARKET_CACHE_KEY, JSON.stringify(liveMarket));
+          localStorage.setItem(PI_MARKET_CACHE_KEY, JSON.stringify(liveMarket));
         } catch (e) {
           // ignore storage error
         }

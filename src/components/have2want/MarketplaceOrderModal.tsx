@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { X, ShoppingBag, Gift, User, MessageSquare, Coins, AlertTriangle, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,11 +8,19 @@ import {
   failMarketplaceOrderPayment,
   MarketplaceOrder,
 } from '@/lib/marketplaceOrdersService';
-import { calculateEcoFee } from '@/lib/solidarityEconomy';
+
+export type MarketplaceOrderTarget = MarketplaceOrderListing & {
+  currentUsername?: string;
+  itemTitle?: string;
+  itemPricePi?: number;
+  defaultKmZeroPickup?: boolean;
+  defaultShippingFeePi?: number;
+  locationLabel?: string;
+};
 
 export interface MarketplaceOrderListing {
-  id: string;
-  title: string;
+  id?: string;
+  title?: string;
   price?: number;
   piPrice?: number;
   sellerName?: string;
@@ -23,7 +30,9 @@ export interface MarketplaceOrderListing {
 interface MarketplaceOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
-  listing: MarketplaceOrderListing | null;
+  listing?: MarketplaceOrderListing | null;
+  targetItem?: MarketplaceOrderTarget;
+  currentUsername?: string;
   currentUser?: { name?: string; username?: string } | null;
   initialMode?: 'self' | 'gift';
   onOrderPlaced?: (order: MarketplaceOrder) => void;
@@ -34,6 +43,8 @@ export default function MarketplaceOrderModal({
   isOpen,
   onClose,
   listing,
+  targetItem,
+  currentUsername,
   currentUser,
   initialMode = 'self',
   onOrderPlaced,
@@ -53,9 +64,6 @@ export default function MarketplaceOrderModal({
 
   const buyerUsername = currentUser?.username || 'pioneer_me';
 
-  // Eco-fee calcolata sul prezzo dell'annuncio (commissione ecologica su VENDO in Pi)
-  const ecoFeeCalc = calculateEcoFee(pricePi);
-
   const resetAndClose = () => {
     setMode('self');
     setRecipientUsername('');
@@ -74,7 +82,7 @@ export default function MarketplaceOrderModal({
     }
 
     if (mode === 'gift') {
-      const cleanRecipient = recipientUsername?.trim().replace(/^@/, '');
+      const cleanRecipient = recipientUsername.trim().replace(/^@/, '');
       if (!cleanRecipient) {
         setError('Inserisci lo username del Pioneer destinatario del regalo.');
         return;
@@ -95,20 +103,20 @@ export default function MarketplaceOrderModal({
         sellerUsername: listing.sellerUsername || '',
         pricePi,
         buyerUsername,
-        recipientUsername: mode === 'gift' ? recipientUsername?.trim().replace(/^@/, '') : undefined,
-        giftMessage: mode === 'gift' ? giftMessage?.trim() || undefined : undefined,
+        recipientUsername: mode === 'gift' ? recipientUsername.trim().replace(/^@/, '') : undefined,
+        giftMessage: mode === 'gift' ? giftMessage.trim() || undefined : undefined,
       });
 
       const payment = await executePiSdkPayment({
         amount: pricePi,
         memo: mode === 'gift'
-          ? `Regalo HAVE2WANT: ${listing.title} per @${recipientUsername?.trim().replace(/^@/, '')}`
+          ? `Regalo HAVE2WANT: ${listing.title} per @${recipientUsername.trim().replace(/^@/, '')}`
           : `Acquisto HAVE2WANT: ${listing.title}`,
         metadata: {
           orderId: order.id,
           listingId: listing.id,
           type: mode === 'gift' ? 'gift' : 'purchase',
-          recipientUsername: mode === 'gift' ? recipientUsername?.trim().replace(/^@/, '') : null,
+          recipientUsername: mode === 'gift' ? recipientUsername.trim().replace(/^@/, '') : null,
         },
       });
 
@@ -116,7 +124,7 @@ export default function MarketplaceOrderModal({
         const confirmed = confirmMarketplaceOrderPayment(order.id, payment.txId);
         toast.success(
           mode === 'gift'
-            ? `🎁 Regalo confermato per @${recipientUsername?.trim().replace(/^@/, '')}`
+            ? `🎁 Regalo confermato per @${recipientUsername.trim().replace(/^@/, '')}`
             : '✅ Ordine confermato',
           { description: `Pagamento Pi registrato: ${payment.txId.slice(0, 18)}...` }
         );
@@ -168,17 +176,6 @@ export default function MarketplaceOrderModal({
             <div className="flex items-center gap-2 mt-3">
               <span className="text-lg font-black text-emerald-300">{pricePi} π</span>
               <span className="text-[10px] text-zinc-500">Prezzo diretto dell'annuncio</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mt-3 p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/50">
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-zinc-400">Eco-fee (2%)</span>
-                <span className="text-xs font-mono text-zinc-300">{ecoFeeCalc.ecoFeePi.toFixed(4)} π</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-zinc-400">Netto al venditore</span>
-                <span className="text-xs font-mono text-emerald-400">{ecoFeeCalc.netToSellerPi.toFixed(4)} π</span>
-              </div>
             </div>
           </div>
 

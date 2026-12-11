@@ -1,227 +1,186 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Radio, MapPin, UserCheck, RefreshCw, Settings, Layers, Target, AlertCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import React, { useMemo, useState } from 'react';
+import { Radar, X, MapPin, Navigation, Handshake } from 'lucide-react';
+import { haversineDistanceKm } from '@/lib/geoPrivacy';
+import { isValidCoord } from '@/lib/worldAtlas';
 
-interface RadarProximityModalProps {
-  isOpen?: boolean;
-  onClose?: () => void;
+export interface RadarProximityModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  listings?: any[];
+  businesses?: any[];
   centerLat?: number;
   centerLng?: number;
-  radiusKm?: number;
+  territoryLabel?: string;
+  onSelectListing?: (item: any) => void;
+  onFlyToCoords?: (lat: number, lng: number, label: string) => void;
 }
 
-interface RadarMarker {
-  id: string;
-  lat: number;
-  lng: number;
-  label: string;
-  type: 'user' | 'business' | 'event' | 'emergency';
-  distanceKm: number;
-  lastSeen: number;
-}
+const RADIUS_OPTIONS = [5, 25, 80, 250];
 
-export const RadarProximityModal: React.FC<RadarProximityModalProps> = ({
-  isOpen = true,
-  onClose = () => {},
-  centerLat = 44.3845,
-  centerLng = 7.5427,
-  radiusKm = 35,
-}) => {
+export default function RadarProximityModal({
+  isOpen,
+  onClose,
+  listings = [],
+  businesses = [],
+  centerLat = 41.9028,
+  centerLng = 12.4964,
+  territoryLabel = 'Zona Attuale',
+  onSelectListing,
+  onFlyToCoords,
+}: RadarProximityModalProps) {
+  const [radiusKm, setRadiusKm] = useState<number>(80);
+
+  const nearbyResults = useMemo(() => {
+    const items: Array<{
+      id: string;
+      kind: 'ANNUNCIO' | 'ATTIVITA';
+      title: string;
+      city: string;
+      distanceKm: number;
+      lat: number;
+      lng: number;
+      raw: any;
+    }> = [];
+
+    const hasCenter = isValidCoord(centerLat, centerLng);
+
+    listings.forEach((l) => {
+      if (isValidCoord(l?.lat, l?.lng)) {
+        const dist = hasCenter ? haversineDistanceKm(centerLat, centerLng, l.lat, l.lng) : 0;
+        if (dist <= radiusKm) {
+          items.push({
+            id: `l-${l.id}`,
+            kind: 'ANNUNCIO',
+            title: l.title || 'Annuncio Locale',
+            city: l.city || l.locationArea || territoryLabel,
+            distanceKm: dist,
+            lat: l.lat,
+            lng: l.lng,
+            raw: l,
+          });
+        }
+      }
+    });
+
+    businesses.forEach((b) => {
+      if (isValidCoord(b?.lat, b?.lng)) {
+        const dist = hasCenter ? haversineDistanceKm(centerLat, centerLng, b.lat, b.lng) : 0;
+        if (dist <= radiusKm) {
+          items.push({
+            id: `b-${b.id}`,
+            kind: 'ATTIVITA',
+            title: b.name || 'Attività Commerciale',
+            city: b.city || b.region || territoryLabel,
+            distanceKm: dist,
+            lat: b.lat,
+            lng: b.lng,
+            raw: b,
+          });
+        }
+      }
+    });
+
+    return items.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 24);
+  }, [listings, businesses, centerLat, centerLng, radiusKm, territoryLabel]);
+
   if (!isOpen) return null;
 
-  const [markers, setMarkers] = useState<RadarMarker[]>([]);
-  const [isScanning, setIsScanning] = useState(false);
-  const [showUsers, setShowUsers] = useState(true);
-  const [showBusinesses, setShowBusinesses] = useState(true);
-  const [showEvents, setShowEvents] = useState(true);
-  const [showEmergencies, setShowEmergencies] = useState(true);
-  const scanIntervalRef = useRef<number | null>(null);
-
-  // Simula scansione radar (in produzione: geolocalizzazione reale + WebSocket/P2P)
-  const performScan = () => {
-    setIsScanning(true);
-    toast.info('📡 RADAR-SCAN: Scansione prossimità 35 km avviata...');
-
-    // Genera marker simulati intorno al centro
-    const newMarkers: RadarMarker[] = [];
-    const types: RadarMarker['type'][] = ['user', 'business', 'event', 'emergency'];
-    const labels = [
-      'Marco R.', 'Laura B.', 'Officina Pi', 'Caffè Km0', 'Evento Community',
-      'Punto Incontro', 'Andrea M.', 'Bottega Bio', 'Carpool Attivo', 'Soccorso Stradale'
-    ];
-
-    for (let i = 0; i < 8 + Math.floor(Math.random() * 6); i++) {
-      const angle = Math.random() * 2 * Math.PI;
-      const distance = Math.random() * radiusKm;
-      const latOffset = (distance / 111) * Math.cos(angle);
-      const lngOffset = (distance / (111 * Math.cos(centerLat * Math.PI / 180))) * Math.sin(angle);
-      const type = types[Math.floor(Math.random() * types.length)];
-
-      newMarkers.push({
-        id: `radar_${Date.now()}_${i}`,
-        lat: centerLat + latOffset,
-        lng: centerLng + lngOffset,
-        label: labels[Math.floor(Math.random() * labels.length)],
-        type,
-        distanceKm: Math.round(distance * 10) / 10,
-        lastSeen: Date.now() - Math.random() * 300000,
-      });
-    }
-
-    setMarkers(newMarkers);
-    setIsScanning(false);
-    toast.success(`📡 RADAR-SCAN: ${newMarkers.length} marker rilevati entro ${radiusKm} km`);
-  };
-
-  // Auto-scan all'apertura
-  useEffect(() => {
-    performScan();
-    scanIntervalRef.current = window.setInterval(performScan, 60000); // Ogni 60s
-    return () => {
-      if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
-    };
-  }, []);
-
-  const filteredMarkers = markers.filter((m) => {
-    if (m.type === 'user' && !showUsers) return false;
-    if (m.type === 'business' && !showBusinesses) return false;
-    if (m.type === 'event' && !showEvents) return false;
-    if (m.type === 'emergency' && !showEmergencies) return false;
-    return true;
-  });
-
-  const typeConfig: Record<RadarMarker['type'], { icon: React.ComponentType<{ className?: string }>; color: string; bg: string }> = {
-    user: { icon: UserCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-400/30' },
-    business: { icon: MapPin, color: 'text-amber-400', bg: 'bg-amber-500/15 border-amber-400/30' },
-    event: { icon: Target, color: 'text-violet-400', bg: 'bg-violet-500/15 border-violet-400/30' },
-    emergency: { icon: AlertCircle, color: 'text-red-400', bg: 'bg-red-500/15 border-red-400/30' },
-  };
-
-  const typeLabels: Record<RadarMarker['type'], string> = {
-    user: 'Utenti Pi',
-    business: 'Attività',
-    event: 'Eventi',
-    emergency: 'Emergenze',
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-slate-950 border border-amber-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white">
-        {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-amber-950/70 via-slate-900/90 to-orange-900/40 border-b border-amber-500/30 flex items-center justify-between gap-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md">
+      <div className="relative w-full max-w-3xl max-h-[90vh] bg-zinc-950 border border-sky-500/40 rounded-3xl overflow-hidden shadow-2xl flex flex-col text-white">
+        <div className="px-5 py-4 border-b border-zinc-800 bg-zinc-900/70 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-amber-300 animate-pulse">
-              <Radio className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-sky-300">
+              <Radar className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                <span>RADAR PROSSIMITÀ</span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/40">
-                  RADAR-SCAN · {radiusKm} km
-                </span>
+              <h2 className="text-base sm:text-lg font-black text-white">
+                Radar Prossimità · {territoryLabel}
               </h2>
-              <p className="text-xs text-zinc-400">Marker territoriali locali, geolocalizzazione P2P, prossimità reale</p>
+              <p className="text-xs text-zinc-400">
+                Scansione locale gratuita entro {radiusKm} km ({nearbyResults.length} elementi trovati)
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={performScan}
-              disabled={isScanning}
-              className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-amber-500/40 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
-              <span>{isScanning ? 'Scansione...' : 'Scansiona'}</span>
-            </button>
-            <button onClick={onClose} className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700 cursor-pointer shrink-0">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[40px] min-w-[40px] p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer flex items-center justify-center"
+            aria-label="Chiudi radar"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Filtri Layer */}
-        <div className="px-4 py-3 border-b border-zinc-800 bg-black/30 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider mr-2">Layer:</span>
-          {(
-            [
-              { key: 'user', label: '👤 Utenti', active: showUsers, toggle: setShowUsers },
-              { key: 'business', label: '🏪 Attività', active: showBusinesses, toggle: setShowBusinesses },
-              { key: 'event', label: '🎯 Eventi', active: showEvents, toggle: setShowEvents },
-              { key: 'emergency', label: '🆘 Emergenze', active: showEmergencies, toggle: setShowEmergencies },
-            ] as const
-          ).map(({ key, label, active, toggle }) => (
+        <div className="px-5 py-3 border-b border-zinc-900 flex flex-wrap items-center gap-2 bg-black">
+          {RADIUS_OPTIONS.map((km) => (
             <button
-              key={key}
-              onClick={() => toggle(!active)}
-              className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all ${
-                active
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
+              key={km}
+              type="button"
+              onClick={() => setRadiusKm(km)}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-colors ${
+                radiusKm === km
+                  ? 'bg-sky-400 text-black'
+                  : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
               }`}
             >
-              {label}
+              Entro {km} km
             </button>
           ))}
-          <div className="flex-1" />
-          <span className="text-[10px] text-zinc-400">
-            {filteredMarkers.length} marker visibili · Centro: {centerLat.toFixed(4)}, {centerLng.toFixed(4)}
-          </span>
         </div>
 
-        {/* Lista Marker */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          {filteredMarkers.length === 0 ? (
-            <div className="text-center py-12 text-zinc-400">
-              <Radio className="w-16 h-16 mx-auto mb-4 text-amber-500/30" />
-              <p className="text-sm">Nessun marker rilevato</p>
-              <p className="text-xs mt-2">Avvia una scansione o allarga il raggio</p>
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1">
+          {nearbyResults.length === 0 ? (
+            <div className="py-10 text-center text-zinc-400 text-sm">
+              Nessun annuncio o negozio nel raggio di {radiusKm} km. Prova ad aumentare la distanza.
             </div>
           ) : (
-            filteredMarkers.map((marker) => {
-              const config = typeConfig[marker.type];
-              const Icon = config.icon;
-              const timeAgo = Math.round((Date.now() - marker.lastSeen) / 60000);
-              return (
-                <div
-                  key={marker.id}
-                  className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-amber-500/30 transition-colors flex items-center gap-3 group"
-                >
-                  <div className={`w-10 h-10 rounded-xl ${config.bg} flex items-center justify-center shrink-0`}>
-                    <Icon className={`w-4 h-4 ${config.color}`} />
+            nearbyResults.map((item) => (
+              <div
+                key={item.id}
+                className="w-full p-3.5 rounded-2xl bg-zinc-900/75 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-xs text-sky-300 font-bold tabular-nums">
+                    {item.kind === 'ATTIVITA' ? 'Attività locale' : 'Annuncio P2P'} · {item.distanceKm.toFixed(1)} km · {item.city}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-white truncate">{marker.label}</span>
-                      <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${config.bg} ${config.color} border`}>
-                        {typeLabels[marker.type]}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 text-[9px] font-mono border border-zinc-700">
-                        {marker.distanceKm} km
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-zinc-500 mt-0.5">
-                      Lat: {marker.lat.toFixed(5)}, Lng: {marker.lng.toFixed(5)} · Aggiornato {timeAgo} min fa
-                    </p>
-                  </div>
-                  <button className="p-2 rounded-xl bg-zinc-800 hover:bg-amber-950/40 text-zinc-400 hover:text-amber-300 border border-zinc-700 shrink-0 transition-colors" title="Centra su questo marker">
-                    <Target className="w-4 h-4" />
-                  </button>
+                  <div className="text-sm font-black text-white break-words">{item.title}</div>
                 </div>
-              );
-            })
-          )}
-        </div>
 
-        {/* Info servizi gratuiti */}
-        <div className="p-3 rounded-xl bg-zinc-900/50 border border-zinc-800 text-[10px] text-zinc-400">
-          <strong className="text-zinc-300">RADAR-SCAN — </strong>
-          Scansione prossimità 35 km simulata (client-side).
-          In produzione: geolocalizzazione browser + BroadcastChannel/WebRTC data channel per sync P2P.
-          Servizi gratuiti: STUN Google + TURN OpenRelay (metered.ca) per connettività.
+                <div className="flex items-center gap-2 shrink-0">
+                  {onFlyToCoords && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onFlyToCoords(item.lat, item.lng, item.title);
+                        onClose();
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Navigation className="w-3.5 h-3.5 text-sky-400" />
+                      <span>Vedi su Mappa</span>
+                    </button>
+                  )}
+                  {onSelectListing && item.kind === 'ANNUNCIO' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectListing(item.raw);
+                        onClose();
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Handshake className="w-3.5 h-3.5" />
+                      <span>Apri Accordo</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
   );
-};
-
-export default RadarProximityModal;
+}

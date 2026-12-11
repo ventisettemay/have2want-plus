@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { 
   X, 
@@ -18,24 +17,45 @@ import {
   AlertCircle,
   Gift,
   ShoppingBag,
-  Navigation,
-  Map,
-  Route,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getCachedPiRealPrice } from '@/lib/piRealPriceService';
-import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-import { ListingDetailItem } from '@/types';
+import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
+
+export interface ListingDetailItem {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  price?: number;
+  currency?: string;
+  images?: string[];
+  imageUrl?: string;
+  photos?: string[];
+  city?: string;
+  region?: string;
+  state?: string;
+  country?: string;
+  createdAt?: string | number;
+  authorName?: string;
+  authorUsername?: string;
+  authorRating?: number;
+  originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
+  condition?: string;
+  wantsInExchange?: string;
+  acceptsPi?: boolean;
+  piPrice?: number;
+  deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
+  intent?: string;
+}
 
 interface ListingDetailModalProps {
-  onOrder?: (listing: ListingDetailItem) => void;
   isOpen: boolean;
   listing: ListingDetailItem | null;
   onClose: () => void;
   onProposeBarter: (listing: ListingDetailItem) => void;
   onContactSeller: (listing: ListingDetailItem) => void;
-  onNavigateToMap?: (listing: ListingDetailItem, profile: 'driving' | 'walking') => void;
-  handshakeConfirmed?: boolean;
+  onBuy?: (listing: ListingDetailItem) => void;
+  onGift?: (listing: ListingDetailItem) => void;
 }
 
 export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
@@ -44,14 +64,17 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   onClose,
   onProposeBarter,
   onContactSeller,
-  onOrder,
-  onNavigateToMap,
-  handshakeConfirmed = false,
+  onBuy,
+  onGift,
 }) => {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState(false);
 
   if (!isOpen || !listing) return null;
+
+  const isInternalListing = listing.originType !== 'EXTERNAL';
+  const isForSale = listing.intent === 'VENDO';
+  const isPurchasable = isInternalListing && isForSale && typeof listing.piPrice === 'number' && listing.piPrice > 0;
 
   // Immagini disponibili
   const allImages: string[] = [];
@@ -81,33 +104,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
   const isReal = listing.originType === 'REAL_P2P';
   const isSample = listing.originType === 'SAMPLE';
-
-  // Privacy-blind coordinate logic: centroid before handshake, exact after handshake confirmation
-  const getAuthorizedCoordinates = () => {
-    if (!listing) return { lat: 0, lng: 0, isCentroid: true };
-
-    // If handshake confirmed, use exact coordinates (handshakeConfirmed comes from parent)
-    if (handshakeConfirmed && listing.lat && listing.lng) {
-      return { 
-        lat: listing.lat, 
-        lng: listing.lng, 
-        isCentroid: false 
-      };
-    }
-
-    // Coordinate non confermate: usa applyGeoPrivacy(listing, true) (centroide protetto)
-    const masked = applyGeoPrivacy(listing, true);
-    return { lat: masked.lat, lng: masked.lng, isCentroid: true };
-  };
-
-  const authorizedCoords = getAuthorizedCoordinates();
-
-  const handleNavigateToMap = (profile: 'driving' | 'walking') => {
-    if (!onNavigateToMap || !listing) return;
-    onClose();
-    // Passa l'annuncio con le coordinate autorizzate (centroide se non confermate)
-    onNavigateToMap({ ...listing, lat: authorizedCoords.lat, lng: authorizedCoords.lng }, profile);
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
@@ -226,17 +222,50 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 <span className="text-lg font-black text-amber-300 font-mono block">
                   {listing.piPrice ? `${listing.piPrice} π` : 'Accetta Pi'}
                 </span>
-                {listing.piPrice ? (() => {
-                  const piRate = getCachedPiRealPrice();
-                  return (
-                    <span className="text-[10px] text-zinc-400 font-mono block">
-                      ≈ {(listing.price !== undefined && listing.price > 0 ? listing.price : (listing.piPrice * piRate.priceEur)).toFixed(2)} € (Mercato CMC ~{piRate.priceUsd.toFixed(3)}$)
-                    </span>
-                  );
-                })() : null}
+                {listing.piPrice ? (
+                  <span className="text-[10px] text-zinc-400 font-mono block">
+                    ≈ {(listing.price !== undefined && listing.price > 0 ? listing.price : (listing.piPrice * PI_REAL_PRICE_EUR)).toFixed(2)} € (Mercato CMC ~0,075$)
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
+
+          {isPurchasable && (onBuy || onGift) && (
+            <div className="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-300 text-xs font-black uppercase tracking-wider">
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Acquisto Marketplace Interno</span>
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-1">
+                  Acquista in Pi Network oppure regala questo prodotto a un altro Pioneer.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {onBuy && (
+                  <button
+                    type="button"
+                    onClick={() => onBuy(listing)}
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black text-xs font-black flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    Acquista
+                  </button>
+                )}
+                {onGift && (
+                  <button
+                    type="button"
+                    onClick={() => onGift(listing)}
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <Gift className="w-4 h-4" />
+                    Regala
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Descrizione Integrale del Prodotto */}
           <div className="space-y-2">
@@ -354,19 +383,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               <span>Contatta Venditore</span>
             </button>
 
-            {listing.piPrice && listing.piPrice > 0 && onOrder && (
-              <button
-                onClick={() => {
-                  onClose();
-                  onOrder(listing);
-                }}
-                className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-md shadow-amber-500/20"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Ordina ({listing.piPrice} π)</span>
-              </button>
-            )}
-
             <button
               onClick={() => {
                 onClose();
@@ -377,28 +393,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               <Handshake className="w-4 h-4" />
               <span>Proponi Baratto P2P</span>
             </button>
-
-            {/* Portami lì (Auto / A piedi) - Privacy Blindata */}
-            {listing.lat && listing.lng && onNavigateToMap && (
-              <div className="flex items-center gap-1.5 w-full sm:w-auto">
-                <button
-                  onClick={() => handleNavigateToMap('driving')}
-                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer border border-cyan-500/40"
-                  title={`Portami lì in Auto ${authorizedCoords.isCentroid ? '(Centroide ~2.5km - Privacy Attiva)' : '(Coordinate Esatte - Conferma di Acquisto Completata)'}`}
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Auto</span>
-                </button>
-                <button
-                  onClick={() => handleNavigateToMap('walking')}
-                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer border border-emerald-500/40"
-                  title={`Portami lì a Piedi ${authorizedCoords.isCentroid ? '(Centroide ~2.5km - Privacy Attiva)' : '(Coordinate Esatte - Conferma di Acquisto Completata)'}`}
-                >
-                  <Route className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">A Piedi</span>
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>

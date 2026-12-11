@@ -1,6 +1,6 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useMemo } from "react";
 import {
+  Search,
   Plus,
   MapPin,
   Sparkles,
@@ -10,45 +10,51 @@ import {
   ArrowRight,
   ArrowLeft,
   X,
+  Mic,
+  MicOff,
   GraduationCap,
   Wrench,
   Car,
   Home,
   Laptop,
   Shirt,
+  MessageSquare,
   Globe,
   ChevronDown,
+  FlaskConical,
   CheckCircle2,
   Filter,
-  FlaskConical,
   ArrowRightLeft
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "motion/react";
-import { getCachedPiMarketData, PI_COMMUNITY_BASELINE_EUR } from "@/lib/piRealPriceService";
+import {
+  getCachedPiMarketData,
+  PI_COMMUNITY_BASELINE_EUR,
+  PI_COMMUNITY_BASELINE_USD,
+  PI_REAL_PRICE_EUR
+} from "@/lib/piRealPriceService";
+import { GLOBAL_PHYSICAL_PRODUCTS } from "@/lib/globalProductsCatalog";
 import {
   HaveWantListing,
   InteractionIntent,
-  PioneerUser,
   RealCategoryKey,
   RealSubcategoryKey,
-  AbuseReportPayload,
-  ListingDetailItem
+  PioneerUser,
+  AbuseReportPayload
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
+import { spendPoints, awardPoints } from "@/lib/communityRewardsService";
 import { Country, COUNTRIES, getCountryForListing } from "@/data/countries";
-import { findCountryByNameOrCode, isValidCoord, WORLD_COUNTRIES } from "@/lib/worldAtlas";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
 import { getListingOriginBadge } from "@/lib/listingOrigin";
 import { PioneerRewardsHubModal } from "@/components/have2want/PioneerRewardsHubModal";
 import { TerritorialAdBanner } from "@/components/have2want/TerritorialAdBanner";
 import { ListingDetailModal } from "@/components/have2want/ListingDetailModal";
-import { DedicatedCategoryPage } from "@/components/DedicatedCategoryPage";
-import { GlobalMarketplaceView } from "@/components/have2want/GlobalMarketplaceView";
 import MarketplaceOrderModal from "@/components/have2want/MarketplaceOrderModal";
 import MarketplaceOrdersModal from "@/components/have2want/MarketplaceOrdersModal";
-import { ListingExpiryManager } from "@/components/have2want/ListingExpiryManager";
-import { GlobalSearchBar } from "@/components/GlobalSearchBar";
+import { DedicatedCategoryPage } from "@/components/DedicatedCategoryPage";
+import { GlobalMarketplaceView } from "@/components/have2want/GlobalMarketplaceView";
 
 export type SectionKey = 'VENDO' | 'SCAMBIO' | 'CERCO' | 'TRASFERTE' | 'SERVIZI' | 'LIBRI' | 'ESTERNI' | 'ALL';
 
@@ -57,7 +63,6 @@ interface HomeFeedViewProps {
   currentUser: PioneerUser;
   onAddListing: (listing: HaveWantListing) => void;
   onSelectListingForTrade: (listing: HaveWantListing) => void;
-  onNavigate?: (tab: string) => void;
   onReportAbuse?: (payload: AbuseReportPayload) => void;
   initialFilter?: string | null;
   onSectionSelect?: (section: string | null) => void;
@@ -66,6 +71,7 @@ interface HomeFeedViewProps {
   selectedCountry?: Country | null;
   onSelectCountry?: (country: Country | null) => void;
   onOpenCountrySelector?: () => void;
+  globalSearchQuery?: string;
 }
 
 export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
@@ -73,24 +79,72 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   currentUser,
   onAddListing,
   onSelectListingForTrade,
-  onNavigate,
   initialFilter,
   onSectionSelect,
   onOpenCarpoolModal,
   onBackToMap,
   selectedCountry,
   onSelectCountry,
-  onOpenCountrySelector
+  onOpenCountrySelector,
+  globalSearchQuery = ""
 }) => {
   // Search & Filter States
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(globalSearchQuery);
+
+  // La ricerca globale dell'header si propaga alla bacheca
+  React.useEffect(() => {
+    setSearchQuery(globalSearchQuery);
+  }, [globalSearchQuery]);
   const [isVoiceListening, setIsVoiceListening] = useState(false);
   const voiceRecRef = React.useRef<any>(null);
   const [dictatingField, setDictatingField] = useState<"title" | "description" | "exchange" | null>(null);
 
+  // Auto-scroll morbido per le categorie della bacheca (rotazione continua)
+  const sectionsBarRef = React.useRef<HTMLDivElement>(null);
+  const [isSectionsHovered, setIsSectionsHovered] = useState(false);
+  const sectionsDirectionRef = React.useRef(1);
+  const sectionsPauseRef = React.useRef<any>(null);
+  const sectionsIsPausedRef = React.useRef(false);
 
+  React.useEffect(() => {
+    if (isSectionsHovered) return;
 
+    let animId: number;
+    const runScroll = () => {
+      const el = sectionsBarRef.current;
+      if (el && !sectionsIsPausedRef.current) {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        if (maxScroll > 10) {
+          if (sectionsDirectionRef.current === 1) {
+            el.scrollLeft += 0.45;
+            if (el.scrollLeft >= maxScroll - 2) {
+              sectionsIsPausedRef.current = true;
+              sectionsPauseRef.current = setTimeout(() => {
+                sectionsDirectionRef.current = -1;
+                sectionsIsPausedRef.current = false;
+              }, 2500);
+            }
+          } else {
+            el.scrollLeft -= 0.55;
+            if (el.scrollLeft <= 2) {
+              sectionsIsPausedRef.current = true;
+              sectionsPauseRef.current = setTimeout(() => {
+                sectionsDirectionRef.current = 1;
+                sectionsIsPausedRef.current = false;
+              }, 2500);
+            }
+          }
+        }
+      }
+      animId = requestAnimationFrame(runScroll);
+    };
 
+    animId = requestAnimationFrame(runScroll);
+    return () => {
+      cancelAnimationFrame(animId);
+      if (sectionsPauseRef.current) clearTimeout(sectionsPauseRef.current);
+    };
+  }, [isSectionsHovered]);
 
   const toggleVoiceSearch = () => {
     const SpeechRecognition =
@@ -201,15 +255,13 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showRewardsHub, setShowRewardsHub] = useState(false);
+  const [showOrdersModal, setShowOrdersModal] = useState(false);
+  const [orderModalListing, setOrderModalListing] = useState<HaveWantListing | null>(null);
+  const [orderModalMode, setOrderModalMode] = useState<'self' | 'gift'>('self');
   const [selectedListingForDetail, setSelectedListingForDetail] = useState<HaveWantListing | null>(null);
   const [quickContactListing, setQuickContactListing] = useState<HaveWantListing | null>(null);
   const [contactMessage, setContactMessage] = useState("");
   const [messageSentToast, setMessageSentToast] = useState(false);
-
-  // Marketplace Modals
-  const [showMarketplaceOrder, setShowMarketplaceOrder] = useState(false);
-  const [selectedListingForOrder, setSelectedListingForOrder] = useState<HaveWantListing | ListingDetailItem | null>(null);
-  const [showMarketplaceOrders, setShowMarketplaceOrders] = useState(false);
 
   // New Listing Form State
   const [newTitle, setNewTitle] = useState("");
@@ -338,20 +390,11 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         if (listing.author.province.toUpperCase() !== activeProvince.toUpperCase()) return false;
       }
 
-      // 3.5. Country / Continent filter (selezionabile liberamente, nessun fallback su Italia)
+      // 3.5. Country filter (selezionabile liberamente, non bloccato su Italia)
       if (selectedCountry && selectedCountry.id) {
-        const selectedIdLower = selectedCountry.id.toLowerCase();
         const itemCountry = getCountryForListing(listing, COUNTRIES);
-        const macroContinents = ['africa', 'europa', 'asia', 'nord-america', 'sud-america', 'oceania'];
-        if (macroContinents.includes(selectedIdLower)) {
-          const itemContinentSlug = itemCountry?.continent
-            ? itemCountry.continent.toLowerCase().replace(/\s+/g, '-')
-            : '';
-          if (itemContinentSlug !== selectedIdLower) return false;
-        } else {
-          if (!itemCountry || !itemCountry.id || itemCountry.id.toLowerCase() !== selectedIdLower) {
-            return false;
-          }
+        if (itemCountry && itemCountry.id && itemCountry.id.toLowerCase() !== selectedCountry.id.toLowerCase()) {
+          return false;
         }
       }
 
@@ -364,7 +407,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       }
 
       // 4. Search query
-      if (searchQuery?.trim()) {
+      if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesTitle = (listing.title || "").toLowerCase().includes(query);
         const matchesDesc = (listing.description || "").toLowerCase().includes(query);
@@ -375,11 +418,11 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
 
       return true;
     });
-  }, [listings, selectedSection, activeCategory, activeProvince, searchQuery, selectedCountry, activeOriginFilter]);
+  }, [listings, selectedSection, activeCategory, activeProvince, searchQuery, selectedCountry]);
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle?.trim() || !newDescription?.trim()) return;
+    if (!newTitle.trim() || !newDescription.trim()) return;
 
     const defaultImages: Record<string, string> = {
       casa_fai_da_te: "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?w=600&auto=format&fit=crop&q=80",
@@ -391,60 +434,25 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       rete_specialisti_supporto: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80",
     };
 
-    const trimmedCity = newCity?.trim();
-    const normCity = trimmedCity.toLowerCase();
-    let resolvedLat: number | undefined;
-    let resolvedLng: number | undefined;
-    let resolvedCountryCode: string | undefined = selectedCountry?.id?.toUpperCase();
-
-    if (isValidCoord(currentUser.lat, currentUser.lng)) {
-      resolvedLat = currentUser.lat + (Math.random() - 0.5) * 0.04;
-      resolvedLng = currentUser.lng + (Math.random() - 0.5) * 0.04;
-    } else if (trimmedCity) {
-      const matchedCountry = findCountryByNameOrCode(trimmedCity);
-      if (matchedCountry && isValidCoord(matchedCountry.lat, matchedCountry.lng)) {
-        resolvedLat = matchedCountry.lat + (Math.random() - 0.5) * 0.04;
-        resolvedLng = matchedCountry.lng + (Math.random() - 0.5) * 0.04;
-        resolvedCountryCode = matchedCountry.code;
-      } else {
-        for (const c of WORLD_COUNTRIES) {
-          const reg = c.regions?.find(
-            (r) => r.name.toLowerCase() === normCity || (r.capital && r.capital.toLowerCase() === normCity)
-          );
-          if (reg && isValidCoord(reg.lat, reg.lng)) {
-            resolvedLat = reg.lat + (Math.random() - 0.5) * 0.04;
-            resolvedLng = reg.lng + (Math.random() - 0.5) * 0.04;
-            resolvedCountryCode = c.code;
-            break;
-          }
-        }
-      }
-    }
-
-    if (!isValidCoord(resolvedLat, resolvedLng) && isValidCoord(selectedCountry?.lat, selectedCountry?.lng)) {
-      resolvedLat = selectedCountry!.lat + (Math.random() - 0.5) * 0.04;
-      resolvedLng = selectedCountry!.lng + (Math.random() - 0.5) * 0.04;
-    }
-
     const created: HaveWantListing = {
       id: `listing-${Date.now()}`,
       intent: newIntent,
-      title: newTitle?.trim(),
-      description: newDescription?.trim(),
+      title: newTitle.trim(),
+      description: newDescription.trim(),
       category: newCategory,
       subcategory: newSubcategory,
       piPrice: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(newPiPrice) : 0,
       price: (newIntent === "VENDO" || newIntent === "ACQUISTO_CERCO") ? Number(localFiatPrice) : 0,
       currency: selectedCurrency,
-      concreteExchange: newIntent !== "VENDO" && newDesiredExchange?.trim() ? {
+      concreteExchange: newIntent !== "VENDO" && newDesiredExchange.trim() ? {
         offer: {
-          item: newTitle?.trim(),
+          item: newTitle.trim(),
           quantity: 1,
           unit: "pezzi",
           condition: "usato_ottimo",
         },
         wanted: {
-          item: newDesiredExchange?.trim(),
+          item: newDesiredExchange.trim(),
           quantity: 1,
           unit: "pezzi",
         },
@@ -454,22 +462,33 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         name: currentUser.name,
         username: currentUser.username,
         avatar: currentUser.avatar,
-        reputation: currentUser.reputationStars || 4.95,
+        reputation: currentUser.reputation || 4.95,
         isPioneerVerified: true,
         city: newCity || "Territorio Locale",
         province: newProvince || "",
       },
-      ...(isValidCoord(resolvedLat, resolvedLng) ? { lat: resolvedLat, lng: resolvedLng } : {}),
-      ...(resolvedCountryCode ? { countryCode: resolvedCountryCode } : {}),
+      lat: (typeof currentUser.lat === "number" ? currentUser.lat : 41.8902) + (Math.random() - 0.5) * 0.04,
+      lng: (typeof currentUser.lng === "number" ? currentUser.lng : 12.4922) + (Math.random() - 0.5) * 0.04,
       locationArea: newProvince ? `${newCity || "Territorio"} (${newProvince})` : (newCity || "Territorio"),
       isFuzzyLocation: true,
-      imageUrl: newImageUrl?.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,
+      imageUrl: newImageUrl.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,
       createdAt: "Pochi istanti fa",
       tags: [newCategory, newIntent, newCity],
       status: "active",
     };
 
+    // Costo in punti: 2 punti per la pubblicazione manuale, 4 se è stata usata la dettatura vocale
+    const cost = 2;
+    const spent = spendPoints(cost, `Pubblicazione annuncio: "${newTitle.trim()}"`);
+    if (!spent.success) {
+      toast.error(`Ti servono ${cost} punti per pubblicare.`, {
+        description: `Saldo attuale: ${spent.newBalance} punti.`,
+      });
+      return;
+    }
+
     onAddListing(created);
+    awardPoints("REAL_LISTING_BASIC", `Pubblicazione annuncio: "${newTitle.trim()}"`);
     setShowCreateModal(false);
     setNewTitle("");
     setNewDescription("");
@@ -480,7 +499,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
   };
 
   const handleSendQuickMessage = () => {
-    if (!quickContactListing || !contactMessage?.trim()) return;
+    if (!quickContactListing || !contactMessage.trim()) return;
     setMessageSentToast(true);
     setTimeout(() => {
       setMessageSentToast(false);
@@ -534,9 +553,9 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     },
     {
       key: 'ESTERNI' as SectionKey,
-      title: 'PRODOTTI DAL MONDO',
-      subtitle: 'Spedizione a casa, pagamenti in Pi.',
-      count: 18,
+      title: '📦 PRODOTTI FISICI MONDO & WALLET',
+      subtitle: 'Catalogo prodotti reali con spedizione a casa & commissioni crypto USDT su wallet privato.',
+      count: GLOBAL_PHYSICAL_PRODUCTS.length,
       icon: Globe,
     },
     {
@@ -616,6 +635,14 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               <span>π Hub</span>
             </button>
             <button
+              onClick={() => setShowOrdersModal(true)}
+              className="md:hidden px-2.5 py-1.5 rounded-xl bg-emerald-400/15 border border-emerald-400/40 text-emerald-300 font-black text-xs flex items-center gap-1 transition-transform active:scale-95 cursor-pointer"
+              title="I Miei Ordini del Marketplace Interno"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Ordini</span>
+            </button>
+            <button
               onClick={() => setShowCreateModal(true)}
               className="md:hidden px-3 py-2 rounded-xl bg-[#00ff66] text-black font-black text-xs flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer"
             >
@@ -625,16 +652,51 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
           </div>
         </div>
 
-        {/* Centro: GlobalSearchBar Polimorfica (Macro/Urban/Product LOD) */}
-        <GlobalSearchBar
-          shops={[]}
-          listings={listings}
-          onFlyToTarget={() => {}} // Handler gestito internamente da MapView3DContainer
-          className="w-full md:max-w-xl"
-        />
+        {/* Centro: Barra Ricerca Grande, Visibile e Voce */}
+        <div className="relative w-full md:max-w-xl flex items-center rounded-2xl border-2 border-zinc-700 focus-within:border-[#00ff66] bg-zinc-900 transition-all shadow-md">
+          <Search className="w-4 h-4 text-[#00ff66] absolute left-3.5 pointer-events-none stroke-[2.5]" />
+          <input
+            type="text"
+            placeholder="Cerca cosa ti serve (es. libro, bicicletta, riparazione...)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-24 py-2.5 rounded-2xl bg-transparent text-white text-xs sm:text-sm font-medium placeholder-zinc-400 focus:outline-none transition-all"
+          />
+          <div className="absolute right-2 flex items-center gap-1.5">
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="p-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleVoiceSearch}
+              className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                isVoiceListening
+                  ? "bg-[#00ff66] text-black animate-pulse"
+                  : "text-zinc-400 hover:text-[#00ff66]"
+              }`}
+              title="Ricerca Vocale"
+            >
+              {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
 
         {/* Destra: Desktop Pubblica Annuncio & Hub Pi Network */}
         <div className="hidden md:flex items-center gap-2.5">
+          <button
+            onClick={() => setShowOrdersModal(true)}
+            className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-sm"
+            title="I Miei Ordini del Marketplace Interno"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>Ordini</span>
+          </button>
           <button
             onClick={() => setShowRewardsHub(true)}
             className="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 font-black text-xs flex items-center gap-2 transition-transform active:scale-95 cursor-pointer shadow-sm"
@@ -658,7 +720,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
       <main className="flex-1 w-full px-4 sm:px-8 py-6 max-w-none">
 
         {/* CASO A: NESSUNA SEZIONE SELEZIONATA E NESSUNA RICERCA ATTIVA -> 3 SCHEDE CHIAVE CHIARE E INTUITIVE */}
-        {selectedSection === null && !searchQuery?.trim() ? (
+        {selectedSection === null && !searchQuery.trim() ? (
           <div className="w-full space-y-8 animate-in fade-in duration-200 max-w-6xl mx-auto">
             
             <div className="space-y-1 text-center sm:text-left">
@@ -671,14 +733,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             </div>
 
             {/* BANNER PRODOTTI DAL MONDO & BARATTO PI NETWORK */}
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl group">
-              <img
-                src="https://images.unsplash.com/photo-1526976668912-1a811878dd37?w=1200&auto=format&fit=crop&q=60"
-                alt=""
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-emerald-950/40" />
-              <div className="relative z-10 p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-5">
+            <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-zinc-950 via-zinc-900 to-emerald-950/70 border-2 border-emerald-500/50 flex flex-col md:flex-row items-center justify-between gap-5 shadow-2xl relative overflow-hidden group">
               <div className="space-y-2 text-left relative z-10 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-[#00ff66]/15 border border-[#00ff66]/40 text-[#00ff66] text-[11px] font-mono font-black uppercase tracking-wider">
@@ -707,7 +762,6 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-              </div>
             </div>
 
             {/* LE 3 GRANDI SCHEDE REGINE: VENDO • SCAMBIO • CERCO */}
@@ -715,7 +769,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {/* 1. VENDO */}
               <button
                 onClick={() => handleSelectSection('VENDO')}
-                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0c1f13] border border-emerald-500/40 hover:border-[#00ff66] transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-[#00ff66]/10"
+                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0c1f13] border-2 border-emerald-500/40 hover:border-[#00ff66] transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-[#00ff66]/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-950 border border-emerald-500/40 text-[#00ff66] flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -749,7 +803,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {/* 2. SCAMBIO */}
               <button
                 onClick={() => handleSelectSection('SCAMBIO')}
-                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#1f190a] border border-amber-500/40 hover:border-amber-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-amber-400/10"
+                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#1f190a] border-2 border-amber-500/40 hover:border-amber-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-amber-400/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-2xl bg-amber-950 border border-amber-500/40 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -783,7 +837,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               {/* 3. CERCO */}
               <button
                 onClick={() => handleSelectSection('CERCO')}
-                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0a1526] border border-blue-500/40 hover:border-blue-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-blue-400/10"
+                className="p-6 sm:p-7 rounded-3xl bg-zinc-950 hover:bg-[#0a1526] border-2 border-blue-500/40 hover:border-blue-400 transition-all text-left flex flex-col justify-between gap-6 cursor-pointer group shadow-xl hover:shadow-blue-400/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-2xl bg-blue-950 border border-blue-500/40 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -999,6 +1053,11 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
 
             {/* Quick Pills di Switch Sezione (Rotazione Morbida Automatica con Pausa al Tocco) */}
             <div
+              ref={sectionsBarRef}
+              onMouseEnter={() => setIsSectionsHovered(true)}
+              onMouseLeave={() => setIsSectionsHovered(false)}
+              onTouchStart={() => setIsSectionsHovered(true)}
+              onTouchEnd={() => setTimeout(() => setIsSectionsHovered(false), 2000)}
               className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none touch-pan-x"
             >
               {SECTIONS_CATALOG.map((sec) => (
@@ -1124,12 +1183,12 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                           <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg bg-[#00ff66] text-black shadow-lg tracking-wider">
                             {isVendo 
                               ? (item.piPrice && item.piPrice > 0 
-                                  ? `${item.piPrice} π (≈ ${item.price !== undefined && item.price > 0 ? `${item.price}€` : (item.piPrice * (getCachedPiMarketData().marketPrice.priceEur || PI_COMMUNITY_BASELINE_EUR)).toFixed(item.piPrice >= 15 ? 0 : 2) + '€'})` 
+                                  ? `${item.piPrice} π (≈ ${item.price !== undefined && item.price > 0 ? `${item.price}€` : (item.piPrice * PI_REAL_PRICE_EUR).toFixed(item.piPrice >= 15 ? 0 : 2) + '€'})` 
                                   : `VENDO`) 
                               : isBaratto 
                               ? "SCAMBIO" 
                               : (item.piPrice && item.piPrice > 0 
-                                  ? `CERCO • ${item.piPrice} π (≈ ${item.price !== undefined && item.price > 0 ? `${item.price}€` : (item.piPrice * (getCachedPiMarketData().marketPrice.priceEur || PI_COMMUNITY_BASELINE_EUR)).toFixed(item.piPrice >= 15 ? 0 : 2) + '€'})` 
+                                  ? `CERCO • ${item.piPrice} π (≈ ${item.price !== undefined && item.price > 0 ? `${item.price}€` : (item.piPrice * PI_REAL_PRICE_EUR).toFixed(item.piPrice >= 15 ? 0 : 2) + '€'})` 
                                   : "CERCO")}
                           </span>
                           {isInternal ? (
@@ -1508,45 +1567,11 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* MARKETPLACE ORDINE MODAL */}
-      <MarketplaceOrderModal
-        isOpen={showMarketplaceOrder}
-        onClose={() => setShowMarketplaceOrder(false)}
-        listing={selectedListingForOrder}
-        currentUser={currentUser}
-        onOrderPlaced={(order) => {
-          console.log('[HomeFeedView] Ordine piazzato:', order);
-          setShowMarketplaceOrder(false);
-        }}
-        onOpenOrders={() => {
-          setShowMarketplaceOrder(false);
-          setShowMarketplaceOrders(true);
-        }}
-      />
-
-      {/* MARKETPLACE ORDINI MODAL */}
-      <MarketplaceOrdersModal
-        isOpen={showMarketplaceOrders}
-        onClose={() => setShowMarketplaceOrders(false)}
-        currentUser={currentUser}
-      />
-
       {/* HUB DEDICATO PUNTI COMUNITARI & PRELIEVO PI NETWORK (0.50 Pi SOGLIA) */}
       <PioneerRewardsHubModal
         isOpen={showRewardsHub}
         onClose={() => setShowRewardsHub(false)}
         onOpenCreateListing={() => setShowCreateModal(true)}
-      />
-
-      {/* SCADENZA & RINNOVO ANNUNCI (30 GIORNI) */}
-      <ListingExpiryManager
-        userListings={listings.filter(l => l.author.username === currentUser.username)}
-        onToggleAutoRenew={(listingId, enabled) => {
-          console.log('[HomeFeedView] Toggle auto-renew:', listingId, enabled);
-        }}
-        onManualRenew={(listingId) => {
-          console.log('[HomeFeedView] Manual renew:', listingId);
-        }}
       />
 
       {/* SCHEDA DETTAGLIO COMPLETA DELL'ANNUNCIO (DENTRO L'OFFERTA) */}
@@ -1565,8 +1590,9 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
             city: selectedListingForDetail.author?.city || 'Territorio Locale',
             authorName: selectedListingForDetail.author?.name,
             authorUsername: selectedListingForDetail.author?.username,
-            originType: selectedListingForDetail.originType as ListingDetailItem['originType'],
+            originType: (selectedListingForDetail.originType as any),
             piPrice: selectedListingForDetail.piPrice,
+            intent: selectedListingForDetail.intent,
             wantsInExchange: selectedListingForDetail.concreteExchange?.itemOrServiceAccepted,
           }}
           onClose={() => setSelectedListingForDetail(null)}
@@ -1580,14 +1606,40 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
               setQuickContactListing(selectedListingForDetail);
             }
           }}
-          onOrder={(listing) => {
-            if (listing) {
-              setSelectedListingForOrder(listing);
-              setShowMarketplaceOrder(true);
-            }
+          onBuy={() => {
+            setOrderModalMode('self');
+            setOrderModalListing(selectedListingForDetail);
+          }}
+          onGift={() => {
+            setOrderModalMode('gift');
+            setOrderModalListing(selectedListingForDetail);
           }}
         />
       )}
+
+      {orderModalListing && (
+        <MarketplaceOrderModal
+          isOpen={!!orderModalListing}
+          listing={{
+            id: orderModalListing.id,
+            title: orderModalListing.title,
+            price: orderModalListing.price,
+            piPrice: orderModalListing.piPrice,
+            sellerName: orderModalListing.author?.name,
+            sellerUsername: orderModalListing.author?.username,
+          }}
+          currentUser={{ name: currentUser.name, username: currentUser.username }}
+          initialMode={orderModalMode}
+          onClose={() => setOrderModalListing(null)}
+          onOpenOrders={() => setShowOrdersModal(true)}
+        />
+      )}
+
+      <MarketplaceOrdersModal
+        isOpen={showOrdersModal}
+        onClose={() => setShowOrdersModal(false)}
+        currentUser={{ name: currentUser.name, username: currentUser.username }}
+      />
 
     </div>
   );

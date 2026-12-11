@@ -11,7 +11,7 @@ import { ExternalListings } from './ExternalListings';
 import BusinessSponsorModal from './BusinessSponsorModal';
 import CreativeStudio from './CreativeStudio';
 import DefiancePulseHub from './DefiancePulseHub';
-import { ActionFlowHubModal } from './ActionFlowHubModal';
+import ActionFlowHubModal from './ActionFlowHubModal';
 import { SupplyCompareHub } from './SupplyCompareHub';
 import { RegisterShopModal } from '@/components/RegisterShopModal';
 import Urbano3D from './Urbano3D';
@@ -23,6 +23,8 @@ interface OrbitalSatellitesHubProps {
   onOpenChat?: (merchantId: string) => void;
   isWeatherActive?: boolean;
   onOpenSatelliteChannel?: (channel: string) => void;
+  /** Callback per fly-to satellitare sul Globo3D: aggiorna focusedSatelliteId e focusSatelliteTrigger */
+  onFlyToSatellite?: (satelliteId: string) => void;
   /** Modalità inline: rende i canali senza fixed inset-0, per paginazione fluida su sfondo LED */
   inline?: boolean;
 }
@@ -94,6 +96,7 @@ export default function OrbitalSatellitesHub({
   onOpenChat,
   isWeatherActive: isWeatherActiveProp = true,
   onOpenSatelliteChannel,
+  onFlyToSatellite,
   inline = false,
 }: OrbitalSatellitesHubProps) {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(null);
@@ -242,6 +245,10 @@ export default function OrbitalSatellitesHub({
     setIsMenuOpen(false);
     if (onOpenSatelliteChannel) {
       onOpenSatelliteChannel(chan.id);
+    }
+    // Fly-to satellitare sul Globo3D: aggiorna focusedSatelliteId e focusSatelliteTrigger
+    if (onFlyToSatellite && chan.satId) {
+      onFlyToSatellite(String(chan.satId));
     }
   };
 
@@ -393,7 +400,8 @@ export default function OrbitalSatellitesHub({
             weather={null}
             place={null}
             country={country || null}
-            onAlertToEmergency={() => {}}
+            weatherEffectsEnabled={true}
+            onToggleWeatherEffects={() => {}}
           />
         </ChannelWrapper>
       )}
@@ -422,7 +430,7 @@ export default function OrbitalSatellitesHub({
       {/* CANALE: CHAT & VIDEOCHAT */}
       {activeChannel === 'CHAT' && (
         <ChannelWrapper title="CHAT & VIDEOCHAT — COMUNICAZIONE DIRETTA" icon="💬" color="emerald" onClose={() => setActiveChannel(null)} inline={inline}>
-          <PiChatUnifiedHub currentUser={currentUser} onOpenChat={onOpenChat} />
+          <PiChatUnifiedHub currentUserId={currentUser?.id} isOpen={true} onClose={() => setActiveChannel(null)} />
         </ChannelWrapper>
       )}
 
@@ -448,7 +456,6 @@ export default function OrbitalSatellitesHub({
               lat={country?.lat ?? null}
               lng={country?.lng ?? null}
               countryName={country?.name || 'Territorio'}
-              activeChannel="MAP"
               onLocationChange={() => {}}
               onBazarSelect={() => {}}
               onSelectListing={() => {}}
@@ -473,8 +480,6 @@ export default function OrbitalSatellitesHub({
           <ActionFlowHubModal
             isOpen={true}
             onClose={() => setActiveChannel(null)}
-            sponsoredBusinesses={[]}
-            userCoords={country?.lat ? { lat: country.lat, lng: country.lng } : null}
           />
         </ChannelWrapper>
       )}
@@ -485,8 +490,6 @@ export default function OrbitalSatellitesHub({
           <DefiancePulseHub
             isOpen={true}
             onClose={() => setActiveChannel(null)}
-            currentUser={currentUser}
-            inline={true}
           />
         </ChannelWrapper>
       )}

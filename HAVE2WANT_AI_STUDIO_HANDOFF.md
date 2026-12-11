@@ -128,7 +128,7 @@ Questi elementi facevano parte del vecchio sistema cosmologico o di moduli mai c
 - `SupermarketGlobaleH2W`, `SupermarketMondo`
 - `AdPublishModal`, `EmergencyBeacon`, `BazaarInteriorView`
 - `base44` / `base44Client`
-- `DigitalHandshakeModal` (sostituito da `StrettaDiMano` — Conferma di Acquisto)
+- `DigitalHandshakeModal` (sostituito da `StrettaDiMano`)
 - `MicroWorldModal` (eliminato in questo intervento)
 
 **Il centro del progetto è il Globo 3D territoriale. Non reintrodurre pianeti, soli o alberi.**
@@ -167,13 +167,14 @@ Questi elementi facevano parte del vecchio sistema cosmologico o di moduli mai c
 | 2 | **Verifica pagamenti server-side** con autenticazione e chiave API | endpoint fail-closed (503 senza `PI_API_KEY`, 401 senza `uid`); manca solo `PI_API_KEY` per la verifica end-to-end | `server.ts`, `src/lib/piSdkService.ts` |
 | 3 | **Firebase Auth e regole per-utente** | regole aperte in lettura | `firestore.rules`, `src/lib/firebase.ts` |
 | 4 | **Gemini server-side** | 0 import di `@google/genai` | `metadata.json`, `src/lib/testnetEngine.ts` |
-| 5 | **Conoscenze & Mestieri con ricerca semantica** | presente solo `SalvavatuttoArchive` con ricerca testuale | `src/components/SalvavatuttoArchive.tsx` |
-| 6 | **Scadenza annunci 30 giorni** | `ListingExpiryManager` 0 importatori, lifecycle simulato | `src/components/ListingExpiryManager.tsx` |
-| 7 | **Ricerca globale unificata** | `GlobalSearchBar.tsx` 0 importatori | `src/components/GlobalSearchBar.tsx` |
-| 8 | **Traffico e ricalcolo percorso** | routing base, nessun traffico reale | `src/lib/routingService.ts` |
-| 9 | **Eco-fee / Pro-Tools / badge** | assenti | `HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:202–219` |
-| 10 | **Donazioni "Pasto Sospeso"** | assente | `HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:216` |
-| 11 | **Contabilità commissioni USDT** | assente | `src/lib/globalProductsCatalog.ts` |
+| 5 | **Stella delle Possibilità** | assente | `src/components/DiscreetAIAssistant.tsx` |
+| 6 | **Salvavatutto con ricerca semantica** | presente solo `SalvavatuttoArchive` con ricerca testuale | `src/components/SalvavatuttoArchive.tsx` |
+| 7 | **Scadenza annunci 30 giorni** | `ListingExpiryManager` 0 importatori, lifecycle simulato | `src/components/ListingExpiryManager.tsx` |
+| 8 | **Ricerca globale unificata** | `GlobalSearchBar.tsx` 0 importatori | `src/components/GlobalSearchBar.tsx` |
+| 9 | **Traffico e ricalcolo percorso** | routing base, nessun traffico reale | `src/lib/routingService.ts` |
+| 10 | **Eco-fee / Pro-Tools / badge** | assenti | `HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:202–219` |
+| 11 | **Donazioni "Pasto Sospeso"** | assente | `HAVE2WANT_MASTER_SPECIFICATION_v1.0.md:216` |
+| 12 | **Contabilità commissioni USDT** | assente | `src/lib/globalProductsCatalog.ts` |
 
 ---
 
@@ -181,50 +182,50 @@ Questi elementi facevano parte del vecchio sistema cosmologico o di moduli mai c
 
 ```
 src/
-├── main.tsx → H2WProvider + App
-├── App.jsx → stato globale, viste GLOBO / URBANO_3D / BACHECA
+├── main.tsx                  → H2WProvider + App
+├── App.jsx                   → stato globale, viste GLOBO / URBANO_3D / BACHECA
 ├── components/
-│ ├── have2want/
-│ │ ├── Globo3D.jsx (Three.js, satelliti, meteo 3D)
-│ │ ├── Urbano3D.jsx (MapLibre, percorso, meteo)
-│ │ ├── MapView3DContainer.jsx (orchestratore + modali)
-│ │ ├── OrbitalSatellitesHub.tsx (canali + ON/OFF 10 satelliti)
-│ │ ├── SpacecraftInspectorModal.tsx
-│ │ ├── BusinessSponsorModal.jsx (vetrina a pagamento)
-│ │ ├── PioneerRewardsHubModal.tsx(prelievi + ricarica esercente)
-│ │ ├── VetrinaKmZero.tsx / BachecaLavoroP2P.tsx / VetrinaAgenziePaywall.tsx
-│ │ ├── GlobalMarketplaceView.tsx (14 prodotti affiliati)
-│ │ ├── StreetView360Modal.tsx (Panoramax + OSRM)
-│ │ ├── LiveWeatherModal.jsx (Open-Meteo + RainViewer)
-│ │ ├── LiveWebcamModal.tsx (catalogo webcam pubbliche)
-│ │ ├── MeteoNavigazioneModal.tsx (meteo lungo percorso OSRM)
-│ │ ├── MarketplaceOrderModal.tsx (acquisto/regalo in Pi)
-│ │ ├── MarketplaceOrdersModal.tsx(cronologia ordini)
-│ │ ├── MerchantDetailModal.tsx (scheda esercente completa)
-│ │ └── ...
-│ ├── HomeFeedView.tsx (bacheca, ricerca, creazione annunci, ordini)
-│ ├── CreateListingModal.tsx (pubblicazione a punti)
-│ ├── DiscreetAIAssistant.tsx (assistente locale)
-│ ├── LegalWelcomeShield.tsx (consenso 5 clausole)
-│ └── AbuseReportModal.tsx
+│   ├── have2want/
+│   │   ├── Globo3D.jsx               (Three.js, satelliti, meteo 3D)
+│   │   ├── Urbano3D.jsx              (MapLibre, percorso, meteo)
+│   │   ├── MapView3DContainer.jsx    (orchestratore + modali)
+│   │   ├── OrbitalSatellitesHub.tsx  (canali + ON/OFF 10 satelliti)
+│   │   ├── SpacecraftInspectorModal.tsx
+│   │   ├── BusinessSponsorModal.jsx  (vetrina a pagamento)
+│   │   ├── PioneerRewardsHubModal.tsx(prelievi + ricarica esercente)
+│   │   ├── VetrinaKmZero.tsx / BachecaLavoroP2P.tsx / VetrinaAgenziePaywall.tsx
+│   │   ├── GlobalMarketplaceView.tsx (14 prodotti affiliati)
+│   │   ├── StreetView360Modal.tsx    (Panoramax + OSRM)
+│   │   ├── LiveWeatherModal.jsx      (Open-Meteo + RainViewer)
+│   │   ├── LiveWebcamModal.tsx       (catalogo webcam pubbliche)
+│   │   ├── MeteoNavigazioneModal.tsx (meteo lungo percorso OSRM)
+│   │   ├── MarketplaceOrderModal.tsx (acquisto/regalo in Pi)
+│   │   ├── MarketplaceOrdersModal.tsx(cronologia ordini)
+│   │   ├── MerchantDetailModal.tsx   (scheda esercente completa)
+│   │   └── ...
+│   ├── HomeFeedView.tsx              (bacheca, ricerca, creazione annunci, ordini)
+│   ├── CreateListingModal.tsx        (pubblicazione a punti)
+│   ├── DiscreetAIAssistant.tsx       (assistente locale)
+│   ├── LegalWelcomeShield.tsx        (consenso 5 clausole)
+│   └── AbuseReportModal.tsx
 ├── lib/
-│ ├── h2wContext.tsx (punti, listino, credito esercente)
-│ ├── communityRewardsService.ts (premi, prelievi, adStreamEnabled)
-│ ├── countryAdvertisingPricing.ts (listino pubblicitario)
-│ ├── piRealPriceService.ts (prezzo Pi, cache)
-│ ├── piSdkService.ts (SDK Pi, fail-closed)
-│ ├── routingService.ts (OSRM auto/piedi/bici)
-│ ├── weatherService.js (Open-Meteo + RainViewer, null senza rete)
-│ ├── geoPrivacy.js (centroide, 2,0–2,5 km)
-│ ├── territoryHierarchy.ts (5 livelli)
-│ ├── globalProductsCatalog.ts (14 prodotti affiliati)
-│ ├── satelliteModularEngine.ts (10 satelliti + 7 preset)
-│ ├── marketplaceOrdersService.ts (ordini P2P, regali)
-│ └── ...
-├── data.ts / categories.ts (listing demo, 9 categorie)
-└── types.ts (3 intenti, listing, pioniere)
-server.ts (Express: /api/pi/*, /api/health)
-firestore.rules (regole Firestore)
+│   ├── h2wContext.tsx                (punti, listino, credito esercente)
+│   ├── communityRewardsService.ts    (premi, prelievi, adStreamEnabled)
+│   ├── countryAdvertisingPricing.ts  (listino pubblicitario)
+│   ├── piRealPriceService.ts         (prezzo Pi, cache)
+│   ├── piSdkService.ts               (SDK Pi, fail-closed)
+│   ├── routingService.ts             (OSRM auto/piedi/bici)
+│   ├── weatherService.js             (Open-Meteo + RainViewer, null senza rete)
+│   ├── geoPrivacy.js                 (centroide, 2,0–2,5 km)
+│   ├── territoryHierarchy.ts         (5 livelli)
+│   ├── globalProductsCatalog.ts      (14 prodotti affiliati)
+│   ├── satelliteModularEngine.ts     (10 satelliti + 7 preset)
+│   ├── marketplaceOrdersService.ts   (ordini P2P, regali)
+│   └── ...
+├── data.ts / categories.ts           (listing demo, 9 categorie)
+└── types.ts                          (3 intenti, listing, pioniere)
+server.ts                             (Express: /api/pi/*, /api/health)
+firestore.rules                       (regole Firestore)
 ```
 
 **Dipendenze esterne usate a runtime:** OSRM (`router.project-osrm.org`), Open-Meteo, RainViewer, Nominatim, Panoramax, Pi SDK, Firestore. Nessuna chiave privata nel repository.
@@ -242,7 +243,8 @@ firestore.rules (regole Firestore)
    - Pi Ads reali e verifica pagamenti;
    - Firebase Auth + regole;
    - Gemini server-side;
-   - Conoscenze & Mestieri semantico;
+   - Stella delle Possibilità;
+   - Salvavatutto semantico;
    - scadenza annunci;
    - traffico reale;
    - eco-fee / Pro-Tools / badge / donazioni;

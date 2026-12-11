@@ -3,8 +3,19 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import yaml from 'yamljs';
-import swaggerUi from 'swagger-ui-express';
+// Optional: API docs (yamljs + swagger-ui-express). Loaded dynamically to avoid hard dependency.
+let yaml: any = null;
+let swaggerUi: any = null;
+try {
+  // @ts-ignore
+  const yamlMod = require('yamljs');
+  yaml = (yamlMod && (yamlMod.default || yamlMod)) || null;
+  // @ts-ignore
+  const swaggerMod = require('swagger-ui-express');
+  swaggerUi = (swaggerMod && (swaggerMod.default || swaggerMod)) || null;
+} catch {
+  // optional deps not installed — /api/docs disabled
+}
 import { createServer as createViteServer } from 'vite';
 import {
   hasFirebaseServiceAccount,
@@ -365,17 +376,18 @@ async function startServer() {
     }));
   }
 
-  // OpenAPI / Swagger UI
-  const openApiSpec = yaml.load(path.join(process.cwd(), 'openapi.yaml'));
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, {
-    customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'HAVE2WANT PLUS API Docs',
-  }));
-  // OpenAPI raw YAML
-  app.get('/api/openapi.yaml', (_req, res) => {
-    res.setHeader('Content-Type', 'application/x-yaml');
-    res.send(fs.readFileSync(path.join(process.cwd(), 'openapi.yaml'), 'utf-8'));
-  });
+  // OpenAPI / Swagger UI (optional, requires yamljs + swagger-ui-express)
+  if (yaml && swaggerUi) {
+    const openApiSpec = yaml.load(path.join(process.cwd(), 'openapi.yaml'));
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, {
+      customCss: '.swagger-ui .topbar { display: none }',
+      customSiteTitle: 'HAVE2WANT PLUS API Docs',
+    }));
+    app.get('/api/openapi.yaml', (_req, res) => {
+      res.setHeader('Content-Type', 'application/x-yaml');
+      res.send(fs.readFileSync(path.join(process.cwd(), 'openapi.yaml'), 'utf-8'));
+    });
+  }
 
   // Health check
   app.get('/api/health', (_req, res) => {

@@ -1,10 +1,9 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useEffect } from 'react';
 import { useH2W } from '../../lib/h2wContext';
-import VideoChatModal from './VideoChatModal';
+import PiChatUnifiedHub from './PiChatUnifiedHub';
+import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 import { toast } from 'sonner';
-import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin } from 'lucide-react';
+import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag } from 'lucide-react';
 
 interface VetrinaKmZeroProps {
   currentUser?: any;
@@ -28,9 +27,11 @@ export default function VetrinaKmZero({
   const { deductMerchantSubscription } = useH2W();
   const [acceptsPi, setAcceptsPi] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [shareLocation, setShareLocation] = useState(() => vaultGet('h2w_share_location') === 'true');
+  const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [selectedVideoProduct, setSelectedVideoProduct] = useState<any>(null);
+  const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
+  const [showOrdersHistory, setShowOrdersHistory] = useState(false);
 
   const [newProduct, setNewProduct] = useState({
     name: '',
@@ -84,7 +85,7 @@ export default function VetrinaKmZero({
   ]);
 
   useEffect(() => {
-    vaultSet('h2w_share_location', String(shareLocation));
+    localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
   const handlePayAndPublish = (e: React.FormEvent) => {
@@ -98,7 +99,8 @@ export default function VetrinaKmZero({
       ...newProduct,
       id: Date.now(),
       pricePi: parseFloat(newProduct.pricePi) || 5,
-      merchantId: currentUser?.id || "m_local"
+      merchantId: currentUser?.id || "m_local",
+      isDemo: false,
     };
     setProducts([productToAdd, ...products]);
     setShowUploadForm(false);
@@ -108,7 +110,7 @@ export default function VetrinaKmZero({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl bg-zinc-950 shadow-2xl flex flex-col text-white overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl flex flex-col text-white overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-zinc-800 bg-zinc-950 shrink-0">
           <div className="flex items-center gap-3">
@@ -132,6 +134,17 @@ export default function VetrinaKmZero({
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              onClick={() => {
+                setOrderTarget(null);
+                setShowOrdersHistory(true);
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Ordini QR</span>
+            </button>
+            <button
               onClick={() => setShowUploadForm(!showUploadForm)}
               className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
             >
@@ -141,7 +154,7 @@ export default function VetrinaKmZero({
             {onClose && (
               <button
                 onClick={onClose}
-                className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer border border-zinc-800"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -152,7 +165,7 @@ export default function VetrinaKmZero({
         {/* Corpo scorrevole */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {showUploadForm && (
-            <form onSubmit={handlePayAndPublish} className="bg-zinc-900 p-4 sm:p-5 rounded-2xl space-y-4">
+            <form onSubmit={handlePayAndPublish} className="bg-zinc-900 p-4 sm:p-5 rounded-2xl border border-zinc-800 space-y-4">
               <h3 className="text-sm font-black text-[#00ff66] uppercase">
                 Inserisci Locandina di Vendita Diretta dal Produttore
               </h3>
@@ -194,7 +207,7 @@ export default function VetrinaKmZero({
                 />
               </div>
 
-              <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl text-xs">
+              <div className="flex items-center justify-between py-2.5 border-t border-b border-zinc-800 text-xs">
                 <span className="font-bold text-zinc-300">Accetti pagamenti diretti in Pi Network? (Tariffa agevolata)</span>
                 <input
                   type="checkbox"
@@ -227,17 +240,17 @@ export default function VetrinaKmZero({
             {products.map(product => (
               <div
                 key={product.id}
-                className="bg-zinc-900 hover:border-zinc-700 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
+                className="bg-zinc-900 border border-zinc-800 hover:border-zinc-700 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
               >
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-start sm:items-center gap-3">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
                       alt={product.name}
-                      className="w-full sm:w-32 h-24 object-cover rounded-xl shrink-0"
+                      className="w-14 h-14 rounded-xl object-cover border border-emerald-500/30 shrink-0"
                     />
                   ) : (
-                    <div className="w-full sm:w-32 h-24 rounded-xl bg-emerald-950/60 flex items-center justify-center text-xl shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0">
                       🌱
                     </div>
                   )}
@@ -304,6 +317,25 @@ export default function VetrinaKmZero({
                       <Navigation className="w-3.5 h-3.5" />
                       <span>Ritiro Km 0</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowOrdersHistory(false);
+                        setOrderTarget({
+                          id: product.id || 'km0_' + product.name,
+                          title: product.name,
+                          sellerUsername: product.merchantId || 'produttore_km0',
+                          itemPricePi: Number(product.pricePi) || 1,
+                          defaultKmZeroPickup: true,
+                          defaultShippingFeePi: 0,
+                        });
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-xs font-bold cursor-pointer flex items-center gap-1"
+                      title="Crea ordine con codice QR ritiro Km 0 a zero commissioni"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Ordina QR</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -312,12 +344,26 @@ export default function VetrinaKmZero({
         </div>
 
         {selectedVideoProduct && (
-          <VideoChatModal
-            currentUserId={currentUser?.id || "u1"}
-            listingId={`km0_${selectedVideoProduct.id}`}
+          <PiChatUnifiedHub
+            isOpen={true}
+            initialTab="VIDEO"
+            currentUserId={currentUser?.id || 'u1'}
+            chatRoomId={`km0_${selectedVideoProduct.id}`}
+            recipientName={selectedVideoProduct.name}
             onClose={() => setSelectedVideoProduct(null)}
           />
         )}
+
+        <MarketplaceOrderModal
+          isOpen={Boolean(orderTarget) || showOrdersHistory}
+          listing={null}
+          targetItem={orderTarget}
+          currentUser={{ username: currentUser?.username || 'pioneer_me' }}
+          onClose={() => {
+            setOrderTarget(null);
+            setShowOrdersHistory(false);
+          }}
+        />
       </div>
     </div>
   );

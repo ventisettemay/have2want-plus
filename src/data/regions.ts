@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Database delle 20 Regioni Italiane e principali Territori Mondiali
 // Con coordinate centroide, capoluogo, coordinate di confine e metadati 3D
 

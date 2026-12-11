@@ -1,17 +1,31 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useMemo } from 'react';
 import {
   ArrowLeft,
   Search,
+  Filter,
   Plus,
   MapPin,
+  ShieldCheck,
   Coins,
   HeartHandshake,
-  Sparkles
+  Sparkles,
+  SlidersHorizontal,
+  X,
+  CheckCircle2,
+  Calendar,
+  Layers,
+  Wrench,
+  Hammer,
+  Store,
+  Home,
+  Car,
+  Laptop,
+  Shirt,
+  GraduationCap
 } from 'lucide-react';
 import { HaveWantListing, PioneerUser } from '../types';
 import { REAL_CATEGORIES_MATRIX, getCategoryDefinition } from '../categories';
-import { RotatingCategoryBar } from './RotatingCategoryBar';
+import { RotatingCategoryBar, ROTATING_BAR_ITEMS, RotatingBarItem } from './RotatingCategoryBar';
 
 interface DedicatedCategoryPageProps {
   categoryKey: string;
@@ -22,6 +36,7 @@ interface DedicatedCategoryPageProps {
   onTriggerHandshake: (listing: HaveWantListing) => void;
   onOpenCreateListing: (preselectedCategory?: string) => void;
   onOpenWeather?: () => void;
+  onOpenCraftKnowledge?: () => void;
 }
 
 export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
@@ -33,6 +48,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
   onTriggerHandshake,
   onOpenCreateListing,
   onOpenWeather,
+  onOpenCraftKnowledge,
 }) => {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('ALL');
   const [selectedIntent, setSelectedIntent] = useState<'ALL' | 'VENDO' | 'BARATTO_SCAMBIO' | 'ACQUISTO_CERCO'>('ALL');
@@ -85,7 +101,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
       }
 
       // Filtro per ricerca testuale
-      if (searchQuery?.trim()) {
+      if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const text = `${item.title || ''} ${item.description || ''} ${item.city || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
         if (!text.includes(q)) return false;
@@ -138,10 +154,13 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
             setSelectedSubcategory('ALL');
             setSelectedIntent('ALL');
             setSearchQuery('');
+          } else if (item.key === 'CONOSCENZE_MESTIERI' && onOpenCraftKnowledge) {
+            onOpenCraftKnowledge();
           }
         }}
         listingsCounts={categoryCounts}
         onOpenWeather={onOpenWeather}
+        onOpenCraftKnowledge={onOpenCraftKnowledge}
       />
 
       {/* 3. HERO BANNER SPECIFICO CON FOTOGRAFIA REALE (MAI DISEGNINI O ICONCINE) */}
@@ -406,7 +425,7 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
                       {item.title}
                     </h3>
 
-                    {/* AUTORE & AZIONE Conferma & Scambio */}
+                    {/* AUTORE & AZIONE STRETTA DI MANO */}
                     <div className="pt-2 border-t border-zinc-900 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         {item.author?.avatar && (

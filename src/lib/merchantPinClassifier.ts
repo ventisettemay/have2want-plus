@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // SISTEMA PIN COMMERCIANTI & PUBBLICITÀ – HAVE2WANT PLUS
 // Standard visivo e operativo ufficiale:
 // 1. VIOLA E ORO LAMPEGGIANTE: Attività che accettano e utilizzano Pi (senza campagna pubblicitaria attiva)

@@ -1,116 +1,54 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React from 'react';
 
 export interface TextTailsBackdropProps {
-  appName?: string;
-  tagline?: string;
-  externalAppLabel?: string;
-  logoUrl?: string;
-  showFrontLogo?: boolean;
-  blurPx?: number;
-  opacity?: number;
+  showLogo?: boolean;
+  label?: string;
+  className?: string;
 }
 
-export const TextTailsBackdrop: React.FC<TextTailsBackdropProps> = ({
-  appName = 'HAVE 2 WANT+ · ACTIONFLOW Hub',
-  tagline = 'SIMPLY DISCREET PLUS · WHAT YOU HAVE — WHAT YOU WANT',
-  externalAppLabel = 'App Esterna Collegata',
-  logoUrl,
-  showFrontLogo = true,
-  blurPx = 2.5,
-  opacity = 0.18,
-}) => {
-  const tailTexts = [
-    { label: appName, tone: 'blue' as const, scaleX: 1.18, delay: '0s', duration: '7.2s' },
-    { label: tagline, tone: 'gold' as const, scaleX: 1.24, delay: '-1.6s', duration: '8.4s' },
-    { label: externalAppLabel, tone: 'blue' as const, scaleX: 1.15, delay: '-3.1s', duration: '6.9s' },
-    { label: appName, tone: 'gold' as const, scaleX: 1.22, delay: '-4.4s', duration: '7.8s' },
-    { label: tagline, tone: 'blue' as const, scaleX: 1.2, delay: '-2.3s', duration: '8.6s' },
-    { label: externalAppLabel, tone: 'gold' as const, scaleX: 1.16, delay: '-5.2s', duration: '7.4s' },
-  ];
+const TAIL_TEXTS = [
+  { id: 'tail-1', text: 'HAVE2WANT PLUS · ECONOMIA CIRCOLARE · PI NETWORK', color: '#1e3a8a', delay: '0s', top: '8%' },
+  { id: 'tail-2', text: 'COSA HAI · COSA CERCHI · SCAMBI DIRETTI P2P', color: '#d4af37', delay: '0.8s', top: '23%' },
+  { id: 'tail-3', text: 'TERRITORIO KM ZERO · BOTTEGHE LOCALI · ZERO BANCHE', color: '#1e3a8a', delay: '1.6s', top: '38%' },
+  { id: 'tail-4', text: 'DEFIANCE PULSE · CREATOR · MUSICA · VIDEO', color: '#d4af37', delay: '2.4s', top: '54%' },
+  { id: 'tail-5', text: 'GEOPRIVACY ATTIVA · PUNTI CERTIFICATI · STRETTA DI MANO', color: '#1e3a8a', delay: '3.2s', top: '70%' },
+  { id: 'tail-6', text: 'FLOTTA SATELLITARE · METEO REALE · SOCCORSO MONDIALE', color: '#d4af37', delay: '4s', top: '84%' },
+];
 
+export default function TextTailsBackdrop({
+  showLogo = false,
+  label = 'HAVE2WANT PLUS',
+  className = '',
+}: TextTailsBackdropProps) {
+  const hasPositionClass = /\b(absolute|fixed|sticky|relative)\b/.test(className);
   return (
-    <>
-      {showFrontLogo && logoUrl && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed top-4 left-4 z-10 select-none"
-        >
-          <img
-            src={logoUrl}
-            alt={appName}
-            className="h-12 w-12 rounded-full object-cover shadow-md"
-          />
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none overflow-hidden select-none w-full h-full ${hasPositionClass ? '' : 'relative'} ${className}`}
+    >
+      <div className="relative w-full h-full flex flex-col justify-evenly">
+        {TAIL_TEXTS.map((tail) => (
+          <div
+            key={tail.id}
+            data-tail-id={tail.id}
+            className="h2w-tail-ribbon whitespace-nowrap font-black tracking-widest text-xs sm:text-sm uppercase opacity-45"
+            style={{
+              color: tail.color,
+              animationDelay: tail.delay,
+            }}
+          >
+            {tail.text}
+          </div>
+        ))}
+      </div>
+
+      {showLogo && (
+        <div className="relative z-10 flex items-center justify-center py-3">
+          <div className="px-4 py-1.5 rounded-xl bg-zinc-950/90 border border-[#d4af37]/60 text-sm font-black tracking-wider text-white">
+            {label}
+          </div>
         </div>
       )}
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
-        style={{
-          opacity,
-          filter: `blur(${blurPx}px)`,
-        }}
-      >
-        <style>{`
-          @keyframes h2wTextTailWave {
-            0%, 100% {
-              transform: translate3d(0px, 0px, 0px) scaleX(var(--tail-scale, 1.18)) skewX(-12deg) rotate(-1.5deg);
-            }
-            25% {
-              transform: translate3d(10px, -9px, 0px) scaleX(calc(var(--tail-scale, 1.18) + 0.06)) skewX(-6deg) rotate(1.5deg);
-            }
-            50% {
-              transform: translate3d(4px, 8px, 0px) scaleX(var(--tail-scale, 1.18)) skewX(-16deg) rotate(-1deg);
-            }
-            75% {
-              transform: translate3d(-8px, -5px, 0px) scaleX(calc(var(--tail-scale, 1.18) - 0.04)) skewX(-8deg) rotate(2deg);
-            }
-          }
-
-          .h2w-text-tail {
-            display: inline-block;
-            transform-origin: left center;
-            animation: h2wTextTailWave var(--tail-dur, 7.5s) ease-in-out infinite;
-            animation-delay: var(--tail-delay, 0s);
-            will-change: transform;
-            -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0,0,0,0.85) 55%, rgba(0,0,0,0.12) 100%);
-            mask-image: linear-gradient(90deg, #000 0%, rgba(0,0,0,0.85) 55%, rgba(0,0,0,0.12) 100%);
-          }
-
-          .h2w-tail-blue {
-            color: #1e3a8a;
-          }
-
-          .h2w-tail-gold {
-            color: #d4af37;
-          }
-        `}</style>
-
-        <div className="flex h-full flex-col justify-around px-8 py-8">
-          {tailTexts.map((item, index) => (
-            <div
-              key={index}
-              style={{ marginLeft: `${(index % 3) * 7}%` }}
-            >
-              <span
-                className={`h2w-text-tail ${
-                  item.tone === 'blue' ? 'h2w-tail-blue' : 'h2w-tail-gold'
-                } text-lg font-extrabold tracking-widest uppercase whitespace-nowrap`}
-                style={
-                  {
-                    '--tail-scale': item.scaleX,
-                    '--tail-delay': item.delay,
-                    '--tail-dur': item.duration,
-                  } as React.CSSProperties
-                }
-              >
-                {item.label}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
+    </div>
   );
-};
+}

@@ -1,75 +1,67 @@
-import { httpRequest } from '@/lib/httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-/**
- * TURN Service per HAVE2WANT PLUS
- * Gestisce credenziali TURN temporanee con rotazione automatica via Metered.ca + fallback OpenRelay
- */
+// SERVIZIO TURN/STUN DINAMICO A COSTO ZERO — HAVE2WANT PLUS
+// Recupera ICE servers OpenRelay gratuiti con fallback immediato ai server STUN Google e OpenRelay pubblici.
 
-const OPENRELAY_SERVERS = [
-  { urls: 'turn:openrelay.metered.ca:3478?transport=udp', username: 'openrelay', credential: 'openrelay' },
-  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelay', credential: 'openrelay' },
-];
+import {
+  GOOGLE_PUBLIC_STUN_SERVERS,
+  OPENRELAY_PUBLIC_FALLBACK_SERVERS,
+  OPENRELAY_TURN_FALLBACK_ENDPOINT,
+  IceServerEntry,
+} from './freeServicesConfig';
 
+let cachedIceServers: IceServerEntry[] | null = null;
+let cachedAt = 0;
+const CACHE_TTL_MS = 10 * 60 * 1000;
 
-let cachedCredentials = null;
+export function getStaticFreeIceServers(): IceServerEntry[] {
+  return [...GOOGLE_PUBLIC_STUN_SERVERS, ...OPENRELAY_PUBLIC_FALLBACK_SERVERS];
+}
 
-async function fetchTurnCredentials() {
-  const apiKey = import.meta.env?.METERED_API_KEY;
-  if (!apiKey) {
-    console.warn('[TURN] METERED_API_KEY non configurato, uso fallback OpenRelay');
-    return getOpenRelayServers();
+export async function getDynamicIceServers(timeoutMs = 2500): Promise<IceServerEntry[]> {
+  const now = Date.now();
+  if (cachedIceServers && now - cachedAt < CACHE_TTL_MS) {
+    return cachedIceServers;
   }
+
+  const base = [...GOOGLE_PUBLIC_STUN_SERVERS];
+
+  if (typeof fetch !== 'function') {
+    return [...base, ...OPENRELAY_PUBLIC_FALLBACK_SERVERS];
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   try {
-    const res = await httpRequest('https://api.minepi.com/v2/turn/credentials', {
-      headers: { 'Authorization': 'Bearer ' + import.meta.env.METERED_API_KEY }
+    const res = await fetch(OPENRELAY_TURN_FALLBACK_ENDPOINT, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      ...(controller ? { signal: controller.signal } : {}),
     });
-    
-    if (!res.ok) throw new Error('Metered API error: ' + res.status);
-    
+    if (timer) clearTimeout(timer);
+
+    if (!res.ok) {
+      return [...base, ...OPENRELAY_PUBLIC_FALLBACK_SERVERS];
+    }
+
     const data = await res.json();
-    const credentials = [
-      { urls: 'turn:' + data.host + ':3478?transport=udp', username: data.username, credential: data.password },
-      { urls: 'turn:' + data.host + ':443?transport=tcp', username: data.username, credential: data.password },
-      { urls: 'turn:' + data.host + ':443?transport=tls', username: data.username, credential: data.password },
-      ...getOpenRelayServers()
-    ];
-
-    return credentials;
-  } catch (err) {
-    console.warn('[TURN] Errore Metered.ca, uso fallback OpenRelay:', err);
-    return getOpenRelayServers();
-  }
-}
-
-
-export async function getTurnCredentials() {
-  if (cachedCredentials && Date.now() < cachedCredentials.expiresAt) {
-    return cachedCredentials.credentials;
+    if (Array.isArray(data) && data.length > 0) {
+      const validEntries: IceServerEntry[] = data.filter(
+        (item) => item && (typeof item.urls === 'string' || Array.isArray(item.urls))
+      );
+      if (validEntries.length > 0) {
+        cachedIceServers = [...base, ...validEntries];
+        cachedAt = now;
+        return cachedIceServers;
+      }
+    }
+  } catch {
+    if (timer) clearTimeout(timer);
   }
 
-  const credentials = await fetchTurnCredentials();
-  
-  cachedCredentials = {
-    credentials,
-    expiresAt: Date.now() + 23 * 60 * 60 * 1000 // 23h cache
-  };
-  
-  return credentials;
+  return [...base, ...OPENRELAY_PUBLIC_FALLBACK_SERVERS];
 }
 
-export function getOpenRelayServers() {
-  return [
-    { urls: 'turn:openrelay.metered.ca:3478?transport=udp', username: 'openrelay', credential: 'openrelay' },
-    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelay', credential: 'openrelay' },
-  ];
-}
-
-export async function getDynamicIceServers() {
-  const turnCreds = await getTurnCredentials();
-  return [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    ...turnCreds
-  ];
+export function clearTurnCache(): void {
+  cachedIceServers = null;
+  cachedAt = 0;
 }

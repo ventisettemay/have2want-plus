@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useMemo } from 'react';
 import {
   Search,
@@ -16,9 +15,7 @@ import {
   Star,
   Settings,
   Briefcase,
-  Handshake,
-  MapPin,
-  Map
+  Handshake
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -27,40 +24,63 @@ import {
   getPartnerWalletConfig,
   savePartnerWalletConfig,
   buildMonetizedProductUrl,
-  PartnerWalletConfig,
-  isValidWalletAddress,
-  getWalletAddressError,
+  PartnerWalletConfig
 } from '@/lib/globalProductsCatalog';
 import { HaveWantListing, PioneerUser, RealCategoryKey, RealSubcategoryKey } from '@/types';
 import { calculateRealPiEquivalent, getCachedPiRealPrice } from '@/lib/piRealPriceService';
-import { checkIsPiBrowser } from '@/lib/piSdkService';
+import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
+import BachecaLavoroP2P from './BachecaLavoroP2P';
+
+export type GlobalMarketSection = 'CATALOGO' | 'BARATTO' | 'LAVORO';
 
 interface GlobalMarketplaceViewProps {
   onBack?: () => void;
   onAddWantListing?: (listing: HaveWantListing) => void;
   currentUser?: PioneerUser;
+  initialSection?: GlobalMarketSection;
 }
 
 export function GlobalMarketplaceView({
   onBack,
   onAddWantListing,
-  currentUser
+  currentUser,
+  initialSection = 'CATALOGO',
 }: GlobalMarketplaceViewProps) {
+  const [activeSection, setActiveSection] = useState<GlobalMarketSection>(initialSection);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [internalTab, setInternalTab] = useState<'PRODOTTI' | 'BARATTO' | 'LAVORO' | 'PUNTI_SICURI'>('PRODOTTI');
-  const [proximityPreference, setProximityPreference] = useState<'NEAR_YOU' | 'COMMUNITY' | 'EVERYWHERE'>('EVERYWHERE');
   const [walletConfig, setWalletConfig] = useState<PartnerWalletConfig>(getPartnerWalletConfig());
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [tempWalletAddress, setTempWalletAddress] = useState(walletConfig.payoutWalletAddress);
   const [tempPartnerId, setTempPartnerId] = useState(walletConfig.partnerTrackingId);
-  // [H2W-1.1] Separazione netta Pi Browser vs Browser Esterno.
-  // In Pi Browser sono consentiti SOLO pagamenti/wallet Pi Network (conformità Pi Browser).
-  // Fuori da Pi Browser sono abilitati anche i wallet self-custody USDT (TRC20/Polygon).
-  const isPiBrowser = useMemo(() => checkIsPiBrowser(), []);
-  const walletAddressError = tempWalletAddress
-    ? getWalletAddressError(tempWalletAddress, walletConfig.network)
-    : null;
+  const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
+  const [showOrdersModal, setShowOrdersModal] = useState(false);
+
+  // Baratto / Cerco / Acquisto state
+  const [barattoIntent, setBarattoIntent] = useState<'BARATTO_SCAMBIO' | 'ACQUISTO_CERCO'>('BARATTO_SCAMBIO');
+  const [barattoHave, setBarattoHave] = useState('');
+  const [barattoWant, setBarattoWant] = useState('');
+  const [barattoCity, setBarattoCity] = useState(currentUser?.city || 'Roma');
+  const [barattoItems, setBarattoItems] = useState([
+    {
+      id: 'brt_1',
+      intent: 'BARATTO_SCAMBIO',
+      title: 'Offro: Bicicletta Gravel 28" · Cerco: Trapano a batteria o Pannello Solare',
+      city: 'Bologna',
+      author: 'Marco R.',
+    },
+    {
+      id: 'brt_2',
+      intent: 'ACQUISTO_CERCO',
+      title: 'Cerco: Forno elettrico da banco / Impastatrice per laboratorio',
+      city: 'Napoli',
+      author: 'Lucia M.',
+    },
+  ]);
+
+  React.useEffect(() => {
+    setActiveSection(initialSection);
+  }, [initialSection]);
 
   const categories = [
     { id: 'ALL', label: 'Tutti i Prodotti', icon: '🌐' },
@@ -78,27 +98,16 @@ export function GlobalMarketplaceView({
 
   const handleSaveWalletConfig = (e: React.FormEvent) => {
     e.preventDefault();
-    // [H2W-1.1] In Pi Browser i wallet crypto esterni non-Pi sono disabilitati.
-    if (isPiBrowser) {
-      toast.info('In Pi Browser è consentito solo Pi Network. I wallet USDT esterni sono disponibili nel browser web standard.');
-      return;
-    }
-    const address = tempWalletAddress?.trim() || '';
-    const addressError = getWalletAddressError(address, walletConfig.network);
-    if (addressError) {
-      toast.error('Indirizzo wallet non valido', { description: addressError });
-      return;
-    }
     const updated: PartnerWalletConfig = {
       ...walletConfig,
-      payoutWalletAddress: address,
-      partnerTrackingId: tempPartnerId?.trim() || walletConfig.partnerTrackingId,
+      payoutWalletAddress: tempWalletAddress.trim() || walletConfig.payoutWalletAddress,
+      partnerTrackingId: tempPartnerId.trim() || walletConfig.partnerTrackingId,
     };
     savePartnerWalletConfig(updated);
     setWalletConfig(updated);
     setShowWalletModal(false);
     toast.success('✅ Configurazione Wallet e Codice Partner salvata con successo!', {
-      description: `Indirizzo accredito commissioni: ${updated.payoutWalletAddress?.slice(0, 14)}...`,
+      description: `Indirizzo accredito commissioni: ${updated.payoutWalletAddress.slice(0, 14)}...`,
       duration: 3500,
     });
   };
@@ -159,55 +168,242 @@ export function GlobalMarketplaceView({
   };
 
   return (
-    <div className="w-full min-h-screen bg-amber-50 dark:bg-amber-950/20 text-gray-900 dark:text-white flex flex-col">
+    <div className="w-full min-h-screen bg-black text-white flex flex-col">
       {/* Header Catalogo Globale */}
-      <div className="px-4 sm:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+      <div className="border-b border-zinc-900 bg-black/95 backdrop-blur-md px-4 sm:px-8 py-4 sticky top-0 z-30 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              ← Torna Indietro
+            </button>
+          )}
           <div>
-            <h1 className="text-base sm:text-lg font-black flex items-center gap-2">
+            <h1 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
               <span>MERCATO GLOBALE</span>
+              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-[#00ff66] border border-emerald-500/40">
+                Prodotti Fisici Veri
+              </span>
+              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                Esterno · Affiliazione
+              </span>
             </h1>
+            <p className="text-[11px] text-zinc-400">
+              Catalogo esterno: l'acquisto avviene sui portali affiliati e i link sono tracciati. Per gli acquisti interni usa il Marketplace HAVE2WANT nella bacheca.
+            </p>
           </div>
         </div>
 
-        {/* Pulsante Impostazioni Wallet Partner Crypto — solo Browser Esterno (non-Pi) */}
-        {!isPiBrowser && (
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setOrderTarget(null);
+              setShowOrdersModal(true);
+            }}
+            className="px-3.5 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0"
+            title="Gestisci ordini tracciati, conferme consegna e wallet non-custodial"
+          >
+            <ShoppingBag className="w-4 h-4 text-[#00ff66]" />
+            <span>Ordini (π)</span>
+          </button>
           <button
             onClick={() => setShowWalletModal(true)}
-            className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-zinc-900 hover:bg-amber-200 dark:hover:bg-zinc-850 border border-amber-300 dark:border-zinc-700 hover:border-amber-400 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95"
-            title="Imposta il tuo indirizzo wallet crypto esterno (USDT TRC20/Polygon) per ricevere le commissioni degli ordini"
+            className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-850 border border-zinc-700 hover:border-amber-400 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95"
+            title="Imposta il tuo indirizzo wallet USDT per ricevere le commissioni degli ordini"
           >
-            <Wallet className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-            <span className="truncate max-w-[200px]">
-              Wallet: {(walletConfig.payoutWalletAddress || '').slice(0, 8)}...{(walletConfig.payoutWalletAddress || '').slice(-4)}
+            <Wallet className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="font-mono whitespace-nowrap">
+              {walletConfig.payoutWalletAddress.slice(0, 6)}...{walletConfig.payoutWalletAddress.slice(-4)}
             </span>
-            <Settings className="w-3.5 h-3.5 text-amber-500 dark:text-zinc-400" />
+            <Settings className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           </button>
-        )}
-        {isPiBrowser && (
-          <div className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Pi Browser · Solo pagamenti Pi Network</span>
-          </div>
-        )}
+        </div>
       </div>
 
-      {/* Area Ricerca e Filtri per Categoria */}
+      {/* Sotto-barra unificata: Prodotti del Mondo | Baratto / Cerco / Acquisto | Lavoro P2P */}
+      <div className="border-b border-zinc-900 bg-zinc-950/90 px-4 sm:px-8 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button
+          type="button"
+          onClick={() => setActiveSection('CATALOGO')}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer border transition-all ${
+            activeSection === 'CATALOGO'
+              ? 'bg-[#00ff66] text-black border-[#00ff66]'
+              : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+          }`}
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          <span>Prodotti del Mondo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('BARATTO')}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer border transition-all ${
+            activeSection === 'BARATTO'
+              ? 'bg-amber-400 text-black border-amber-300'
+              : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+          }`}
+        >
+          <Handshake className="w-3.5 h-3.5" />
+          <span>Baratto / Cerco / Acquisto</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('LAVORO')}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer border transition-all ${
+            activeSection === 'LAVORO'
+              ? 'bg-purple-500 text-white border-purple-400'
+              : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+          }`}
+        >
+          <Briefcase className="w-3.5 h-3.5" />
+          <span>Lavoro P2P</span>
+        </button>
+      </div>
+
+      {activeSection === 'LAVORO' ? (
+        <div className="px-2 sm:px-6 py-4 max-w-6xl mx-auto w-full">
+          <BachecaLavoroP2P isOpen={true} currentUser={currentUser} />
+        </div>
+      ) : activeSection === 'BARATTO' ? (
+        <div className="px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full space-y-5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!barattoWant.trim()) return;
+              const titleText =
+                barattoIntent === 'BARATTO_SCAMBIO'
+                  ? `SCAMBIO: ${barattoHave.trim() || 'Proposta'} ➔ ${barattoWant.trim()}`
+                  : `CERCO: ${barattoWant.trim()}`;
+              const newItem = {
+                id: `baratto_${Date.now()}`,
+                intent: barattoIntent,
+                title: titleText,
+                city: barattoCity || 'Territorio',
+                author: currentUser?.name || 'Utente Have2Want',
+              };
+              setBarattoItems((prev) => [newItem, ...prev]);
+              if (onAddWantListing) {
+                onAddWantListing({
+                  id: newItem.id,
+                  title: titleText,
+                  description: `${barattoIntent === 'BARATTO_SCAMBIO' ? 'Proposta baratto diretto' : 'Richiesta acquisto / cerco'} su Mercato Globale.`,
+                  have_description: barattoHave.trim() || 'Oggetto / prestazione da concordare',
+                  want_description: barattoWant.trim(),
+                  category: 'casa_fai_da_te',
+                  subcategory: 'accessori_varie',
+                  intent: barattoIntent,
+                  action_type: barattoIntent === 'BARATTO_SCAMBIO' ? 'baratto_scambio' : 'acquisto_cerco',
+                  originType: 'REAL_P2P',
+                  isExternal: false,
+                  piPrice: 0,
+                  created_at: new Date().toISOString(),
+                  city: newItem.city,
+                  author: {
+                    name: newItem.author,
+                    username: currentUser?.username || 'pioneer_me',
+                    city: newItem.city,
+                    reputation: 5.0,
+                    isPioneerVerified: true,
+                  },
+                } as any);
+              }
+              setBarattoHave('');
+              setBarattoWant('');
+              toast.success('Proposta Baratto / Cerco pubblicata');
+            }}
+            className="p-5 rounded-2xl bg-zinc-950 border border-amber-500/40 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-amber-300 uppercase">
+                Pubblica Scambio Diretto, Baratto o Richiesta Acquisto
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setBarattoIntent('BARATTO_SCAMBIO')}
+                  className={`px-3 py-1 rounded-lg text-xs font-black cursor-pointer ${
+                    barattoIntent === 'BARATTO_SCAMBIO' ? 'bg-amber-400 text-black' : 'bg-zinc-900 text-zinc-300'
+                  }`}
+                >
+                  Baratto / Scambio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBarattoIntent('ACQUISTO_CERCO')}
+                  className={`px-3 py-1 rounded-lg text-xs font-black cursor-pointer ${
+                    barattoIntent === 'ACQUISTO_CERCO' ? 'bg-sky-400 text-black' : 'bg-zinc-900 text-zinc-300'
+                  }`}
+                >
+                  Cerco / Acquisto
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                value={barattoHave}
+                onChange={(e) => setBarattoHave(e.target.value)}
+                placeholder={barattoIntent === 'BARATTO_SCAMBIO' ? 'Cosa offri in scambio...' : 'Budget o metodo (Pi / Scambio)...'}
+                className="px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={barattoWant}
+                onChange={(e) => setBarattoWant(e.target.value)}
+                placeholder="Cosa cerchi o vuoi acquistare..."
+                required
+                className="px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={barattoCity}
+                onChange={(e) => setBarattoCity(e.target.value)}
+                placeholder="Città / Area"
+                className="px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black text-xs font-black cursor-pointer"
+            >
+              Pubblica in Bacheca P2P
+            </button>
+          </form>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {barattoItems.map((b) => (
+              <div key={b.id} className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1.5">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  {b.intent === 'BARATTO_SCAMBIO' ? 'BARATTO / SCAMBIO' : 'CERCO / ACQUISTO'}
+                </span>
+                <div className="text-sm font-black text-white">{b.title}</div>
+                <div className="text-[11px] text-zinc-400">
+                  {b.author} • {b.city}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+      /* Area Ricerca e Filtri per Categoria (CATALOGO) */
       <div className="px-4 sm:px-8 py-5 max-w-7xl mx-auto w-full space-y-4">
         {/* Barra di Ricerca */}
-        <div className="relative w-full rounded-2xl border-2 border-amber-200 dark:border-zinc-800 focus-within:border-[#00ff66] bg-amber-50 dark:bg-zinc-950 transition-all shadow-md">
+        <div className="relative w-full rounded-2xl border-2 border-zinc-800 focus-within:border-[#00ff66] bg-zinc-950 transition-all shadow-md">
           <Search className="w-4 h-4 text-[#00ff66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Cerca prodotti fisici (es. iPhone, trapano, mountain bike, attrezzi, giacca...)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-10 py-3 bg-transparent text-gray-900 dark:text-white text-xs sm:text-sm font-medium placeholder-amber-500 dark:placeholder-zinc-500 focus:outline-none"
+            className="w-full pl-10 pr-10 py-3 bg-transparent text-white text-xs sm:text-sm font-medium placeholder-zinc-500 focus:outline-none"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -223,7 +419,7 @@ export function GlobalMarketplaceView({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-[#00ff66] text-black font-black shadow-md shadow-[#00ff66]/20'
-                  : 'bg-amber-100 dark:bg-zinc-900 text-amber-800 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white hover:bg-amber-200 dark:hover:bg-zinc-800 border border-amber-200 dark:border-zinc-800'
+                  : 'bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800'
               }`}
             >
               <span>{cat.icon}</span>
@@ -232,68 +428,21 @@ export function GlobalMarketplaceView({
           ))}
         </div>
 
-        {/* SOTTO-TAB INTERNI MARKETPLACE INTERNO: PRODOTTI / BARATTO / LAVORO / PUNTI SICURI */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {[
-            { id: 'PRODOTTI', label: 'Prodotti', icon: '📦' },
-            { id: 'BARATTO', label: 'Baratto', icon: '🔄' },
-            { id: 'LAVORO', label: 'Lavoro', icon: '💼' },
-            { id: 'PUNTI_SICURI', label: 'Punti Sicuri', icon: '🛡️' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setInternalTab(tab.id as 'PRODOTTI' | 'BARATTO' | 'LAVORO' | 'PUNTI_SICURI')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
-                internalTab === tab.id
-                  ? 'bg-[#00ff66] text-black font-black shadow-md shadow-[#00ff66]/20'
-                  : 'bg-amber-100 dark:bg-zinc-900 text-amber-800 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white hover:bg-amber-200 dark:hover:bg-zinc-800 border border-amber-200 dark:border-zinc-800'
-              }`}
-            >
-              <span>{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* SELETTORE DISTANZA / VICINANZA */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button
-            type="button"
-            onClick={() => {
-              const next = proximityPreference === 'EVERYWHERE'
-                ? 'COMMUNITY'
-                : proximityPreference === 'COMMUNITY'
-                ? 'NEAR_YOU'
-                : 'EVERYWHERE';
-              setProximityPreference(next);
-              toast.info(
-                next === 'NEAR_YOU'
-                  ? '📍 Vicinanza: Near You (entro 25 km)'
-                  : next === 'COMMUNITY'
-                  ? '🏘️ Vicinanza: Community (entro 80 km)'
-                  : '🌍 Vicinanza: Everywhere (Globale)'
-              );
-            }}
-            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 dark:bg-zinc-950 hover:bg-amber-100 dark:hover:bg-zinc-800 text-amber-700 dark:text-zinc-200 border border-sky-300 dark:border-sky-400/60 shadow-[0_0_10px_rgba(56,189,248,0.2)] flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 whitespace-nowrap"
-            title="Cambia raggio di vicinanza ricerca (Mondo / ≤80km / ≤25km)"
-          >
-            <MapPin className="w-3.5 h-3.5 text-[#00ff66]" />
-            <span>
-              {proximityPreference === 'NEAR_YOU'
-                ? 'Vicinanza: ≤25km'
-                : proximityPreference === 'COMMUNITY'
-                ? 'Vicinanza: ≤80km'
-                : 'Vicinanza: Mondo'}
-            </span>
-          </button>
+        {/* Badge Risultati e Promemoria Logistica */}
+        <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
+          <span>{products.length} prodotti fisici disponibili</span>
+          <span className="flex items-center gap-1 text-emerald-400 font-medium">
+            <Truck className="w-3.5 h-3.5" />
+            Spedizioni dirette garantite con corriere espresso
+          </span>
         </div>
 
         {/* Griglia Prodotti Fisici Reali con Foto ad Alta Definizione */}
         {products.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl bg-amber-50 dark:bg-zinc-950 border border-amber-200 dark:border-zinc-900 space-y-3">
-            <ShoppingBag className="w-10 h-10 text-amber-400 dark:text-zinc-600 mx-auto" />
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">Nessun prodotto trovato per questa ricerca</h3>
-            <p className="text-xs text-amber-600 dark:text-zinc-400 max-w-md mx-auto">
+          <div className="p-12 text-center rounded-2xl bg-zinc-950 border border-zinc-900 space-y-3">
+            <ShoppingBag className="w-10 h-10 text-zinc-600 mx-auto" />
+            <h3 className="text-base font-bold text-white">Nessun prodotto trovato per questa ricerca</h3>
+            <p className="text-xs text-zinc-400 max-w-md mx-auto">
               Non trovi quello che cerchi? Puoi pubblicare subito una richiesta "CERCO" nella bacheca per chiedere alla community Pi!
             </p>
           </div>
@@ -306,10 +455,10 @@ export function GlobalMarketplaceView({
               return (
                 <div
                   key={item.id}
-                  className="rounded-3xl bg-amber-50 dark:bg-zinc-950 border border-amber-200 dark:border-zinc-800/90 hover:border-amber-300 dark:hover:border-zinc-700 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/10 group"
+                  className="rounded-3xl bg-zinc-950 border border-zinc-800/90 hover:border-zinc-700 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/10 group"
                 >
                   {/* Foto Prodotto Fisico in Alta Definizione */}
-                  <div className="relative h-60 w-full overflow-hidden bg-amber-100 dark:bg-zinc-900">
+                  <div className="relative h-60 w-full overflow-hidden bg-zinc-900">
                     <img
                       src={item.imageUrl}
                       alt={item.title}
@@ -326,6 +475,9 @@ export function GlobalMarketplaceView({
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/85 text-zinc-300 border border-zinc-700 backdrop-blur-md">
                           {item.store}
+                        </span>
+                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md bg-sky-500/90 text-black backdrop-blur-md">
+                          Esterno
                         </span>
                       </div>
                     </div>
@@ -357,12 +509,12 @@ export function GlobalMarketplaceView({
                   {/* Dettagli e Specifiche Tecniche */}
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-2">
-                      <div className="flex items-center gap-1.5 text-xs text-amber-500 dark:text-amber-400 font-bold">
+                      <div className="flex items-center gap-1.5 text-xs text-amber-400 font-bold">
                         <Star className="w-3.5 h-3.5 fill-amber-400" />
                         <span>{item.rating}</span>
-                        <span className="text-amber-500 dark:text-zinc-500 font-normal">({item.reviewsCount} recensioni verificate)</span>
+                        <span className="text-zinc-500 font-normal">({item.reviewsCount} recensioni verificate)</span>
                       </div>
-                      <h3 className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-[#00ff66] transition-colors line-clamp-2 leading-snug">
+                      <h3 className="text-sm font-bold text-white group-hover:text-[#00ff66] transition-colors leading-snug break-words">
                         {item.title}
                       </h3>
 
@@ -371,16 +523,16 @@ export function GlobalMarketplaceView({
                         {Object.entries(item.specifications).map(([k, v]) => (
                           <span
                             key={k}
-                            className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-100 dark:bg-zinc-900 border border-amber-200 dark:border-zinc-800 text-amber-700 dark:text-zinc-300"
+                            className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300"
                           >
-                            <strong className="text-amber-500 dark:text-zinc-400">{k}:</strong> {v}
+                            <strong className="text-zinc-400">{k}:</strong> {v}
                           </span>
                         ))}
                       </div>
                     </div>
 
                     {/* I DUE PULSANTI CHIAVE: ACQUISTO CON COMMISSIONE O BARATTO HAVE2WANT */}
-                    <div className="space-y-2 pt-2 border-t border-amber-200 dark:border-zinc-900">
+                    <div className="space-y-2 pt-2 border-t border-zinc-900">
                       {/* Pulsante 1: Ordina dal Negozio Ufficiale (Spedizione a casa + Guadagno per te) */}
                       <a
                         href={buyUrl}
@@ -392,16 +544,40 @@ export function GlobalMarketplaceView({
                         <span>Ordina Online con Spedizione</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
+                      <span className="text-[9px] text-zinc-500 text-center block">
+                        Link affiliato tracciato · ID {walletConfig.partnerTrackingId.slice(0, 16)}{walletConfig.partnerTrackingId.length > 16 ? '…' : ''}
+                      </span>
 
                       {/* Pulsante 2: Trattenimento su Have2Want (Pubblica WANT per Baratto o Pi Coin) */}
                       <button
                         type="button"
                         onClick={() => handleCreateWantFromProduct(item)}
-                        className="w-full py-2 px-3 rounded-xl bg-amber-100 dark:bg-zinc-900 hover:bg-amber-200 dark:hover:bg-amber-400/10 text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 border border-amber-200 dark:border-zinc-800 hover:border-amber-400/50 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+                        className="w-full py-2 px-3 rounded-xl bg-zinc-900 hover:bg-amber-400/10 text-amber-300 hover:text-amber-200 border border-zinc-800 hover:border-amber-400/50 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
                         title="Pubblica una richiesta di baratto o acquisto in Pi Coin nella bacheca di Have2Want"
                       >
-                        <Repeat className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+                        <Repeat className="w-3.5 h-3.5 text-amber-400" />
                         <span>Cerco in Baratto su Have2Want (WANT)</span>
+                      </button>
+
+                      {/* Pulsante 3: Ordine Diretto Tracciato Non-Custodial (Zero Commissioni) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowOrdersModal(false);
+                          setOrderTarget({
+                            id: item.id,
+                            title: item.title,
+                            sellerUsername: item.store || 'global_partner',
+                            itemPricePi: piEquiv.piAmount,
+                            defaultKmZeroPickup: false,
+                            defaultShippingFeePi: 3.0,
+                          });
+                        }}
+                        className="w-full py-2 px-3 rounded-xl bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+                        title="Registra ordine tracciato non-custodial a zero commissioni"
+                      >
+                        <Truck className="w-3.5 h-3.5 text-[#00ff66]" />
+                        <span>Registra Ordine Tracciato (π)</span>
                       </button>
                     </div>
                   </div>
@@ -411,6 +587,7 @@ export function GlobalMarketplaceView({
           </div>
         )}
       </div>
+      )}
 
       {/* MODALE DI CONFIGURAZIONE WALLET PARTNER & PAYOUT CRYPTO */}
       {showWalletModal && (
@@ -443,23 +620,13 @@ export function GlobalMarketplaceView({
                   type="text"
                   value={tempWalletAddress}
                   onChange={(e) => setTempWalletAddress(e.target.value)}
-                  placeholder={
-                    walletConfig.network === 'USDT_TRC20'
-                      ? 'Es. TFrw8xP2qM3Zk1B5vE8nH7yJ4cL9wD6sA1...'
-                      : 'Es. 0x71C7656EC7ab88b098defB751B64401f5f6d8976...'
-                  }
-                  className={`w-full p-2.5 rounded-xl bg-black border text-white font-mono text-xs focus:outline-none ${
-                    walletAddressError ? 'border-red-500 focus:border-red-400' : 'border-zinc-800 focus:border-amber-400'
-                  }`}
+                  placeholder="Es. TFrw8xP2qM3Zk1B5vE8nH7yJ4cL9wD6sA1..."
+                  className="w-full p-2.5 rounded-xl bg-black border border-zinc-800 text-white font-mono text-xs focus:border-amber-400 focus:outline-none"
                   required
                 />
-                {walletAddressError ? (
-                  <p className="text-[10px] text-red-400">{walletAddressError}</p>
-                ) : (
-                  <p className="text-[10px] text-zinc-400">
-                    Inserisci l&apos;indirizzo pubblico del tuo wallet non-custodial (TRC20 richiede formato T…34, Polygon/EVM richiede 0x…40).
-                  </p>
-                )}
+                <p className="text-[10px] text-zinc-400">
+                  Inserisci l'indirizzo pubblico del tuo Trust Wallet, TronLink o wallet non-custodial.
+                </p>
               </div>
 
               <div className="space-y-1.5">
@@ -498,6 +665,17 @@ export function GlobalMarketplaceView({
           </div>
         </div>
       )}
+
+      <MarketplaceOrderModal
+        isOpen={Boolean(orderTarget) || showOrdersModal}
+        listing={null}
+        targetItem={orderTarget}
+        currentUser={{ username: currentUser?.username || 'pioneer_me' }}
+        onClose={() => {
+          setOrderTarget(null);
+          setShowOrdersModal(false);
+        }}
+      />
     </div>
   );
 }

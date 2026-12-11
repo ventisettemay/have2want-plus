@@ -1,5 +1,3 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 export interface ActionFlowAppSlot {
   slotId: 'slot_1' | 'slot_2' | 'slot_3';
   name: string;
@@ -11,7 +9,7 @@ export interface ActionFlowAppSlot {
   isConfigured: boolean;
 }
 
-const STORAGE_PREF_NAME = 'h2w_actionflow_slots_v1';
+const STORAGE_KEY = 'h2w_actionflow_slots_v1';
 
 export const DEFAULT_ACTIONFLOW_APPS: ActionFlowAppSlot[] = [
   {
@@ -49,7 +47,7 @@ export const DEFAULT_ACTIONFLOW_APPS: ActionFlowAppSlot[] = [
 export function loadActionFlowSlots(): ActionFlowAppSlot[] {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_ACTIONFLOW_APPS;
-    const raw = vaultGet(STORAGE_PREF_NAME);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_ACTIONFLOW_APPS;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length !== 3) return DEFAULT_ACTIONFLOW_APPS;
@@ -58,11 +56,11 @@ export function loadActionFlowSlots(): ActionFlowAppSlot[] {
       if (!candidate || typeof candidate !== 'object') return def;
       return {
         ...def,
-        name: typeof candidate.name === 'string' && candidate.name?.trim() ? candidate.name?.trim() : def.name,
-        tagline: typeof candidate.tagline === 'string' && candidate.tagline?.trim() ? candidate.tagline?.trim() : def.tagline,
-        category: typeof candidate.category === 'string' && candidate.category?.trim() ? candidate.category?.trim() : def.category,
+        name: typeof candidate.name === 'string' && candidate.name.trim() ? candidate.name.trim() : def.name,
+        tagline: typeof candidate.tagline === 'string' && candidate.tagline.trim() ? candidate.tagline.trim() : def.tagline,
+        category: typeof candidate.category === 'string' && candidate.category.trim() ? candidate.category.trim() : def.category,
         targetUrl: isSafeExternalUrl(candidate.targetUrl) ? candidate.targetUrl : def.targetUrl,
-        icon: typeof candidate.icon === 'string' && candidate.icon?.trim() ? candidate.icon?.trim() : def.icon,
+        icon: typeof candidate.icon === 'string' && candidate.icon.trim() ? candidate.icon.trim() : def.icon,
         isConfigured: true,
       };
     });
@@ -74,7 +72,7 @@ export function loadActionFlowSlots(): ActionFlowAppSlot[] {
 export function saveActionFlowSlots(slots: ActionFlowAppSlot[]): void {
   try {
     if (typeof localStorage !== 'undefined') {
-      vaultSet(STORAGE_PREF_NAME, JSON.stringify(slots));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
     }
   } catch {
     // ignore storage quota errors
@@ -89,7 +87,7 @@ export function resetActionFlowSlots(): ActionFlowAppSlot[] {
 export function isSafeExternalUrl(url: string): boolean {
   if (!url || typeof url !== 'string') return false;
   try {
-    const parsed = new URL(url?.trim());
+    const parsed = new URL(url.trim());
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
   } catch {
     return false;

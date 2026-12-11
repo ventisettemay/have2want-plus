@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState, useMemo } from 'react';
 import { Search, X, Globe, Check, MapPin } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -44,7 +43,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
       if (activeContinent !== 'ALL' && country.continent !== activeContinent) {
         return false;
       }
-      if (searchQuery?.trim()) {
+      if (searchQuery.trim()) {
         const q = norm(searchQuery);
         const matchesName = norm(country.name).includes(q);
         const matchesNative = norm(country.nativeName).includes(q);

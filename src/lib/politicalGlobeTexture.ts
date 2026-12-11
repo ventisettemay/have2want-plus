@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Generatore di Texture Geopolitica Completa ad Alta Risoluzione per il Globo 3D – HAVE2WANT PLUS
 // Mappamondo Geopolitico Moderno, Elegante e Leggibile:
 // - Oceani blu notte cartografico ad alto contrasto (#09182b)

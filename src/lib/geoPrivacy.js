@@ -1,5 +1,3 @@
-import { vaultGet, vaultSet, vaultRemove } from '@/lib/vaultStorage';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import { spendPoints, pointsToPi } from '@/lib/communityRewardsService';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
@@ -38,7 +36,7 @@ const KNOWN_MUNICIPALITY_CENTROIDS = {
  */
 export function getDefaultTerritoryCoordinates() {
   try {
-    const saved = typeof localStorage !== 'undefined' ? vaultGet('h2w_user_country_coords') : null;
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('h2w_user_country_coords') : null;
     if (saved) {
       const parsed = JSON.parse(saved);
       if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
@@ -54,7 +52,7 @@ export function getDefaultTerritoryCoordinates() {
 export function setDefaultTerritoryCoordinates(lat, lng, label = 'Territorio Selezionato') {
   try {
     if (typeof localStorage !== 'undefined') {
-      vaultSet('h2w_user_country_coords', JSON.stringify({ lat, lng, label }));
+      localStorage.setItem('h2w_user_country_coords', JSON.stringify({ lat, lng, label }));
     }
   } catch (e) {}
 }
@@ -365,20 +363,20 @@ export async function verifySpecialistCap(cityName, currentAbitanti) {
 }
 
 /**
- * Gestore della Tokenomics: Controlla ed addebita la Quota X (0.15 π = 150 punti) dal saldo comunitario unificato
+ * Gestore della Tokenomics: Controlla ed addebita la Quota X ufficiale (0.25 π = 250 punti) dal saldo comunitario unificato
  */
 export async function processChatInteractionBilling(profileId) {
   try {
-    const QUOTA_POINTS = 150; // 0.15 π equivalenti (1000 punti = 1.0 π)
+    const QUOTA_POINTS = 250; // Quota X ufficiale: 0.25 π equivalenti (1000 punti = 1.0 π)
     const spend = spendPoints(
       QUOTA_POINTS,
-      `Sblocco interazione chat discreta (${profileId || 'pioneer'})`
+      `Sblocco interazione chat discreta - Quota X 0.25 π (${profileId || 'pioneer'})`
     );
 
     if (!spend.success) {
       return {
         success: false,
-        reason: `Saldo insufficiente: servono ${QUOTA_POINTS} punti (0.15 π) per avviare la chat discreta.`,
+        reason: `Saldo insufficiente: servono ${QUOTA_POINTS} punti (0.25 π) per avviare la chat discreta.`,
         pointsRemaining: spend.newBalance,
       };
     }

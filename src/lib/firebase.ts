@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
@@ -89,8 +88,6 @@ function createFirestoreInstance(firebaseApp: FirebaseApp): Firestore {
 
 // Inizializzazione Firestore con databaseId dedicato e cache persistente sicura per Pi Browser
 export const db: Firestore = createFirestoreInstance(app);
-
-// Firebase Storage (per note vocali / media persistenti)
 export const storage: FirebaseStorage = getStorage(app);
 
 export function createFirestoreErrorInfo(

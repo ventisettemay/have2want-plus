@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import {
   HaveWantListing,
   SalvavatuttoGuide,

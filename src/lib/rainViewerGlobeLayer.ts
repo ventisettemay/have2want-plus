@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // rainViewerGlobeLayer.ts
 // Proiezione reale dei frame RainViewer (Doppler Radar + Satellite IR) da Web Mercator a sfera equirettangolare 3D
 
@@ -8,7 +7,6 @@ import { buildApiUrl } from './apiConfig';
 export interface RainViewerFrame {
   time: number;
   path: string;
-  kind?: 'past' | 'nowcast' | 'satellite';
 }
 
 export interface RainViewerRadarPayload {
@@ -27,10 +25,6 @@ export interface ComposedGlobeRadarResult {
   satelliteTimestamp: number | null;
   tilesLoaded: number;
   source: string;
-}
-
-export interface RainViewerTimelineFrame extends RainViewerFrame {
-  kind: 'past' | 'nowcast';
 }
 
 /**
@@ -128,94 +122,6 @@ export function buildRainViewerMapLibreTileUrl(
   return rawUrl;
 }
 
-async function loadTilesBatched(
-  urls: Array<{ tx: number; ty: number; url: string }>
-): Promise<Array<{ tx: number; ty: number; img: HTMLImageElement | null }>> {
-  const results: Array<{ tx: number; ty: number; img: HTMLImageElement | null }> = [];
-  const batchSize = 12;
-  for (let i = 0; i < urls.length; i += batchSize) {
-    const chunk = urls.slice(i, i + batchSize);
-    const chunkLoaded = await Promise.all(
-      chunk.map((item) => loadCorsImage(item.url).then((img) => ({ tx: item.tx, ty: item.ty, img })))
-    );
-    results.push(...chunkLoaded);
-  }
-  return results;
-}
-
-async function projectLayerTiles(
-  canvas: HTMLCanvasElement,
-  data: RainViewerRadarPayload | null | undefined,
-  frame: RainViewerFrame | null,
-  suffix: string,
-  alpha: number,
-  host: string,
-  zoom: number,
-  n: number,
-  tilePx: number,
-  tilesLoadedRef: { current: number }
-): Promise<void> {
-  if (!frame || !frame.path) return;
-  const tileQueue: Array<{ tx: number; ty: number; url: string }> = [];
-  for (let tx = 0; tx < n; tx++) {
-    for (let ty = 1; ty < n - 1; ty++) {
-      const url = `${host}${frame.path}/${tilePx}/${zoom}/${tx}/${ty}/${suffix}`;
-      tileQueue.push({ tx, ty, url });
-    }
-
-    const loaded = await loadTilesBatched(tileQueue);
-    const grid: (HTMLImageElement | null)[][] = Array.from({ length: n }, () => Array(n).fill(null));
-    const layerCount = 0;
-    loaded.forEach(({ tx, ty, img }) => {
-      if (img) {
-        grid[tx][ty] = img;
-        tilesLoadedRef.current++;
-      }
-    });
-
-    if (tilesLoadedRef.current === 0) return;
-
-    const stripHeight = 2;
-
-    for (let dy = 0; dy < canvas.height; dy += stripHeight) {
-      const lat = 90 - ((dy + stripHeight * 0.5) / canvas.height) * 180;
-      if (Math.abs(lat) > 80) continue;
-
-      const mercY = latLngToMercatorTileFrac(lat, 0, zoom).y;
-      const ty = Math.min(n - 1, Math.max(0, Math.floor(mercY)));
-      const srcY = Math.min(tilePx - 2, Math.max(0, Math.floor((mercY - ty) * tilePx)));
-
-      for (let tx = 0; tx < n; tx++) {
-        const tileImg = grid[tx][ty];
-        if (!tileImg) continue;
-        const ctx2D = canvas.getContext('2d');
-        if (!ctx2D) return;
-        ctx2D.save();
-        ctx2D.globalAlpha = 1;
-        if ('imageSmoothingEnabled' in ctx2D) {
-          ctx2D.imageSmoothingEnabled = true;
-        }
-        if ('filter' in ctx2D) {
-          ctx2D.filter = 'blur(2.5px)';
-        }
-        ctx2D.drawImage(
-          tileImg,
-          0,
-          0,
-          tilePx,
-          2,
-          tx * (canvas.width / n),
-          dy,
-          (canvas.width / n) + 0.5,
-          stripHeight + 0.5
-        );
-        ctx2D.filter = 'none';
-        ctx2D.restore();
-      }
-    }
-  }
-}
-
 /**
  * Disegna uno specifico frame RainViewer (satellite IR + radar precipitazioni Doppler)
  * su un canvas equirettangolare ad alta risoluzione pronto per THREE.CanvasTexture sulla sfera terrestre.
@@ -259,22 +165,123 @@ export async function composeRainViewerFrameCanvas(
       ? data.nowcastFrames[0]
       : null;
 
-  const zoom = 3;
+  const zoom = 3; // Griglia 8x8 (48 tile max per layer) bilanciata per desktop e smartphone senza saturare memoria/rete
   const n = Math.pow(2, zoom);
   const tilePx = 256;
-  const tilesLoadedRef = { current: 0 };
+  let tilesLoaded = 0;
+
+  async function loadTilesBatched(urls: Array<{ tx: number; ty: number; url: string }>) {
+    const results: Array<{ tx: number; ty: number; img: HTMLImageElement | null }> = [];
+    const batchSize = 12;
+    for (let i = 0; i < urls.length; i += batchSize) {
+      const chunk = urls.slice(i, i + batchSize);
+      const chunkLoaded = await Promise.all(
+        chunk.map((item) => loadCorsImage(item.url).then((img) => ({ tx: item.tx, ty: item.ty, img })))
+      );
+      results.push(...chunkLoaded);
+    }
+    return results;
+  }
+
+  async function projectLayerTiles(
+    frame: RainViewerFrame | null,
+    suffix: string,
+    alpha: number
+  ) {
+    if (!frame || !frame.path) return;
+    const tileQueue: Array<{ tx: number; ty: number; url: string }> = [];
+    for (let tx = 0; tx < n; tx++) {
+      // Salta le fasce polari estreme (>~79°) prive di stazioni radar per accelerare il caricamento
+      for (let ty = 1; ty < n - 1; ty++) {
+        const url = `${host}${frame.path}/${tilePx}/${zoom}/${tx}/${ty}/${suffix}`;
+        tileQueue.push({ tx, ty, url });
+      }
+    }
+
+    const loaded = await loadTilesBatched(tileQueue);
+    const grid: (HTMLImageElement | null)[][] = Array.from({ length: n }, () => Array(n).fill(null));
+    let layerCount = 0;
+    loaded.forEach(({ tx, ty, img }) => {
+      if (img) {
+        grid[tx][ty] = img;
+        layerCount++;
+        tilesLoaded++;
+      }
+    });
+
+    if (layerCount === 0) return;
+
+    // Proietta senza filtro su scratch canvas (velocissimo su CPU/GPU mobile), poi applica UN solo pass blur
+    const scratchCanvas = document.createElement('canvas');
+    scratchCanvas.width = width;
+    scratchCanvas.height = height;
+    const scratchCtx = scratchCanvas.getContext('2d');
+    if (!scratchCtx) return;
+
+    if ('imageSmoothingEnabled' in scratchCtx) {
+      scratchCtx.imageSmoothingEnabled = true;
+    }
+    if ('imageSmoothingQuality' in scratchCtx) {
+      scratchCtx.imageSmoothingQuality = 'high';
+    }
+
+    const stripHeight = 2;
+    const colWidth = width / n;
+
+    for (let dy = 0; dy < height; dy += stripHeight) {
+      const lat = 90 - ((dy + stripHeight * 0.5) / height) * 180;
+      if (Math.abs(lat) > 80) continue;
+
+      const mercY = latLngToMercatorTileFrac(lat, 0, zoom).y;
+      const ty = Math.min(n - 1, Math.max(0, Math.floor(mercY)));
+      const srcY = Math.min(tilePx - 2, Math.max(0, Math.floor((mercY - ty) * tilePx)));
+
+      for (let tx = 0; tx < n; tx++) {
+        const tileImg = grid[tx][ty];
+        if (!tileImg) continue;
+        scratchCtx.drawImage(
+          tileImg,
+          0,
+          srcY,
+          tilePx,
+          2,
+          tx * colWidth,
+          dy,
+          colWidth + 0.5,
+          stripHeight + 0.5
+        );
+      }
+    }
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if ('imageSmoothingEnabled' in ctx) {
+      ctx.imageSmoothingEnabled = true;
+    }
+    if ('filter' in ctx) {
+      ctx.filter = 'blur(2.5px)';
+    }
+    ctx.drawImage(scratchCanvas, 0, 0, width, height);
+    if ('filter' in ctx) {
+      ctx.filter = 'none';
+    }
+    ctx.restore();
+
+    scratchCanvas.width = 0;
+    scratchCanvas.height = 0;
+  }
 
   // 1. Strato nuvoloso reale all'infrarosso satellitare RainViewer
-  await projectLayerTiles(canvas, data, targetSatellite, '0/0_0.png', 0.42, host, zoom, n, tilePx, { current: 0 });
+  await projectLayerTiles(targetSatellite, '0/0_0.png', 0.42);
   // 2. Strato precipitazioni radar Doppler reale RainViewer sfumato e morbido
-  await projectLayerTiles(canvas, data, targetRadar, '2/1_1.png', 0.62, host, zoom, n, 256, { current: 0 });
+  await projectLayerTiles(targetRadar, '2/1_1.png', 0.62);
 
   return {
-    radarFrame: null,
-    satelliteFrame: null,
-    radarTimestamp: null,
-    satelliteTimestamp: null,
-    tilesLoaded: 0,
+    radarFrame: targetRadar,
+    satelliteFrame: targetSatellite,
+    radarTimestamp: targetRadar?.time ?? null,
+    satelliteTimestamp: targetSatellite?.time ?? null,
+    tilesLoaded,
     source: data.source || 'RainViewer International Doppler Radar Network',
   };
 }
@@ -288,119 +295,4 @@ export async function composeRainViewerGlobeCanvas(
 ): Promise<ComposedGlobeRadarResult> {
   const data = providedData ?? (await getRainViewerRadarData());
   return composeRainViewerFrameCanvas(canvas, data);
-}
-
-/**
- * Crea un controller per l'animazione radar RainViewer.
- * Restituisce una funzione `step()` che avanza al frame successivo.
- */
-export function createRadarAnimationController(
-  canvas: HTMLCanvasElement,
-  data: RainViewerRadarPayload | null | undefined
-): {
-  step: (direction?: 1 | -1) => Promise<void>;
-  frames: RainViewerTimelineFrame[];
-  currentIndex: number;
-  isPlaying: boolean;
-  setPlaying: (playing: boolean) => void;
-} {
-  let frames: RainViewerTimelineFrame[] = [];
-  let currentIndex = 0;
-  let isPlaying = false;
-  let animationInterval: ReturnType<typeof setInterval> | null = null;
-  const isDisposed = false;
-
-  const loadFrames = async () => {
-    const data = await getRainViewerRadarData();
-    if (data) {
-      frames = collectRainViewerTimelineFrames(data).slice(-6);
-    }
-  };
-
-  const renderFrame = async (frame: RainViewerTimelineFrame, canvas: HTMLCanvasElement) => {
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const data = await getRainViewerRadarData();
-    if (!data) return;
-
-    const host = data.host || 'https://tilecache.rainviewer.com';
-    const zoom = 3;
-    const n = Math.pow(2, 3);
-    const tilePx = 256;
-
-    const ctx2D = canvas.getContext('2d');
-    if (!ctx2D) return;
-
-    ctx2D.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Render satellite layer (IR) first
-    const targetSatellite =
-      data.satelliteFrames && data.satelliteFrames.length > 0
-        ? data.satelliteFrames[data.satelliteFrames.length - 1]
-        : null;
-    if (targetSatellite) {
-      await renderSingleFrame(canvas, data, targetSatellite, '0/0_0.png', 0.42);
-    }
-
-    // Then render radar layer
-    await renderSingleFrame(canvas, data, { ...frame, kind: 'past' as const }, '2/1_1.png', 0.62);
-  };
-
-  const renderSingleFrame = async (
-    canvas: HTMLCanvasElement,
-    data: RainViewerRadarPayload,
-    frame: RainViewerFrame,
-    suffix: string,
-    alpha: number
-  ) => {
-    const host = data.host || 'https://tilecache.rainviewer.com';
-    const zoom = 3;
-    const n = Math.pow(2, 3);
-    const tilePx = 256;
-    const tilesLoadedRef = { current: 0 };
-
-    await projectLayerTiles(
-      canvas,
-      { ...data, pastFrames: [frame], nowcastFrames: [], satelliteFrames: [] },
-      frame,
-      '2/1_1.png',
-      0.62,
-      data.host || 'https://tilecache.rainviewer.com',
-      3,
-      8,
-      256,
-      { current: 0 }
-    );
-  };
-
-  const step = async (direction: 1 | -1 = 1) => {
-    if (frames.length === 0) return;
-    currentIndex = (currentIndex + direction + frames.length) % frames.length;
-    // Note: In a real implementation, this would trigger a re-render
-    // The actual rendering is handled by the component using this controller
-  };
-
-  const setPlaying = (playing: boolean) => {
-    isPlaying = playing;
-    if (playing) {
-      if (animationInterval) clearInterval(animationInterval);
-      animationInterval = setInterval(() => {
-        if (!isDisposed) step(1);
-      }, 2000); // Change frame every 2 seconds
-    } else {
-      if (animationInterval) clearInterval(animationInterval);
-    }
-  };
-
-  // Initialize
-  loadFrames();
-
-  return {
-    step,
-    get frames() { return frames; },
-    get currentIndex() { return currentIndex; },
-    get isPlaying() { return isPlaying; },
-    setPlaying,
-  };
 }

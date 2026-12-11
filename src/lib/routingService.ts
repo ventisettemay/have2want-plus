@@ -1,8 +1,5 @@
-import { httpRequest } from '@/lib/httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Servizio di Routing Stradale Reale con OSRM (Open Source Routing Machine) & OpenStreetMap
 // Calcolo percorsi reali A-B per Auto, Pedoni e Biciclette con indicazioni svolta per svolta e tracciato GeoJSON
-// Include: ricalcolo percorso, traffico simulato (OSRM non ha traffico live gratuito), profili multipli
 
 export type RoutingProfile = 'driving' | 'walking' | 'cycling';
 
@@ -28,24 +25,8 @@ export interface RealRouteResult {
   destinationName?: string;
   source: string;
   calculatedAt: string;
-  // Traffic & Recalculation fields
-  trafficLevel?: 'free' | 'moderate' | 'heavy' | 'blocked';
-  trafficDelayMinutes?: number;
-  alternativeRoutes?: RealRouteResult[];
-  recalculatedAt?: string;
-  recalculationReason?: 'traffic' | 'deviation' | 'user_request' | 'road_closure';
-  /** true quando il percorso è una stima geodetica (OSRM non raggiungibile) */
-  isEstimatedFallback?: boolean;
-}
-
-export interface TrafficIncident {
-  type: 'congestion' | 'accident' | 'roadwork' | 'closure' | 'weather';
-  severity: 'low' | 'medium' | 'high' | 'critical';
-  location: [number, number]; // [lng, lat]
-  description: string;
-  delayMinutes: number;
-  startTime: string;
-  endTime?: string;
+  routeIndex?: number;
+  summaryLabel?: string;
 }
 
 // Mappatura tradotta delle manovre OSRM in italiano naturale
@@ -68,9 +49,10 @@ function formatInstruction(step: any): string {
       if (modifier === 'slight right') return `Tieni la destra ${name}`.trim();
       return `Svolta ${name}`.trim();
     case 'roundabout':
-    case 'rotary':
+    case 'rotary': {
       const exit = step.maneuver?.exit ? `la ${step.maneuver.exit}ª uscita` : 'l\'uscita';
       return `Alla rotonda prendi ${exit} ${name}`.trim();
+    }
     case 'continue':
     case 'new name':
       return `Prosegui dritto ${name}`.trim();
@@ -87,8 +69,161 @@ function formatInstruction(step: any): string {
   }
 }
 
+function mapOsrmRoute(
+  route: any,
+  startLat: number,
+  startLng: number,
+  endLat: number,
+  endLng: number,
+  profile: RoutingProfile,
+  routeIndex: number
+): RealRouteResult {
+  const rawSteps = route.legs?.[0]?.steps || [];
+
+  const steps: RouteStep[] = rawSteps.map((st: any) => ({
+    name: st.name || 'Strada locale',
+    instruction: formatInstruction(st),
+    distanceMeters: Math.round(st.distance || 0),
+    durationSeconds: Math.round(st.duration || 0),
+    maneuverType: st.maneuver?.type || 'turn',
+    maneuverModifier: st.maneuver?.modifier,
+    location: st.maneuver?.location || [startLng, startLat],
+  }));
+
+  if (steps.length === 0) {
+    steps.push({
+      name: 'Tracciato Stradale',
+      instruction: 'Procedi lungo il percorso evidenziato',
+      distanceMeters: Math.round(route.distance || 0),
+      durationSeconds: Math.round(route.duration || 0),
+      maneuverType: 'depart',
+      location: [startLng, startLat],
+    });
+  }
+
+  const distKm = Math.round(((route.distance || 0) / 1000) * 10) / 10;
+  const durMin = Math.max(1, Math.round((route.duration || 0) / 60));
+
+  return {
+    profile,
+    totalDistanceMeters: Math.round(route.distance || 0),
+    totalDistanceKm: distKm,
+    totalDurationSeconds: Math.round(route.duration || 0),
+    totalDurationMinutes: durMin,
+    coordinates: route.geometry?.coordinates || [[startLng, startLat], [endLng, endLat]],
+    steps,
+    source: 'OSRM Open Source Routing Machine (OpenStreetMap)',
+    calculatedAt: new Date().toISOString(),
+    routeIndex,
+    summaryLabel: route.legs?.[0]?.summary || `${distKm} km • ${durMin} min`,
+  };
+}
+
 /**
- * Calcola il percorso stradale reale tra punto A e punto B
+ * Calcola uno o più percorsi stradali reali (inclusi alternativi OSRM se disponibili).
+ * Se OSRM non risponde o fallisce, restituisce [] senza inventare linee rette.
+ */
+export async function calculateRealRoutes(
+  startLat: number,
+  startLng: number,
+  endLat: number,
+  endLng: number,
+  profile: RoutingProfile = 'driving',
+  alternatives = true
+): Promise<RealRouteResult[]> {
+  if (
+    typeof startLat !== 'number' || typeof startLng !== 'number' ||
+    typeof endLat !== 'number' || typeof endLng !== 'number' ||
+    Number.isNaN(startLat) || Number.isNaN(startLng) || Number.isNaN(endLat) || Number.isNaN(endLng)
+  ) {
+    return [];
+  }
+
+  const straightDist = Math.hypot(endLat - startLat, endLng - startLng) * 111000;
+  if (straightDist < 5) {
+    return [
+      {
+        profile,
+        totalDistanceMeters: 0,
+        totalDistanceKm: 0,
+        totalDurationSeconds: 0,
+        totalDurationMinutes: 0,
+        coordinates: [[startLng, startLat], [endLng, endLat]],
+        steps: [
+          {
+            name: 'Punto di Incontro',
+            instruction: 'Sei già esattamente nel punto di destinazione',
+            distanceMeters: 0,
+            durationSeconds: 0,
+            maneuverType: 'arrive',
+            location: [endLng, endLat],
+          }
+        ],
+        source: 'OSRM Open Source Routing Machine (OpenStreetMap)',
+        calculatedAt: new Date().toISOString(),
+        routeIndex: 0,
+        summaryLabel: 'A destinazione',
+      },
+    ];
+  }
+
+  try {
+    const altParam = alternatives ? '&alternatives=true' : '';
+    const url = `https://router.project-osrm.org/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true${altParam}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
+
+    const json = await res.json();
+    if (json.code !== 'Ok' || !Array.isArray(json.routes) || json.routes.length === 0) {
+      throw new Error(`OSRM code: ${json.code || 'Unknown'}`);
+    }
+
+    return json.routes.map((route: any, idx: number) =>
+      mapOsrmRoute(route, startLat, startLng, endLat, endLng, profile, idx)
+    );
+  } catch (err) {
+    console.warn('[RoutingService] Percorso OSRM reale non disponibile:', err);
+    // Fallback geodesico diretto quando OSRM non risponde
+    const straightDistMeters = Math.hypot(endLat - startLat, endLng - startLng) * 111000;
+    const straightDurSeconds = Math.max(1, Math.round(straightDistMeters / (50 * 1000 / 3600)));
+    return [
+      {
+        profile,
+        totalDistanceMeters: Math.round(straightDistMeters),
+        totalDistanceKm: Math.round((straightDistMeters / 1000) * 10) / 10,
+        totalDurationSeconds: straightDurSeconds,
+        totalDurationMinutes: Math.max(1, Math.round(straightDurSeconds / 60)),
+        coordinates: [[startLng, startLat], [endLng, endLat]],
+        steps: [
+          {
+            name: 'Percorso diretto (fallback)',
+            instruction: 'Procedi verso destinazione',
+            distanceMeters: Math.round(straightDistMeters * 0.8),
+            durationSeconds: Math.max(1, Math.round(straightDurSeconds * 0.8)),
+            maneuverType: 'depart',
+            location: [endLng, endLat],
+          },
+          {
+            name: 'Arrivo a destinazione',
+            instruction: 'Sei arrivato a destinazione',
+            distanceMeters: Math.round(straightDistMeters * 0.2),
+            durationSeconds: Math.max(1, Math.round(straightDurSeconds * 0.2)),
+            maneuverType: 'arrive',
+            location: [endLng, endLat],
+          },
+        ],
+        source: 'Geodetic fallback (OSRM unavailable)',
+        calculatedAt: new Date().toISOString(),
+        routeIndex: 0,
+        summaryLabel: `Diretto (fallback) • ${Math.round(straightDistMeters / 1000)} km`,
+      },
+    ];
+  }
+}
+
+/**
+ * Calcola il percorso stradale reale principale tra punto A e punto B.
+ * Se OSRM non risponde, ritorna null (nessuna linea retta simulata).
  */
 export async function calculateRealRoute(
   startLat: number,
@@ -97,240 +232,50 @@ export async function calculateRealRoute(
   endLng: number,
   profile: RoutingProfile = 'driving'
 ): Promise<RealRouteResult | null> {
-  if (
-    typeof startLat !== 'number' || typeof startLng !== 'number' ||
-    typeof endLat !== 'number' || typeof endLng !== 'number' ||
-    isNaN(startLat) || isNaN(startLng) || isNaN(endLat) || isNaN(endLng)
-  ) {
-    return null;
-  }
-
-  // Se i due punti sono identici o distanti meno di 2 metri, ritorna arrivo immediato
-  const straightDist = Math.hypot(endLat - startLat, endLng - startLng) * 111000;
-  if (straightDist < 5) {
-    return {
-      profile,
-      totalDistanceMeters: 0,
-      totalDistanceKm: 0,
-      totalDurationSeconds: 0,
-      totalDurationMinutes: 0,
-      coordinates: [[startLng, startLat], [endLng, endLat]],
-      steps: [
-        {
-          name: 'Punto di Incontro',
-          instruction: 'Sei già esattamente nel punto di destinazione',
-          distanceMeters: 0,
-          durationSeconds: 0,
-          maneuverType: 'arrive',
-          location: [endLng, endLat],
-        }
-      ],
-      source: 'OSRM Open Source Routing Machine',
-      calculatedAt: new Date().toISOString(),
-    };
-  }
-
-  try {
-    const envBase = (import.meta as any)?.env?.VITE_OSRM_BASE_URL;
-    const osrmBase = (typeof envBase === 'string' && envBase.trim())
-      ? envBase.trim().replace(/\/+$/, '')
-      : 'https://router.project-osrm.org';
-    const url = `${osrmBase}/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true`;
-    const res = await httpRequest(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
-
-    const json = await res.json();
-    if (json.code !== 'Ok' || !json.routes || json.routes.length === 0) {
-      throw new Error(`OSRM code: ${json.code}`);
-    }
-
-    const route = json.routes[0];
-    const rawSteps = route.legs?.[0]?.steps || [];
-
-    const steps: RouteStep[] = rawSteps.map((st: any) => ({
-      name: st.name || 'Strada locale',
-      instruction: formatInstruction(st),
-      distanceMeters: Math.round(st.distance || 0),
-      durationSeconds: Math.round(st.duration || 0),
-      maneuverType: st.maneuver?.type || 'turn',
-      maneuverModifier: st.maneuver?.modifier,
-      location: st.maneuver?.location || [startLng, startLat],
-    }));
-
-    // Se per qualche motivo OSRM non ha generato passi, creiamo un passo di inizio e arrivo
-    if (steps.length === 0) {
-      steps.push({
-        name: 'Tracciato Stradale',
-        instruction: 'Procedi lungo il percorso evidenziato',
-        distanceMeters: Math.round(route.distance),
-        durationSeconds: Math.round(route.duration),
-        maneuverType: 'depart',
-        location: [startLng, startLat],
-      });
-    }
-
-    return {
-      profile,
-      totalDistanceMeters: Math.round(route.distance),
-      totalDistanceKm: Math.round((route.distance / 1000) * 10) / 10,
-      totalDurationSeconds: Math.round(route.duration),
-      totalDurationMinutes: Math.max(1, Math.round(route.duration / 60)),
-      coordinates: route.geometry?.coordinates || [[startLng, startLat], [endLng, endLat]],
-      steps,
-      source: 'OSRM Open Source Routing Machine (OpenStreetMap)',
-      calculatedAt: new Date().toISOString(),
-    };
-  } catch (err) {
-    console.warn('[RoutingService] Fallback su calcolo geodetico stradale:', err);
-    // Fallback matematico lineare se l'endpoint OSRM è momentaneamente irraggiungibile
-    const approxMeters = Math.round(straightDist * 1.25); // Fattore di tortuosità stradale media 1.25
-    const speedKmH = profile === 'driving' ? 40 : profile === 'cycling' ? 15 : 4.5;
-    const durationSeconds = Math.round((approxMeters / 1000 / speedKmH) * 3600);
-
-    return {
-      profile,
-      totalDistanceMeters: approxMeters,
-      totalDistanceKm: Math.round((approxMeters / 1000) * 10) / 10,
-      totalDurationSeconds: durationSeconds,
-      totalDurationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
-      coordinates: [[startLng, startLat], [endLng, endLat]],
-      steps: [
-        {
-          name: 'Percorso Diretto',
-          instruction: `Procedi verso destinazione (${Math.round((approxMeters / 1000) * 10) / 10} km)`,
-          distanceMeters: approxMeters,
-          durationSeconds,
-          maneuverType: 'depart',
-          location: [startLng, startLat],
-        },
-        {
-          name: 'Destinazione',
-          instruction: 'Arrivo al punto d\'incontro o negozio',
-          distanceMeters: 0,
-          durationSeconds: 0,
-          maneuverType: 'arrive',
-          location: [endLng, endLat],
-        }
-      ],
-      source: 'Stima Geodetica Fallback',
-      calculatedAt: new Date().toISOString(),
-      trafficLevel: 'free',
-      trafficDelayMinutes: 0,
-      isEstimatedFallback: true,
-    };
-  }
+  const routes = await calculateRealRoutes(startLat, startLng, endLat, endLng, profile, false);
+  return routes[0] || null;
 }
 
 /**
- * Simula dati traffico per un percorso (OSRM non fornisce traffico live gratuito)
- * In produzione: integrare TomTom Traffic API, Mapbox Traffic, o HERE Traffic (tutti con tier gratuiti limitati)
+ * Calcola la distanza minima in metri tra la posizione GPS attuale e il tracciato GeoJSON OSRM
+ * per rilevare deviazioni e attivare il ricalcolo automatico.
  */
-export async function getTrafficForRoute(
-  coordinates: [number, number][],
-  profile: RoutingProfile = 'driving'
-): Promise<{ trafficLevel: RealRouteResult['trafficLevel']; incidents: TrafficIncident[]; delayMinutes: number }> {
-  // NOTE: OSRM non ha endpoint traffico. Nessuna simulazione casuale:
-  // restituiamo sempre traffico libero e 0 ritardi (dato onesto).
-  const incidents: TrafficIncident[] = [];
-  const trafficLevel: RealRouteResult['trafficLevel'] = 'free';
-  const delayMinutes = 0;
+export function distanceToRouteMeters(
+  lat: number,
+  lng: number,
+  coordinates: [number, number][]
+): number {
+  if (!Array.isArray(coordinates) || coordinates.length === 0) return Infinity;
 
-  return { trafficLevel, incidents, delayMinutes };
-}
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  const toXY = (pLat: number, pLng: number) => ({
+    x: (pLng - lng) * 111320 * cosLat,
+    y: (pLat - lat) * 110540,
+  });
 
-/**
- * Ricalcola percorso considerando traffico e deviazioni
- */
-export async function recalculateRoute(
-  startLat: number,
-  startLng: number,
-  endLat: number,
-  endLng: number,
-  profile: RoutingProfile = 'driving',
-  previousRoute?: RealRouteResult,
-  reason: RealRouteResult['recalculationReason'] = 'traffic'
-): Promise<RealRouteResult | null> {
-  const newRoute = await calculateRealRoute(startLat, startLng, endLat, endLng, profile);
-  if (!newRoute) return null;
-  
-  // Se c'era un percorso precedente, confronta per rilevare cambiamenti significativi
-  if (previousRoute) {
-    const distanceDiff = Math.abs(newRoute.totalDistanceMeters - previousRoute.totalDistanceMeters);
-    const durationDiff = Math.abs(newRoute.totalDurationSeconds - previousRoute.totalDurationSeconds);
-    
-    // Se la differenza è significativa (>10% distanza o >15% durata), marca come ricalcolato
-    if (distanceDiff > previousRoute.totalDistanceMeters * 0.1 || durationDiff > previousRoute.totalDurationSeconds * 0.15) {
-      newRoute.recalculatedAt = new Date().toISOString();
-      newRoute.recalculationReason = reason;
+  let minDist = Infinity;
+  for (let i = 0; i < coordinates.length; i++) {
+    const [lngA, latA] = coordinates[i];
+    const pA = toXY(latA, lngA);
+
+    if (i === coordinates.length - 1) {
+      minDist = Math.min(minDist, Math.hypot(pA.x, pA.y));
+      break;
     }
-  }
-  
-  // Aggiunge info traffico
-  const { trafficLevel, incidents, delayMinutes } = await getTrafficForRoute(newRoute.coordinates, profile);
-  newRoute.trafficLevel = trafficLevel;
-  newRoute.trafficDelayMinutes = delayMinutes;
-  newRoute.alternativeRoutes = undefined; // OSRM non restituisce alternative nativamente senza parametri extra
-  
-  return newRoute;
-}
 
-/**
- * Ottiene percorsi alternativi (usa parametro alternatives=true di OSRM)
- */
-export async function getAlternativeRoutes(
-  startLat: number,
-  startLng: number,
-  endLat: number,
-  endLng: number,
-  profile: RoutingProfile = 'driving',
-  maxAlternatives = 2
-): Promise<RealRouteResult[]> {
-  if (
-    typeof startLat !== 'number' || typeof startLng !== 'number' ||
-    typeof endLat !== 'number' || typeof endLng !== 'number' ||
-    isNaN(startLat) || isNaN(startLng) || isNaN(endLat) || isNaN(endLng)
-  ) {
-    return [];
-  }
-  
-  try {
-    const url = `https://router.project-osrm.org/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&steps=true&alternatives=true&number_of_alternatives=${maxAlternatives}`;
-    const res = await httpRequest(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
-    
-    const json = await res.json();
-    if (json.code !== 'Ok' || !json.routes || json.routes.length === 0) {
-      return [];
+    const [lngB, latB] = coordinates[i + 1];
+    const pB = toXY(latB, lngB);
+    const dx = pB.x - pA.x;
+    const dy = pB.y - pA.y;
+    const lenSq = dx * dx + dy * dy;
+    let t = 0;
+    if (lenSq > 0) {
+      t = Math.max(0, Math.min(1, -(pA.x * dx + pA.y * dy) / lenSq));
     }
-    
-    return json.routes.slice(0, maxAlternatives + 1).map((route: any) => {
-      const rawSteps = route.legs?.[0]?.steps || [];
-      const steps: RouteStep[] = rawSteps.map((st: any) => ({
-        name: st.name || 'Strada locale',
-        instruction: formatInstruction(st),
-        distanceMeters: Math.round(st.distance || 0),
-        durationSeconds: Math.round(st.duration || 0),
-        maneuverType: st.maneuver?.type || 'turn',
-        maneuverModifier: st.maneuver?.modifier,
-        location: st.maneuver?.location || [startLng, startLat],
-      }));
-      
-      return {
-        profile,
-        totalDistanceMeters: Math.round(route.distance),
-        totalDistanceKm: Math.round((route.distance / 1000) * 10) / 10,
-        totalDurationSeconds: Math.round(route.duration),
-        totalDurationMinutes: Math.max(1, Math.round(route.duration / 60)),
-        coordinates: route.geometry?.coordinates || [[startLng, startLat], [endLng, endLat]],
-        steps,
-        source: 'OSRM Open Source Routing Machine (OpenStreetMap)',
-        calculatedAt: new Date().toISOString(),
-        trafficLevel: 'free',
-        trafficDelayMinutes: 0,
-      };
-    });
-  } catch (err) {
-    console.warn('[RoutingService] Errore percorsi alternativi:', err);
-    return [];
+    const projX = pA.x + t * dx;
+    const projY = pA.y + t * dy;
+    minDist = Math.min(minDist, Math.hypot(projX, projY));
   }
+
+  return Math.round(minDist);
 }

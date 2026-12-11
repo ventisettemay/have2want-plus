@@ -1,476 +1,953 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Music, Video, Megaphone, Sparkles, MapPin, Upload, Trash2, Zap, Heart, MessageCircle, Share2, UserPlus, Volume2, VolumeX, Play, Pause, Plus, Send } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  X,
+  Sparkles,
+  Music,
+  Video,
+  Megaphone,
+  Play,
+  Pause,
+  SkipForward,
+  Volume2,
+  Plus,
+  CheckCircle2,
+  Layers,
+  Upload,
+  MapPin,
+  Tv,
+} from 'lucide-react';
 import { toast } from 'sonner';
-import { resolveCreatorMediaSource, FREE_SERVICES_CONFIG } from '@/lib/freeServicesConfig';
-import { PresetBar } from '@/components/ui/PresetBar';
-import { ContentTemplate } from '@/config/creativePresets';
-import { useRewardedAd } from '@/components/ads/AdBannerSlot';
-import type { SponsoredBusiness } from '@/components/ads/AdBannerSlot';
+import {
+  getCountryAdPricingByType,
+  getConfiguredLaunchCoefficient,
+  setConfiguredLaunchCoefficient,
+  AdDurationTier,
+} from '@/lib/countryAdvertisingPricing';
+import {
+  resolveCreatorMediaSource,
+  publishSyncMessage,
+} from '@/lib/freeServicesConfig';
+import VideoBannerAndPin from './VideoBannerAndPin';
+import TextTailsBackdrop from './TextTailsBackdrop';
 
-export type CreatorFormat = 'MUSIC' | 'VIDEO' | 'PROMO';
-
-export interface CreatorPromoItem {
-  id: string;
-  creatorName: string;
-  format: CreatorFormat;
-  title: string;
-  mediaUrl: string;
-  placement: 'BANNER' | 'PIN_VIDEO' | 'CREATOR_SPACE';
-  pinCoords?: { lat: number; lng: number };
-  createdAt: number;
-  isAiGenerated?: boolean;
-}
+export type CreatorPlacementTarget = 'PIN' | 'BANNER' | 'CREATOR_SPACE';
 
 interface DefiancePulseHubProps {
-  isOpen?: boolean;
-  onClose?: () => void;
-  onPublishPromo?: (item: CreatorPromoItem) => void;
-  currentUser?: { id: string; name?: string } | null;
-  sponsoredBusinesses?: SponsoredBusiness[];
-  userCoords?: { lat: number; lng: number } | null;
-  inline?: boolean;
-  /** Apre l'editor VideoCreator (collegamento §1) */
-  onCreateVideo?: () => void;
+  isOpen: boolean;
+  onClose: () => void;
+  currentCountryCode?: string;
+  onOpenBusinessSponsor?: () => void;
+  onPublishCreatorPromo?: (promo: {
+    id: string;
+    title: string;
+    mediaUrl: string;
+    placement: CreatorPlacementTarget;
+  }) => void;
 }
 
-type PulseTab = 'FEED' | 'CREATE';
-interface PulseComment { id: string; author: string; text: string }
+type PulseSection = 'CREATOR' | 'MUSICA' | 'VIDEO' | 'PROMOZIONE';
 
-const FORMAT_ICONS: Record<CreatorFormat, React.ComponentType<{ className?: string }>> = {
-  MUSIC: Music,
-  VIDEO: Video,
-  PROMO: Megaphone,
-};
+interface MusicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  genre: string;
+  baseFreq: number;
+  chordFreqs: number[];
+  durationSec: number;
+  isPromoSlot?: boolean;
+  audioUrl?: string;
+}
 
-const FORMAT_LABELS: Record<CreatorFormat, string> = {
-  MUSIC: 'Musica',
-  VIDEO: 'Video',
-  PROMO: 'Autopubblicità / Promo',
-};
+interface VideoReelItem {
+  id: string;
+  title: string;
+  creator: string;
+  category: string;
+  accentHex: string;
+  durationSec: number;
+  description: string;
+  videoUrl?: string;
+  placement?: CreatorPlacementTarget;
+}
 
-const PLACEMENT_LABELS: Record<CreatorPromoItem['placement'], string> = {
-  PIN_VIDEO: 'PIN che apre il video pubblicitario',
-  BANNER: 'Banner promozionale interno',
-  CREATOR_SPACE: 'Spazio creator nella pagina',
-};
-
-// Contenuti didattici dimostrativi generati via AI (Punto 5 — Defiance Pulse AI Creator)
-const AI_DEMO_CONTENT: CreatorPromoItem[] = [
-  { id: 'ai-demo-mestieri-001', creatorName: 'AI Studio — Have2Want', format: 'VIDEO', title: 'Mestieri antichi: fabbro e arte del ferro', mediaUrl: 'https://archive.org/details/ai-demo-mestieri-fabbro', placement: 'CREATOR_SPACE', createdAt: Date.now() - 86400000 * 3, isAiGenerated: true },
-  { id: 'ai-demo-riparazioni-002', creatorName: 'AI Studio — Have2Want', format: 'VIDEO', title: 'Riparazioni domestiche: rubinetto che perde', mediaUrl: 'https://archive.org/details/ai-demo-riparazioni-rubinetto', placement: 'PIN_VIDEO', pinCoords: { lat: 44.3845, lng: 7.5427 }, createdAt: Date.now() - 86400000 * 2, isAiGenerated: true },
-  { id: 'ai-demo-auto-003', creatorName: 'AI Studio — Have2Want', format: 'VIDEO', title: 'Automobili: cambio olio e filtro motore', mediaUrl: 'https://archive.org/details/ai-demo-auto-cambio-olio', placement: 'CREATOR_SPACE', createdAt: Date.now() - 86400000, isAiGenerated: true },
-  { id: 'ai-demo-cucina-004', creatorName: 'AI Studio — Have2Want', format: 'VIDEO', title: 'Cucina: pasta fatta in casa, ricetta tradizionale', mediaUrl: 'https://archive.org/details/ai-demo-cucina-pasta', placement: 'PIN_VIDEO', pinCoords: { lat: 45.4642, lng: 9.1900 }, createdAt: Date.now() - 43200000, isAiGenerated: true },
-  { id: 'ai-demo-giardinaggio-005', creatorName: 'AI Studio — Have2Want', format: 'VIDEO', title: 'Giardinaggio: orto in vaso su balcone', mediaUrl: 'https://archive.org/details/ai-demo-giardinaggio-balcone', placement: 'CREATOR_SPACE', createdAt: Date.now() - 21600000, isAiGenerated: true },
-  { id: 'ai-demo-cultura-006', creatorName: 'AI Studio — Have2Want', format: 'MUSIC', title: 'Cultura: musica popolare tradizionale regionale', mediaUrl: 'https://archive.org/details/ai-demo-cultura-musica-popolare', placement: 'CREATOR_SPACE', createdAt: Date.now() - 10800000, isAiGenerated: true },
+const INITIAL_MUSIC_TRACKS: MusicTrack[] = [
+  {
+    id: 'trk_1',
+    title: 'Orbital Meridian 432',
+    artist: 'Studio Pulse Collective',
+    genre: 'Ambient Synth',
+    baseFreq: 216,
+    chordFreqs: [216, 270, 324],
+    durationSec: 185,
+  },
+  {
+    id: 'trk_2',
+    title: 'Pioneer Horizon',
+    artist: 'Territorio Wave',
+    genre: 'Electronic Chill',
+    baseFreq: 261.63,
+    chordFreqs: [261.63, 329.63, 392.0],
+    durationSec: 210,
+    isPromoSlot: true,
+  },
+  {
+    id: 'trk_3',
+    title: 'Solstice Drift',
+    artist: 'Atelier Sonoro',
+    genre: 'Lo-Fi Beats',
+    baseFreq: 196.0,
+    chordFreqs: [196.0, 246.94, 293.66],
+    durationSec: 164,
+  },
 ];
 
-export const DefiancePulseHub: React.FC<DefiancePulseHubProps> = ({
-  isOpen = true,
-  onClose = () => {},
-  onPublishPromo,
-  currentUser,
-  sponsoredBusinesses = [],
-  userCoords = null,
-  inline = false,
-  onCreateVideo,
-}) => {
-  const { show: showRewardedAd, overlay: rewardedAdOverlay } = useRewardedAd({
-    placement: 'defiance_pulse',
-    sponsoredBusinesses,
-    userCoords,
-    proximityKm: 50,
-  });
+const INITIAL_VIDEO_REELS: VideoReelItem[] = [
+  {
+    id: 'vid_1',
+    title: 'Artigiani del Legno & Rigenerazione',
+    creator: '@bottega_storica',
+    category: 'Creator Territoriale',
+    accentHex: '#00ff66',
+    durationSec: 45,
+    description: 'Mini-documentario sul restauro e lo scambio locale a filiera zero.',
+    placement: 'CREATOR_SPACE',
+  },
+  {
+    id: 'vid_2',
+    title: 'Sessione Live Synth & Percussioni',
+    creator: '@defiance_sound',
+    category: 'Musica & Showcase',
+    accentHex: '#f43f5e',
+    durationSec: 60,
+    description: 'Rotazione promozionale interna per artisti indipendenti.',
+    placement: 'BANNER',
+  },
+  {
+    id: 'vid_3',
+    title: 'Tour Urbano 3D & Vetrine Locali',
+    creator: '@urban_pulse',
+    category: 'Promozione Attività',
+    accentHex: '#38bdf8',
+    durationSec: 38,
+    description: 'Presentazione interattiva di botteghe e mercati rionali.',
+    placement: 'PIN',
+  },
+];
 
-  const [tab, setTab] = useState<PulseTab>('FEED');
-  const [selectedContentTemplate, setSelectedContentTemplate] = useState<ContentTemplate | null>(null);
+export default function DefiancePulseHub({
+  isOpen,
+  onClose,
+  currentCountryCode = 'IT',
+  onOpenBusinessSponsor,
+  onPublishCreatorPromo,
+}: DefiancePulseHubProps) {
+  const [section, setSection] = useState<PulseSection>('CREATOR');
 
-  const [creatorName, setCreatorName] = useState(currentUser?.name || '');
-  const [format, setFormat] = useState<CreatorFormat>('MUSIC');
-  const [title, setTitle] = useState('');
-  const [mediaUrl, setMediaUrl] = useState('');
-  const [localFile, setLocalFile] = useState<File | null>(null);
-  const [placement, setPlacement] = useState<CreatorPromoItem['placement']>('PIN_VIDEO');
-  const [lat, setLat] = useState('44.3845');
-  const [lng, setLng] = useState('7.5427');
-  const [items, setItems] = useState<CreatorPromoItem[]>(() => [...AI_DEMO_CONTENT]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // 1. CREATOR STATE (Self-promotion file upload + remote URL + placement PIN / BANNER / CREATOR_SPACE)
+  const [creatorPosts, setCreatorPosts] = useState<
+    Array<{
+      id: string;
+      author: string;
+      title: string;
+      tag: string;
+      likes: number;
+      mediaUrl?: string;
+      placement?: CreatorPlacementTarget;
+    }>
+  >([
+    {
+      id: 'cp_1',
+      author: '@atelier_nord',
+      title: 'Guida fotografica al baratto di attrezzatura',
+      tag: 'Creator Locale',
+      likes: 24,
+      placement: 'CREATOR_SPACE',
+    },
+    {
+      id: 'cp_2',
+      author: '@suono_libero',
+      title: 'Anteprima EP digitale con distribuzione diretta Pi',
+      tag: 'Musica Indipendente',
+      likes: 18,
+      placement: 'BANNER',
+    },
+  ]);
+  const [newPostTitle, setNewPostTitle] = useState('');
+  const [newPostTag, setNewPostTag] = useState('Creator Locale');
+  const [remoteMediaUrl, setRemoteMediaUrl] = useState('');
+  const [localMediaFile, setLocalMediaFile] = useState<File | null>(null);
+  const [placementTarget, setPlacementTarget] = useState<CreatorPlacementTarget>('CREATOR_SPACE');
+  const createdObjectUrlsRef = useRef<string[]>([]);
 
-  // ── HUD auto-hide 3s (§4) ──
-  const [hudVisible, setHudVisible] = useState(true);
-  const hudTimerRef = useRef<number | null>(null);
-  const activity = useCallback(() => {
-    setHudVisible(true);
-    if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
-    hudTimerRef.current = window.setTimeout(() => setHudVisible(false), 3000);
-  }, []);
+  // 2. MUSICA STATE (Web Audio API real synth playback)
+  const [tracks, setTracks] = useState<MusicTrack[]>(INITIAL_MUSIC_TRACKS);
+  const [activeTrackIdx, setActiveTrackIdx] = useState(0);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [audioProgressSec, setAudioProgressSec] = useState(0);
+  const [volume, setVolume] = useState(0.35);
+  const [newTrackTitle, setNewTrackTitle] = useState('');
+  const [newTrackArtist, setNewTrackArtist] = useState('');
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const oscNodesRef = useRef<OscillatorNode[]>([]);
+
+  // 3. VIDEO STATE (Interactive Canvas reel renderer + real VideoBannerAndPin for uploaded/remote videos)
+  const [videoReels, setVideoReels] = useState<VideoReelItem[]>(INITIAL_VIDEO_REELS);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const videoCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // 4. PROMOZIONE STATE
+  const [promoDuration, setPromoDuration] = useState<AdDurationTier>('WEEKLY');
+  const [launchCoeff, setLaunchCoeff] = useState<number>(() => getConfiguredLaunchCoefficient());
+
+  const stopAudioEngine = () => {
+    oscNodesRef.current.forEach((osc) => {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        // ignore already stopped
+      }
+    });
+    oscNodesRef.current = [];
+    if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+      audioCtxRef.current.close().catch(() => {});
+    }
+    audioCtxRef.current = null;
+    gainNodeRef.current = null;
+    setIsPlayingAudio(false);
+  };
+
   useEffect(() => {
-    activity();
-    return () => { if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current); };
-  }, [activity, tab]);
-
-  // ── §11 Puntino animato + banner a scomparsa ──
-  const [dotOpen, setDotOpen] = useState(false);
-  const dotTimerRef = useRef<number | null>(null);
-  const openDot = () => {
-    setDotOpen(true);
-    if (dotTimerRef.current) window.clearTimeout(dotTimerRef.current);
-    dotTimerRef.current = window.setTimeout(() => setDotOpen(false), 5000);
-  };
-  useEffect(() => () => { if (dotTimerRef.current) window.clearTimeout(dotTimerRef.current); }, []);
-  const dotSponsor = sponsoredBusinesses?.[0] || null;
-
-  // ── Stato player/social (§2/§3) ──
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const [muted, setMuted] = useState(true);
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
-  const [likeCount, setLikeCount] = useState<Record<string, number>>({});
-  const [followed, setFollowed] = useState<Record<string, boolean>>({});
-  const [comments, setComments] = useState<Record<string, PulseComment[]>>({});
-  const [commentFor, setCommentFor] = useState<string | null>(null);
-  const [commentDraft, setCommentDraft] = useState('');
-
-  const feedItems = items;
-
-  const togglePlay = (id: string) => {
-    const v = videoRefs.current[id];
-    if (!v) return;
-    if (v.paused) { v.play().catch(() => {}); setPlayingId(id); }
-    else { v.pause(); setPlayingId(null); }
-    activity();
-  };
-  const toggleLike = (id: string) => {
-    setLiked((p) => ({ ...p, [id]: !p[id] }));
-    setLikeCount((p) => ({ ...p, [id]: (p[id] || 0) + (liked[id] ? -1 : 1) }));
-    activity();
-  };
-  const toggleFollow = (name: string) => {
-    setFollowed((p) => ({ ...p, [name]: !p[name] }));
-    activity();
-  };
-  const shareItem = async (item: CreatorPromoItem) => {
-    const url = item.mediaUrl;
-    try {
-      if (navigator.share) { await navigator.share({ title: item.title, url }); }
-      else { await navigator.clipboard.writeText(url); toast.success('Link copiato negli appunti'); }
-    } catch { /* annullato dall'utente */ }
-    activity();
-  };
-  const addComment = (id: string) => {
-    const text = commentDraft.trim();
-    if (!text) return;
-    setComments((p) => ({ ...p, [id]: [...(p[id] || []), { id: `c_${Date.now()}`, author: currentUser?.name || 'Tu', text }] }));
-    setCommentDraft('');
-    activity();
-  };
-
-  const applyContentTemplate = (tpl: ContentTemplate) => {
-    if (tpl.defiance) {
-      setTitle(tpl.defiance.title);
-      setFormat(tpl.defiance.format);
-      setPlacement(tpl.defiance.placement);
-      if (tpl.defiance.placement === 'PIN_VIDEO') { setLat('44.3845'); setLng('7.5427'); }
-      toast.success(`Template "${tpl.label}" applicato`, { description: tpl.description });
+    if (!isOpen) {
+      stopAudioEngine();
+      setIsPlayingVideo(false);
     }
-    setSelectedContentTemplate(tpl);
-  };
+    return () => {
+      stopAudioEngine();
+    };
+  }, [isOpen]);
 
-  // Pubblicazione autopromozione — 2 spot rewarded (invariata)
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const resolvedUrl = resolveCreatorMediaSource(mediaUrl, localFile);
-    if (!creatorName?.trim() || !title?.trim() || !resolvedUrl) {
-      toast.error('Compila nome creator, titolo e fornisci un media (URL o file locale)');
-      return;
+  useEffect(() => {
+    return () => {
+      createdObjectUrlsRef.current.forEach((url) => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // ignore revoke failures
+        }
+      });
+      createdObjectUrlsRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    if (gainNodeRef.current) {
+      gainNodeRef.current.gain.value = volume * 0.12;
     }
-    const rewarded1 = await showRewardedAd();
-    if (!rewarded1) { toast.info('Pubblicazione annullata: primo spot non completato'); return; }
-    const rewarded2 = await showRewardedAd();
-    if (!rewarded2) { toast.info('Pubblicazione annullata: secondo spot non completato'); return; }
+  }, [volume]);
 
-    setIsSubmitting(true);
-    try {
-      const newItem: CreatorPromoItem = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        creatorName: creatorName?.trim(),
-        format,
-        title: title?.trim(),
-        mediaUrl: resolvedUrl,
-        placement,
-        pinCoords: placement === 'PIN_VIDEO' ? { lat: Number(lat) || 0, lng: Number(lng) || 0 } : undefined,
-        createdAt: Date.now(),
-      };
-      setItems((prev) => [newItem, ...prev]);
-      onPublishPromo?.(newItem);
-      toast.success('Autopromozione pubblicata!', { description: `${FORMAT_LABELS[format]} "${title}" → ${PLACEMENT_LABELS[placement]}` });
-      setTitle(''); setMediaUrl(''); setLocalFile(null);
-      setTab('FEED');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  useEffect(() => {
+    if (!isPlayingAudio) return;
+    const timer = setInterval(() => {
+      setAudioProgressSec((prev) => {
+        const limit = tracks[activeTrackIdx]?.durationSec || 180;
+        if (prev + 1 >= limit) return 0;
+        return prev + 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isPlayingAudio, activeTrackIdx, tracks]);
 
-  const handleDeleteItem = (id: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-    toast.info('Autopromozione rimossa');
-  };
+  // Procedural animated showcase reel canvas
+  useEffect(() => {
+    if (!isOpen || section !== 'VIDEO') return;
+    const canvas = videoCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-  const FormatIcon = FORMAT_ICONS[format];
+    let rafId = 0;
+    let phase = 0;
+    const activeReel = videoReels[activeVideoIdx] || videoReels[0];
+
+    const drawFrame = () => {
+      if (isPlayingVideo) phase += 0.035;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = '#06080f';
+      ctx.fillRect(0, 0, w, h);
+
+      // Dynamic spectrum waves
+      for (let i = 0; i < 16; i++) {
+        const yBase = h * 0.35 + i * 10;
+        ctx.beginPath();
+        ctx.strokeStyle = activeReel.accentHex;
+        ctx.globalAlpha = 0.18 + (i % 3) * 0.1;
+        ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 14) {
+          const amp = isPlayingVideo ? 18 : 6;
+          const y = yBase + Math.sin(x * 0.018 + phase + i * 0.4) * amp;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(16, h - 72, w - 32, 56);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(activeReel.title, 28, h - 46);
+      ctx.fillStyle = activeReel.accentHex;
+      ctx.font = '12px monospace';
+      ctx.fillText(
+        `${activeReel.creator} • ${isPlayingVideo ? 'IN RIPRODUZIONE' : 'PAUSA'}`,
+        28,
+        h - 26
+      );
+
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    drawFrame();
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, section, isPlayingVideo, activeVideoIdx, videoReels]);
 
   if (!isOpen) return null;
 
+  const currentTrack = tracks[activeTrackIdx] || tracks[0];
+  const currentVideo = videoReels[activeVideoIdx] || videoReels[0];
+
+  const startTrackPlayback = (track: MusicTrack) => {
+    stopAudioEngine();
+    if (typeof window === 'undefined') return;
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) {
+      toast.error('Web Audio API non supportata su questo browser');
+      return;
+    }
+    try {
+      const ctx = new AudioCtx();
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = volume * 0.12;
+      masterGain.connect(ctx.destination);
+
+      const createdOscs: OscillatorNode[] = [];
+      track.chordFreqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = idx === 0 ? 'sine' : idx === 1 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.connect(masterGain);
+        osc.start();
+        createdOscs.push(osc);
+      });
+
+      audioCtxRef.current = ctx;
+      gainNodeRef.current = masterGain;
+      oscNodesRef.current = createdOscs;
+      setAudioProgressSec(0);
+      setIsPlayingAudio(true);
+    } catch {
+      toast.error('Impossibile avviare la riproduzione audio');
+    }
+  };
+
+  const handleToggleAudio = () => {
+    if (isPlayingAudio) {
+      stopAudioEngine();
+    } else {
+      startTrackPlayback(currentTrack);
+    }
+  };
+
+  const handleNextTrack = () => {
+    const nextIdx = (activeTrackIdx + 1) % tracks.length;
+    setActiveTrackIdx(nextIdx);
+    if (isPlayingAudio) {
+      startTrackPlayback(tracks[nextIdx]);
+    } else {
+      setAudioProgressSec(0);
+    }
+  };
+
+  const handlePublishCreatorPost = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPostTitle.trim()) return;
+
+    const resolved = resolveCreatorMediaSource(localMediaFile || remoteMediaUrl);
+    const mediaUrl = resolved?.url || '';
+    if (resolved?.kind === 'object_url' && mediaUrl) {
+      createdObjectUrlsRef.current.push(mediaUrl);
+    }
+
+    const postId = `cp_${Date.now()}`;
+    setCreatorPosts((prev) => [
+      {
+        id: postId,
+        author: '@pioneer_creator',
+        title: newPostTitle.trim(),
+        tag: newPostTag,
+        likes: 1,
+        mediaUrl: mediaUrl || undefined,
+        placement: placementTarget,
+      },
+      ...prev,
+    ]);
+
+    if (mediaUrl) {
+      const reelId = `vid_${Date.now()}`;
+      setVideoReels((prev) => [
+        {
+          id: reelId,
+          title: newPostTitle.trim(),
+          creator: '@pioneer_creator',
+          category: newPostTag,
+          accentHex: '#f43f5e',
+          durationSec: 60,
+          description: `Destinazione: ${placementTarget}`,
+          videoUrl: mediaUrl,
+          placement: placementTarget,
+        },
+        ...prev,
+      ]);
+      setActiveVideoIdx(0);
+    }
+
+    publishSyncMessage('CREATOR_PROMO_PUBLISHED', {
+      id: postId,
+      title: newPostTitle.trim(),
+      mediaUrl,
+      placement: placementTarget,
+    });
+
+    if (onPublishCreatorPromo) {
+      onPublishCreatorPromo({
+        id: postId,
+        title: newPostTitle.trim(),
+        mediaUrl,
+        placement: placementTarget,
+      });
+    }
+
+    setNewPostTitle('');
+    setRemoteMediaUrl('');
+    setLocalMediaFile(null);
+    toast.success(`Contenuto Creator pubblicato in: ${placementTarget}`);
+  };
+
+  const handleAddTrack = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTrackTitle.trim()) return;
+    const added: MusicTrack = {
+      id: `trk_${Date.now()}`,
+      title: newTrackTitle.trim(),
+      artist: newTrackArtist.trim() || 'Artista Indipendente',
+      genre: 'Rotazione Pulse',
+      baseFreq: 246.94,
+      chordFreqs: [246.94, 311.13, 369.99],
+      durationSec: 180,
+      isPromoSlot: true,
+    };
+    setTracks((prev) => [added, ...prev]);
+    setActiveTrackIdx(0);
+    setNewTrackTitle('');
+    setNewTrackArtist('');
+    toast.success(`Brano "${added.title}" inserito nella rotazione musica`);
+  };
+
+  const promoPricing = getCountryAdPricingByType(
+    currentCountryCode || 'IT',
+    'CREATOR_PROMO',
+    promoDuration
+  );
+
   return (
-    <div className={inline ? 'relative w-full h-[82vh] bg-black text-white overflow-hidden' : 'fixed inset-0 z-50 bg-black text-white overflow-hidden'}>
-      {/* ── §11 Puntino animato + banner a scomparsa (discreto, non full-page) ── */}
-      <div className="absolute bottom-4 right-4 z-50">
-        {!dotOpen ? (
-          <button onClick={openDot} title="Promozioni" className="block w-4 h-4 rounded-full bg-rose-500 shadow-lg shadow-rose-500/50 animate-pulse cursor-pointer" />
-        ) : (
-          <div className="w-64 bg-black/90 backdrop-blur-md rounded-2xl p-3 space-y-2 transition-opacity duration-300 animate-in fade-in slide-in-from-bottom-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-rose-300">Promo</span>
-              <button onClick={() => setDotOpen(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-4xl max-h-[92vh] bg-zinc-950 border border-rose-500/40 rounded-3xl overflow-hidden shadow-2xl flex flex-col text-white">
+        <TextTailsBackdrop showLogo={false} className="absolute inset-0 opacity-20" />
+        {/* Header */}
+        <div className="relative z-10 px-5 py-4 border-b border-zinc-800 bg-zinc-900/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-rose-300">
+              <Sparkles className="w-5 h-5" />
             </div>
-            {dotSponsor ? (
-              <div className="space-y-1">
-                <div className="text-sm font-black text-white truncate">{dotSponsor.name}</div>
-                <div className="text-[10px] text-zinc-400 truncate">{dotSponsor.categoryLabel} · {dotSponsor.city}</div>
-                {dotSponsor.adHeadline && <div className="text-[11px] text-rose-200 line-clamp-2">"{dotSponsor.adHeadline}"</div>}
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-rose-400">
+                DEFIANCE PULSE HUB • MEDIA & CREATOR NETWORK
               </div>
-            ) : (
-              <div className="text-[11px] text-zinc-300">Promozioni interne HAVE2WANT — contenuti discreti, non invasivi.</div>
-            )}
+              <h2 className="text-base sm:text-lg font-black text-white">
+                Studio Creator, Musica, Video & Rotazione Promo
+              </h2>
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* ── HUD superiore: tab + Crea Video (auto-hide 3s) ── */}
-      <div className={`absolute top-0 left-0 right-0 z-40 px-3 py-2 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onTouchStart={activity} onMouseEnter={activity}>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setTab('FEED')} className={`px-3 py-1.5 rounded-full text-xs font-black transition-colors cursor-pointer ${tab === 'FEED' ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`}>Feed</button>
-          <button onClick={() => setTab('CREATE')} className={`px-3 py-1.5 rounded-full text-xs font-black transition-colors cursor-pointer ${tab === 'CREATE' ? 'bg-white text-black' : 'bg-white/10 text-white hover:bg-white/20'}`}>Crea</button>
+          <button
+            type="button"
+            onClick={() => {
+              stopAudioEngine();
+              setIsPlayingVideo(false);
+              onClose();
+            }}
+            className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-        <div className="flex items-center gap-2">
-          {onCreateVideo && (
-            <button onClick={onCreateVideo} className="px-3 py-1.5 rounded-full text-xs font-black bg-rose-500 text-white hover:bg-rose-600 transition-colors cursor-pointer flex items-center gap-1.5">
-              <Video className="w-3.5 h-3.5" /> Crea Video
-            </button>
-          )}
-          {!inline && (
-            <button onClick={onClose} title="Chiudi" className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer"><X className="w-4 h-4" /></button>
-          )}
-        </div>
-      </div>
 
-      {/* ── FEED VIDEO VERTICALE FULL-BLEED ── */}
-      {tab === 'FEED' && (
-        <div className="w-full h-full overflow-y-scroll no-scrollbar" style={{ scrollSnapType: 'y mandatory' }} onTouchMove={activity} onClick={activity}>
-          {feedItems.map((item) => {
-            const ItemFormatIcon = FORMAT_ICONS[item.format];
-            const isLiked = !!liked[item.id];
+        {/* 4 Section Tabs: CREATOR | MUSICA | VIDEO | PROMOZIONE */}
+        <div className="px-5 pt-3 pb-2 border-b border-zinc-900 bg-zinc-950 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {[
+            { id: 'CREATOR' as const, label: 'Creator Studio', icon: Sparkles },
+            { id: 'MUSICA' as const, label: 'Musica', icon: Music },
+            { id: 'VIDEO' as const, label: 'Video', icon: Video },
+            { id: 'PROMOZIONE' as const, label: 'Promozione', icon: Megaphone },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = section === tab.id;
             return (
-              <div key={item.id} className="relative w-full h-full flex-shrink-0 snap-center overflow-hidden" style={{ minHeight: '100%' }}>
-                <video
-                  ref={(el) => { videoRefs.current[item.id] = el; }}
-                  src={item.mediaUrl}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  muted={muted}
-                  loop
-                  playsInline
-                  preload="metadata"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40" />
-
-                {/* Tap area play/pause */}
-                <button className="absolute inset-0 w-full h-full cursor-pointer" onClick={() => togglePlay(item.id)} aria-label="Play/Pausa">
-                  {playingId === item.id && (
-                    <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 hover:opacity-100 transition-opacity">
-                      <Pause className="w-12 h-12 text-white/80" />
-                    </span>
-                  )}
-                </button>
-
-                {/* HUD azioni social (auto-hide) */}
-                <div className={`absolute right-3 bottom-24 z-30 flex flex-col items-center gap-4 transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-                  <button onClick={() => toggleLike(item.id)} className="flex flex-col items-center cursor-pointer">
-                    <Heart className={`w-7 h-7 ${isLiked ? 'text-rose-500 fill-rose-500' : 'text-white'}`} />
-                    <span className="text-[10px] font-mono text-white">{likeCount[item.id] || 0}</span>
-                  </button>
-                  <button onClick={() => { setCommentFor(commentFor === item.id ? null : item.id); activity(); }} className="flex flex-col items-center cursor-pointer">
-                    <MessageCircle className="w-7 h-7 text-white" />
-                    <span className="text-[10px] font-mono text-white">{(comments[item.id] || []).length}</span>
-                  </button>
-                  <button onClick={() => shareItem(item)} className="cursor-pointer"><Share2 className="w-7 h-7 text-white" /></button>
-                  <button onClick={() => toggleFollow(item.creatorName)} className="cursor-pointer">
-                    <UserPlus className={`w-7 h-7 ${followed[item.creatorName] ? 'text-emerald-400' : 'text-white'}`} />
-                  </button>
-                  <button onClick={() => { setMuted((m) => !m); activity(); }} className="cursor-pointer">
-                    {muted ? <VolumeX className="w-6 h-6 text-white" /> : <Volume2 className="w-6 h-6 text-white" />}
-                  </button>
-                </div>
-
-                {/* Caption creator */}
-                <div className={`absolute left-3 right-16 bottom-6 z-20 transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0'}`}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <ItemFormatIcon className="w-4 h-4 text-rose-400" />
-                    <span className="text-sm font-black text-white truncate">{item.creatorName}</span>
-                    {followed[item.creatorName] && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Seguito</span>}
-                  </div>
-                  <div className="text-white text-sm line-clamp-2">{item.title}</div>
-                </div>
-
-                {/* Pannello commenti rapido */}
-                {commentFor === item.id && (
-                  <div className="absolute left-0 right-0 bottom-0 z-40 bg-black/90 backdrop-blur-md p-3 space-y-2 animate-in fade-in slide-in-from-bottom-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-white">Commenti</span>
-                      <button onClick={() => setCommentFor(null)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
-                    </div>
-                    <div className="max-h-40 overflow-y-auto space-y-1.5">
-                      {(comments[item.id] || []).length === 0 && <div className="text-[11px] text-zinc-500">Nessun commento. Aggiungi il primo.</div>}
-                      {(comments[item.id] || []).map((c) => (
-                        <div key={c.id} className="text-[11px] text-zinc-200"><span className="font-black text-white">{c.author}:</span> {c.text}</div>
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input value={commentDraft} onChange={(e) => setCommentDraft(e.target.value)} placeholder="Scrivi un commento..." className="flex-1 px-3 py-1.5 rounded-full bg-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none" />
-                      <button onClick={() => addComment(item.id)} className="p-1.5 rounded-full bg-rose-500 text-white cursor-pointer"><Send className="w-4 h-4" /></button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSection(tab.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 shrink-0 transition-all cursor-pointer border ${
+                  active
+                    ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/20'
+                    : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
             );
           })}
         </div>
-      )}
 
-      {/* ── TAB CREAZIONE (logica/preset invariati, senza cornicette annidate) ── */}
-      {tab === 'CREATE' && (
-        <div className="w-full h-full overflow-y-auto p-4 space-y-3 bg-black">
-          <PresetBar
-            category="creative"
-            activeId={selectedContentTemplate?.id || null}
-            onSelect={() => {}}
-            onSelectContentTemplate={applyContentTemplate}
-            showContentTemplates={true}
-            contentTagFilter="defiance"
-            title="Template Creator (Testo/Prompt)"
-          />
-
-          <form onSubmit={handleCreate} className="space-y-3">
-            <div className="space-y-1.5">
-              <label className="font-bold text-white uppercase tracking-wider text-[11px]">Nome Creator / Artista</label>
-              <input type="text" placeholder={currentUser?.name ? `Es. ${currentUser.name}` : 'Es. Marco Rossi'} value={creatorName} onChange={(e) => setCreatorName(e.target.value)} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500" required />
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <label className="font-bold text-white uppercase tracking-wider text-[11px]">Formato</label>
-                <select value={format} onChange={(e) => setFormat(e.target.value as CreatorFormat)} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white cursor-pointer focus:outline-none focus:border-rose-500">
-                  <option value="MUSIC">🎵 Musica</option>
-                  <option value="VIDEO">🎬 Video</option>
-                  <option value="PROMO">📢 Autopubblicità / Promo</option>
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="font-bold text-white uppercase tracking-wider text-[11px]">Posizionamento</label>
-                <select value={placement} onChange={(e) => setPlacement(e.target.value as CreatorPromoItem['placement'])} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white cursor-pointer focus:outline-none focus:border-rose-500">
-                  <option value="PIN_VIDEO">📍 PIN Video (apre player)</option>
-                  <option value="BANNER">🎬 Banner interno</option>
-                  <option value="CREATOR_SPACE">👤 Spazio creator</option>
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="font-bold text-white uppercase tracking-wider text-[11px]">Titolo</label>
-                <input type="text" placeholder="Titolo brano, video o promo" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500" required />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2"><FormatIcon className="w-4 h-4 text-rose-400" /> Media (URL o File Locale)</label>
-              <input type="url" placeholder="URL video/audio (YouTube, Vimeo, Internet Archive, link diretto...) — Opzionale se carichi file" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500" />
-              <div className="flex items-center gap-2">
-                <label className="px-3.5 py-2 rounded-xl bg-zinc-900 text-white text-xs font-medium cursor-pointer flex items-center gap-2 hover:bg-zinc-800 transition-colors">
-                  <Upload className="w-4 h-4" />
-                  <span>Carica File Locale (Audio/Video)</span>
-                  <input type="file" accept="audio/*,video/*" onChange={(e) => setLocalFile(e.target.files?.[0] ?? null)} className="sr-only" />
-                </label>
-                {localFile && <span className="text-xs text-emerald-400 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" />{localFile.name} ({(localFile.size / 1024 / 1024).toFixed(2)} MB)</span>}
-              </div>
-              <p className="text-[10px] text-zinc-500">File locale → {FREE_SERVICES_CONFIG.allowLocalObjectUrl ? 'ObjectURL locale (zero costi, sessione corrente)' : 'Disabilitato'}. Host fallback: {FREE_SERVICES_CONFIG.creatorFallbackHosts.join(', ')}.</p>
-            </div>
-
-            {placement === 'PIN_VIDEO' && (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-400" /> Latitudine PIN</label>
-                  <input type="text" placeholder="Es. 44.3845" value={lat} onChange={(e) => setLat(e.target.value)} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500" />
+        {/* Body */}
+        <div className="p-5 overflow-y-auto space-y-5 flex-1">
+          {section === 'CREATOR' && (
+            <div className="space-y-4">
+              <form
+                onSubmit={handlePublishCreatorPost}
+                className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-3"
+              >
+                <div className="text-xs font-black text-rose-300 uppercase">
+                  Auto-Promozione Creator (File Locale o URL · PIN / Banner / Spazio Creator)
                 </div>
-                <div className="space-y-1.5">
-                  <label className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-400" /> Longitudine PIN</label>
-                  <input type="text" placeholder="Es. 7.5427" value={lng} onChange={(e) => setLng(e.target.value)} className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500" />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                    placeholder="Titolo opera, video, audio o promo..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:border-rose-400 focus:outline-none"
+                    required
+                  />
+                  <select
+                    value={newPostTag}
+                    onChange={(e) => setNewPostTag(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white"
+                  >
+                    <option value="Creator Locale">Creator Locale</option>
+                    <option value="Musica Indipendente">Musica Indipendente</option>
+                    <option value="Video & Documentari">Video & Documentari</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-zinc-300 cursor-pointer hover:border-rose-400">
+                    <Upload className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span className="break-words">
+                      {localMediaFile ? localMediaFile.name : 'Carica file locale (Video / Audio)'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="video/*,audio/*"
+                      onChange={(e) => setLocalMediaFile(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <input
+                    type="url"
+                    value={remoteMediaUrl}
+                    onChange={(e) => setRemoteMediaUrl(e.target.value)}
+                    placeholder="Oppure URL remoto (es. https://archive.org/embed/...)"
+                    className="px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:border-rose-400 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold text-zinc-400 mr-1">Posizionamento:</span>
+                    {(
+                      [
+                        { id: 'CREATOR_SPACE' as const, label: 'Spazio Creator', icon: Sparkles },
+                        { id: 'PIN' as const, label: 'Pin Mappa', icon: MapPin },
+                        { id: 'BANNER' as const, label: 'Banner Spot', icon: Tv },
+                      ] as const
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      const selected = placementTarget === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPlacementTarget(opt.id)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                            selected
+                              ? 'bg-rose-500 text-white border-rose-400'
+                              : 'bg-black text-zinc-300 border-zinc-700 hover:bg-zinc-900'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Pubblica Promo</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {creatorPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
+                      <span className="font-bold text-rose-300">
+                        {post.tag} · {post.placement || 'CREATOR_SPACE'}
+                      </span>
+                      <span className="font-mono">{post.author}</span>
+                    </div>
+                    <h4 className="text-sm font-black text-white break-words">{post.title}</h4>
+                    {post.mediaUrl && (
+                      <VideoBannerAndPin
+                        mode={post.placement === 'PIN' ? 'PIN' : 'BANNER'}
+                        adId={post.id}
+                        title={post.title}
+                        videoUrl={post.mediaUrl}
+                        badgeText={post.tag}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCreatorPosts((prev) =>
+                          prev.map((p) => (p.id === post.id ? { ...p, likes: p.likes + 1 } : p))
+                        )
+                      }
+                      className="text-xs font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
+                    >
+                      ♥ {post.likes} apprezzamenti
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {section === 'MUSICA' && (
+            <div className="space-y-4">
+              {/* Interactive Player */}
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-zinc-900 to-rose-950/30 border border-rose-500/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] font-mono uppercase text-rose-400">
+                      Lettore Audio Web Audio API • {currentTrack.genre}
+                    </div>
+                    <h3 className="text-base font-black text-white">{currentTrack.title}</h3>
+                    <p className="text-xs text-zinc-400">{currentTrack.artist}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleToggleAudio}
+                      className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {isPlayingAudio ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      <span>{isPlayingAudio ? 'Pausa' : 'Ascolta'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextTrack}
+                      className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 cursor-pointer"
+                      title="Brano successivo"
+                    >
+                      <SkipForward className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs font-mono text-zinc-400">
+                  <span>
+                    {Math.floor(audioProgressSec / 60)}:{(audioProgressSec % 60).toString().padStart(2, '0')}
+                  </span>
+                  <div className="flex-1 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                    <div
+                      className="h-full bg-rose-500 transition-all"
+                      style={{
+                        width: `${Math.min(100, (audioProgressSec / Math.max(1, currentTrack.durationSec)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Volume2 className="w-3.5 h-3.5 text-rose-300" />
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={volume}
+                      onChange={(e) => setVolume(Number(e.target.value))}
+                      className="w-16 accent-rose-500"
+                    />
+                  </div>
                 </div>
               </div>
-            )}
 
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-zinc-300 text-xs font-bold cursor-pointer transition-colors">Chiudi</button>
-              <button type="submit" disabled={isSubmitting} className="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-purple-500 hover:from-rose-400 hover:to-purple-400 text-white text-xs font-black flex items-center gap-2 cursor-pointer active:scale-95 transition-colors shadow-sm disabled:opacity-50">
-                <Sparkles className="w-4 h-4" /> {isSubmitting ? 'Pubblicazione...' : 'Pubblica Autopromozione'}
-              </button>
-            </div>
-          </form>
+              {/* Add track to rotation */}
+              <form
+                onSubmit={handleAddTrack}
+                className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800 flex flex-col sm:flex-row gap-2"
+              >
+                <input
+                  type="text"
+                  value={newTrackTitle}
+                  onChange={(e) => setNewTrackTitle(e.target.value)}
+                  placeholder="Titolo nuovo brano..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white"
+                  required
+                />
+                <input
+                  type="text"
+                  value={newTrackArtist}
+                  onChange={(e) => setNewTrackArtist(e.target.value)}
+                  placeholder="Artista / Etichetta"
+                  className="sm:w-44 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 rounded-xl bg-[#00ff66] text-black text-xs font-black cursor-pointer"
+                >
+                  + Inserisci in Rotazione
+                </button>
+              </form>
 
-            {/* Contenuti AI demo (solo lista, nessuna cornice annidata) */}
-            {AI_DEMO_CONTENT.length > 0 && (
-              <div className="pt-2 space-y-2">
-                <h3 className="text-xs font-black text-rose-300 uppercase tracking-wider flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Contenuti Didattici AI (Dimostrativi)</h3>
-                {AI_DEMO_CONTENT.map((item) => {
-                  const ItemFormatIcon = FORMAT_ICONS[item.format];
-                  return (
-                    <div key={item.id} className="flex items-center gap-3 py-2">
-                      <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0"><ItemFormatIcon className="w-4 h-4 text-rose-300" /></div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-black text-white truncate">{item.title}</div>
-                        <div className="text-[10px] text-zinc-500 truncate">{item.creatorName} · {item.pinCoords ? `PIN: ${item.pinCoords.lat.toFixed(4)}, ${item.pinCoords.lng.toFixed(4)}` : 'Nessun PIN'}</div>
+              {/* Queue */}
+              <div className="space-y-2">
+                {tracks.map((t, idx) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTrackIdx(idx);
+                      startTrackPlayback(t);
+                    }}
+                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer transition-colors ${
+                      idx === activeTrackIdx
+                        ? 'bg-rose-950/40 border-rose-400/60'
+                        : 'bg-zinc-900/50 border-zinc-800 hover:bg-zinc-900'
+                    }`}
+                  >
+                    <div>
+                      <div className="text-xs font-black text-white flex items-center gap-2">
+                        <span>{t.title}</span>
+                        {t.isPromoSlot && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            SPOT ROTAZIONE
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-zinc-400">
+                        {t.artist} • {t.genre}
                       </div>
                     </div>
-                  );
-                })}
+                    <span className="text-[11px] font-mono text-rose-300">
+                      {idx === activeTrackIdx && isPlayingAudio ? '▶ Attivo' : 'Riproduci'}
+                    </span>
+                  </button>
+                ))}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Autopromozioni create in sessione */}
-            {items.filter((i) => !i.isAiGenerated).length > 0 && (
-              <div className="pt-2 space-y-2">
-                <h3 className="text-xs font-black text-rose-300 uppercase tracking-wider flex items-center gap-1.5"><Upload className="w-3.5 h-3.5" /> Autopromozioni Creator (Upload Manuale)</h3>
-                {items.filter((i) => !i.isAiGenerated).map((item) => {
-                  const ItemFormatIcon = FORMAT_ICONS[item.format];
-                  return (
-                    <div key={item.id} className="flex items-center gap-3 py-2">
-                      <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0"><ItemFormatIcon className="w-4 h-4 text-rose-300" /></div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-black text-white truncate">{item.title}</div>
-                        <div className="text-[10px] text-zinc-500 truncate">{item.creatorName} · {PLACEMENT_LABELS[item.placement]}</div>
-                      </div>
-                      <button onClick={() => handleDeleteItem(item.id)} className="p-1.5 rounded-lg bg-zinc-800 hover:bg-red-950/60 text-zinc-400 hover:text-red-400 cursor-pointer shrink-0 transition-colors" title="Rimuovi"><Trash2 className="w-3.5 h-3.5" /></button>
+          {section === 'VIDEO' && (
+            <div className="space-y-4">
+              {currentVideo.videoUrl ? (
+                <VideoBannerAndPin
+                  mode={currentVideo.placement === 'PIN' ? 'PIN' : 'BANNER'}
+                  adId={currentVideo.id}
+                  title={currentVideo.title}
+                  subtitle={`${currentVideo.creator} · ${currentVideo.description}`}
+                  videoUrl={currentVideo.videoUrl}
+                  badgeText={currentVideo.category}
+                />
+              ) : (
+                <div className="rounded-2xl overflow-hidden border border-zinc-800 bg-black">
+                  <canvas
+                    ref={videoCanvasRef}
+                    width={680}
+                    height={240}
+                    className="w-full h-52 object-cover block"
+                  />
+                  <div className="p-3.5 bg-zinc-900/80 border-t border-zinc-800 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-black text-white">{currentVideo.title}</div>
+                      <div className="text-[11px] text-zinc-400">{currentVideo.description}</div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                    <button
+                      type="button"
+                      onClick={() => setIsPlayingVideo((prev) => !prev)}
+                      className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      {isPlayingVideo ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      <span>{isPlayingVideo ? 'Pausa' : 'Avvia Video'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
-          <div className="text-[10px] text-zinc-400">
-            <strong className="text-zinc-300">Servizi gratuiti:</strong> STUN Google + TURN OpenRelay per WebRTC. File locali via ObjectURL. Host fallback: Internet Archive. Nessun server/costo — client-side.
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {videoReels.map((v, idx) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveVideoIdx(idx);
+                      setIsPlayingVideo(true);
+                    }}
+                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                      idx === activeVideoIdx
+                        ? 'bg-rose-950/40 border-rose-400/60'
+                        : 'bg-zinc-900/60 border-zinc-800 hover:bg-zinc-900'
+                    }`}
+                  >
+                    <div className="text-[10px] font-bold" style={{ color: v.accentHex }}>
+                      {v.category}
+                    </div>
+                    <div className="text-xs font-black text-white mt-0.5 break-words">{v.title}</div>
+                    <div className="text-[10px] text-zinc-400 mt-1">{v.creator} · {v.durationSec}s</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {section === 'PROMOZIONE' && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-zinc-900/75 border border-amber-500/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-amber-400">
+                      TARIFFAZIONE PROMO CREATOR & ROTAZIONE INTERNA
+                    </div>
+                    <h3 className="text-sm font-black text-white">
+                      {promoPricing.countryName} ({promoPricing.countryCode}) • {promoPricing.trafficTierLabel}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {(['DAILY', 'WEEKLY', 'MONTHLY'] as const).map((tier) => (
+                      <button
+                        key={tier}
+                        type="button"
+                        onClick={() => setPromoDuration(tier)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer border ${
+                          promoDuration === tier
+                            ? 'bg-amber-400 text-black border-amber-300'
+                            : 'bg-black text-zinc-300 border-zinc-700'
+                        }`}
+                      >
+                        {tier === 'DAILY' ? 'Giorno' : tier === 'WEEKLY' ? 'Settimana' : 'Mese'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Launch coefficient slider synced with countryAdvertisingPricing */}
+                <div className="p-3 rounded-xl bg-black/70 border border-zinc-800 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-zinc-300 font-bold">
+                      Coefficiente Lancio Pioneer modificabile (default 0.20)
+                    </span>
+                    <span className="font-mono font-black text-[#00ff66]">{launchCoeff.toFixed(2)}x</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={1.0}
+                    step={0.05}
+                    value={launchCoeff}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setLaunchCoeff(val);
+                      setConfiguredLaunchCoefficient(val);
+                    }}
+                    className="w-full accent-[#00ff66]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-black border border-zinc-800">
+                    <div className="text-[10px] text-zinc-400 uppercase">Quota Netta in Pi</div>
+                    <div className="text-xl font-black font-mono text-[#00ff66]">
+                      {promoPricing.currentPricePi} π
+                    </div>
+                    <div className="text-[10px] text-zinc-500">
+                      Base: {promoPricing.listPricePi} π
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-black border border-zinc-800">
+                    <div className="text-[10px] text-zinc-400 uppercase">Equivalente Crypto USDT</div>
+                    <div className="text-xl font-black font-mono text-amber-300">
+                      {promoPricing.currentPriceUsdt} USDT
+                    </div>
+                    <div className="text-[10px] text-zinc-500">
+                      Solo Crypto & Crediti (Zero Fiat)
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Pagabile via Pi SDK, Pi Ad Network, USDT Polygon/TRC20 o Crediti</span>
+                  </div>
+                  {onOpenBusinessSponsor && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenBusinessSponsor();
+                      }}
+                      className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Attiva Spazio Pubblicitario Crypto</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      )}
-
-      {rewardedAdOverlay}
+      </div>
     </div>
   );
-};
-
-export default DefiancePulseHub;
-export { AI_DEMO_CONTENT };
+}

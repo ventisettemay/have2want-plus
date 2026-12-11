@@ -1,10 +1,8 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import {
   collection,
   doc,
   getDoc,
   setDoc,
-  addDoc,
   updateDoc,
   onSnapshot,
   query,
@@ -14,14 +12,14 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { HaveWantListing } from '../types';
+import { HaveWantListing, ReportTargetType } from '../types';
 
 const LISTINGS_COLLECTION = 'listings';
 const SHOPS_COLLECTION = 'shops';
 const WALLETS_COLLECTION = 'wallets';
 const GUIDES_COLLECTION = 'guides';
 const ABUSE_REPORTS_COLLECTION = 'abuse_reports';
-const CREATOR_PROMOS_COLLECTION = 'creator_promos';
+const ORDERS_COLLECTION = 'marketplace_orders';
 
 const knownExistingCloudWallets = new Set<string>();
 
@@ -190,31 +188,6 @@ export async function publishShopToCloud(shop: Record<string, any>): Promise<boo
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
-    return false;
-  }
-}
-
-/**
- * Pubblica una promo creator (Defiance Pulse) su Firestore.
- */
-export async function publishCreatorPromoToCloud(promo: Record<string, any>): Promise<boolean> {
-  if (!promo || !promo.title) return false;
-  const authenticatedUid = auth.currentUser?.uid;
-  if (!authenticatedUid) {
-    console.warn('[Firestore] Utente non autenticato: promo creator salvata solo in locale.');
-    return false;
-  }
-  try {
-    await addDoc(collection(db, CREATOR_PROMOS_COLLECTION), {
-      ...promo,
-      ownerUid: authenticatedUid,
-      cloudSynced: true,
-      createdAt: new Date().toISOString(),
-      serverTimestamp: serverTimestamp(),
-    });
-    return true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, CREATOR_PROMOS_COLLECTION, { silentReturn: true });
     return false;
   }
 }
@@ -410,7 +383,7 @@ export async function submitHandshakeProposalToCloud(
 ): Promise<{ ok: boolean; error?: string }> {
   const authenticatedUid = auth.currentUser?.uid;
   if (!authenticatedUid) {
-    return { ok: false, error: 'Autenticazione Pi / Firebase richiesta per registrare la Conferma di Acquisto.' };
+    return { ok: false, error: 'Autenticazione Pi / Firebase richiesta per registrare la stretta di mano.' };
   }
   const safeListingId = String(listingId || '').trim();
   if (!safeListingId) return { ok: false, error: 'ID annuncio mancante.' };
@@ -518,48 +491,10 @@ export function subscribeToCloudGuides(onUpdate: (guides: any[]) => void): () =>
   }
 }
 
-/**
- * Registra un upvote su una guida Salvavatutto nel Cloud Firestore.
- * Incrementa il contatore upvotes sul documento guida e traccia il voto dell'utente.
- */
-export async function upvoteGuideInCloud(guideId: string, voterUid: string): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
-  const safeGuideId = String(guideId || '').trim();
-  const safeVoterUid = String(voterUid || '').trim();
-  if (!safeGuideId || !safeVoterUid) return false;
-
-  try {
-    const guideRef = doc(db, GUIDES_COLLECTION, safeGuideId);
-    await setDoc(
-      guideRef,
-      cleanData({
-        upvotes: serverTimestamp(), // placeholder sostituito dal merge di increment qui sotto
-        lastUpvoteBy: safeVoterUid,
-        lastUpvoteAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        serverTimestamp: serverTimestamp(),
-      }),
-      { merge: true }
-    );
-    // Increment atomico del contatore upvotes
-    const incPath = `${GUIDES_COLLECTION}/${safeGuideId}`;
-    const incRef = doc(db, incPath);
-    await updateDoc(incRef, {
-      upvotes: 1,
-      updatedAt: new Date().toISOString(),
-      serverTimestamp: serverTimestamp(),
-    });
-    return true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `${GUIDES_COLLECTION}/${safeGuideId}`, { silentReturn: true });
-    return false;
-  }
-}
-
 export async function submitAbuseReportToCloud(report: {
   targetId: string;
   listingId?: string;
-  targetType: 'listing' | 'shop' | 'user';
+  targetType: ReportTargetType;
   reason: string;
   details?: string;
 }): Promise<boolean> {
@@ -586,6 +521,209 @@ export async function submitAbuseReportToCloud(report: {
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export async function upvoteGuideInCloud(guideId: string, nextUpvotes: number): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeId = String(guideId || '').trim();
+  if (!authenticatedUid || !safeId || !Number.isFinite(nextUpvotes)) return false;
+  const path = `${GUIDES_COLLECTION}/${safeId}`;
+  try {
+    await updateDoc(doc(db, GUIDES_COLLECTION, safeId), {
+      upvotes: Math.max(1, Math.round(nextUpvotes)),
+      updatedAt: new Date().toISOString(),
+      serverTimestamp: serverTimestamp(),
+    });
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export async function sendChatMessageToCloud(
+  chatRoomId: string,
+  message: {
+    id: string;
+    senderName: string;
+    type: 'text' | 'voice';
+    text: string;
+    durationText?: string | null;
+  }
+): Promise<{ ok: boolean; reason?: string }> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeRoomId = String(chatRoomId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+  const safeMsgId = String(message.id || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+  if (!authenticatedUid || !safeRoomId || !safeMsgId) {
+    return { ok: false, reason: 'auth_required' };
+  }
+  const path = `chats/${safeRoomId}/messages/${safeMsgId}`;
+  try {
+    await setDoc(
+      doc(db, 'chats', safeRoomId, 'messages', safeMsgId),
+      cleanData({
+        id: safeMsgId,
+        chatRoomId: safeRoomId,
+        senderUid: authenticatedUid,
+        senderName: String(message.senderName || 'Pioneer').slice(0, 80),
+        type: message.type,
+        text: String(message.text || '').slice(0, 2000),
+        durationText: message.durationText || null,
+        createdAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      })
+    );
+    return { ok: true };
+  } catch (error: any) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return { ok: false, reason: error?.code || 'rules_or_network_blocked' };
+  }
+}
+
+export function subscribeToChatMessages(
+  chatRoomId: string,
+  onUpdate: (messages: any[]) => void,
+  onBlocked?: () => void
+): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeRoomId = String(chatRoomId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+  if (!authenticatedUid || !safeRoomId) return () => {};
+  try {
+    const q = query(
+      collection(db, 'chats', safeRoomId, 'messages'),
+      orderBy('createdAt', 'asc'),
+      limit(100)
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const rows: any[] = [];
+        snapshot.forEach((d) => {
+          const data = d.data();
+          if (data) rows.push({ id: d.id, ...data });
+        });
+        onUpdate(rows);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, `chats/${safeRoomId}/messages`, {
+          silentReturn: true,
+        });
+        if (onBlocked) onBlocked();
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function publishRtcSignalToCloud(
+  callId: string,
+  payload: Record<string, any>
+): Promise<{ ok: boolean; reason?: string }> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeCallId = String(callId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+  if (!authenticatedUid || !safeCallId) {
+    return { ok: false, reason: 'auth_required' };
+  }
+  const path = `calls/${safeCallId}`;
+  try {
+    await setDoc(
+      doc(db, 'calls', safeCallId),
+      cleanData({
+        ...payload,
+        callId: safeCallId,
+        senderUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return { ok: true };
+  } catch (error: any) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return { ok: false, reason: error?.code || 'rules_or_network_blocked' };
+  }
+}
+
+export function subscribeRtcSignals(
+  callId: string,
+  onSignal: (data: any) => void,
+  onBlocked?: () => void
+): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeCallId = String(callId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+  if (!authenticatedUid || !safeCallId) return () => {};
+  const path = `calls/${safeCallId}`;
+  try {
+    return onSnapshot(
+      doc(db, 'calls', safeCallId),
+      (snap) => {
+        if (snap.exists()) {
+          onSignal(snap.data());
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, path, { silentReturn: true });
+        if (onBlocked) onBlocked();
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function saveMarketplaceOrderToCloud(order: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const orderId = String(order?.id || '').trim();
+  if (!authenticatedUid || !orderId) {
+    return false;
+  }
+  const path = `${ORDERS_COLLECTION}/${orderId}`;
+  try {
+    await setDoc(
+      doc(db, ORDERS_COLLECTION, orderId),
+      cleanData({
+        ...order,
+        id: orderId,
+        buyerUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export async function updateMarketplaceOrderInCloud(
+  orderId: string,
+  updates: Record<string, any>
+): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeOrderId = String(orderId || '').trim();
+  if (!authenticatedUid || !safeOrderId) {
+    return false;
+  }
+  const path = `${ORDERS_COLLECTION}/${safeOrderId}`;
+  try {
+    await setDoc(
+      doc(db, ORDERS_COLLECTION, safeOrderId),
+      cleanData({
+        ...updates,
+        id: safeOrderId,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path, { silentReturn: true });
     return false;
   }
 }

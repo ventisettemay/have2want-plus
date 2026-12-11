@@ -1,10 +1,9 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { Component } from 'react';
 
 export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, componentStack: '' };
+    this.state = { hasError: false, error: null };
   }
 
   static getDerivedStateFromError(error) {
@@ -12,11 +11,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('CRASH COMPONENT:', errorInfo?.componentStack || 'no stack');
-    console.error('ERROR STACK:', error?.stack || 'no stack');
     console.error('ErrorBoundary captured error:', error, errorInfo);
-    // [H2W-1.1] Salva il componentStack nello stato per mostrarlo a schermo (diagnostica #321)
-    this.setState({ componentStack: errorInfo?.componentStack || '' });
   }
 
   render() {
@@ -38,19 +33,9 @@ export class ErrorBoundary extends Component {
                 {this.state.error.message}
               </pre>
             )}
-            {this.state.error?.stack && (
-              <pre className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-amber-300/80 font-mono text-left overflow-auto max-h-40">
-                {this.state.error.stack}
-              </pre>
-            )}
-            {this.state.componentStack && (
-              <pre className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-emerald-300/80 font-mono text-left overflow-auto max-h-40">
-                {this.state.componentStack}
-              </pre>
-            )}
             <button
               onClick={() => {
-                this.setState({ hasError: false, error: null, componentStack: '' });
+                this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
               className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs hover:from-emerald-400 hover:to-teal-400 transition-all cursor-pointer shadow-lg"
