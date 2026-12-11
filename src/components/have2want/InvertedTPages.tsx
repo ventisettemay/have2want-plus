@@ -834,6 +834,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   creatorPromos,
   activeChat,
   targetCoords,
+  userPosition,
   handleOpenVoiceChat,
   setSelectedExternalPlace,
   isFullscreenMap,
@@ -1034,25 +1035,70 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
 
   return (
     <div className="w-full h-full relative overflow-hidden bg-black">
-      {/* Pagina orizzontale (sempre visibile) */}
-      <div className="w-full h-full">
-        {renderHorizontalPage()}
-      </div>
+      {/* Livello 0 (HOME): Globo 3D a schermo intero */}
+      {verticalLevel === 0 ? (
+        <HomeGloboPage
+          listings={listings}
+          currentUser={currentUser}
+          activeFilter={activeFilter}
+          setActiveFilter={setActiveFilter}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          viewMode={viewMode}
+          setViewMode={setViewMode}
+          resetWorldCount={resetWorldCount}
+          handleResetToWorld={handleResetToWorld}
+          focusItalyCount={focusItalyCount}
+          selectedCountry={selectedCountry}
+          setSelectedCountry={setSelectedCountry}
+          countrySelectCount={countrySelectCount}
+          openPiHubCount={openPiHubCount}
+          openAdModalCount={openAdModalCount}
+          openVoiceChatCount={openVoiceChatCount}
+          isDiscreetMode={isDiscreetMode}
+          handleToggleDiscreetMode={handleToggleDiscreetMode}
+          proximityPreference={proximityPreference}
+          setProximityPreference={setProximityPreference}
+          handleTriggerHandshake={handleTriggerHandshake}
+          handleBuildingSelect={handleBuildingSelect}
+          handleOpenAdHub={handleOpenAdHub}
+          setShowTutorModal={setShowTutorModal}
+          activeSatelliteChannel={activeSatelliteChannel}
+          setActiveSatelliteChannel={setActiveSatelliteChannel}
+          focusedSatelliteId={null}
+          setFocusedSatelliteId={() => {}}
+          focusSatelliteTrigger={0}
+          setFocusSatelliteTrigger={() => {}}
+          setShowCreateModal={setShowCreateModal}
+          globeAction={null}
+          sponsoredBusinesses={sponsoredBusinesses}
+          userPosition={userPosition}
+        />
+      ) : (
+        <>
+          {/* Pagina orizzontale (sempre visibile) */}
+          <div className="w-full h-full">
+            {renderHorizontalPage()}
+          </div>
+
+          {/* Livello verticale sovrapposto (solo se verticalLevel > 0) */}
+          {showVerticalLevel && verticalLevel > 0 && (
+            <div className="absolute inset-0 z-40">
+              <PageShell
+                onBack={handleVerticalBack}
+                onHome={handleVerticalHome}
+                active={true}
+                children={renderVerticalLevel()}
+              />
+            </div>
+          )}
+        </>
+      )}
 
       {/* Indicatore carosello */}
-      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30">
-        <CarouselIndicator total={11} current={currentPageIndex} onDotClick={onPageChange} />
-      </div>
-
-      {/* Livello verticale sovrapposto (solo se verticalLevel > 0) */}
-      {showVerticalLevel && verticalLevel > 0 && (
-        <div className="absolute inset-0 z-40">
-          <PageShell
-            onBack={handleVerticalBack}
-            onHome={handleVerticalHome}
-            active={true}
-            children={renderVerticalLevel()}
-          />
+      {verticalLevel > 0 && (
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30">
+          <CarouselIndicator total={11} current={currentPageIndex} onDotClick={onPageChange} />
         </div>
       )}
     </div>
