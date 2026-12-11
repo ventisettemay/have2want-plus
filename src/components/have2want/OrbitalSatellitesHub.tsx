@@ -23,6 +23,8 @@ interface OrbitalSatellitesHubProps {
   onOpenChat?: (merchantId: string) => void;
   isWeatherActive?: boolean;
   onOpenSatelliteChannel?: (channel: string) => void;
+  /** Callback per fly-to satellitare sul Globo3D: aggiorna focusedSatelliteId e focusSatelliteTrigger */
+  onFlyToSatellite?: (satelliteId: string) => void;
   /** Modalità inline: rende i canali senza fixed inset-0, per paginazione fluida su sfondo LED */
   inline?: boolean;
 }
@@ -94,6 +96,7 @@ export default function OrbitalSatellitesHub({
   onOpenChat,
   isWeatherActive: isWeatherActiveProp = true,
   onOpenSatelliteChannel,
+  onFlyToSatellite,
   inline = false,
 }: OrbitalSatellitesHubProps) {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(null);
@@ -242,6 +245,10 @@ export default function OrbitalSatellitesHub({
     setIsMenuOpen(false);
     if (onOpenSatelliteChannel) {
       onOpenSatelliteChannel(chan.id);
+    }
+    // Fly-to satellitare sul Globo3D: aggiorna focusedSatelliteId e focusSatelliteTrigger
+    if (onFlyToSatellite && chan.satId) {
+      onFlyToSatellite(String(chan.satId));
     }
   };
 

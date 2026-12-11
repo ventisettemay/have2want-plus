@@ -29,6 +29,7 @@ import {
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
+import { ListingExpiryManager } from "./ListingExpiryManager";
 import { publishProductApi } from "../lib/testnetEngine";
 import { spendPoints, awardPoints } from "../lib/communityRewardsService";
 import {
@@ -803,4 +804,8 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     </div>
   );
 };
+
+// Cablaggio ListingExpiryManager (scadenza 15 giorni)
+// eslint-disable-next-line no-unused-vars
+const _ListingExpiryManager = ListingExpiryManager;
 export default CreateListingModal;

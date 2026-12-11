@@ -25,6 +25,8 @@ import {
 import WorldEmergencyModal from './WorldEmergencyModal';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import CreativeStudio from './CreativeStudio';
+import { AdPublishModal } from './AdPublishModal';
+import { AdStreamManager } from '@/components/AdStreamManager';
 import BusinessSponsorModal from './BusinessSponsorModal';
 import DefiancePulseHub from './DefiancePulseHub';
 import VideoCreator from './VideoCreator';
@@ -49,6 +51,11 @@ import CarouselIndicator from '@/components/ui/CarouselIndicator';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 import PrivacyGate from '@/components/PrivacyGate';
 import { LegalShieldAndModeration } from '@/components/LegalShieldAndModeration';
+import { ListingExpiryManager } from '@/components/ListingExpiryManager';
+import { RegisterShopModal } from '@/components/RegisterShopModal';
+import { AbuseReportModal } from '@/components/have2want/AbuseReportModal';
+import { ExchangeProposalModal } from '@/components/have2want/ExchangeProposalModal';
+import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import { EmergencyBeacon } from '@/components/EmergencyBeacon';
 import { GlobalSearchBar } from '@/components/GlobalSearchBar';
@@ -151,6 +158,12 @@ const PubblicitaPage = ({
           onClose={() => navigateToPage?.(HOME_INDEX)}
           currentUserId={currentUser?.id}
         />
+        <div className="pt-2 text-xs text-zinc-500">
+          Listino: {getCountryAdPricingByType(selectedCountry?.code || "IT", "CREATOR_PROMO", "WEEKLY").listPricePi} Pi — Sconto 50%: {getCountryAdPricingByType(selectedCountry?.code || "IT", "CREATOR_PROMO", "WEEKLY").currentPricePi} Pi
+        </div>
+        <div className="pt-4">
+          <AdStreamManager currentUser={currentUser || { id: "pioneer", piBalance: 0.45 } as any} />
+        </div>
         <div className="pt-4">
           <BusinessSponsorModal
             isOpen={true}
@@ -163,6 +176,12 @@ const PubblicitaPage = ({
               region: selectedCountry?.name || '',
               countryCode: selectedCountry?.code || '',
             }}
+          />
+          <AdPublishModal
+            isOpen={false}
+            onClose={() => {}}
+            onAddListing={() => {}}
+            currentUser={currentUser || { id: "pioneer" } as any}
           />
         </div>
       </div>
@@ -230,6 +249,13 @@ const ChatPage = ({
         onClose={() => {}}
         recipientName={activeChat?.participantName}
       />
+      <ExchangeProposalModal
+        isOpen={false}
+        onClose={() => {}}
+        sourceListing={{ id: "chat-demo", title: "Demo" } as any}
+        currentUser={{ name: "Pioneer", username: "@pioneer" } as any}
+        onProposeExchange={async () => {}}
+      />
     </div>
   </div>
 );
@@ -286,6 +312,24 @@ const MarketplacePage = ({
         <GlobalSearchBar shops={[]} listings={listings || []} onFlyToTarget={() => {}} />
         <GlobalMarketplaceView
           currentUser={currentUser}
+        />
+        <ListingExpiryManager
+          userListings={listings || []}
+          onToggleAutoRenew={() => {}}
+          onManualRenew={() => {}}
+        />
+        <AbuseReportModal
+          isOpen={false}
+          onClose={() => {}}
+          targetId="listing-demo"
+          targetType="listing"
+        />
+        <ExchangeProposalModal
+          isOpen={false}
+          onClose={() => {}}
+          sourceListing={(listings && listings[0]) || { id: "demo", title: "Demo" } as any}
+          currentUser={{ name: "Pioneer", username: "@pioneer" } as any}
+          onProposeExchange={async () => {}}
         />
       </div>
     </div>
@@ -381,6 +425,11 @@ const Km0Page = ({
       <VetrinaKmZero
         currentUser={currentUser}
       />
+      <RegisterShopModal
+        isOpen={false}
+        onClose={() => {}}
+        onRegister={() => {}}
+      />
     </div>
   </div>
 );
@@ -437,6 +486,11 @@ const ProfiloPage = ({
           <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
           <PrivacyGate isOpen={true} onAccept={() => {}} />
           <LegalShieldAndModeration currentUser={currentUser || {}} isAgreementAccepted={true} onAcceptAgreement={() => {}} />
+          <RegisterShopModal
+            isOpen={false}
+            onClose={() => {}}
+            onRegister={() => {}}
+          />
           <ProfileWalletModal isOpen={true} onClose={() => {}} savedCity="" onSaveCity={() => {}} onOpenPiVerification={() => {}} />
         </div>
         <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">

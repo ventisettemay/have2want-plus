@@ -1327,6 +1327,10 @@ function Have2WantPlusMain() {
               toast.success(`💬 Handshake chat avviato per: ${mId}`);
             }}
             onOpenSatelliteChannel={(channel) => setActiveSatelliteChannel(channel)}
+            onFlyToSatellite={(satId) => {
+              setFocusedSatelliteId(satId);
+              setFocusSatelliteTrigger((prev) => (prev || 0) + 1);
+            }}
           />
 
           <button

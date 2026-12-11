@@ -48,6 +48,13 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   PI_VALIDATION_KEY?: string;
   DB?: D1DatabaseLike;
   ASSETS?: { fetch: (req: Request) => Promise<Response> };
+  // Multi-nodo esterno (fallback automatico)
+  TURSO_DATABASE_URL?: string;
+  TURSO_AUTH_TOKEN?: string;
+  UPSTASH_REDIS_REST_URL?: string;
+  UPSTASH_REDIS_REST_TOKEN?: string;
+  CLOUDINARY_CLOUD_NAME?: string;
+  CLOUDINARY_UPLOAD_PRESET?: string;
 }
 
 // Rate limiting per Cloudflare Worker (usando Durable Objects o cache edge)
@@ -94,6 +101,73 @@ async function checkWorkerRateLimit(request: Request, env: WorkerEnv): Promise<{
     } catch {}
   }
   return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetAt: now + RATE_LIMIT_WINDOW_MS };
+}
+
+// ==================== CONNETTORI MULTI-NODO ESTERNO (ZERO DEPS) ====================
+function getTursoConfig(env: WorkerEnv): { url: string; token: string } | null {
+  const rawUrl = typeof env?.TURSO_DATABASE_URL === 'string' ? env.TURSO_DATABASE_URL.trim() : '';
+  const token = typeof env?.TURSO_AUTH_TOKEN === 'string' ? env.TURSO_AUTH_TOKEN.trim() : '';
+  if (!rawUrl) return null;
+  const url = rawUrl.replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
+  return { url, token };
+}
+
+async function tursoExecute(env: WorkerEnv, sql: string, args: any[] = []): Promise<any | null> {
+  const cfg = getTursoConfig(env);
+  if (!cfg) return null; // fallback automatico
+  try {
+    const res = await globalThis.fetch(cfg.url + '/v2/pipeline', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(cfg.token ? { Authorization: 'Bearer ' + cfg.token } : {}),
+      },
+      body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql, args } }, { type: 'close' }] }),
+    });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null; // fallback automatico
+  }
+}
+
+function getUpstashConfig(env: WorkerEnv): { url: string; token: string } | null {
+  const url = typeof env?.UPSTASH_REDIS_REST_URL === 'string' ? env.UPSTASH_REDIS_REST_URL.trim().replace(/\/$/, '') : '';
+  const token = typeof env?.UPSTASH_REDIS_REST_TOKEN === 'string' ? env.UPSTASH_REDIS_REST_TOKEN.trim() : '';
+  if (!url) return null;
+  return { url, token };
+}
+
+async function upstashCommand(env: WorkerEnv, ...command: any[]): Promise<any | null> {
+  const cfg = getUpstashConfig(env);
+  if (!cfg) return null; // fallback automatico
+  try {
+    const res = await globalThis.fetch(cfg.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(cfg.token ? { Authorization: 'Bearer ' + cfg.token } : {}),
+      },
+      body: JSON.stringify(command),
+    });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null; // fallback automatico
+  }
+}
+
+function getCloudinaryConfig(env: WorkerEnv): { cloudName: string; uploadPreset: string } | null {
+  const cloudName = typeof env?.CLOUDINARY_CLOUD_NAME === 'string' ? env.CLOUDINARY_CLOUD_NAME.trim() : '';
+  const uploadPreset = typeof env?.CLOUDINARY_UPLOAD_PRESET === 'string' ? env.CLOUDINARY_UPLOAD_PRESET.trim() : '';
+  if (!cloudName) return null;
+  return { cloudName, uploadPreset };
+}
+
+function cloudinaryUploadUrl(env: WorkerEnv): string | null {
+  const cfg = getCloudinaryConfig(env);
+  if (!cfg) return null; // fallback automatico
+  return 'https://api.cloudinary.com/v1_1/' + cfg.cloudName + '/image/upload';
 }
 
 export interface WorkerExecutionContext {
@@ -332,6 +406,9 @@ export async function handleWorkerRequest(
         firebaseCustomAuthConfigured: hasFirebaseServiceAccount(env),
         idempotencyScope: resolveIdempotencyScope(env),
         a2uHorizonSigningConfigured: a2uReadiness.ready,
+        tursoConfigured: Boolean(getTursoConfig(env)),
+        upstashConfigured: Boolean(getUpstashConfig(env)),
+        cloudinaryConfigured: Boolean(getCloudinaryConfig(env)),
       },
       200,
       NO_CACHE_HEADERS

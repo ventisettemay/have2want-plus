@@ -8,11 +8,11 @@ let yaml: any = null;
 let swaggerUi: any = null;
 try {
   // @ts-ignore
-  const yamlMod = await import('yamljs');
-  yaml = yamlMod.default || yamlMod;
+  const yamlMod = require('yamljs');
+  yaml = (yamlMod && (yamlMod.default || yamlMod)) || null;
   // @ts-ignore
-  const swaggerMod = await import('swagger-ui-express');
-  swaggerUi = swaggerMod.default || swaggerMod;
+  const swaggerMod = require('swagger-ui-express');
+  swaggerUi = (swaggerMod && (swaggerMod.default || swaggerMod)) || null;
 } catch {
   // optional deps not installed — /api/docs disabled
 }
