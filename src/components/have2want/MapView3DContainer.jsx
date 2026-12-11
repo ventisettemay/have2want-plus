@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Globo3D from './Globo3D';
+import OrbitalSatellitesHub from './OrbitalSatellitesHub';
 import Urbano3D from './Urbano3D';
 import VoiceNoteChat from './VoiceNoteChat';
 import PiNetworkHub from './PiNetworkHub';
@@ -264,6 +265,8 @@ export default function MapView3DContainer({
   activeSatelliteChannel = null,
   onActiveSatelliteChannelChange = null,
   userPosition = null,
+  focusedSatelliteId = null,
+  focusSatelliteTrigger = 0,
 }) {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -690,6 +693,8 @@ export default function MapView3DContainer({
             }}
             activeChannel={activeSatellite}
             userPosition={userPosition}
+            focusedSatelliteId={focusedSatelliteId}
+            focusSatelliteTrigger={focusSatelliteTrigger}
             onSelectChatUser={(user) => {
               setVoiceChatRecipient({
                 name: user.name,
@@ -1443,6 +1448,14 @@ export default function MapView3DContainer({
           onSuccess={handleWatchToUnlockSuccess}
         />
       )}
+      <OrbitalSatellitesHub
+        currentUser={currentProfile || { id: 'pioneer_001', trust_rating: 4.9 }}
+        country={selectedCountry}
+        onOpenChat={(mId) => {
+          toast.success(`💬 Handshake chat avviato per: ${mId}`);
+        }}
+        onOpenSatelliteChannel={(channel) => setActiveSatellite(channel)}
+      />
     </div>
   );
 }

@@ -571,6 +571,8 @@ const HomeGloboPage = ({
       activeSatelliteChannel={activeSatelliteChannel}
       onActiveSatelliteChannelChange={setActiveSatelliteChannel}
       userPosition={userPosition}
+      focusedSatelliteId={focusedSatelliteId}
+      focusSatelliteTrigger={focusSatelliteTrigger}
     />
   </div>
 );

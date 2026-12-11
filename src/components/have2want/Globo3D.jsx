@@ -97,6 +97,13 @@ export default function Globo3D({
   onSelectChatUserRef.current = onSelectChatUser;
   const activeChannelRef = useRef(activeChannel);
   activeChannelRef.current = activeChannel;
+
+  useEffect(() => {
+    const group = nationalMarkersGroupRef.current;
+    if (group) {
+      group.visible = !activeChannel;
+    }
+  }, [activeChannel]);
   const sponsoredBusinessesRef = useRef(sponsoredBusinesses);
   sponsoredBusinessesRef.current = sponsoredBusinesses;
   const activeChatUsersRef = useRef(activeChatUsers);
@@ -155,6 +162,14 @@ export default function Globo3D({
       }
     };
   }, [userPosition]);
+
+  // Nascondi PIN quando un satellite è attivo (tap satellite = fly-to, nasconde PIN)
+  useEffect(() => {
+    const group = nationalMarkersGroupRef.current;
+    if (group) {
+      group.visible = !activeChannel;
+    }
+  }, [activeChannel]);
 
   // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
   const [isMacroZoom, setIsMacroZoom] = useState(true);

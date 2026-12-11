@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
@@ -426,6 +427,40 @@ function Have2WantPlusMain() {
   const pauseTimeoutRef = useRef(null);
   const isPausedAtEdgeRef = useRef(false);
 
+  // --- Swipe Touch T-Rovesciata State & Refs ---
+  const TOTAL_PAGES = PAGE_ORDER.length; // 11
+
+  const wrapIndex = (index) => ((index % TOTAL_PAGES) + TOTAL_PAGES) % TOTAL_PAGES;
+
+  const scrollContainerRef = useRef(null);
+  const touchStartXRef = useRef(null);
+  const touchLastXRef = useRef(null);
+  const currentPageIndexRef = useRef(currentPageIndex);
+  const isProgrammaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef(null);
+  const pageElementsRef = useRef([]);
+
+  // Touch swipe state (funziona su tutte le pagine)
+  const [touchStart, setTouchStart] = useState(null);
+  const [isSwiping, setIsSwiping] = useState(false);
+  const swipeThreshold = 200;
+  const verticalSwipeThreshold = 200;
+  const swipeCooldown = 800;
+  const lastSwipeTimeRef = useRef(0);
+
+  // Auto-rotation state
+  const [isAutoRotating, setIsAutoRotating] = useState(false);
+  const autoRotateTimerRef = useRef(null);
+  const AUTO_ROTATE_INTERVAL = 6000;
+
+  // Auto-hide controls state
+  const [showControls, setShowControls] = useState(true);
+  const controlHideTimerRef = useRef(null);
+
+  // Satellite handling
+  const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
+  const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
+
   useEffect(() => {
     if (!isAutoScrollActive || isBarHovered) return;
 
@@ -614,18 +649,6 @@ function Have2WantPlusMain() {
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     );
   }, []);
-
-  const handleSelectCountry = (country) => {
-    setSelectedCountry(country);
-    setCountrySelectCount((prev) => prev + 1);
-    if (viewMode !== 'GLOBO') setViewMode('GLOBO');
-    if (country) {
-      toast.success(`${country.flag} Destinazione selezionata: ${country.name}`);
-    } else {
-      setResetWorldCount((prev) => prev + 1);
-      toast.info('🌍 Vista globale: Tutto il Mondo');
-    }
-  };
 
   const listingsCountsByCountry = useMemo(() => {
     const counts = {};
@@ -1653,10 +1676,10 @@ function Have2WantPlusMain() {
             setShowTutorModal={setShowTutorModal}
             activeSatelliteChannel={activeSatelliteChannel}
             setActiveSatelliteChannel={setActiveSatelliteChannel}
-            focusedSatelliteId={null}
-            setFocusedSatelliteId={() => {}}
-            focusSatelliteTrigger={0}
-            setFocusSatelliteTrigger={() => {}}
+            focusedSatelliteId={focusedSatelliteId}
+            setFocusedSatelliteId={setFocusedSatelliteId}
+            focusSatelliteTrigger={focusSatelliteTrigger}
+            setFocusSatelliteTrigger={setFocusSatelliteTrigger}
             setShowCreateModal={setShowCreateModal}
             globeAction={null}
             sponsoredBusinesses={null}
