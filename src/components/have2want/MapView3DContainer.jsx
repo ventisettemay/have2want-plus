@@ -543,10 +543,16 @@ export default function MapView3DContainer({
         return Math.hypot(dLat, dLng) <= 35;
       });
     } else if (activeSatellite === 'CHAT') {
-      // Canale Chat Esclusivo: i marker standard lasciano spazio agli utenti Pioneer attivi 👨 / 👩
-      result = [];
+      // Canale Chat Esclusivo: i marker standard lasciano spazio agli utenti Pioneer attivi
+      // (i PIN utenti sono renderizzati separatamente da Globo3D, non svuotare i PIN marketplace)
     } else if (activeSatellite === 'BUSINESS_ADS') {
       // Canale Commercianti Esclusivo: i marker standard lasciano spazio agli esercizi e convenzioni Pi
+      // (i PIN commerciali sono renderizzati separatamente, non svuotare i PIN marketplace)
+    } else if (activeSatellite === 'EXTERNAL') {
+      // Marketplace Esterni: solo link esterni, nessun PIN sul globo
+      result = [];
+    } else if (activeSatellite === 'ACTIONFLOW') {
+      // ActionFlow Hub: solo link campagne/airdrop, nessun PIN sul globo
       result = [];
     }
 
