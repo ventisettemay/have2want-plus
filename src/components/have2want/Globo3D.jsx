@@ -85,8 +85,12 @@ export default function Globo3D({
   activeChannel = null,
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
+  userPosition = null,
 }) {
   const containerRef = useRef(null);
+  const globeGroupRef = useRef(null);
+  const userMarkerRef = useRef(null);
+  const nationalMarkersGroupRef = useRef(null);
   const onSelectSponsorRef = useRef(onSelectSponsor);
   onSelectSponsorRef.current = onSelectSponsor;
   const onSelectChatUserRef = useRef(onSelectChatUser);
@@ -112,6 +116,53 @@ export default function Globo3D({
       flyToSatelliteRef.current(focusedSatelliteId, false);
     }
   }, [focusedSatelliteId, focusSatelliteTrigger]);
+
+  // Segnalatore posizione GPS utente sul globo
+  useEffect(() => {
+    const group = globeGroupRef.current;
+    if (!group || !userPosition || !userPosition.lat || !userPosition.lng) return;
+    // Rimuovi marker precedente
+    if (userMarkerRef.current) {
+      group.remove(userMarkerRef.current);
+      userMarkerRef.current = null;
+    }
+    // Crea marker luminoso (punto blu pulsante)
+    const markerGeo = new THREE.SphereGeometry(0.012, 16, 16);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.9 });
+    const marker = new THREE.Mesh(markerGeo, markerMat);
+    // Posizione sul globo (radius ~1.0)
+    const R = 1.0;
+    const lat = (userPosition.lat * Math.PI) / 180;
+    const lng = (userPosition.lng * Math.PI) / 180;
+    marker.position.set(
+      R * Math.cos(lat) * Math.cos(lng),
+      R * Math.sin(lat),
+      R * Math.cos(lat) * Math.sin(lng)
+    );
+    // Alone pulsante
+    const haloGeo = new THREE.SphereGeometry(0.025, 16, 16);
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.3 });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.position.copy(marker.position);
+    const container = new THREE.Group();
+    container.add(marker, halo);
+    userMarkerRef.current = container;
+    group.add(container);
+    return () => {
+      if (userMarkerRef.current && group) {
+        group.remove(userMarkerRef.current);
+        userMarkerRef.current = null;
+      }
+    };
+  }, [userPosition]);
+
+  // Nascondi PIN quando un satellite è attivo (tap satellite = fly-to, nasconde PIN)
+  useEffect(() => {
+    const group = nationalMarkersGroupRef.current;
+    if (group) {
+      group.visible = !activeChannel;
+    }
+  }, [activeChannel]);
 
   // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
   const [isMacroZoom, setIsMacroZoom] = useState(true);
@@ -518,6 +569,7 @@ export default function Globo3D({
 
     // 7. GLOBO 3D INTERATTIVO CON INCLINAZIONE REALE ASSE TERRESTRE (23.44° astronomici)
     const globeGroup = new THREE.Group();
+    globeGroupRef.current = globeGroup;
     // Obliquità dell'eclittica: inclinazione esatta di 23.44° rispetto alla perpendicolare
     const EARTH_AXIAL_TILT = (23.44 * Math.PI) / 180;
     globeGroup.rotation.z = EARTH_AXIAL_TILT;
@@ -867,6 +919,7 @@ export default function Globo3D({
     // 11. GRUPPO PUNTI GEOGRAFICI & ANNUNCI (PRECISIONE MILLIMETRICA SUL GLOBO)
     // Punti fissati rigidamente alle coordinate reali: Spagna in Spagna, Cina in Cina, Italia in Italia.
     const nationalMarkersGroup = new THREE.Group();
+    nationalMarkersGroupRef.current = nationalMarkersGroup;
     globeGroup.add(nationalMarkersGroup);
 
     const clickableNodes = [];

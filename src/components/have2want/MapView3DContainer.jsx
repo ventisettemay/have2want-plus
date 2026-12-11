@@ -263,6 +263,7 @@ export default function MapView3DContainer({
   onOpenTutor,
   activeSatelliteChannel = null,
   onActiveSatelliteChannelChange = null,
+  userPosition = null,
 }) {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -682,6 +683,7 @@ export default function MapView3DContainer({
               toast.success(`🏪 Scheda Commerciante: ${biz.name}`);
             }}
             activeChannel={activeSatellite}
+            userPosition={userPosition}
             onSelectChatUser={(user) => {
               setVoiceChatRecipient({
                 name: user.name,

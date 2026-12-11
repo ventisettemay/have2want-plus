@@ -139,6 +139,7 @@ const PubblicitaPage = ({
   setSponsoredBusinesses?: any;
   sponsoredBusinesses?: any[];
   targetCoords?: any;
+  userPosition?: { lat: number; lng: number } | null;
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
@@ -481,6 +482,7 @@ const HomeGloboPage = ({
   handleResetToWorld,
   focusItalyCount,
   selectedCountry,
+  userPosition,
   setSelectedCountry,
   countrySelectCount,
   openPiHubCount,
@@ -516,6 +518,7 @@ const HomeGloboPage = ({
   handleResetToWorld: () => void;
   focusItalyCount: number;
   selectedCountry?: any;
+  userPosition?: { lat: number; lng: number } | null;
   setSelectedCountry: (c: any) => void;
   countrySelectCount: number;
   openPiHubCount: number;
@@ -567,6 +570,7 @@ const HomeGloboPage = ({
       onOpenTutor={() => setShowTutorModal(true)}
       activeSatelliteChannel={activeSatelliteChannel}
       onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+      userPosition={userPosition}
     />
   </div>
 );
@@ -578,6 +582,7 @@ const GeopoliticoLevel = ({
   onBack,
 }: {
   selectedCountry?: any;
+  userPosition?: { lat: number; lng: number } | null;
   setSelectedCountry: (c: any) => void;
   onBack: () => void;
 }) => (
@@ -598,6 +603,7 @@ const GeopoliticoLevel = ({
 /** Livello 2: MAPPA — Urbano 3D, edifici e rotte OSRM */
 const MappaLevel = ({
   targetCoords,
+  userPosition,
   selectedCountry,
   handleBuildingSelect,
   isFullscreenMap,
@@ -613,6 +619,7 @@ const MappaLevel = ({
   onLocationChange,
 }: {
   targetCoords?: any;
+  userPosition?: { lat: number; lng: number } | null;
   selectedCountry?: any;
   handleBuildingSelect: (l: any) => void;
   isFullscreenMap: boolean;
@@ -679,6 +686,7 @@ const MeteoLevel = ({
 }: {
   selectedCountry?: any;
   targetCoords?: any;
+  userPosition?: { lat: number; lng: number } | null;
   sponsoredBusinesses?: any[];
   onBack: () => void;
 }) => (
@@ -769,6 +777,7 @@ interface InvertedTPagesProps {
   creatorPromos?: any[];
   activeChat?: any;
   targetCoords?: any;
+  userPosition?: { lat: number; lng: number } | null;
   handleOpenVoiceChat?: () => void;
   setSelectedExternalPlace?: (p: any) => void;
   isFullscreenMap: boolean;

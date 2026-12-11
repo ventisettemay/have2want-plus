@@ -582,6 +582,7 @@ function Have2WantPlusMain() {
 
   // Selettore Territoriale / Nazione: impostato a null di default (Mondo intero pulito all'avvio)
   const [selectedCountry, setSelectedCountry] = useState(null);
+  const [userPosition, setUserPosition] = useState(null);
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [countrySelectCount, setCountrySelectCount] = useState(0);
 
@@ -592,7 +593,9 @@ function Have2WantPlusMain() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         try {
-          const country = findNearestCountry(pos.coords.latitude, pos.coords.longitude);
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserPosition(coords);
+          const country = findNearestCountry(coords.lat, coords.lng);
           if (country) {
             setSelectedCountry(country);
             setCountrySelectCount((prev) => prev + 1);
@@ -1658,6 +1661,7 @@ function Have2WantPlusMain() {
             creatorPromos={null}
             activeChat={null}
             targetCoords={null}
+            userPosition={userPosition}
             handleOpenVoiceChat={() => {}}
             setSelectedExternalPlace={() => {}}
             isFullscreenMap={false}
