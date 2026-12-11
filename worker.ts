@@ -1985,3 +1985,6 @@ export default {
     return handleWorkerRequest(request, env, ctx);
   },
 };
+
+// Durata predefinita annunci (giorni) - centralizzata
+export const DEFAULT_LISTING_EXPIRY_DAYS = 30;

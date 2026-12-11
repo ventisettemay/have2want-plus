@@ -17,6 +17,7 @@ import {
   Coins
 } from "lucide-react";
 import { HaveWantListing, ListingLifecycleRecord } from "@/types";
+import { DEFAULT_LISTING_EXPIRY_DAYS } from "@/lib/listingExpiryConfig";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
 
 interface ListingExpiryManagerProps {
@@ -68,7 +69,7 @@ export const ListingExpiryManager: React.FC<ListingExpiryManagerProps> = ({
       [id]: { ...prev[id], autoRenewEnabled: nextVal },
     }));
     onToggleAutoRenew(id, nextVal);
-    setToastMsg(nextVal ? "Rinnovo automatico ATTIVATO" : "Rinnovo automatico DISATTIVATO (l'annuncio scadrà dopo 30 giorni)");
+    setToastMsg(nextVal ? "Rinnovo automatico ATTIVATO" : `Rinnovo automatico DISATTIVATO (l'annuncio scadrà dopo ${DEFAULT_LISTING_EXPIRY_DAYS} giorni)`);
     setTimeout(() => setToastMsg(null), 3000);
   };
 
@@ -77,9 +78,9 @@ export const ListingExpiryManager: React.FC<ListingExpiryManagerProps> = ({
       ...prev,
       [id]: {
         ...prev[id],
-        daysRemaining: 30,
+        daysRemaining: DEFAULT_LISTING_EXPIRY_DAYS,
         status: "rinnovato",
-        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        expiresAt: new Date(Date.now() + DEFAULT_LISTING_EXPIRY_DAYS * 86400000).toISOString(),
         notificationSent5DaysBefore: false,
       },
     }));
