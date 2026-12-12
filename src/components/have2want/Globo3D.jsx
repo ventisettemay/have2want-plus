@@ -62,7 +62,7 @@ const ALL_COUNTRIES_DATA = (() => {
   return Array.from(map.values());
 })();
 
-export default function Globo3D({
+function Globo3D({
   listings = [],
   allListings = [],
   onSelectListing,
@@ -2359,6 +2359,10 @@ export function resolveGlobeCountryById(id) {
   }
   return { lat: country.lat, lng: country.lng, code: country.code, name: country.name };
 }
+
+const Globo3DForwardRef = React.forwardRef((props, ref) => Globo3D(props));
+Globo3DForwardRef.displayName = 'Globo3D';
+export default Globo3DForwardRef;
 
 export function resolveGlobeUrbanTarget({ activeZone, selectedCountryId, fallbackCoords } = {}) {
   if (fallbackCoords && typeof fallbackCoords.lat === 'number' && typeof fallbackCoords.lng === 'number') {

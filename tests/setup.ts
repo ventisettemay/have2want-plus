@@ -91,9 +91,14 @@ if (typeof global.document === 'undefined') {
     setAttribute: () => {},
     getAttribute: () => null,
     style: {},
+    getElementsByTagName: () => [],
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementsByClassName: () => [],
   };
 
   (global as any).document = {
+    location: { href: 'http://localhost:3000', origin: 'http://localhost:3000' },
     head: mockElement,
     body: mockElement,
     documentElement: mockElement,
@@ -113,5 +118,6 @@ if (typeof global.document === 'undefined') {
     querySelectorAll: () => [mockElement],
     getElementById: () => mockElement,
     createTextNode: (text: string) => ({ textContent: text }),
+    createComment: (text: string) => ({ textContent: text, nodeType: 8 }),
   };
 }

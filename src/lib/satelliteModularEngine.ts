@@ -494,13 +494,8 @@ export const SATELLITE_TO_CHANNEL: Record<string, string> = {
   EXTERNAL_MARKET_SAT: 'EXTERNAL',
   CREATOR_ADS_SAT: 'CREATOR_ADS',
   PUBLISH_STORE_SAT: 'PUBLISH_STORE',
-  STREET_360_SAT: 'STRADARIO',
   COMMUNITY_RESCUE_SAT: 'COMUNITA',
-  BUSINESS_ADS_SAT: 'BUSINESS_ADS',
-  RADAR_SAT: 'RADAR',
   RADAR: 'RADAR',
-  WEBCAM: 'WEBCAM',
-  METEO_ROUTE: 'METEO_ROUTE',
   MAP: 'MAP',
 };
 
@@ -517,13 +512,8 @@ export const SATELLITE_TO_COMPONENT: Record<string, string> = {
   EXTERNAL_MARKET_SAT: 'ExternalListings',
   CREATOR_ADS_SAT: 'BusinessSponsorModal',
   PUBLISH_STORE_SAT: 'MerchantDetailModal',
-  STREET_360_SAT: 'StreetView360Modal',
   COMMUNITY_RESCUE_SAT: 'WorldEmergencyModal',
-  BUSINESS_ADS_SAT: 'BusinessSponsorModal',
-  RADAR_SAT: 'OrbitalSatellitesHub',
   RADAR: 'OrbitalSatellitesHub',
-  WEBCAM: 'LiveWebcamsModal',
-  METEO_ROUTE: 'MeteoNavigazioneModal',
   MAP: 'MapView3DContainer',
 };
 

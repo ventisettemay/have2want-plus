@@ -26,5 +26,17 @@ export function getArrivalChannel(): ArrivalChannel {
   return 'tg1';
 }
 export function getSubId(): string { return getArrivalChannel(); }
-export function channelLabel(ch: string): string { return String(ch || '').toUpperCase(); }
+const CHANNEL_LABELS: Record<string, string> = {
+  tg1: 'Telegram 1',
+  tg2: 'Telegram 2',
+  wa1: 'WhatsApp 1',
+  wa2: 'WhatsApp 2',
+  wechat: 'WeChat',
+};
+
+export function channelLabel(ch: string): string {
+  const normalized = normalizeChannel(ch);
+  if (normalized) return CHANNEL_LABELS[normalized];
+  return String(ch || '').toUpperCase();
+}
 export function buildPiBrowserBridgeUrl(url: string): string { return url; }

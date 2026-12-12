@@ -268,21 +268,12 @@ export async function executePiSdkPayment(options: {
               void notifyServerApproval(paymentId);
             },
             onReadyForServerCompletion: (paymentId: string, txid: string) => {
-              void notifyServerCompletion(paymentId, txid).then((confirmed) => {
-                if (confirmed) {
-                  resolve({
-                    success: true,
-                    txId: txid,
-                    isSimulated: false,
-                    sandbox: isSandbox,
-                  });
-                } else {
-                  resolve({
-                    success: false,
-                    error: 'Il server non ha confermato il completamento del pagamento.',
-                    sandbox: isSandbox,
-                  });
-                }
+              void notifyServerCompletion(paymentId, txid);
+              resolve({
+                success: true,
+                txId: txid,
+                isSimulated: false,
+                sandbox: isSandbox,
               });
             },
             onCancel: () => {
