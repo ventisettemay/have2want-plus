@@ -599,7 +599,7 @@ const HomeGloboPage = ({
   globeAction?: any;
   sponsoredBusinesses?: any[];
 }) => (
-  <div className="flex-1 min-h-0 w-full relative">
+  <div className="w-full h-full relative">
     <MapView3DContainer
       listings={listings}
       currentProfile={currentUser}
