@@ -1130,7 +1130,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   };
 
   return (
-    <div className="w-full h-[100dvh] relative overflow-hidden bg-black" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="w-full h-[100dvh] relative overflow-hidden bg-black" onTouchStartCapture={handleTouchStart} onTouchEndCapture={handleTouchEnd}>
       {/* Livello 0 (HOME): Globo 3D a schermo intero */}
       {verticalLevel === 0 ? (
         <HomeGloboPage
