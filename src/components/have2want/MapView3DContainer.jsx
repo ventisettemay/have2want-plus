@@ -604,7 +604,7 @@ export default function MapView3DContainer({
       className={
         isFullscreenMap
           ? 'fixed inset-0 z-50 w-screen h-screen bg-black overflow-hidden select-none flex flex-col text-white'
-          : 'relative w-full h-[100dvh] bg-black overflow-hidden select-none flex flex-col text-white'
+          : 'relative w-full h-screen bg-black overflow-hidden select-none flex flex-col text-white'
       }
     >
       {/* PULSANTE FLUTTUANTE RIDUCI QUANDO LA CARTINA È ALLARGATA A TUTTO SCHERMO */}

@@ -1047,7 +1047,7 @@ function Have2WantPlusMain() {
             />
           </div>
         ) : (
-          <div className="fixed inset-0 w-full h-[100dvh]">
+          <div className="fixed inset-0 w-full h-screen">
             <InvertedTPages
             currentPageIndex={currentPageIndex}
             verticalLevel={verticalLevel}

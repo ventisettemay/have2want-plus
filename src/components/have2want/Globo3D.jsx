@@ -587,41 +587,12 @@ export default function Globo3D({
 
     // Sfera base con texture terrestre ad alta definizione
     const globoGeo = new THREE.SphereGeometry(raggioGlobo, 64, 64);
-    const makeFallbackTexture = (color) => {
-      const c = document.createElement('canvas');
-      c.width = 2; c.height = 2;
-      const ctx = c.getContext('2d');
-      if (ctx) { ctx.fillStyle = color; ctx.fillRect(0, 0, 2, 2); }
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    };
-
-    const earthTexture = makeFallbackTexture('#1e3a8a');
-    textureLoader.load('/textures/earth_atmos_2048.jpg', (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      earthTexture.image = tex.image;
-      earthTexture.needsUpdate = true;
-    }, undefined, () => { /* fallback procedurale gia' attivo */ });
-
-    const earthNight = makeFallbackTexture('#000010');
-    textureLoader.load('/textures/earth_night.jpg', (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      earthNight.image = tex.image;
-      earthNight.needsUpdate = true;
-    }, undefined, () => { /* fallback procedurale gia' attivo */ });
-
-    const earthNormal = makeFallbackTexture('#8080ff');
-    textureLoader.load('/textures/earth_normal_2048.jpg', (tex) => {
-      earthNormal.image = tex.image;
-      earthNormal.needsUpdate = true;
-    }, undefined, () => { /* fallback procedurale gia' attivo */ });
-
-    const earthSpecular = makeFallbackTexture('#000000');
-    textureLoader.load('/textures/earth_specular_2048.jpg', (tex) => {
-      earthSpecular.image = tex.image;
-      earthSpecular.needsUpdate = true;
-    }, undefined, () => { /* fallback procedurale gia' attivo */ });
+    const earthTexture = textureLoader.load('/textures/earth_atmos_2048.jpg');
+    earthTexture.colorSpace = THREE.SRGBColorSpace;
+    const earthNight = textureLoader.load('/textures/earth_night.jpg');
+    earthNight.colorSpace = THREE.SRGBColorSpace;
+    const earthNormal = textureLoader.load('/textures/earth_normal_2048.jpg');
+    const earthSpecular = textureLoader.load('/textures/earth_specular_2048.jpg');
 
     const sunNormalizedDir = sunLight.position.clone().normalize();
 
