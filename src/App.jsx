@@ -69,6 +69,7 @@ import {
   getLevelByIndex,
 } from '@/lib/invertedTNavigation';
 import { ThemeProvider } from '@/lib/ThemeContext';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 
 // Helper: valida coordinate geografiche reali (no Null Island, no fallback Roma)
 const geoOk = (c) => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lng) &&
@@ -615,14 +616,7 @@ function Have2WantPlusMain() {
   };
 
   // Selettore Territoriale / Nazione: impostato a null di default (Mondo intero pulito all'avvio)
-  const [selectedCountry, setSelectedCountry] = useState(() => {
-    try {
-      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('h2w_selected_country') : null;
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [selectedCountry, setSelectedCountry] = useState(null);
   const [userPosition, setUserPosition] = useState(null);
   const [savedCity, setSavedCity] = useState('');
   const onSaveCity = (city) => setSavedCity(city);
@@ -675,17 +669,6 @@ function Have2WantPlusMain() {
     if (viewMode !== 'GLOBO') setViewMode('GLOBO');
     setResetWorldCount((prev) => prev + 1);
     toast.info('🌍 Vista Macro Globale (Tutto il Mondo)');
-  };
-
-  const handleSelectCountry = (country) => {
-    setSelectedCountry(country || null);
-    setCountrySelectCount((prev) => prev + 1);
-    if (viewMode !== 'GLOBO') setViewMode('GLOBO');
-    try {
-      if (country) localStorage.setItem('h2w_selected_country', JSON.stringify(country));
-      else localStorage.removeItem('h2w_selected_country');
-    } catch {}
-    if (country && country.name) toast.success((country.flag ? country.flag + " " : "") + country.name);
   };
 
   // Centratura istantanea su Italia e le sue 20 Regioni ("🇮🇹 ITALIA")
@@ -773,42 +756,656 @@ function Have2WantPlusMain() {
       {/* =================================================================
           SEZIONE SUPERIORE: HEADER & BARRA AZIONI SCORREVOLE ORIZZONTALMENTE
           ================================================================= */}
-      <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-3 py-2 pointer-events-none">
-        <button
-          type="button"
-          onClick={() => {
-            setCurrentPageIndex(HOME_INDEX);
-            setVerticalLevel(0);
-            setViewMode('GLOBO');
-          }}
-          className="pointer-events-auto px-2.5 py-1.5 rounded-xl bg-black/40 backdrop-blur-sm border border-zinc-800/60 text-white text-xs font-black flex items-center gap-1.5"
-          title="HAVE2WANT PLUS - Torna al Globo 3D"
-        >
-          <Globe className="w-4 h-4 text-[#00ff66]" />
-          <span>HAVE2WANT</span>
-        </button>
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => setShowCountrySelector(true)}
-            className="px-2.5 py-1.5 rounded-xl bg-black/40 backdrop-blur-sm border border-zinc-800/60 text-white text-xs font-black flex items-center gap-1.5"
-            title="Seleziona Paese"
+      <header
+        id="main-app-header"
+        className="relative shrink-0 w-full z-30 flex flex-col gap-1 px-3 py-2 bg-black border-b border-zinc-900 shadow-none pointer-events-auto"
+      >
+        {/* RIGA 1: LOGO IDENTITY COMPATTO & AZIONI PRINCIPALI */}
+        <div className="flex items-center justify-between gap-2">
+          {/* Brand Wordmark & Tagline (Cliccabile per aprire la Home o tornare al Globo 3D) */}
+          <div 
+            onClick={() => {
+              if (viewMode !== 'BACHECA') {
+                setViewMode('BACHECA');
+                toast.info('🏠 Apertura Home & Bacheca Annunci');
+              } else {
+                setViewMode('GLOBO');
+                toast.info('🌍 Ritorno alla Vista Globo 3D');
+              }
+            }}
+            className="flex items-center gap-2 min-w-0 cursor-pointer group"
+            title="Clicca per aprire la Home & Bacheca Annunci (oppure tornare al Globo 3D)"
           >
-            <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>
-            <span>{selectedCountry ? selectedCountry.name.toUpperCase() : 'SCEGLI STATO'}</span>
-          </button>
-          <button
-            type="button"
-            id="btn-create-listing"
-            onClick={() => setShowCreateModal(true)}
-            className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66]/90 hover:bg-[#00ff66] text-black flex items-center gap-1.5"
-            title="Pubblica un nuovo annuncio"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Pubblica</span>
-          </button>
+            <div className="p-1.5 rounded-xl bg-zinc-900 group-hover:bg-zinc-800 flex items-center justify-center shrink-0 border border-zinc-800 transition-colors">
+              <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5]" />
+            </div>
+            <div className="flex flex-col leading-tight min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm font-black tracking-wider text-white group-hover:text-[#00ff66] transition-colors truncate">
+                  HAVE2WANT <span className="text-[#00ff66]">PLUS</span>
+                </span>
+                <span className="hidden xs:inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-zinc-900 text-[#00ff66] border border-zinc-800">
+                  BARATTO & PI
+                </span>
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-semibold text-zinc-300 hidden sm:inline truncate">
+                Mappa Solidale: <span className="text-white font-bold">Cosa Hai</span> <span className="text-[#00ff66] font-black">➔</span> <span className="text-white font-bold">Cosa Cerchi</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Azioni Primarie a Destra: Tutor, Dual Mode & + Pubblica */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* 🎓 TUTOR UFFICIALE DIRETTO & BEN VISIBILE */}
+            <button
+              id="btn-header-tutor"
+              onClick={() => setShowTutorModal(true)}
+              className="px-2.5 py-1.5 rounded-xl text-[11px] font-black tracking-wide flex items-center gap-1.5 cursor-pointer transition-colors bg-zinc-900 hover:bg-zinc-800 text-white hover:text-[#00ff66] border border-zinc-800 active:scale-95"
+              title="Apri il Tutor Ufficiale: Guida interattiva e spiegazione delle funzioni"
+            >
+              <GraduationCap className="w-4 h-4 text-[#00ff66]" />
+              <span className="hidden xs:inline">TUTOR</span>
+            </button>
+
+            {/* INTERRUTTORE DUAL MODE: Vista 3D vs Vista Classica */}
+            <button
+              id="btn-toggle-dual-mode"
+              onClick={() => {
+                const nextMode = !isClassicMode;
+                setIsClassicMode(nextMode);
+                toast.info(nextMode ? "👓 Modalità Classica Attiva: testi grandi e layout essenziale" : "🌐 Modalità 3D Immersiva Attiva");
+              }}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold tracking-wide flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isClassicMode
+                  ? 'bg-[#00ff66] text-black font-black'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
+              }`}
+              title={isClassicMode ? "Passa a Vista 3D Immersiva" : "Passa a Vista Classica (alta leggibilità)"}
+            >
+              <span>{isClassicMode ? '👓 Classica' : '🌐 3D'}</span>
+            </button>
+
+            {/* + Pubblica */}
+            <button
+              id="btn-create-listing"
+              onClick={() => setShowCreateModal(true)}
+              className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black flex items-center gap-1.5 cursor-pointer transition-colors active:scale-95 shadow-sm"
+              title="Pubblica un nuovo annuncio (What you have → What you want)"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>Pubblica</span>
+            </button>
+          </div>
         </div>
-      </div>
+
+        {/* RIGA 2: BARRA SCORREVOLE AUTOMATICAMENTE (ROTANTE / AUTO-PAN CON PAUSA AL TOCCO) */}
+        <div className="relative w-full flex items-center">
+          <div
+            id="unified-horizontal-scroll-bar"
+            ref={scrollBarRef}
+            onMouseEnter={() => setIsBarHovered(true)}
+            onMouseLeave={() => setIsBarHovered(false)}
+            onTouchStart={() => setIsBarHovered(true)}
+            onTouchEnd={() => setTimeout(() => setIsBarHovered(false), 2000)}
+            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pt-1 pb-0.5 border-t border-zinc-900 touch-pan-x w-full"
+          >
+            {/* 🌍 1. IN PRIMO PIANO: SELETTORE NAZIONE & MONDO (SUBITO VISIBILE A TUTTI) */}
+            <button
+              id="btn-open-country-selector"
+              onClick={() => setShowCountrySelector(true)}
+              className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shrink-0 border-2 shadow-sm ${
+                selectedCountry
+                  ? 'bg-emerald-950/90 text-emerald-300 border-[#00ff66]/70 shadow-[0_0_12px_rgba(0,255,102,0.25)]'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-700 hover:border-[#00ff66]'
+              }`}
+              title="Cambia Nazione / Territorio: seleziona qualsiasi paese del mondo a tendina"
+            >
+              <span className="text-base">{selectedCountry ? selectedCountry.flag : '🌍'}</span>
+              <span className="font-mono font-bold">
+                {selectedCountry ? selectedCountry.name.toUpperCase() : 'SCEGLI STATO'}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-[#00ff66]" />
+            </button>
+
+            <button
+              id="btn-nav-world"
+              onClick={handleResetToWorld}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                !selectedCountry
+                  ? 'bg-[#00ff66] text-black font-black'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white'
+              }`}
+              title="Vista Macro Globale: Reset telecamera con fly-to al Mondo intero"
+            >
+              <span>🌍</span>
+              <span>MONDO</span>
+            </button>
+
+            {/* TASTINO DI CONTROLLO ROTAZIONE CONTINUA */}
+            <button
+              id="btn-toggle-autoscroll"
+              onClick={() => {
+                const next = !isAutoScrollActive;
+                setIsAutoScrollActive(next);
+                toast.info(next ? "▶️ Scorrimento automatico attivo" : "⏸️ Scorrimento automatico in pausa");
+              }}
+              className={`px-2 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors shrink-0 ${
+                isAutoScrollActive ? 'bg-zinc-900 text-zinc-400 hover:text-white' : 'bg-amber-950/80 text-amber-300 border border-amber-500/40'
+              }`}
+              title={isAutoScrollActive ? "Metti in pausa lo scorrimento automatico della barra" : "Avvia lo scorrimento automatico"}
+            >
+              <span>{isAutoScrollActive ? '⏸️' : '▶️'}</span>
+              <span className="hidden xs:inline">{isAutoScrollActive ? 'Auto' : 'Fermo'}</span>
+            </button>
+
+            {/* Separatore */}
+            <div className="w-[1px] h-5 bg-zinc-800 shrink-0" />
+
+            {/* 🛰️ SERVIZI CHIAVE CON CONTORNO LED LUMINOSO (CUORE DELL'APP) */}
+            {/* 1. Km 0: Contorno LED Verde Smeraldo */}
+            <button
+              onClick={() => {
+                setActiveSatelliteChannel('KMZERO');
+                toast.info("🌿 Canale Km 0: Produttori Locali & Filiera Corta");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-emerald-950/60 border-2 border-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Filiera Corta, Produttori Locali e Agricoltura Km 0"
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] shadow-[0_0_8px_#10b981] animate-pulse shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-emerald-300">🌿 Km 0</span>
+                <span className="text-[9px] font-bold text-emerald-400/80 uppercase tracking-tighter">Produttori</span>
+              </div>
+            </button>
+
+            {/* 2. Meteo Live: Contorno LED Ciano Cielo */}
+            <button
+              onClick={() => {
+                setActiveSatelliteChannel('WEATHER');
+                toast.info("⛅ Canale Meteo Live: Clima e Previsioni in Tempo Reale");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-sky-950/60 border-2 border-[#38bdf8] shadow-[0_0_12px_rgba(56,189,248,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Meteo Live, nubi e radar precipitazioni in tempo reale"
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8] animate-pulse shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-sky-300">⛅ Meteo Live</span>
+                <span className="text-[9px] font-bold text-sky-400/80 uppercase tracking-tighter">Tempo Reale</span>
+              </div>
+            </button>
+
+            {/* 3. Marketplace Globale: Contorno LED Viola Neon */}
+            <button
+              onClick={() => {
+                setActiveSatelliteChannel('MONDO');
+                toast.info("🌐 Canale Marketplace Globale: Supermarket e Spedizioni");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-purple-950/60 border-2 border-[#a855f7] shadow-[0_0_12px_rgba(168,85,247,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Supermarket Globale, compravendite internazionali e spedizioni tracciate"
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-[#a855f7] shadow-[0_0_8px_#a855f7] animate-pulse shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-purple-300">🌐 Marketplace</span>
+                <span className="text-[9px] font-bold text-purple-400/80 uppercase tracking-tighter">Globale</span>
+              </div>
+            </button>
+
+            {/* 4. Lavoro P2P: Contorno LED Verde Neon Pi */}
+            <button
+              onClick={() => {
+                setActiveSatelliteChannel('P2P');
+                toast.info("💼 Canale Lavoro P2P: Bacheca Mestieri, Servizi e Scambi");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-emerald-950/60 border-2 border-[#00ff66] shadow-[0_0_12px_rgba(0,255,102,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Bacheca Lavoro P2P, Mestieri, Prestazioni e Scambi tra Privati"
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-[#00ff66] shadow-[0_0_8px_#00ff66] animate-pulse shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-[#00ff66]">💼 Lavoro P2P</span>
+                <span className="text-[9px] font-bold text-[#00ff66]/80 uppercase tracking-tighter">Bacheca & Servizi</span>
+              </div>
+            </button>
+
+            {/* 5. Car Sharing: Contorno LED Ciano / Verde Acqua */}
+            <button
+              id="btn-scroll-carpooling"
+              onClick={() => {
+                setShowCarpoolModal(true);
+                toast.info("🚗 Car Sharing: Viaggi e passaggi condivisi");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-cyan-950/60 border-2 border-[#06b6d4] shadow-[0_0_12px_rgba(6,182,212,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Car Sharing: Viaggi in auto condivisi tra privati per dividere i costi"
+            >
+              <Car className="w-4 h-4 text-[#06b6d4] shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-cyan-300">🚗 Car Sharing</span>
+                <span className="text-[9px] font-bold text-cyan-400/80 uppercase tracking-tighter">Passaggi Auto</span>
+              </div>
+            </button>
+
+            {/* 6. Negozi e Attività Locali: Contorno LED Ambra / Oro */}
+            <button
+              onClick={() => {
+                setShowTutorModal(true);
+                toast.info("🏪 Negozi, Artigiani & Attività Locali del Territorio");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-zinc-950 hover:bg-amber-950/60 border-2 border-[#f59e0b] shadow-[0_0_12px_rgba(245,158,11,0.45)] text-white flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Negozi, Commercianti, Artigianato e Imprese del Territorio"
+            >
+              <BookOpen className="w-4 h-4 text-[#f59e0b] shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-amber-300">🏪 Negozi Locali</span>
+                <span className="text-[9px] font-bold text-amber-400/80 uppercase tracking-tighter">Commercio & Attività</span>
+              </div>
+            </button>
+
+            {/* 7. Centro Inserzioni: Glow Pieno LED Verde Neon */}
+            <button
+              id="btn-scroll-centro-inserzioni"
+              onClick={() => {
+                handleOpenAdHub();
+                toast.info("⚡ Centro Inserzioni & Spazi Pubblicitari");
+              }}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-[#00ff66] hover:bg-[#00e65c] text-black border-2 border-[#00ff66] shadow-[0_0_16px_rgba(0,255,102,0.6)] flex items-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95"
+              title="Centro Inserzioni e Gestione Spazi Pubblicitari per Attività Commerciali"
+            >
+              <Zap className="w-4 h-4 fill-black text-black shrink-0" />
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[12px] font-black text-black">INSERZIONI</span>
+                <span className="text-[9px] font-extrabold text-black/80 uppercase tracking-tighter">Spazi & Negozi</span>
+              </div>
+            </button>
+
+            {/* Separatore */}
+            <div className="w-[1px] h-5 bg-zinc-800 shrink-0" />
+
+            {/* 🎓 TUTOR UFFICIALE (GUIDA & ASSISTENZA DIRETTA) */}
+            <button
+              onClick={() => setShowTutorModal(true)}
+              className="px-3 py-1.5 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-800 text-white hover:text-[#00ff66] flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 border border-zinc-800"
+              title="Apri il Tutor Ufficiale: Guida interattiva e spiegazione rapida"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-[#00ff66]" />
+              <span>TUTOR GUIDA</span>
+            </button>
+
+            {/* ⚙️ PANNELLO IMPOSTAZIONI COMPLETO */}
+            <button
+              id="btn-scroll-interruttori"
+              onClick={() => setShowInterruttoriModal(true)}
+              className="px-3 py-1.5 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 border border-zinc-800"
+              title="Pannello Impostazioni: Opzioni, privacy, tutor e configurazioni"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#00ff66]" />
+              <span>IMPOSTAZIONI</span>
+            </button>
+
+            {/* 🔒 INTERRUTTORE MODALITÀ DISCRETA */}
+            <button
+              id="btn-scroll-discreet-mode"
+              onClick={handleToggleDiscreetMode}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
+                isDiscreetMode
+                  ? 'bg-zinc-900 text-[#00ff66] border border-emerald-500/30'
+                  : 'bg-zinc-900 text-zinc-400 hover:text-white'
+              }`}
+              title={isDiscreetMode ? "Modalità Discreta attiva: centroide comunale (~2.5km)" : "Modalità Esatta"}
+            >
+              {isDiscreetMode ? (
+                <>
+                  <Lock className="w-3.5 h-3.5 text-[#00ff66]" />
+                  <span>DISCRETA ON</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5 text-zinc-400" />
+                  <span>ESATTA</span>
+                </>
+              )}
+            </button>
+
+          <button
+            id="btn-nav-bacheca"
+            onClick={() => {
+              if (viewMode === 'BACHECA') {
+                setViewMode('GLOBO');
+                toast.info('🌍 Vista Globo 3D Attiva');
+              } else {
+                setViewMode('BACHECA');
+                toast.info('🏠 Home & Bacheca Annunci Aperta');
+              }
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shrink-0 shadow-md ${
+              viewMode === 'BACHECA'
+                ? 'bg-white text-black ring-2 ring-[#00ff66]'
+                : 'bg-[#00ff66] hover:bg-[#00e65c] text-black font-black'
+            }`}
+            title="Apri la Home con tutti gli annunci, foto e categorie (o torna al Globo 3D)"
+          >
+            <LayoutGrid className="w-4 h-4 stroke-[2.5]" />
+            <span>{viewMode === 'BACHECA' ? '🌐 VISTA GLOBO 3D' : '🏠 HOME / TUTTI GLI ANNUNCI'}</span>
+          </button>
+
+          {/* 📦 PRODOTTI FISICI MONDO & WALLET USDT */}
+          <button
+            onClick={() => {
+              setActiveFilter('ESTERNI');
+              setViewMode('BACHECA');
+              toast.success('📦 Apertura Catalogo Prodotti Fisici & Wallet Crypto');
+            }}
+            className="px-3 py-1.5 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/40 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 shadow-sm"
+            title="Sfoglia prodotti fisici spediti a casa, ricevi USDT su wallet privato o converti in baratto"
+          >
+            <span>📦</span>
+            <span>PRODOTTI FISICI & WALLET</span>
+          </button>
+
+          {/* Separatore */}
+          <div className="w-[1px] h-6 bg-zinc-800 shrink-0" />
+
+          {/* MENU A TENDINA CATEGORIE + BARRA DI RICERCA GRANDE AD ALTO CONTRASTO */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* 1. SELETTORE A TENDINA VERTICALE DELLE CATEGORIE */}
+            <div className="relative">
+              <button
+                type="button"
+                id="btn-category-dropdown-trigger"
+                onClick={() => setShowCategoryDropdown((prev) => !prev)}
+                className={`h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                  selectedCategory !== 'ALL'
+                    ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-700'
+                }`}
+                title="Scegli una categoria dal menu a tendina"
+              >
+                <span>📂</span>
+                <span className="max-w-[130px] truncate">
+                  {selectedCategory === 'ALL'
+                    ? 'Tutte le Categorie'
+                    : REAL_CATEGORIES_MATRIX.find((c) => c.key === selectedCategory)?.label || selectedCategory}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+
+              {/* TENDINA VERTICALE A SCOMPARSA */}
+              {showCategoryDropdown && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowCategoryDropdown(false)}
+                  />
+                  <div className="absolute left-0 top-full mt-1.5 w-64 max-h-80 overflow-y-auto bg-zinc-950 border-2 border-emerald-500/50 rounded-2xl p-1.5 z-50 shadow-2xl space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory('ALL');
+                        setShowCategoryDropdown(false);
+                        toast.info('Mostro tutte le categorie');
+                      }}
+                      className={`w-full px-3 py-2 rounded-xl text-xs font-bold text-left flex items-center gap-2 cursor-pointer transition-colors ${
+                        selectedCategory === 'ALL'
+                          ? 'bg-[#00ff66] text-black'
+                          : 'text-zinc-200 hover:bg-zinc-900'
+                      }`}
+                    >
+                      <span>🌍</span>
+                      <span>Tutte le Categorie</span>
+                    </button>
+                    {REAL_CATEGORIES_MATRIX.map((cat) => (
+                      <button
+                        key={cat.key}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategory(cat.key);
+                          setShowCategoryDropdown(false);
+                          toast.success(`Categoria: ${cat.label}`);
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl text-xs font-bold text-left flex items-center gap-2 cursor-pointer transition-colors ${
+                          selectedCategory === cat.key
+                            ? 'bg-[#00ff66] text-black'
+                            : 'text-zinc-200 hover:bg-zinc-900'
+                        }`}
+                      >
+                        <span className="text-sm">📌</span>
+                        <span className="truncate">{cat.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 2. BARRA DI RICERCA GRANDE, LUMINOSA E AD ALTO CONTRASTO */}
+            <div className="relative flex items-center min-w-[220px] sm:min-w-[280px]">
+              <Search className="w-4 h-4 text-[#00ff66] absolute left-3 pointer-events-none stroke-[2.5]" />
+              <input
+                type="text"
+                id="input-user-need-search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cosa cerchi? (es. libro, trapano, bici...)"
+                className="w-full h-9 pl-9 pr-8 rounded-xl text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-850 text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#00ff66] focus:bg-zinc-950 transition-all border-2 border-zinc-700 focus:border-[#00ff66] shadow-inner"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 w-5 h-5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white flex items-center justify-center text-xs cursor-pointer"
+                  title="Cancella testo"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Pulsante reset rapido se attivo */}
+            {(selectedCategory !== 'ALL' || searchQuery || activeFilter) && (
+              <button
+                type="button"
+                id="btn-reset-filter"
+                onClick={() => {
+                  setSelectedCategory('ALL');
+                  setSearchQuery('');
+                  setActiveFilter(null);
+                  toast.info('🌍 Ricerca azzerata: mostro tutto');
+                }}
+                className="h-9 px-2.5 rounded-xl text-xs font-bold text-zinc-300 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 cursor-pointer transition-colors shrink-0 flex items-center gap-1"
+                title="Azzera filtri e ricerca"
+              >
+                <span>✕</span>
+                <span className="hidden sm:inline">Pulisci</span>
+              </button>
+            )}
+          </div>
+
+          {/* Separatore */}
+          <div className="w-[1px] h-5 bg-zinc-800 shrink-0" />
+
+          {/* GRUPPO 3: PI NETWORK, NEGOZI & NOTE VOCALI */}
+          <button
+            id="btn-pi-hub"
+            onClick={handleOpenPiHub}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Integrazione Pi App Studio & SDK"
+          >
+            <span className="w-4 h-4 rounded-full bg-[#00ff66] text-black font-black flex items-center justify-center text-[10px]">π</span>
+            <span>Pi Studio Hub</span>
+          </button>
+
+          <button
+            onClick={handleOpenAdModal}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Pubblicizza la tua attività sulla mappa 3D"
+          >
+            <Store className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>Negozi Pi</span>
+          </button>
+
+          <button
+            onClick={handleOpenVoiceChat}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Invia Note Vocali a negozianti e utenti"
+          >
+            <Mic className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>Note Vocali</span>
+          </button>
+
+          {/* Separatore */}
+          <div className="w-[1px] h-5 bg-zinc-800 shrink-0" />
+
+          {/* GRUPPO 4: VICINANZA & STRUMENTI DI SICUREZZA */}
+          <div className="relative shrink-0">
+            <button
+              id="btn-toggle-proximity-menu"
+              onClick={() => setShowProximityMenu(!showProximityMenu)}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+              title="Preferenze di vicinanza"
+            >
+              <Compass className="w-3.5 h-3.5 text-[#00ff66]" />
+              <span>
+                {proximityPreference === 'NEAR_YOU' ? 'Vicinanza: Near You (≤25km)' : proximityPreference === 'COMMUNITY' ? 'Vicinanza: Community (≤80km)' : 'Vicinanza: Everywhere'}
+              </span>
+              <ChevronDown className="w-3 h-3 text-[#00ff66]" />
+            </button>
+
+            {showProximityMenu && (
+              <div
+                id="proximity-dropdown-menu"
+                className="absolute left-0 top-full mt-1.5 w-52 bg-[#0e0e11] border border-zinc-900 rounded-xl p-1.5 shadow-2xl z-50 flex flex-col gap-1 text-xs"
+              >
+                <div className="px-2 py-1 text-[10px] text-zinc-400 font-bold uppercase tracking-wider border-b border-zinc-800">
+                  Preferenze di Vicinanza
+                </div>
+                <button
+                  onClick={() => {
+                    setProximityPreference('NEAR_YOU');
+                    setShowProximityMenu(false);
+                    toast.info('📍 Vicinanza: Near You (entro 25 km)');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-left font-bold flex items-center justify-between cursor-pointer ${
+                    proximityPreference === 'NEAR_YOU' ? 'bg-[#00ff66] text-black font-black' : 'text-zinc-300 hover:bg-zinc-900'
+                  }`}
+                >
+                  <span>Near You</span>
+                  <span className="text-[10px] opacity-80">≤ 25 km</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setProximityPreference('COMMUNITY');
+                    setShowProximityMenu(false);
+                    toast.info('🏘️ Vicinanza: In Your Community (entro 80 km)');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-left font-bold flex items-center justify-between cursor-pointer ${
+                    proximityPreference === 'COMMUNITY' ? 'bg-[#00ff66] text-black font-black' : 'text-zinc-300 hover:bg-zinc-900'
+                  }`}
+                >
+                  <span>In Your Community</span>
+                  <span className="text-[10px] opacity-80">≤ 80 km</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setProximityPreference('EVERYWHERE');
+                    setShowProximityMenu(false);
+                    toast.info('🌍 Vicinanza: Everywhere (Globale)');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-left font-bold flex items-center justify-between cursor-pointer ${
+                    proximityPreference === 'EVERYWHERE' ? 'bg-[#00ff66] text-black font-black' : 'text-zinc-300 hover:bg-zinc-900'
+                  }`}
+                >
+                  <span>Everywhere</span>
+                  <span className="text-[10px] opacity-80">Mondo</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* GLI 8 SATELLITI OPERATIVI ORBITANTI HAVE2WANT */}
+          <OrbitalSatellitesHub
+            currentUser={pioneerUser}
+            country={selectedCountry}
+            onOpenChat={(mId) => {
+              toast.success(`💬 Handshake chat avviato per: ${mId}`);
+            }}
+            onOpenSatelliteChannel={(channel) => setActiveSatelliteChannel(channel)}
+            onFlyToSatellite={(satId) => {
+              setFocusedSatelliteId(satId);
+              setFocusSatelliteTrigger((prev) => (prev || 0) + 1);
+            }}
+          />
+
+          <button
+            id="btn-meeting-points"
+            onClick={() => setShowMeetingPoints(true)}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Punti d'Incontro Certificati (Sicurezza 3D)"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>Punti Sicuri</span>
+          </button>
+
+          <button
+            id="btn-ai-assistant"
+            onClick={() => setShowAIAssistant(true)}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Assistente AI Discreto (Simply Discreet)"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>AI Discreta</span>
+          </button>
+
+          <button
+            id="btn-guides"
+            onClick={() => setShowGuides(true)}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Guide Pratiche, Fai-da-Te e Riparazioni"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>Guide</span>
+          </button>
+
+          <button
+            id="btn-drive-export"
+            onClick={() => setShowDriveExport(true)}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            title="Salva o esporta ricevute e accordi (Backup)"
+          >
+            <CloudUpload className="w-3.5 h-3.5 text-[#00ff66]" />
+            <span>Backup Accordi</span>
+          </button>
+
+          <button
+            id="btn-legal-shield"
+            onClick={() => setShowLegalShield(true)}
+            className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-950/70 hover:bg-emerald-900/90 text-emerald-300 border border-emerald-500/40 hover:border-emerald-400 flex items-center gap-1.5 cursor-pointer transition-all shrink-0 shadow-sm"
+            title="Guida Introduttiva, Zero Fiat, Pi SDK, Privacy GDPR e Regolamento Comunità"
+          >
+            <Scale className="w-3.5 h-3.5 text-emerald-400" />
+            <span>📜 Regolamento & Privacy</span>
+          </button>
+
+          <button
+            id="btn-pi-verification"
+            onClick={() => setShowPiVerification(true)}
+            className="px-3 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 text-amber-300 border border-amber-500/40 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer transition-all shrink-0 shadow-sm"
+            title="Verifica Stato Connessione Pi Network & Portale Sviluppatori"
+          >
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <span>⚡ Stato Pi</span>
+          </button>
+
+          {/* SIGILLO DI PATERNITÀ & CREDITI ESCLUSIVI DELL'IDEATORE */}
+          <button
+            id="btn-authorship-seal-owner"
+            onClick={() => setShowAuthorshipModal(true)}
+            className="px-2.5 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-amber-500/25 to-yellow-500/15 hover:from-amber-500/35 hover:to-yellow-500/25 text-amber-300 border border-amber-500/50 hover:border-amber-400 flex items-center gap-1.5 cursor-pointer transition-all shrink-0 shadow-md shadow-amber-500/10 active:scale-95"
+            title="Certificato Ufficiale di Paternità & Ideatore: brandoriginalword@gmail.com (HAVE2WANT PLUS)"
+          >
+            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <span>© Paternità & Crediti</span>
+          </button>
+          </div>
+        </div>
+      </header>
 
 
       {/* =================================================================
@@ -966,7 +1563,7 @@ function Have2WantPlusMain() {
                     className="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-[#00ff66] border border-emerald-500/50 text-[11px] font-black flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
                     <span>📦</span>
-                    <span>Catalogo Fisico & Wallet Pi</span>
+                    <span>Catalogo Fisico & Wallet USDT</span>
                   </button>
                   {getMarketplaces(selectedCountry?.id || 'GLOBAL').slice(0, 6).map((mp) => {
                     const searchUrl = mp.url.replace('{query}', encodeURIComponent(searchQuery.trim()));
@@ -1047,8 +1644,7 @@ function Have2WantPlusMain() {
             />
           </div>
         ) : (
-          <div className="fixed inset-0 w-full h-screen">
-            <InvertedTPages
+          <InvertedTPages
             currentPageIndex={currentPageIndex}
             verticalLevel={verticalLevel}
             onPageChange={setCurrentPageIndex}
@@ -1107,7 +1703,6 @@ function Have2WantPlusMain() {
             setShowDriveExport={setShowDriveExport}
             setShowAuthorshipModal={setShowAuthorshipModal}
           />
-          </div>
         )}
       </main>
 
@@ -1368,6 +1963,7 @@ export default function App() {
       <AuthProvider>
         <div className="w-screen h-screen h-[100vh] w-[100vw] overflow-hidden bg-black text-white relative selection:bg-[#00ff66]/30 selection:text-[#00ff66] font-sans antialiased">
           <Have2WantPlusMain />
+          <FloatingMenu />
           <Toaster 
             position="top-right" 
             richColors 

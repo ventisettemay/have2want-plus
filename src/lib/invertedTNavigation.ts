@@ -13,10 +13,10 @@ export const TOTAL_PAGES = 11;
 export const TOTAL_LEVELS = 4;
 
 /** Soglia swipe orizzontale (px) */
-export const SWIPE_THRESHOLD_X = 48;
+export const SWIPE_THRESHOLD_X = 200;
 
 /** Soglia swipe verticale (px) */
-export const SWIPE_THRESHOLD_Y = 48;
+export const SWIPE_THRESHOLD_Y = 200;
 
 /** Cooldown tra swipe (ms) */
 export const SWIPE_COOLDOWN_MS = 400;

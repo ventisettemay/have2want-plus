@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Globo3D from './Globo3D';
+import OrbitalSatellitesHub from './OrbitalSatellitesHub';
 import Urbano3D from './Urbano3D';
 import VoiceNoteChat from './VoiceNoteChat';
 import PiNetworkHub from './PiNetworkHub';
@@ -107,7 +108,7 @@ export function resolveCountryData(countryData) {
         lat: byCode.lat,
         lng: byCode.lng,
         lang: byCode.language?.name || 'Lingua Locale',
-        currency: `${byCode.currency?.code || 'EUR'} (${byCode.currency?.symbol || 'π'})`,
+        currency: `${byCode.currency?.code || 'EUR'} (${byCode.currency?.symbol || '€'})`,
         language: byCode.language,
         currencyData: byCode.currency,
         timezone: byCode.timezone,
@@ -146,7 +147,7 @@ export function resolveCountryData(countryData) {
       lat: worldMatch.lat,
       lng: worldMatch.lng,
       lang: worldMatch.language?.name || 'Lingua Locale',
-      currency: `${worldMatch.currency?.code || 'EUR'} (${worldMatch.currency?.symbol || 'π'})`,
+      currency: `${worldMatch.currency?.code || 'EUR'} (${worldMatch.currency?.symbol || '€'})`,
       language: worldMatch.language,
       currencyData: worldMatch.currency,
       timezone: worldMatch.timezone,
@@ -172,9 +173,9 @@ export function resolveCountryData(countryData) {
       lat: regMatch.lat,
       lng: regMatch.lng,
       lang: 'Italiano',
-      currency: 'PI (π)',
+      currency: 'EUR (€)',
       language: { code: 'it-IT', name: 'Italiano' },
-      currencyData: { code: 'EUR', symbol: 'π', name: 'Euro', piRate: PI_REAL_PRICE_EUR },
+      currencyData: { code: 'EUR', symbol: '€', name: 'Euro', piRate: PI_REAL_PRICE_EUR },
       timezone: 'Europe/Rome',
     };
   }
@@ -197,9 +198,9 @@ export function resolveCountryData(countryData) {
       lat: countryMatch.lat,
       lng: countryMatch.lng,
       lang: countryMatch.lang || 'Lingua Locale',
-      currency: countryMatch.currency || 'PI (π)',
+      currency: countryMatch.currency || 'EUR (€)',
       language: { name: countryMatch.lang || 'Italiano' },
-      currencyData: { code: countryMatch.currency || 'EUR', symbol: 'π' },
+      currencyData: { code: countryMatch.currency || 'EUR', symbol: '€' },
       timezone: 'UTC',
     };
   }
@@ -604,7 +605,7 @@ export default function MapView3DContainer({
       className={
         isFullscreenMap
           ? 'fixed inset-0 z-50 w-screen h-screen bg-black overflow-hidden select-none flex flex-col text-white'
-          : 'relative w-full h-screen bg-black overflow-hidden select-none flex flex-col text-white'
+          : 'relative w-full h-full flex-1 min-h-0 bg-black overflow-hidden select-none flex flex-col text-white'
       }
     >
       {/* PULSANTE FLUTTUANTE RIDUCI QUANDO LA CARTINA È ALLARGATA A TUTTO SCHERMO */}
@@ -627,7 +628,7 @@ export default function MapView3DContainer({
       )}
 
       {/* 3D Scene Container: situato nell'area visibile sopra il footer (flex-1 min-h-0), così il globo è intero e mai coperto dai comandi */}
-      <div className="w-full h-full relative z-0 overflow-hidden">
+      <div className="w-full flex-1 relative z-0 overflow-hidden min-h-0">
         {/* Nessun banner invasivo sopra il globo */}
 
         {/* BARRA SUPERIORE IN ATLANTE POLITICO CON TASTO RITORNO E SCROLL REGIONI */}
@@ -874,12 +875,43 @@ export default function MapView3DContainer({
             }}
           />
         ) : (
-          <iframe
-            title="Mappa OpenStreetMap"
-            src="https://www.openstreetmap.org/export/embed.html?bbox=6,35,20,48&layer=mapnik"
-            className="w-full h-full border-0"
+          <Urbano3D
+            centroLat={targetCoords.lat}
+            centroLng={targetCoords.lng}
+            lat={targetCoords.lat}
+            lng={targetCoords.lng}
+            onBazarSelect={handleBuildingSelect}
+            countryName={selectedCountry?.name || 'Mondo'}
+            isFullscreen={isFullscreenMap}
+            onToggleFullscreen={handleToggleFullscreen}
+            placeData={selectedCountry ? {
+              name: selectedCountry.capital || selectedCountry.name,
+              displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+              countryName: selectedCountry.name,
+              countryCode: selectedCountry.code || 'GLOBO',
+              flag: selectedCountry.flag,
+              language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+              currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+              lat: selectedCountry.lat,
+              lng: selectedCountry.lng,
+              timezone: selectedCountry.timezone,
+            } : null}
+            onLocationChange={(place) => {
+              if (place) {
+                setTargetCoords({ lat: place.lat, lng: place.lng });
+              }
+            }}
+            filter={filter}
+            filteredListings={filteredListings}
+            onSelectListing={handleBuildingSelect}
+            selectedListing={selectedListing}
+            onBackToGlobe={() => setLodLevel('GLOBO')}
+            sponsoredBusinesses={sponsoredBusinesses}
+            onOpenVoiceChat={handleOpenVoiceChatForStore}
+            onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
           />
-        )}      </div>
+        )}
+      </div>
 
       {/* Badge del filtro o ricerca attiva se presente */}
       {(filter || searchQuery) && (
@@ -969,7 +1001,178 @@ export default function MapView3DContainer({
         </div>
       )}
 
+      {/* 5. FOOTER NON INVASIVO: Barra comandi ultra-compatta e richiudibile con un click */}
+      <footer
+        id="main-app-footer"
+        className="relative z-20 mt-auto bg-black border-t border-zinc-900 text-white flex flex-col pointer-events-auto shrink-0 transition-all duration-200"
+      >
+        {/* Barra di controllo visibilità / Toggle minimale */}
+        <div className="flex items-center justify-between px-3 py-1 bg-black text-[11px] text-zinc-400 border-b border-zinc-950 select-none">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#00ff66]" />
+            <span className="font-mono text-[10px] text-zinc-300">CONTROLLI NAVIGAZIONE 3D</span>
+          </div>
 
+          <button
+            onClick={() => setIsBottomBarCollapsed((prev) => !prev)}
+            className="flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-950 hover:bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-900 text-[10px] font-bold cursor-pointer transition-colors"
+            title={isBottomBarCollapsed ? "Mostra comandi estesi" : "Riduci comandi per massima visione del globo"}
+          >
+            <span>{isBottomBarCollapsed ? "Espandi" : "Riduci vista"}</span>
+            {isBottomBarCollapsed ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+        </div>
+
+        {/* Contenuto comandi: Visibile per esteso o in formato ultra-compatto a riga singola */}
+        {!isBottomBarCollapsed ? (
+          <div className="px-2.5 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-1.5">
+            {/* Riga 1: Selettore vista MONDO / 3D / GEO / URBANO */}
+            <div className="flex items-center bg-zinc-950 p-0.5 rounded-lg border border-zinc-800 gap-0.5">
+              <button
+                id="btn-footer-world-reset"
+                onClick={handleResetToWorld}
+                className="px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer bg-zinc-900 hover:bg-zinc-800 text-white"
+                title="Reset telecamera: Torna alla vista macro del Mondo intero"
+              >
+                <span>🌍</span>
+                <span>MONDO</span>
+              </button>
+
+              <button
+                id="btn-view-globo"
+                onClick={handleSelectGlobe3D}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer ${
+                  lodLevel === 'GLOBO' && globeSubMode === '3D'
+                    ? 'bg-[#00ff66] text-black'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                }`}
+                title="Globo 3D: Superficie fotografica terrestre reale"
+              >
+                <Globe2 className="w-3 h-3" />
+                <span>3D</span>
+              </button>
+
+              <button
+                id="btn-view-globo-geo"
+                onClick={handleSelectGlobeGeo}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer ${
+                  lodLevel === 'GLOBO' && globeSubMode === 'GEO'
+                    ? 'bg-[#00ff66] text-black'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                }`}
+                title="Globo Geopolitico: Confini internazionali, stati e territori"
+              >
+                <span>🗺️</span>
+                <span>GEO</span>
+              </button>
+
+              <button
+                id="btn-view-urbano-3d"
+                onClick={() => {
+                  setLodLevel('URBANO_3D');
+                  toast.info("Modalità Urbano 3D attiva: fotogrammetria volumetrica");
+                }}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer ${
+                  lodLevel === 'URBANO_3D'
+                    ? 'bg-[#00ff66] text-black'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                }`}
+                title="Urbano 3D: Mappa volumetrica delle città"
+              >
+                <Building2 className="w-3 h-3" />
+                <span>URBANO</span>
+              </button>
+
+              <button
+                id="btn-footer-toggle-fullscreen"
+                onClick={handleToggleFullscreen}
+                className={`px-2.5 py-1 rounded text-[11px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer border ${
+                  isFullscreenMap
+                    ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-700 hover:border-[#00ff66]'
+                }`}
+                title={isFullscreenMap ? "Riduci cartina alla vista standard" : "Allarga la cartina a tutto schermo (100% display)"}
+              >
+                {isFullscreenMap ? <Minimize2 className="w-3 h-3 text-black" /> : <Maximize2 className="w-3 h-3 text-[#00ff66]" />}
+                <span>{isFullscreenMap ? "RIDUCI" : "ALLARGA CARTINA"}</span>
+              </button>
+            </div>
+
+          </div>
+        ) : (
+          /* Mini bar compattata: una sola linea essenziale che lascia libero il 98% dello schermo */
+          <div className="px-3 py-1 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={handleResetToWorld}
+                className="px-2 py-0.5 rounded bg-zinc-950 hover:bg-zinc-900 text-white border border-zinc-800 text-[10px] font-black cursor-pointer"
+                title="Reset telecamera al Mondo intero"
+              >
+                🌍 MONDO
+              </button>
+              <button
+                onClick={handleSelectGlobe3D}
+                className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer border ${
+                  lodLevel === 'GLOBO' && globeSubMode === '3D'
+                    ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                    : 'bg-zinc-950 text-zinc-300 hover:text-white border-zinc-800'
+                }`}
+                title="Globo 3D Fotografico"
+              >
+                🌐 3D
+              </button>
+              <button
+                onClick={handleSelectGlobeGeo}
+                className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer border ${
+                  lodLevel === 'GLOBO' && globeSubMode === 'GEO'
+                    ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                    : 'bg-zinc-950 text-zinc-300 hover:text-white border-zinc-800'
+                }`}
+                title="Globo Geopolitico"
+              >
+                🗺️ GEO
+              </button>
+              <button
+                onClick={() => {
+                  setLodLevel('URBANO_3D');
+                  toast.info("Modalità Urbano 3D attiva: fotogrammetria volumetrica");
+                }}
+                className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer border ${
+                  lodLevel === 'URBANO_3D'
+                    ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                    : 'bg-zinc-950 text-zinc-300 hover:text-white border-zinc-800'
+                }`}
+                title="Urbano 3D"
+              >
+                🏙️ URBANO
+              </button>
+              <button
+                onClick={handleToggleFullscreen}
+                className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer border flex items-center gap-1 ${
+                  isFullscreenMap
+                    ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                    : 'bg-zinc-900 text-white hover:text-[#00ff66] border-zinc-700'
+                }`}
+                title={isFullscreenMap ? "Riduci cartina" : "Allarga cartina a tutto schermo"}
+              >
+                {isFullscreenMap ? <Minimize2 className="w-2.5 h-2.5" /> : <Maximize2 className="w-2.5 h-2.5 text-[#00ff66]" />}
+                <span>{isFullscreenMap ? "RIDUCI" : "ALLARGA"}</span>
+              </button>
+              {onOpenTutor && (
+                <button
+                  onClick={onOpenTutor}
+                  className="px-2 py-0.5 rounded bg-zinc-950 hover:bg-zinc-900 text-white hover:text-[#00ff66] border border-zinc-800 text-[10px] font-black cursor-pointer flex items-center gap-1"
+                  title="Apri Tutor"
+                >
+                  <GraduationCap className="w-3 h-3 text-[#00ff66]" />
+                  <span>TUTOR</span>
+                </button>
+              )}
+            </div>
+            <span className="hidden md:inline-block text-[10px] text-zinc-500 font-mono">VISTA A SCHERMO MASSIMO ATTIVA</span>
+          </div>
+        )}
+      </footer>
 
       {/* MODALI PI NETWORK HUB, INSERZIONISTI & CHAT VOCALE */}
       <PiNetworkHub
@@ -1245,6 +1448,14 @@ export default function MapView3DContainer({
           onSuccess={handleWatchToUnlockSuccess}
         />
       )}
+      <OrbitalSatellitesHub
+        currentUser={currentProfile || { id: 'pioneer_001', trust_rating: 4.9 }}
+        country={selectedCountry}
+        onOpenChat={(mId) => {
+          toast.success(`💬 Handshake chat avviato per: ${mId}`);
+        }}
+        onOpenSatelliteChannel={(channel) => setActiveSatellite(channel)}
+      />
     </div>
   );
 }

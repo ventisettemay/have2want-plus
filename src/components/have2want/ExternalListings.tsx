@@ -32,7 +32,7 @@ export function ExternalListings({
         </h4>
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] bg-emerald-950/70 text-[#00ff66] px-2 py-0.5 rounded border border-emerald-500/40 font-bold">
-            Solo Criptovalute (π · Zero Fiat/PayPal)
+            Solo Criptovalute (π / USDT · Zero Fiat/PayPal)
           </span>
           <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700">
             Esterno

@@ -45,7 +45,7 @@ import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES } from '@/data/countries';
 import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex, SWIPE_THRESHOLD_X, SWIPE_THRESHOLD_Y } from '@/lib/invertedTNavigation';
+import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
 import PageHeader from '@/components/ui/PageHeader';
 import CarouselIndicator from '@/components/ui/CarouselIndicator';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
@@ -93,7 +93,7 @@ const SoccorsoPage = ({
   sponsoredBusinesses?: any[];
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-rose-50 dark:bg-rose-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-rose-50 dark:bg-rose-950/20">
     <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <EmergencyBeacon userCity={selectedCountry?.name || 'Italia'} />
@@ -116,7 +116,7 @@ const VetrinaPinPage = ({
   sponsoredBusinesses?: any[];
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <PageHeader icon={MapPin} title="Vetrina PIN" subtitle="Visualizzazione Pubblicità & PIN Globo" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
@@ -149,7 +149,7 @@ const PubblicitaPage = ({
   userPosition?: { lat: number; lng: number } | null;
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-amber-50 dark:bg-amber-950/20">
     <PageHeader icon={Megaphone} title="Creatore Pubblicità" subtitle="Creazione spot, immagini, video con AI" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
@@ -205,7 +205,7 @@ const DefiancePage = ({
   sponsoredBusinesses?: any[];
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-black">
+  <div className="w-full h-full flex flex-col min-h-screen bg-black">
     <DefiancePulseHub
       isOpen={true}
       onClose={() => navigateToPage?.(HOME_INDEX)}
@@ -240,7 +240,7 @@ const ChatPage = ({
   sponsoredBusinesses?: any[];
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-green-50 dark:bg-green-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-green-50 dark:bg-green-950/20">
     <PageHeader icon={MessageSquare} title="Chat e Videochat" subtitle="Messaggistica privata, note vocali, videochiamate P2P" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <PiChatUnifiedHub
@@ -290,7 +290,7 @@ const MarketplacePage = ({
   setProximityPreference: (pref: string) => void;
   sponsoredBusinesses?: any[];
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-purple-50 dark:bg-purple-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-purple-50 dark:bg-purple-950/20">
     <PageHeader icon={ShoppingBag} title="Marketplace Interno" subtitle="Merce comune, baratto, lavoro, punti sicuri, filtro prossimità" color="purple" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
@@ -346,7 +346,7 @@ const SupplyComparePage = ({
   listings: any[];
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-slate-50 dark:bg-slate-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950/20">
     <PageHeader icon={Building2} title="Confronta e Risparmia" subtitle="Comparazione prezzi e offerte tra commercianti" color="indigo" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
@@ -369,7 +369,7 @@ const MarketEsterniPage = ({
   const [channel, setChannel] = React.useState('external');
   const countryCode = selectedCountry?.code || 'GLOBAL';
   return (
-    <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-orange-50 dark:bg-orange-950/20">
+    <div className="w-full h-full flex flex-col min-h-screen bg-orange-50 dark:bg-orange-950/20">
       <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
         <div className="max-w-5xl mx-auto">
           <PageHeader icon={ExternalLink} title="Market Esterni" subtitle="Partner, Gift Card, eSIM, Wallet" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
@@ -419,7 +419,7 @@ const Km0Page = ({
   handleToggleDiscreetMode: () => void;
   sponsoredBusinesses?: any[];
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-emerald-50 dark:bg-emerald-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <PageHeader icon={TreePine} title="Km 0" subtitle="Agricoltura, macelleria, ittico e produttori locali a filiera corta" color="emerald" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <VetrinaKmZero
@@ -440,7 +440,7 @@ const ActionFlowPage = ({
 }: {
   sponsoredBusinesses?: any[];
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-violet-50 dark:bg-violet-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-violet-50 dark:bg-violet-950/20">
     <PageHeader icon={Gamepad2} title="ActionFlow Hub" subtitle="Campagne ufficiali verificate" color="purple" />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto">
@@ -474,7 +474,7 @@ const ProfiloPage = ({
   sponsoredBusinesses?: any[];
   navigateToPage?: (index: number) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-emerald-50 dark:bg-emerald-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-emerald-50 dark:bg-emerald-950/20">
     <PageHeader icon={Wallet} title="Profilo e Wallet" subtitle="Pi Studio Hub, Impostazioni, Modalità Discreta" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-6">
@@ -596,7 +596,7 @@ const HomeGloboPage = ({
   globeAction?: any;
   sponsoredBusinesses?: any[];
 }) => (
-  <div className="w-full h-screen relative">
+  <div className="flex-1 min-h-0 w-full relative">
     <MapView3DContainer
       listings={listings}
       currentProfile={currentUser}
@@ -642,7 +642,7 @@ const GeopoliticoLevel = ({
   setSelectedCountry: (c: any) => void;
   onBack: () => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-zinc-950 dark:bg-zinc-900">
+  <div className="w-full h-full flex flex-col min-h-screen bg-zinc-950 dark:bg-zinc-900">
     <PageHeader icon={Globe} title="Geopolitico" subtitle="Confini politici e 195 paesi del mondo" color="indigo" onBack={onBack} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <CountrySelectorModal
@@ -690,13 +690,44 @@ const MappaLevel = ({
   goVerticalDown: () => void;
   onLocationChange?: (p?: any) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-cyan-50 dark:bg-cyan-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-cyan-50 dark:bg-cyan-950/20">
     <PageHeader icon={Map} title="Mappa 3D" subtitle="GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam" color="sky" onBack={goVerticalDown} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <iframe
-        title="Mappa OpenStreetMap"
-        src={`https://www.openstreetmap.org/export/embed.html?bbox=${(targetCoords?.lng ?? selectedCountry?.lng ?? 12.4922)-0.5},${(targetCoords?.lat ?? selectedCountry?.lat ?? 41.8902)-0.5},${(targetCoords?.lng ?? selectedCountry?.lng ?? 12.4922)+0.5},${(targetCoords?.lat ?? selectedCountry?.lat ?? 41.8902)+0.5}&layer=mapnik&marker=${targetCoords?.lat ?? selectedCountry?.lat ?? 41.8902},${targetCoords?.lng ?? selectedCountry?.lng ?? 12.4922}`}
-        className="w-full h-full border-0"
+      <Urbano3D
+        centroLat={targetCoords?.lat ?? selectedCountry?.lat}
+        centroLng={targetCoords?.lng ?? selectedCountry?.lng}
+        lat={targetCoords?.lat ?? selectedCountry?.lat}
+        lng={targetCoords?.lng ?? selectedCountry?.lng}
+        onBazarSelect={handleBuildingSelect}
+        countryName={selectedCountry?.name || 'Territorio'}
+        isFullscreen={isFullscreenMap}
+        onToggleFullscreen={handleToggleFullscreen}
+        placeData={selectedCountry ? {
+          name: selectedCountry.capital || selectedCountry.name,
+          displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
+          countryName: selectedCountry.name,
+          countryCode: selectedCountry.code || 'GLOBO',
+          flag: selectedCountry.flag,
+          language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
+          currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: '€' },
+          lat: selectedCountry.lat,
+          lng: selectedCountry.lng,
+          timezone: selectedCountry.timezone,
+        } : null}
+        onLocationChange={(place) => {
+          if (place && isValidCoord(place.lat, place.lng)) {
+            onLocationChange(place);
+          }
+        }}
+        filter={activeFilter}
+        filteredListings={listings}
+        onSelectListing={handleBuildingSelect}
+        selectedListing={null}
+        onBackToGlobe={() => { goVerticalDown(); }}
+        sponsoredBusinesses={sponsoredBusinesses}
+        onHandshake={() => {}}
+        onOpenVoiceChat={handleOpenVoiceChat}
+        onSelectExternalPlace={setSelectedExternalPlace as any}
       />
     </div>
   </div>
@@ -715,7 +746,7 @@ const MeteoLevel = ({
   sponsoredBusinesses?: any[];
   onBack: () => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-sky-50 dark:bg-sky-950/20">
+  <div className="w-full h-full flex flex-col min-h-screen bg-sky-50 dark:bg-sky-950/20">
     <PageHeader icon={CloudSun} title="Meteo Live" subtitle="Previsioni Open-Meteo, radar 3D, allerte mondiali" color="sky" onBack={onBack} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-4">
@@ -872,80 +903,11 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   setShowDriveExport,
   setShowAuthorshipModal,
 }) => {
-  React.useEffect(() => {
-    let startX = 0;
-    let startY = 0;
-    const onStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-    };
-    const onEnd = (e: TouchEvent) => {
-      if (e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - startX;
-      const dy = e.changedTouches[0].clientY - startY;
-      if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        const nextIdx = dx < 0 ? Math.min(10, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
-        if (nextIdx !== currentPageIndex && typeof onPageChange === 'function') onPageChange(nextIdx);
-      } else if (currentPageIndex === HOME_INDEX) {
-        const nextLvl = dy < 0 ? Math.min(3, verticalLevel + 1) : Math.max(0, verticalLevel - 1);
-        if (nextLvl !== verticalLevel && typeof onLevelChange === 'function') onLevelChange(nextLvl);
-      }
-    };
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchend', onEnd, { passive: true });
-    return () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchend', onEnd);
-    };
-  }, [currentPageIndex, verticalLevel, onPageChange, onLevelChange]);
-
   const page = getPageByIndex(currentPageIndex);
   const level = VERTICAL_LEVELS.find((l) => l.level === verticalLevel);
 
   // Determina se mostrare il livello verticale sopra la pagina corrente
   const showVerticalLevel = verticalLevel > 0;
-
-  const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches && e.touches[0];
-    if (!t) return;
-    touchStartRef.current = { x: t.clientX, y: t.clientY };
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    if (!start) return;
-    const t = e.changedTouches && e.changedTouches[0];
-    if (!t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
-
-    // Ignora tap/movimenti minimi per non interferire con tap su satelliti/card
-    if (absX < SWIPE_THRESHOLD_X && absY < SWIPE_THRESHOLD_Y) return;
-
-    // Swipe orizzontale: cambia pagina (0..10)
-    if (absX > absY && absX >= SWIPE_THRESHOLD_X) {
-      const nextIndex = dx < 0
-        ? Math.min(currentPageIndex + 1, 10)
-        : Math.max(currentPageIndex - 1, 0);
-      if (nextIndex !== currentPageIndex && onPageChange) onPageChange(nextIndex);
-      return;
-    }
-
-    // Swipe verticale: cambia livello (0..3) solo al centro (HOME_INDEX)
-    if (absY > absX && absY >= SWIPE_THRESHOLD_Y && currentPageIndex === HOME_INDEX) {
-      const nextLevel = dy < 0
-        ? Math.min(verticalLevel + 1, 3)
-        : Math.max(verticalLevel - 1, 0);
-      if (nextLevel !== verticalLevel && onLevelChange) onLevelChange(nextLevel);
-    }
-  };
 
   const handleVerticalBack = useCallback(() => {
     onLevelChange(verticalLevel - 1);
@@ -1128,7 +1090,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   };
 
   return (
-    <div className="w-full h-screen relative overflow-hidden bg-black" onTouchStartCapture={handleTouchStart} onTouchEndCapture={handleTouchEnd}>
+    <div className="w-full h-full relative overflow-hidden bg-black">
       {/* Livello 0 (HOME): Globo 3D a schermo intero */}
       {verticalLevel === 0 ? (
         <HomeGloboPage
