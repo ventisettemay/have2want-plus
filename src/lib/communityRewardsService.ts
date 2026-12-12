@@ -384,7 +384,7 @@ export function setAdStreamEnabledPreference(enabled: boolean): PioneerRewardsSt
 /**
  * Ricarica o scala il saldo Pi Esercente in modo sincrono e persistente
  */
-export function addMerchantPiCredit(amount: number, _description?: string): number {
+export function addMerchantPiCredit(amount: number): number {
   if (!Number.isFinite(amount) || amount <= 0) {
     return getPioneerRewardsState().merchantPiBalance;
   }

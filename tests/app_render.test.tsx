@@ -43,7 +43,7 @@ describe('App Render Integrity', () => {
     expect(Globo3D).toBeDefined();
     // forwardRef components are objects with $$typeof Symbol(react.forward_ref), not functions
     expect(Globo3D).toHaveProperty('$$typeof');
-    expect((Globo3D as any).$$typeof).toBe(Symbol.for('react.forward_ref'));
+    expect(Globo3D.$$typeof).toBe(Symbol.for('react.forward_ref'));
     // forwardRef components have a render function internally (not directly accessible as property)
     // but they are valid React components
     expect(Globo3D).toHaveProperty('displayName');

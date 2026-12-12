@@ -485,7 +485,7 @@ export default function Globo3D({
     // 2. TELECAMERA ORBITALE (Centratura elevata: il globo è sollevato verticalmente per liberare la parte inferiore)
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
     const isInitialPortrait = width < height;
-    const initialMobileRatio = isInitialPortrait ? Math.max(1.15, (height / width) * 0.6) : 1.0;
+    const initialMobileRatio = isInitialPortrait ? Math.max(1.6, (height / width) * 0.8) : 1.0;
     // Puntamento leggermente abbassato sul target (0, -8, 0) o sollevamento camera per mostrare il globo alto e chiaro
     const defaultCameraPos = new THREE.Vector3(20, 36, 155 * initialMobileRatio);
     const defaultCameraTarget = new THREE.Vector3(0, -6, 0);
@@ -1537,7 +1537,7 @@ export default function Globo3D({
 
     const handlePointerMove = (clientX, clientY) => {
       const moveDist = Math.hypot(clientX - pointerDownX, clientY - pointerDownY);
-      if (moveDist > 14) {
+      if (moveDist > 10) {
         isDragging = true;
       }
     };
@@ -1554,7 +1554,7 @@ export default function Globo3D({
 
       // FILTRO ANTI-TOCCHI ACCIDENTALI:
       // Tolleranza naturale per smartphone e dita: fino a 700ms e 14px di spostamento
-      if (isDragging || elapsed > 700 || moveDist > 14) return;
+      if (isDragging || elapsed > 700 || moveDist > 10) return;
 
       // Riconoscimento Double-Tap / Doppio tocco rapido per ingrandire
       const now = performance.now();
@@ -1601,8 +1601,12 @@ export default function Globo3D({
             toast.info(`🛰️ ${sat.name}`, {
               description: sat.description || `${sat.scientificModel || ''} • ${sat.satData?.role || ''}`,
             });
-            if (onOpenSatelliteRef.current) {
-              onOpenSatelliteRef.current(sat.id || sat.satelliteType);
+            if (nationalMarkersGroupRef.current) nationalMarkersGroupRef.current.visible = false;
+            const satId = sat.id || sat.satelliteType;
+            if (flyToSatelliteRef.current) {
+              flyToSatelliteRef.current(satId);
+            } else if (onOpenSatelliteRef.current) {
+              onOpenSatelliteRef.current(satId);
             }
             return;
           }
@@ -1979,7 +1983,7 @@ export default function Globo3D({
 
       // Aggiorna la vista globale proporzionale su orientamento o ridimensionamento
       const port = width < height;
-      const ratio = port ? Math.max(1.15, (height / width) * 0.6) : 1.0;
+      const ratio = port ? Math.max(1.6, (height / width) * 0.8) : 1.0;
       defaultCameraPos.set(20, 36, 155 * ratio);
       defaultCameraTarget.set(0, -6, 0);
     };
