@@ -604,7 +604,7 @@ export default function MapView3DContainer({
       className={
         isFullscreenMap
           ? 'fixed inset-0 z-50 w-screen h-screen bg-black overflow-hidden select-none flex flex-col text-white'
-          : 'relative w-full h-full flex-1 min-h-0 bg-black overflow-hidden select-none flex flex-col text-white'
+          : 'relative w-full h-[100dvh] bg-black overflow-hidden select-none flex flex-col text-white'
       }
     >
       {/* PULSANTE FLUTTUANTE RIDUCI QUANDO LA CARTINA È ALLARGATA A TUTTO SCHERMO */}
@@ -627,7 +627,7 @@ export default function MapView3DContainer({
       )}
 
       {/* 3D Scene Container: situato nell'area visibile sopra il footer (flex-1 min-h-0), così il globo è intero e mai coperto dai comandi */}
-      <div className="w-full flex-1 relative z-0 overflow-hidden min-h-0">
+      <div className="w-full h-full relative z-0 overflow-hidden">
         {/* Nessun banner invasivo sopra il globo */}
 
         {/* BARRA SUPERIORE IN ATLANTE POLITICO CON TASTO RITORNO E SCROLL REGIONI */}

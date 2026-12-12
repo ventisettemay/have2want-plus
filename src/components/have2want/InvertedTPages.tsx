@@ -596,7 +596,7 @@ const HomeGloboPage = ({
   globeAction?: any;
   sponsoredBusinesses?: any[];
 }) => (
-  <div className="flex-1 min-h-0 w-full relative">
+  <div className="w-full h-[100dvh] relative">
     <MapView3DContainer
       listings={listings}
       currentProfile={currentUser}
@@ -1130,7 +1130,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   };
 
   return (
-    <div className="w-full h-full relative overflow-hidden bg-black" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="w-full h-[100dvh] relative overflow-hidden bg-black" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       {/* Livello 0 (HOME): Globo 3D a schermo intero */}
       {verticalLevel === 0 ? (
         <HomeGloboPage
