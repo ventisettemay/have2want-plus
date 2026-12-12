@@ -615,6 +615,26 @@ function Have2WantPlusMain() {
   };
 
   // Selettore Territoriale / Nazione: impostato a null di default (Mondo intero pulito all'avvio)
+  const [showPins, setShowPins] = useState(true);
+  const rootTouchStartRef = useRef({ x: 0, y: 0 });
+  const handleRootTouchStart = (e) => {
+    if (e.touches && e.touches.length === 1) {
+      rootTouchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+  };
+  const handleRootTouchEnd = (e) => {
+    if (!e.changedTouches || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - rootTouchStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - rootTouchStartRef.current.y;
+    if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx < -48) setCurrentPageIndex((prev) => Math.min(10, prev + 1));
+      else if (dx > 48) setCurrentPageIndex((prev) => Math.max(0, prev - 1));
+    } else if (currentPageIndex === 5) {
+      if (dy < -48) setVerticalLevel((prev) => Math.min(3, prev + 1));
+      else if (dy > 48) setVerticalLevel((prev) => Math.max(0, prev - 1));
+    }
+  };
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [userPosition, setUserPosition] = useState(null);
   const [savedCity, setSavedCity] = useState('');
@@ -751,7 +771,7 @@ function Have2WantPlusMain() {
   );
 
   return (
-    <div className="w-full h-full max-h-screen relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
+    <div className="w-full h-full max-h-screen relative overflow-hidden bg-black text-white select-none flex flex-col font-sans" onTouchStart={handleRootTouchStart} onTouchEnd={handleRootTouchEnd}>
       {/* =================================================================
           SEZIONE SUPERIORE: HEADER & BARRA AZIONI SCORREVOLE ORIZZONTALMENTE
           ================================================================= */}
@@ -1052,6 +1072,8 @@ function Have2WantPlusMain() {
             focusItalyCount={focusItalyCount}
             selectedCountry={selectedCountry}
             setSelectedCountry={setSelectedCountry}
+            showPins={showPins}
+            setShowPins={setShowPins}
             countrySelectCount={countrySelectCount}
             openPiHubCount={openPiHubCount}
             openAdModalCount={openAdModalCount}

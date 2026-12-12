@@ -47,7 +47,6 @@ import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/wo
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
 import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
 import PageHeader from '@/components/ui/PageHeader';
-import CarouselIndicator from '@/components/ui/CarouselIndicator';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 import PrivacyGate from '@/components/PrivacyGate';
 import { LegalShieldAndModeration } from '@/components/LegalShieldAndModeration';
@@ -537,6 +536,8 @@ const HomeGloboPage = ({
   focusItalyCount,
   selectedCountry,
   userPosition,
+  showPins,
+  setShowPins,
   setSelectedCountry,
   countrySelectCount,
   openPiHubCount,
@@ -574,6 +575,8 @@ const HomeGloboPage = ({
   selectedCountry?: any;
   userPosition?: { lat: number; lng: number } | null;
   setSelectedCountry: (c: any) => void;
+  showPins?: boolean;
+  setShowPins?: (v: boolean) => void;
   countrySelectCount: number;
   openPiHubCount: number;
   openAdModalCount: number;
@@ -809,6 +812,8 @@ interface InvertedTPagesProps {
   focusItalyCount: number;
   selectedCountry?: any;
   setSelectedCountry?: (c: any) => void;
+  showPins?: boolean;
+  setShowPins?: (v: boolean) => void;
   countrySelectCount: number;
   openPiHubCount: number;
   openAdModalCount: number;
@@ -866,6 +871,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   focusItalyCount,
   selectedCountry,
   setSelectedCountry,
+  showPins,
+  setShowPins,
   countrySelectCount,
   openPiHubCount,
   openAdModalCount,
@@ -1136,6 +1143,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
           focusItalyCount={focusItalyCount}
           selectedCountry={selectedCountry}
           setSelectedCountry={setSelectedCountry}
+          showPins={showPins}
+          setShowPins={setShowPins}
           countrySelectCount={countrySelectCount}
           openPiHubCount={openPiHubCount}
           openAdModalCount={openAdModalCount}
@@ -1180,12 +1189,6 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
         </>
       )}
 
-      {/* Indicatore carosello */}
-      {verticalLevel > 0 && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30">
-          <CarouselIndicator total={11} current={currentPageIndex} onDotClick={onPageChange} />
-        </div>
-      )}
     </div>
   );
 };

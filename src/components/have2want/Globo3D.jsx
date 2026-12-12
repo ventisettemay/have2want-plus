@@ -83,6 +83,8 @@ export default function Globo3D({
   sponsoredBusinesses = SPONSORED_BUSINESSES,
   onSelectSponsor = null,
   activeChannel = null,
+  showPins = true,
+  onSatelliteTap = null,
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
   userPosition = null,
@@ -101,9 +103,9 @@ export default function Globo3D({
   useEffect(() => {
     const group = nationalMarkersGroupRef.current;
     if (group) {
-      group.visible = !activeChannel;
+      group.visible = Boolean(showPins) && !activeChannel;
     }
-  }, [activeChannel]);
+  }, [activeChannel, showPins]);
   const sponsoredBusinessesRef = useRef(sponsoredBusinesses);
   sponsoredBusinessesRef.current = sponsoredBusinesses;
   const activeChatUsersRef = useRef(activeChatUsers);
@@ -1601,6 +1603,7 @@ export default function Globo3D({
             toast.info(`🛰️ ${sat.name}`, {
               description: sat.description || `${sat.scientificModel || ''} • ${sat.satData?.role || ''}`,
             });
+            if (onSatelliteTap) onSatelliteTap();
             if (nationalMarkersGroupRef.current) nationalMarkersGroupRef.current.visible = false;
             const satId = sat.id || sat.satelliteType;
             if (flyToSatelliteRef.current) {

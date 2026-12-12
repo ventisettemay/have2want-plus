@@ -267,6 +267,8 @@ export default function MapView3DContainer({
   userPosition = null,
   focusedSatelliteId = null,
   focusSatelliteTrigger = 0,
+  showPins = true,
+  setShowPins = () => {},
 }) {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -692,6 +694,8 @@ export default function MapView3DContainer({
               toast.success(`🏪 Scheda Commerciante: ${biz.name}`);
             }}
             activeChannel={activeSatellite}
+            showPins={showPins}
+            onSatelliteTap={() => setShowPins && setShowPins(false)}
             userPosition={userPosition}
             focusedSatelliteId={focusedSatelliteId}
             focusSatelliteTrigger={focusSatelliteTrigger}
