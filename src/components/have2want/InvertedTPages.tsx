@@ -45,7 +45,7 @@ import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES } from '@/data/countries';
 import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
+import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex, SWIPE_THRESHOLD_X, SWIPE_THRESHOLD_Y } from '@/lib/invertedTNavigation';
 import PageHeader from '@/components/ui/PageHeader';
 import CarouselIndicator from '@/components/ui/CarouselIndicator';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
@@ -909,6 +909,46 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   // Determina se mostrare il livello verticale sopra la pagina corrente
   const showVerticalLevel = verticalLevel > 0;
 
+  const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    // Ignora tap/movimenti minimi per non interferire con tap su satelliti/card
+    if (absX < SWIPE_THRESHOLD_X && absY < SWIPE_THRESHOLD_Y) return;
+
+    // Swipe orizzontale: cambia pagina (0..10)
+    if (absX > absY && absX >= SWIPE_THRESHOLD_X) {
+      const nextIndex = dx < 0
+        ? Math.min(currentPageIndex + 1, 10)
+        : Math.max(currentPageIndex - 1, 0);
+      if (nextIndex !== currentPageIndex && onPageChange) onPageChange(nextIndex);
+      return;
+    }
+
+    // Swipe verticale: cambia livello (0..3) solo al centro (HOME_INDEX)
+    if (absY > absX && absY >= SWIPE_THRESHOLD_Y && currentPageIndex === HOME_INDEX) {
+      const nextLevel = dy < 0
+        ? Math.min(verticalLevel + 1, 3)
+        : Math.max(verticalLevel - 1, 0);
+      if (nextLevel !== verticalLevel && onLevelChange) onLevelChange(nextLevel);
+    }
+  };
+
   const handleVerticalBack = useCallback(() => {
     onLevelChange(verticalLevel - 1);
   }, [onLevelChange, verticalLevel]);
@@ -1090,7 +1130,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   };
 
   return (
-    <div className="w-full h-full relative overflow-hidden bg-black">
+    <div className="w-full h-full relative overflow-hidden bg-black" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       {/* Livello 0 (HOME): Globo 3D a schermo intero */}
       {verticalLevel === 0 ? (
         <HomeGloboPage
