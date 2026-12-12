@@ -874,43 +874,12 @@ export default function MapView3DContainer({
             }}
           />
         ) : (
-          <Urbano3D
-            centroLat={targetCoords.lat}
-            centroLng={targetCoords.lng}
-            lat={targetCoords.lat}
-            lng={targetCoords.lng}
-            onBazarSelect={handleBuildingSelect}
-            countryName={selectedCountry?.name || 'Mondo'}
-            isFullscreen={isFullscreenMap}
-            onToggleFullscreen={handleToggleFullscreen}
-            placeData={selectedCountry ? {
-              name: selectedCountry.capital || selectedCountry.name,
-              displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
-              countryName: selectedCountry.name,
-              countryCode: selectedCountry.code || 'GLOBO',
-              flag: selectedCountry.flag,
-              language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
-              currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: 'π' },
-              lat: selectedCountry.lat,
-              lng: selectedCountry.lng,
-              timezone: selectedCountry.timezone,
-            } : null}
-            onLocationChange={(place) => {
-              if (place) {
-                setTargetCoords({ lat: place.lat, lng: place.lng });
-              }
-            }}
-            filter={filter}
-            filteredListings={filteredListings}
-            onSelectListing={handleBuildingSelect}
-            selectedListing={selectedListing}
-            onBackToGlobe={() => setLodLevel('GLOBO')}
-            sponsoredBusinesses={sponsoredBusinesses}
-            onOpenVoiceChat={handleOpenVoiceChatForStore}
-            onSelectExternalPlace={(place) => setSelectedExternalPlace(place)}
+          <iframe
+            title="Mappa OpenStreetMap"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=6,35,20,48&layer=mapnik"
+            className="w-full h-full border-0"
           />
-        )}
-      </div>
+        )}      </div>
 
       {/* Badge del filtro o ricerca attiva se presente */}
       {(filter || searchQuery) && (

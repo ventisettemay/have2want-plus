@@ -212,7 +212,7 @@ export function GlobalMarketplaceView({
           <button
             onClick={() => setShowWalletModal(true)}
             className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-850 border border-zinc-700 hover:border-amber-400 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95"
-            title="Imposta il tuo indirizzo wallet USDT per ricevere le commissioni degli ordini"
+            title="Imposta il tuo indirizzo wallet Pi per ricevere le commissioni degli ordini"
           >
             <Wallet className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="font-mono whitespace-nowrap">
@@ -614,7 +614,7 @@ export function GlobalMarketplaceView({
             <form onSubmit={handleSaveWalletConfig} className="space-y-4 text-xs">
               <div className="space-y-1.5">
                 <label className="font-bold text-zinc-200 block text-[11px]">
-                  Indirizzo Pubblico Wallet Ricezione (USDT / TRC20 o Polygon)
+                  Indirizzo Pubblico Wallet Ricezione (Pi Coin)
                 </label>
                 <input
                   type="text"

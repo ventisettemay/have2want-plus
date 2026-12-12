@@ -554,7 +554,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
     {
       key: 'ESTERNI' as SectionKey,
       title: '📦 PRODOTTI FISICI MONDO & WALLET',
-      subtitle: 'Catalogo prodotti reali con spedizione a casa & commissioni crypto USDT su wallet privato.',
+      subtitle: 'Catalogo prodotti reali con spedizione a casa & commissioni in Pi Coin.',
       count: GLOBAL_PHYSICAL_PRODUCTS.length,
       icon: Globe,
     },
@@ -1150,7 +1150,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 {filteredListings.map((item) => {
                   const isVendo = item.intent === "VENDO";
                   const isBaratto = item.intent === "BARATTO_SCAMBIO";

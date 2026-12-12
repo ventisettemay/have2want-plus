@@ -966,7 +966,7 @@ function Have2WantPlusMain() {
                     className="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-[#00ff66] border border-emerald-500/50 text-[11px] font-black flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
                     <span>📦</span>
-                    <span>Catalogo Fisico & Wallet USDT</span>
+                    <span>Catalogo Fisico & Wallet Pi</span>
                   </button>
                   {getMarketplaces(selectedCountry?.id || 'GLOBAL').slice(0, 6).map((mp) => {
                     const searchUrl = mp.url.replace('{query}', encodeURIComponent(searchQuery.trim()));
