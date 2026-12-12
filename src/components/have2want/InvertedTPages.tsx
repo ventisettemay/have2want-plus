@@ -872,6 +872,35 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   setShowDriveExport,
   setShowAuthorshipModal,
 }) => {
+  React.useEffect(() => {
+    let startX = 0;
+    let startY = 0;
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        const nextIdx = dx < 0 ? Math.min(10, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
+        if (nextIdx !== currentPageIndex && typeof onPageChange === 'function') onPageChange(nextIdx);
+      } else if (currentPageIndex === HOME_INDEX) {
+        const nextLvl = dy < 0 ? Math.min(3, verticalLevel + 1) : Math.max(0, verticalLevel - 1);
+        if (nextLvl !== verticalLevel && typeof onLevelChange === 'function') onLevelChange(nextLvl);
+      }
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [currentPageIndex, verticalLevel, onPageChange, onLevelChange]);
+
   const page = getPageByIndex(currentPageIndex);
   const level = VERTICAL_LEVELS.find((l) => l.level === verticalLevel);
 
