@@ -690,6 +690,17 @@ function Have2WantPlusMain() {
     toast.info('🌍 Vista Macro Globale (Tutto il Mondo)');
   };
 
+  const handleSelectCountry = (country) => {
+    setSelectedCountry(country || null);
+    setCountrySelectCount((prev) => prev + 1);
+    if (viewMode !== 'GLOBO') setViewMode('GLOBO');
+    try {
+      if (country) localStorage.setItem('h2w_selected_country', JSON.stringify(country));
+      else localStorage.removeItem('h2w_selected_country');
+    } catch {}
+    if (country && country.name) toast.success((country.flag ? country.flag + ' ' : '') + country.name);
+  };
+
   // Centratura istantanea su Italia e le sue 20 Regioni ("🇮🇹 ITALIA")
   const [focusItalyCount, setFocusItalyCount] = useState(0);
   const handleFocusItaly = () => {
@@ -1181,7 +1192,7 @@ function Have2WantPlusMain() {
       {/* PUNTI D'INCONTRO CERTIFICATI */}
       {showMeetingPoints && (
         <CertifiedMeetingPointsModal
-          city={selectedListing?.city || user?.city || "Territorio"}
+          city={user?.city || "Territorio"}
           onSelectMeetingPoint={(point) => {
             toast.success(`Punto Certificato selezionato: ${point.name} (${point.address})`);
             setShowMeetingPoints(false);
