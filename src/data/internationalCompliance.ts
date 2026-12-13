@@ -235,7 +235,9 @@ export const INTERNATIONAL_COMPLIANCE_COUNTRIES: CountryComplianceLaw[] = [
 
 // Helper per trovare il framework legale di una nazione o fallback
 export function getCountryCompliance(countryCode?: string): CountryComplianceLaw {
-  if (!countryCode) return INTERNATIONAL_COMPLIANCE_COUNTRIES[0]; // Default Italia
+  if (!countryCode) {
+    return INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === "GLOBAL") || INTERNATIONAL_COMPLIANCE_COUNTRIES[0];
+  }
   const upper = countryCode.toUpperCase();
   const match = INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === upper);
   if (match) return match;

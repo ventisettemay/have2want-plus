@@ -10,6 +10,8 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import SatelliteSystem3D from './SatelliteSystem3D';
+import { getDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
+import { isValidCoord } from '@/lib/worldAtlas';
 
 const CESIUM_BASE_URL = '/cesium/';
 
@@ -35,7 +37,7 @@ const PIN_COLORS = {
 /* ------------------------------------------------------------------ */
 /* Helper: costruisce il viewer Cesium con terreno e edifici 3D     */
 /* ------------------------------------------------------------------ */
-function createCesiumViewer(container) {
+function createCesiumViewer(container, hasIonToken) {
   const viewer = new Cesium.Viewer(container, {
     baseLayerPicker: false,
     homeButton: false,
@@ -48,11 +50,22 @@ function createCesiumViewer(container) {
     sceneMode: Cesium.SceneMode.SCENE3D,
     requestRenderMode: true,
     maximumRenderTimeChange: 0,
+    // Senza token Ion il viewer di default resta nero: usa OSM come base layer.
+    baseLayer: hasIonToken
+      ? undefined
+      : new Cesium.ImageryLayer(
+          new Cesium.OpenStreetMapImageryProvider({
+            url: 'https://tile.openstreetmap.org/',
+            credit: '© OpenStreetMap contributors',
+          })
+        ),
+    terrainProvider: hasIonToken ? undefined : new Cesium.EllipsoidTerrainProvider(),
   });
 
   // Attiva profondità e illuminazione per volumi realistici
   viewer.scene.globe.depthTestAgainstTerrain = true;
-  viewer.scene.globe.enableLighting = true;
+  viewer.scene.globe.enableLighting = hasIonToken;
+  viewer.scene.globe.baseColor = new Cesium.Color(0.02, 0.05, 0.1, 1);
   viewer.scene.screenSpaceCameraController.maximumZoomLevel = 20;
   viewer.scene.screenSpaceCameraController.minimumZoomLevel = 1.5;
   viewer.scene.screenSpaceCameraController.enableTilt = true;
@@ -70,25 +83,15 @@ function createCesiumViewer(container) {
 /* ------------------------------------------------------------------ */
 /* Helper: aggiunge edifici 3D fotorealistici / OSM                  */
 /* ------------------------------------------------------------------ */
-async function addBuildings3D(viewer) {
-  const ionToken = typeof import.meta !== 'undefined' && import.meta.env?.VITE_CESIUM_ION_TOKEN;
+async function addBuildings3D(viewer, hasIonToken) {
+  if (!hasIonToken) return; // il base layer OSM è già impostato in createCesiumViewer
 
-  if (ionToken) {
-    try {
-      // Photorealistic 3D Tiles da Cesium Ion (richiede token)
-      const osmBuildings = await Cesium.createOsmBuildingsAsync();
-      viewer.scene.primitives.add(osmBuildings);
-      return;
-    } catch (e) {
-      console.warn('Cesium OSM Buildings (Ion) non disponibile:', e.message);
-    }
-  }
-
-  // Senza token: fallback gratuito a OpenStreetMapImageryProvider (2D, nessun 404)
   try {
-    viewer.imageryLayers.addImageryProvider(new Cesium.OpenStreetMapImageryProvider());
+    // Photorealistic 3D Tiles da Cesium Ion (richiede token)
+    const osmBuildings = await Cesium.createOsmBuildingsAsync();
+    viewer.scene.primitives.add(osmBuildings);
   } catch (e) {
-    console.warn('OpenStreetMapImageryProvider fallback non disponibile:', e.message);
+    console.warn('Cesium OSM Buildings (Ion) non disponibile:', e.message);
   }
 }
 
@@ -96,8 +99,8 @@ async function addBuildings3D(viewer) {
 /* Componente principale                                               */
 /* ------------------------------------------------------------------ */
 export default function CesiumUrbanoView({
-  centerLat = 41.8902,
-  centerLng = 12.4922,
+  centerLat = null,
+  centerLng = null,
   annunci = [],
   sponsoredBusinesses = [],
   onSelectListing = () => {},
@@ -106,12 +109,26 @@ export default function CesiumUrbanoView({
   gpsPosition = null,
   voiceNavigation = false,
 }) {
+  const defaultTerritory = getDefaultTerritoryCoordinates();
+  const hasExplicitCenter = isValidCoord(centerLat, centerLng);
+  const hasDefaultCenter = isValidCoord(defaultTerritory.lat, defaultTerritory.lng);
+  const hasCenter = hasExplicitCenter || hasDefaultCenter;
+  const effectiveCenterLat = hasExplicitCenter ? centerLat : defaultTerritory.lat;
+  const effectiveCenterLng = hasExplicitCenter ? centerLng : defaultTerritory.lng;
+  // Senza un territorio valido non aprire il viewer a 500 m su (0,0): mostra il globo intero.
+  const cameraLat = hasCenter ? effectiveCenterLat : 20;
+  const cameraLng = hasCenter ? effectiveCenterLng : 0;
+  const cameraHeight = hasCenter ? 500 : 20000000;
+  const cameraPitch = hasCenter ? -55 : -90;
+  const ionToken = typeof import.meta !== 'undefined' && import.meta.env?.VITE_CESIUM_ION_TOKEN;
+  const hasIonToken = Boolean(ionToken);
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
   const entitiesRef = useRef(new Map());
   const routeEntityRef = useRef(null);
   const gpsEntityRef = useRef(null);
   const speechRef = useRef(null);
+  const viewerResizeObserverRef = useRef(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [cameraError, setCameraError] = useState(null);
 
@@ -121,28 +138,34 @@ export default function CesiumUrbanoView({
     if (viewerRef.current) return;
 
     try {
-      const viewer = createCesiumViewer(containerRef.current);
+      const viewer = createCesiumViewer(containerRef.current, hasIonToken);
       viewerRef.current = viewer;
 
       // Posiziona camera con pitch inclinato (~55°) e rotazione libera
       viewer.camera.setView({
-        destination: Cesium.Cartesian3.fromDegrees(centerLng, centerLat, 500),
+        destination: Cesium.Cartesian3.fromDegrees(cameraLng, cameraLat, cameraHeight),
         orientation: {
           heading: Cesium.Math.toRadians(15),
-          pitch: Cesium.Math.toRadians(-55),
+          pitch: Cesium.Math.toRadians(cameraPitch),
           roll: 0.0,
         },
       });
 
-      // Terreno 3D reale (World Terrain, API async cesium 1.147)
-      Cesium.createWorldTerrainAsync().then((terrainProvider) => {
-        viewer.terrainProvider = terrainProvider;
-      }).catch((err) => {
-        console.warn('World Terrain non disponibile:', err.message);
-      });
+      // Terreno 3D reale solo con token Ion; senza token resta l'ellissoide con OSM.
+      if (hasIonToken) {
+        Cesium.createWorldTerrainAsync().then((terrainProvider) => {
+          viewer.terrainProvider = terrainProvider;
+        }).catch((err) => {
+          console.warn('World Terrain non disponibile:', err.message);
+        });
+      }
 
-      // Edifici 3D (OSM Buildings con token, OpenStreetMapImageryProvider senza)
-      addBuildings3D(viewer);
+      // Edifici 3D (OSM Buildings con token, base layer OSM senza token)
+      addBuildings3D(viewer, hasIonToken);
+
+      const resizeObserver = new ResizeObserver(() => viewer.resize());
+      resizeObserver.observe(containerRef.current);
+      viewerResizeObserverRef.current = resizeObserver;
 
       setIsInitialized(true);
     } catch (err) {
@@ -151,6 +174,10 @@ export default function CesiumUrbanoView({
     }
 
     return () => {
+      if (viewerResizeObserverRef.current) {
+        viewerResizeObserverRef.current.disconnect();
+        viewerResizeObserverRef.current = null;
+      }
       if (viewerRef.current) {
         viewerRef.current.destroy();
         viewerRef.current = null;
@@ -162,15 +189,15 @@ export default function CesiumUrbanoView({
   useEffect(() => {
     if (!viewerRef.current || !isInitialized) return;
     viewerRef.current.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(centerLng, centerLat, 500),
+      destination: Cesium.Cartesian3.fromDegrees(cameraLng, cameraLat, cameraHeight),
       orientation: {
         heading: Cesium.Math.toRadians(15),
-        pitch: Cesium.Math.toRadians(-55),
+        pitch: Cesium.Math.toRadians(cameraPitch),
         roll: 0.0,
       },
       duration: 2.0,
     });
-  }, [centerLat, centerLng, isInitialized]);
+  }, [cameraLat, cameraLng, cameraHeight, cameraPitch, isInitialized]);
 
   // Renderizza annunci come pin sulla mappa 3D
   useEffect(() => {
@@ -259,8 +286,8 @@ export default function CesiumUrbanoView({
     });
 
     sponsoredBusinesses.forEach((biz, idx) => {
-      const bizLat = biz.lat || (centerLat + (idx === 0 ? 0.002 : -0.002) + (Math.sin(idx) * 0.001));
-      const bizLng = biz.lng || (centerLng + (idx === 0 ? 0.0025 : -0.0015) + (Math.cos(idx) * 0.001));
+      const bizLat = biz.lat || (effectiveCenterLat + (idx === 0 ? 0.002 : -0.002) + (Math.sin(idx) * 0.001));
+      const bizLng = biz.lng || (effectiveCenterLng + (idx === 0 ? 0.0025 : -0.0015) + (Math.cos(idx) * 0.001));
       const entityId = `biz_${biz.id || biz.name}`;
 
       if (existing.has(entityId)) return;
@@ -311,7 +338,7 @@ export default function CesiumUrbanoView({
 
       existing.set(entityId, entity);
     });
-  }, [sponsoredBusinesses, centerLat, centerLng, viewerRef.current, isInitialized]);
+  }, [sponsoredBusinesses, effectiveCenterLat, effectiveCenterLng, viewerRef.current, isInitialized]);
 
   // Renderizza rotta navigatore
   useEffect(() => {
@@ -350,7 +377,7 @@ export default function CesiumUrbanoView({
       const utterance = new SpeechSynthesisUtterance(
         `Percorso verso ${activeRoute.destinationName}: ${activeRoute.totalDistanceKm} chilometri, ${activeRoute.totalDurationMinutes} minuti stimati. ${activeRoute.steps?.[0]?.instruction || 'Procedi lungo il percorso'}.`
       );
-      utterance.lang = 'it-IT';
+      utterance.lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
       utterance.rate = 0.9;
       speechRef.current = utterance;
       window.speechSynthesis.speak(utterance);

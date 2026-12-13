@@ -48,8 +48,12 @@ export function computeFuzzyCoordinates(
   isPrivateAddress = true,
   seedString = ""
 ): { lat: number; lng: number; areaLabel: string; isFuzzy: boolean } {
-  const normalizedCity = (city || "asti").trim().toLowerCase();
-  const centroid = MUNICIPAL_CENTROIDS[normalizedCity] || MUNICIPAL_CENTROIDS["asti"];
+  const normalizedCity = (city || "").trim().toLowerCase();
+  const centroid = MUNICIPAL_CENTROIDS[normalizedCity] || {
+    lat: typeof exactLat === "number" ? exactLat : 0,
+    lng: typeof exactLng === "number" ? exactLng : 0,
+    areaLabel: city || "Territorio Globale",
+  };
 
   if (!isPrivateAddress && exactLat && exactLng) {
     return {
@@ -86,14 +90,14 @@ export function matchesTerritorialHierarchy(
   itemTerritory: { country?: string; region?: string; province?: string; city?: string },
   selectedHierarchy: { country: string; region: string; province: string; city: string }
 ): boolean {
-  const itemCountry = (itemTerritory.country || "Italia").trim().toLowerCase();
+  const itemCountry = (itemTerritory.country || "").trim().toLowerCase();
   const itemRegion = (itemTerritory.region || "").trim().toLowerCase();
   const itemProvince = (itemTerritory.province || "").trim().toLowerCase();
   const itemCity = (itemTerritory.city || "").trim().toLowerCase();
 
   // 1. Filtro Paese
   if (selectedHierarchy.country !== "ALL") {
-    if (itemCountry !== selectedHierarchy.country.trim().toLowerCase()) {
+    if (itemCountry && itemCountry !== selectedHierarchy.country.trim().toLowerCase()) {
       return false;
     }
   }

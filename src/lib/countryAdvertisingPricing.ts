@@ -157,10 +157,10 @@ export interface WeeklyPricingResult {
  * Calcola il prezzo settimanale (7 giorni) in base allo Stato e alle visualizzazioni registrate.
  */
 export function getWeeklyAdvertisingPrice(
-  countryCodeInput: string = 'IT',
+  countryCodeInput: string = 'GLOBAL',
   simulatedViews?: number
 ): WeeklyPricingResult {
-  const code = (countryCodeInput || 'IT').toUpperCase();
+  const code = (countryCodeInput || 'GLOBAL').toUpperCase();
   const tier = COUNTRY_PRICING_CATALOG[code] || COUNTRY_PRICING_CATALOG.GLOBAL;
 
   // Stima o rilevazione delle visualizzazioni settimanali dello Stato (default: traffico in crescita per test)
@@ -239,7 +239,7 @@ export function getCountryAdPricingByType(
   adType?: AdType,
   durationTier?: AdDurationTier | string
 ): { listPricePi: number; currentPricePi: number; durationDays: number; countryName: string; countryCode: string; trafficTierLabel: string; appliedCoefficient: number; supportedPaymentMethods: string[]; currentPriceUsdt: number } {
-  const code = (countryCode || 'IT').toUpperCase();
+  const code = (countryCode || 'GLOBAL').toUpperCase();
   const pricingTier = COUNTRY_PRICING_CATALOG[code] || COUNTRY_PRICING_CATALOG.GLOBAL;
 
   const days = DURATION_DAYS[String(durationTier ?? 'WEEKLY')] ?? 7;

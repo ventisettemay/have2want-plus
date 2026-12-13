@@ -28,6 +28,20 @@ interface WatchToUnlockModalProps {
 
 const MIN_VIEW_SECONDS = 15; // durata minima visione prima di certificare
 
+function resolveClientCountryCode(): string {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('h2w_selected_country') : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const code = parsed?.code || parsed?.id;
+      if (code) return String(code).toUpperCase();
+    }
+  } catch {}
+  const lang = typeof navigator !== 'undefined' ? navigator.language : '';
+  const region = lang.split('-')[1];
+  return region ? region.toUpperCase() : 'GLOBAL';
+}
+
 export const WatchToUnlockModal: React.FC<WatchToUnlockModalProps> = ({
   isOpen,
   onClose,
@@ -86,7 +100,7 @@ export const WatchToUnlockModal: React.FC<WatchToUnlockModalProps> = ({
     try {
       const abort = new AbortController();
       abortRef.current = abort;
-      const res = await fetch(resolveApiUrl('/api/feed/ads?countryCode=IT&limit=1'), {
+      const res = await fetch(resolveApiUrl(`/api/feed/ads?countryCode=${encodeURIComponent(resolveClientCountryCode())}&limit=1`), {
         headers: getAuthHeaders(),
         signal: abort.signal,
       });

@@ -8,13 +8,13 @@ export default function BusinessSponsorModal({
   isOpen = false,
   onClose = () => {},
   onAddSponsoredBusiness = () => {},
-  currentLocation = { lat: 41.8902, lng: 12.4922, city: 'Roma', region: 'Lazio', countryCode: 'IT' }
+  currentLocation = { lat: 0, lng: 0, city: '', region: '', countryCode: 'GLOBAL' }
 }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('artigianato');
-  const [countryCode, setCountryCode] = useState(currentLocation.countryCode || 'IT');
-  const [city, setCity] = useState(currentLocation.city || 'Roma');
-  const [region, setRegion] = useState(currentLocation.region || 'Lazio');
+  const [countryCode, setCountryCode] = useState(currentLocation.countryCode || 'GLOBAL');
+  const [city, setCity] = useState(currentLocation.city || '');
+  const [region, setRegion] = useState(currentLocation.region || '');
   const [description, setDescription] = useState('');
   const [promo, setPromo] = useState('');
   const [phone, setPhone] = useState('');

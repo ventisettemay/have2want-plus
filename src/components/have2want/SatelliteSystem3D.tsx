@@ -339,10 +339,7 @@ export default function SatelliteSystem3D({
                 <button
                   onClick={() => {
                     if (viewerRef.current) {
-                      viewerRef.current.camera.flyTo({
-                        destination: Cesium.Cartesian3.fromDegrees(12.4922, 41.8902, 2000000),
-                        duration: 2,
-                      });
+                      viewerRef.current.camera.flyHome(2);
                     }
                     setSelectedId(null);
                   }}

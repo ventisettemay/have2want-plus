@@ -16,18 +16,20 @@ import {
   formatLocalPrice,
   lookupLocationFromCoords,
   getLocalTimeString,
+  findCountryByNameOrCode,
   WORLD_COUNTRIES
 } from '@/lib/worldAtlas';
 import { getListingOriginBadge } from '@/lib/listingOrigin';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
 import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
+import { getDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 
 export default function Urbano3D({
-  centroLat = 41.8902,
-  centroLng = 12.4922,
+  centroLat = null,
+  centroLng = null,
   lat,
   lng,
-  countryName = 'Roma',
+  countryName = 'Mondo',
   placeData = null,
   onLocationChange,
   filter = 'ALL',
@@ -43,8 +45,9 @@ export default function Urbano3D({
   isFullscreen = false,
   onToggleFullscreen = null,
 }) {
-  const effectiveLat = typeof centroLat === 'number' && !isNaN(centroLat) ? centroLat : (typeof lat === 'number' ? lat : 41.8902);
-  const effectiveLng = typeof centroLng === 'number' && !isNaN(centroLng) ? centroLng : (typeof lng === 'number' ? lng : 12.4922);
+  const defaultTerritory = getDefaultTerritoryCoordinates();
+  const effectiveLat = typeof centroLat === 'number' && !isNaN(centroLat) ? centroLat : (typeof lat === 'number' ? lat : defaultTerritory.lat);
+  const effectiveLng = typeof centroLng === 'number' && !isNaN(centroLng) ? centroLng : (typeof lng === 'number' ? lng : defaultTerritory.lng);
 
   const [selectedSponsor, setSelectedSponsor] = useState(null);
   const [is3D, setIs3D] = useState(true); // Cesium è sempre 3D volumetrico
@@ -54,7 +57,7 @@ export default function Urbano3D({
   const [mapStyleMode, setMapStyleMode] = useState('vector3d');
   const [showBuildings3D, setShowBuildings3D] = useState(true);
   const [showTerrain3D, setShowTerrain3D] = useState(true);
-  const [selectedCity, setSelectedCity] = useState(countryName || 'Roma');
+  const [selectedCity, setSelectedCity] = useState(placeData?.name || countryName || 'Mondo');
   const [showWorldModal, setShowWorldModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showWeatherModal, setShowWeatherModal] = useState(false);
@@ -70,22 +73,25 @@ export default function Urbano3D({
   // Stato luogo corrente con Nazione, Lingua, Valuta e Fuso Orario
   const [currentPlace, setCurrentPlace] = useState(() => {
     if (placeData) return placeData;
-    const isIt = countryName === 'Italia';
+    const countryInfo = findCountryByNameOrCode(countryName);
+    const fallbackLanguage = {
+      code: (typeof navigator !== 'undefined' && navigator.language) || 'en-US',
+      name: 'Lingua Locale',
+      greeting: `Benvenuto in ${countryName || 'Have2Want'}!`,
+    };
     return {
-      name: countryName || 'Territorio',
+      name: countryInfo?.name || countryName || 'Territorio',
       displayName: countryName || 'Territorio 3D',
-      countryName: countryName || 'Mondo',
-      countryCode: isIt ? 'IT' : 'GLOBO',
-      stateOrRegion: isIt ? 'Lazio' : '',
-      flag: isIt ? '🇮🇹' : '🌍',
-      language: isIt
-        ? { code: 'it-IT', name: 'Italiano', greeting: 'Benvenuto in Italia!' }
-        : { code: 'und', name: 'Lingua Locale', greeting: `Benvenuto in ${countryName || 'Have2Want'}!` },
-      currency: isIt
-        ? { code: 'EUR', symbol: '€', name: 'Euro', piRate: PI_REAL_PRICE_EUR }
+      countryName: countryInfo?.name || countryName || 'Mondo',
+      countryCode: countryInfo?.code || 'GLOBAL',
+      stateOrRegion: '',
+      flag: countryInfo?.flag || '🌍',
+      language: countryInfo?.language || fallbackLanguage,
+      currency: countryInfo?.currency
+        ? { ...countryInfo.currency, piRate: countryInfo.currency.piRate || PI_REAL_PRICE_EUR }
         : { code: 'PI', symbol: 'π', name: 'Pi Coin', piRate: 1.0 },
-      timezone: isIt ? 'Europe/Rome' : 'UTC',
-      greeting: `Benvenuto in ${countryName || 'Have2Want'}!`
+      timezone: countryInfo?.timezone || 'UTC',
+      greeting: countryInfo?.language?.greeting || `Benvenuto in ${countryName || 'Have2Want'}!`
     };
   });
 
