@@ -1965,19 +1965,14 @@ export async function handleWorkerRequest(
 
   // Serve static assets for non-API routes (SPA fallback)
   if (!pathname.startsWith('/api/') && env.ASSETS) {
-    const _assetFetch = env.ASSETS.fetch;
-    try {
-      return _assetFetch(request);
-    } catch (err) {
-      throw err;
-    }
+    return env.ASSETS.fetch(request);
   }
 
   return jsonResponse({ error: 'Not Found' }, 404);
 }
 
 export default {
-  async safeFetch(
+  async fetch(
     request: Request,
     env: WorkerEnv,
     ctx: WorkerExecutionContext
