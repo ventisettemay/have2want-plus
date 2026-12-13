@@ -32,7 +32,7 @@ export default function WorldNavigatorModal({
   onClose,
   onSelectLocation,
   currentCountry = 'Italia',
-  currentCity = 'Roma'
+  currentCity = 'Territorio'
 }) {
   const [activeTab, setActiveTab] = useState('TERRITORI'); // 'TERRITORI' | 'BACHECA_MONDIALE' | 'SEARCH' | 'MONDO' | 'METROPOLI'
   const [selectedContinent, setSelectedContinent] = useState('Tutti');
@@ -42,7 +42,7 @@ export default function WorldNavigatorModal({
   const [isPending, startTransition] = useTransition();
 
   // Stato Gerarchico Multi-Livello (Stato -> Regione -> Provincia -> Comune)
-  const [selectedHierarchyCountryCode, setSelectedHierarchyCountryCode] = useState('IT');
+  const [selectedHierarchyCountryCode, setSelectedHierarchyCountryCode] = useState('GLOBAL');
   const activeHierarchy = getHierarchyForCountry(selectedHierarchyCountryCode) || GLOBAL_HIERARCHY[0];
   
   const availableRegions = activeHierarchy?.regions || [];

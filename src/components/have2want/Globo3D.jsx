@@ -1494,7 +1494,13 @@ function Globo3D({
 
       // Se siamo già vicini al globo, ingrandisci passando alla cartina con edifici 3D
       if (currentDist <= 76 && onEnterUrban3DRef.current) {
-        const target = activeZone || { lat: 41.8902, lng: 12.4922, name: 'Roma', countryName: 'Italia', flag: '🇮🇹' };
+        const target = activeZone || (userPosition && userPosition.lat && userPosition.lng
+          ? { lat: userPosition.lat, lng: userPosition.lng, name: 'Posizione attuale', countryName: 'Territorio', flag: '🌍' }
+          : null);
+        if (!target) {
+          toast.info('Seleziona un territorio per aprire la vista urbana 3D');
+          return;
+        }
         toast.info(`🏙️ Ingrandimento Edifici 3D: Apertura vista urbana su ${target.name}...`);
         onEnterUrban3DRef.current(target);
         return;
@@ -2147,7 +2153,13 @@ function Globo3D({
               id="btn-globe-to-urban-3d"
               onClick={() => {
                 if (onEnterUrban3DRef.current) {
-                  const target = activeZone || { lat: 41.8902, lng: 12.4922, name: 'Roma', countryName: 'Italia', flag: '🇮🇹' };
+                  const target = activeZone || (userPosition && userPosition.lat && userPosition.lng
+                    ? { lat: userPosition.lat, lng: userPosition.lng, name: 'Posizione attuale', countryName: 'Territorio', flag: '🌍' }
+                    : null);
+                  if (!target) {
+                    toast.info('Seleziona un territorio per aprire la vista urbana 3D');
+                    return;
+                  }
                   toast.info(`🏙️ Apertura Vista Edifici 3D su ${target.name}...`);
                   onEnterUrban3DRef.current(target);
                 }

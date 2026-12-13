@@ -27,7 +27,7 @@ export default function Urbano3D({
   centroLng = 12.4922,
   lat,
   lng,
-  countryName = 'Roma',
+  countryName = 'Territorio',
   placeData = null,
   onLocationChange,
   filter = 'ALL',
@@ -54,7 +54,7 @@ export default function Urbano3D({
   const [mapStyleMode, setMapStyleMode] = useState('vector3d');
   const [showBuildings3D, setShowBuildings3D] = useState(true);
   const [showTerrain3D, setShowTerrain3D] = useState(true);
-  const [selectedCity, setSelectedCity] = useState(countryName || 'Roma');
+  const [selectedCity, setSelectedCity] = useState(countryName || 'Territorio');
   const [showWorldModal, setShowWorldModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showWeatherModal, setShowWeatherModal] = useState(false);

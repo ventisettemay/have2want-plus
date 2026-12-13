@@ -35,7 +35,7 @@ const PIN_COLORS = {
 /* ------------------------------------------------------------------ */
 /* Helper: costruisce il viewer Cesium con terreno e edifici 3D     */
 /* ------------------------------------------------------------------ */
-function createCesiumViewer(container) {
+function createCesiumViewer(container, hasIonToken = false) {
   const viewer = new Cesium.Viewer(container, {
     baseLayerPicker: false,
     homeButton: false,
@@ -48,6 +48,10 @@ function createCesiumViewer(container) {
     sceneMode: Cesium.SceneMode.SCENE3D,
     requestRenderMode: true,
     maximumRenderTimeChange: 0,
+    baseLayer: !hasIonToken
+      ? new Cesium.ImageryLayer(new Cesium.OpenStreetMapImageryProvider({ url: 'https://openstreetmap.org' }))
+      : undefined,
+    terrainProvider: !hasIonToken ? new Cesium.EllipsoidTerrainProvider() : undefined,
   });
 
   // Attiva profondità e illuminazione per volumi realistici
@@ -70,8 +74,8 @@ function createCesiumViewer(container) {
 /* ------------------------------------------------------------------ */
 /* Helper: aggiunge edifici 3D fotorealistici / OSM                  */
 /* ------------------------------------------------------------------ */
-async function addBuildings3D(viewer) {
-  const ionToken = typeof import.meta !== 'undefined' && import.meta.env?.VITE_CESIUM_ION_TOKEN;
+async function addBuildings3D(viewer, hasIonToken = Boolean(import.meta.env?.VITE_CESIUM_ION_TOKEN)) {
+  const ionToken = hasIonToken;
 
   if (ionToken) {
     try {
@@ -121,30 +125,58 @@ export default function CesiumUrbanoView({
     if (viewerRef.current) return;
 
     try {
-      const viewer = createCesiumViewer(containerRef.current);
+      const hasIonToken = Boolean(import.meta.env?.VITE_CESIUM_ION_TOKEN);
+      const viewer = createCesiumViewer(containerRef.current, hasIonToken);
       viewerRef.current = viewer;
 
-      // Posiziona camera con pitch inclinato (~55°) e rotazione libera
-      viewer.camera.setView({
-        destination: Cesium.Cartesian3.fromDegrees(centerLng, centerLat, 500),
-        orientation: {
-          heading: Cesium.Math.toRadians(15),
-          pitch: Cesium.Math.toRadians(-55),
-          roll: 0.0,
-        },
-      });
+      const hasCenter =
+        typeof centerLat === 'number' &&
+        typeof centerLng === 'number' &&
+        !isNaN(centerLat) &&
+        !isNaN(centerLng) &&
+        !(centerLat === 0 && centerLng === 0);
+
+      // Posiziona camera: se non ci sono coordinate valide, vista globo intero
+      if (!hasCenter) {
+        viewer.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(0, 20, 20000000),
+          orientation: {
+            heading: Cesium.Math.toRadians(0),
+            pitch: Cesium.Math.toRadians(-90),
+            roll: 0.0,
+          },
+        });
+      } else {
+        viewer.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(centerLng, centerLat, 500),
+          orientation: {
+            heading: Cesium.Math.toRadians(15),
+            pitch: Cesium.Math.toRadians(-55),
+            roll: 0.0,
+          },
+        });
+      }
 
       // Terreno 3D reale (World Terrain, API async cesium 1.147)
-      Cesium.createWorldTerrainAsync().then((terrainProvider) => {
-        viewer.terrainProvider = terrainProvider;
-      }).catch((err) => {
-        console.warn('World Terrain non disponibile:', err.message);
-      });
+      if (hasIonToken) {
+        Cesium.createWorldTerrainAsync().then((terrainProvider) => {
+          viewer.terrainProvider = terrainProvider;
+        }).catch((err) => {
+          console.warn('World Terrain non disponibile:', err.message);
+        });
+      }
 
       // Edifici 3D (OSM Buildings con token, OpenStreetMapImageryProvider senza)
-      addBuildings3D(viewer);
+      addBuildings3D(viewer, hasIonToken);
 
       setIsInitialized(true);
+
+      // Resize observer per mantenere il viewer aggiornato
+      const resizeObserver = new ResizeObserver(() => {
+        if (viewerRef.current) viewerRef.current.resize();
+      });
+      resizeObserver.observe(containerRef.current);
+      viewer._resizeObserver = resizeObserver;
     } catch (err) {
       setCameraError(err.message);
       console.error('Cesium inizializzazione fallita:', err);
@@ -152,6 +184,8 @@ export default function CesiumUrbanoView({
 
     return () => {
       if (viewerRef.current) {
+        const ro = viewerRef.current._resizeObserver;
+        if (ro) ro.disconnect();
         viewerRef.current.destroy();
         viewerRef.current = null;
       }

@@ -1198,9 +1198,9 @@ export default function MapView3DContainer({
         currentLocation={{
           lat: targetCoords.lat,
           lng: targetCoords.lng,
-          city: selectedCountry?.name || 'Roma',
+          city: selectedCountry?.name || 'Territorio',
           region: selectedCountry?.name || 'Italia',
-          countryCode: selectedCountry?.code || 'IT',
+          countryCode: selectedCountry?.code || 'GLOBAL',
         }}
       />
 
@@ -1222,7 +1222,7 @@ export default function MapView3DContainer({
       <WorldEmergencyModal
         isOpen={isEmergencyModalOpen}
         onClose={() => setIsEmergencyModalOpen(false)}
-        defaultCountryCode={selectedCountry?.id || 'IT'}
+        defaultCountryCode={selectedCountry?.id || 'GLOBAL'}
       />
 
       <GlobalCarpoolModal
@@ -1364,7 +1364,7 @@ export default function MapView3DContainer({
           lat={targetCoords.lat}
           lng={targetCoords.lng}
           radiusKm={50}
-          countryCode={selectedCountry?.code || 'IT'}
+          countryCode={selectedCountry?.code || 'GLOBAL'}
         />
       )}
       {activeSatellite === 'METEO_ROUTE' && (
@@ -1382,7 +1382,7 @@ export default function MapView3DContainer({
         <WorldEmergencyModal
           isOpen={true}
           onClose={handleCloseSatelliteModal}
-          defaultCountryCode={selectedCountry?.id || 'IT'}
+          defaultCountryCode={selectedCountry?.id || 'GLOBAL'}
         />
       )}
       {activeSatellite === 'RADAR' && (

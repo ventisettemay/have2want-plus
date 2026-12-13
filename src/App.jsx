@@ -24,6 +24,7 @@ import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
 import { findNearestCountry } from '@/lib/worldAtlas';
+import { setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
@@ -695,8 +696,14 @@ function Have2WantPlusMain() {
     setCountrySelectCount((prev) => prev + 1);
     if (viewMode !== 'GLOBO') setViewMode('GLOBO');
     try {
-      if (country) localStorage.setItem('h2w_selected_country', JSON.stringify(country));
-      else localStorage.removeItem('h2w_selected_country');
+      if (country) {
+        localStorage.setItem('h2w_selected_country', JSON.stringify(country));
+        if (typeof country.lat === 'number' && typeof country.lng === 'number') {
+          setDefaultTerritoryCoordinates(country.lat, country.lng, country.name || 'Territorio Selezionato');
+        }
+      } else {
+        localStorage.removeItem('h2w_selected_country');
+      }
     } catch {}
     if (country && country.name) toast.success((country.flag ? country.flag + ' ' : '') + country.name);
   };
