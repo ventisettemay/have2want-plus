@@ -190,13 +190,11 @@ function excludeUnusedAiStudioAssetsPlugin(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const cesiumIonToken = process.env.VITE_CESIUM_ION_TOKEN ?? env.VITE_CESIUM_ION_TOKEN ?? '';
   const googleMapsApiKey = process.env.VITE_GOOGLE_MAPS_API_KEY ?? env.VITE_GOOGLE_MAPS_API_KEY ?? '';
   const mapillaryAccessToken = process.env.VITE_MAPILLARY_ACCESS_TOKEN ?? env.VITE_MAPILLARY_ACCESS_TOKEN ?? '';
 
   return {
     define: {
-      'import.meta.env.VITE_CESIUM_ION_TOKEN': JSON.stringify(cesiumIonToken),
       'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(googleMapsApiKey),
       'import.meta.env.VITE_MAPILLARY_ACCESS_TOKEN': JSON.stringify(mapillaryAccessToken),
     },

@@ -11,7 +11,6 @@ describe('COLLAUDO 4: Wallet, Pagamenti Pi Network e Callback', () => {
       // Verifica mappatura variabili
       const envMapping = {
         'VITE_PI_SANDBOX': 'worker: PI_API_KEY + PI_WALLET_SEED + PI_WALLET_PUBLIC_KEY',
-        'VITE_CESIUM_ION_TOKEN': 'worker: non usato direttamente',
         'VITE_GOOGLE_MAPS_API_KEY': 'worker: non usato direttamente'
       };
       

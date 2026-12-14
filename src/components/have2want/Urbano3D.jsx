@@ -9,7 +9,7 @@ import LocalCurrencyModal from './LocalCurrencyModal';
 import LiveWeatherModal from './LiveWeatherModal';
 import WeatherAtmosphereOverlay from './WeatherAtmosphereOverlay';
 import StreetView360Modal from './StreetView360Modal';
-import CesiumUrbanoView from './CesiumUrbanoView';
+import MapLibreUrbanoView from './MapLibreUrbanoView';
 import { getRealtimeWeather } from '@/lib/weatherService';
 import { getExternalServicesForArea } from '@/lib/externalGatewayServices';
 import {
@@ -524,8 +524,8 @@ export default function Urbano3D({
           </div>
         </div>
       )}
-      {/* 1. LAYER MAPPA 3D VOLUMETRICA CESIUM (FULL SCREEN) */}
-      <CesiumUrbanoView
+      {/* 1. LAYER MAPPA INTERATTIVA OPENSTREETMAP (FULL SCREEN) */}
+      <MapLibreUrbanoView
         centerLat={effectiveLat}
         centerLng={effectiveLng}
         annunci={annunci}
