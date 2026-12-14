@@ -47,6 +47,7 @@ import { COUNTRIES } from '@/data/countries';
 import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
 import { PAGE_ORDER, HOME_INDEX, TOTAL_PAGES, TOTAL_LEVELS, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
+import { TrackTrickPage } from '@/components/have2want/TrackTrickPage';
 import PageHeader from '@/components/ui/PageHeader';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 import PrivacyGate from '@/components/PrivacyGate';
@@ -1073,13 +1074,20 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
         );
       case 7:
         return (
+          <TrackTrickPage
+            currentUser={currentUser}
+            selectedCountry={selectedCountry}
+          />
+        );
+      case 8:
+        return (
           <MarketEsterniPage
             currentUser={currentUser}
             selectedCountry={selectedCountry}
             navigateToPage={onPageChange}
           />
         );
-      case 8:
+      case 9:
         return (
           <Km0Page
             listings={listings}
@@ -1091,11 +1099,11 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             sponsoredBusinesses={sponsoredBusinesses}
           />
         );
-      case 9:
+      case 10:
         return (
           <ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />
         );
-      case 10:
+      case 11:
         return (
           <ProfiloPage
             currentUser={currentUser}
@@ -1110,6 +1118,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             navigateToPage={onPageChange}
           />
         );
+      case 12:
+        return <GuidePage guides={guides} onAddGuide={onAddGuide} />;
       default:
         return null;
     }

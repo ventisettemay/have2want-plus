@@ -5,10 +5,10 @@ import { TrackTrickPage } from '../src/components/have2want/TrackTrickPage';
 import { HOME_INDEX, PAGE_ORDER, TOTAL_PAGES } from '../src/lib/invertedTNavigation';
 
 describe('T-inverted horizontal layout', () => {
-  it('keeps the canonical 11 pages with Home at the center', () => {
-    expect(TOTAL_PAGES).toBe(11);
+  it('keeps Home at the center and preserves every satellite destination page', () => {
+    expect(TOTAL_PAGES).toBe(13);
     expect(HOME_INDEX).toBe(5);
-    expect(PAGE_ORDER).toHaveLength(11);
+    expect(PAGE_ORDER).toHaveLength(13);
     expect(PAGE_ORDER.map((page) => page.id)).toEqual([
       'soccorso',
       'vetrina_pin',
@@ -17,15 +17,17 @@ describe('T-inverted horizontal layout', () => {
       'chat',
       'home',
       'marketplace',
+      'tracktrick',
       'market_esterni',
       'km0',
       'actionflow',
       'profilo',
+      'guide',
     ]);
     expect(PAGE_ORDER[5].id).toBe('home');
     expect(PAGE_ORDER[6].id).toBe('marketplace');
-    expect(PAGE_ORDER[10].id).toBe('profilo');
-    expect(PAGE_ORDER.some((page) => page.id === 'guide')).toBe(false);
+    expect(PAGE_ORDER[7].id).toBe('tracktrick');
+    expect(PAGE_ORDER[12].id).toBe('guide');
   });
 });
 

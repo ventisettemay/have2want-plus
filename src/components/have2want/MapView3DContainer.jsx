@@ -1464,14 +1464,19 @@ export default function MapView3DContainer({
           onSuccess={handleWatchToUnlockSuccess}
         />
       )}
-      <OrbitalSatellitesHub
-        currentUser={currentProfile || { id: 'pioneer_001', trust_rating: 4.9 }}
-        country={selectedCountry}
-        onOpenChat={(mId) => {
-          toast.success(`💬 Handshake chat avviato per: ${mId}`);
-        }}
-        onOpenSatelliteChannel={(channel) => setActiveSatellite(channel)}
-      />
+      <div className="fixed bottom-12 inset-x-0 z-30 flex justify-center pointer-events-none">
+        <div className="pointer-events-auto">
+          <OrbitalSatellitesHub
+            currentUser={currentProfile || { id: 'pioneer_001', trust_rating: 4.9 }}
+            country={selectedCountry}
+            dock
+            onOpenChat={(mId) => {
+              toast.success(`💬 Handshake chat avviato per: ${mId}`);
+            }}
+            onOpenSatelliteChannel={(channel) => setActiveSatellite(channel)}
+          />
+        </div>
+      </div>
     </div>
   );
 }

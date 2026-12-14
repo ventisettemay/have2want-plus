@@ -404,7 +404,7 @@ function Have2WantPlusMain() {
   const [showPiVerification, setShowPiVerification] = useState(false);
 
   // --- Swipe Touch T-Rovesciata State & Refs ---
-  const TOTAL_PAGES = PAGE_ORDER.length; // 11
+  const TOTAL_PAGES = PAGE_ORDER.length; // 13
 
   const wrapIndex = (index) => ((index % TOTAL_PAGES) + TOTAL_PAGES) % TOTAL_PAGES;
 
@@ -568,7 +568,7 @@ function Have2WantPlusMain() {
     const dy = e.changedTouches[0].clientY - rootTouchStartRef.current.y;
     if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
     if (Math.abs(dx) > Math.abs(dy)) {
-      if (dx < -48) setCurrentPageIndex((prev) => Math.min(10, prev + 1));
+      if (dx < -48) setCurrentPageIndex((prev) => Math.min(TOTAL_PAGES - 1, prev + 1));
       else if (dx > 48) setCurrentPageIndex((prev) => Math.max(0, prev - 1));
     } else if (currentPageIndex === 5) {
       if (dy < -48) setVerticalLevel((prev) => Math.min(3, prev + 1));
