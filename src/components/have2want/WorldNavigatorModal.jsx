@@ -143,18 +143,18 @@ export default function WorldNavigatorModal({
 
   // Metropoli globali veloci
   const metropoli = [
+    { name: 'New York', country: 'Stati Uniti', flag: '🇺🇸', lat: 40.7128, lng: -74.0060, desc: 'Manhattan e Broadway', lang: 'English', curr: 'USD ($)' },
+    { name: 'Londra', country: 'Regno Unito', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, desc: 'Big Ben e Westminster', lang: 'English', curr: 'GBP (£)' },
+    { name: 'Tokyo', country: 'Giappone', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, desc: 'Shibuya e Shinjuku', lang: '日本語', curr: 'JPY (¥)' },
+    { name: 'Dubai', country: 'Emirati Arabi', flag: '🇦🇪', lat: 25.2048, lng: 55.2708, desc: 'Burj Khalifa e Downtown', lang: 'العربية', curr: 'AED (د.إ)' },
+    { name: 'Parigi', country: 'Francia', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, desc: 'Tour Eiffel e Senna', lang: 'Français', curr: 'EUR (€)' },
+    { name: 'Barcellona', country: 'Spagna', flag: '🇪🇸', lat: 41.3851, lng: 2.1734, desc: 'Sagrada Família', lang: 'Español', curr: 'EUR (€)' },
+    { name: 'Berlino', country: 'Germania', flag: '🇩🇪', lat: 52.5200, lng: 13.4050, desc: 'Porta di Brandeburgo', lang: 'Deutsch', curr: 'EUR (€)' },
+    { name: 'Sydney', country: 'Australia', flag: '🇦🇺', lat: -33.8688, lng: 151.2093, desc: 'Opera House e Harbour', lang: 'English', curr: 'AUD (A$)' },
     { name: 'Roma', country: 'Italia', flag: '🇮🇹', lat: 41.8902, lng: 12.4922, desc: 'Colosseo e Centro Storico', lang: 'Italiano', curr: 'EUR (€)' },
     { name: 'Milano', country: 'Italia', flag: '🇮🇹', lat: 45.4642, lng: 9.1900, desc: 'Duomo, Navigli e CityLife', lang: 'Italiano', curr: 'EUR (€)' },
     { name: 'Napoli', country: 'Italia', flag: '🇮🇹', lat: 40.8384, lng: 14.2529, desc: 'Spaccanapoli e Golfo', lang: 'Italiano', curr: 'EUR (€)' },
     { name: 'Torino', country: 'Italia', flag: '🇮🇹', lat: 45.0703, lng: 7.6869, desc: 'Mole Antonelliana e Po', lang: 'Italiano', curr: 'EUR (€)' },
-    { name: 'Parigi', country: 'Francia', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, desc: 'Tour Eiffel e Senna', lang: 'Français', curr: 'EUR (€)' },
-    { name: 'New York', country: 'Stati Uniti', flag: '🇺🇸', lat: 40.7128, lng: -74.0060, desc: 'Manhattan e Broadway', lang: 'English', curr: 'USD ($)' },
-    { name: 'Tokyo', country: 'Giappone', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, desc: 'Shibuya e Shinjuku', lang: '日本語', curr: 'JPY (¥)' },
-    { name: 'Londra', country: 'Regno Unito', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, desc: 'Big Ben e Westminster', lang: 'English', curr: 'GBP (£)' },
-    { name: 'Barcellona', country: 'Spagna', flag: '🇪🇸', lat: 41.3851, lng: 2.1734, desc: 'Sagrada Família', lang: 'Español', curr: 'EUR (€)' },
-    { name: 'Berlino', country: 'Germania', flag: '🇩🇪', lat: 52.5200, lng: 13.4050, desc: 'Porta di Brandeburgo', lang: 'Deutsch', curr: 'EUR (€)' },
-    { name: 'Dubai', country: 'Emirati Arabi', flag: '🇦🇪', lat: 25.2048, lng: 55.2708, desc: 'Burj Khalifa e Downtown', lang: 'العربية', curr: 'AED (د.إ)' },
-    { name: 'Sydney', country: 'Australia', flag: '🇦🇺', lat: -33.8688, lng: 151.2093, desc: 'Opera House e Harbour', lang: 'English', curr: 'AUD (A$)' },
   ];
 
   const handleSelectPlace = (place) => {

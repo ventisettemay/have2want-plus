@@ -9,6 +9,7 @@ import React, {
   useCallback,
 } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { resolveApiUrl } from '@/lib/apiConfig';
 import { toast } from 'sonner';
 import {
   X,
@@ -487,7 +488,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   const loadMedia = async () => {
     const uid = currentUserId || (user as any)?.id || 'local_user';
     try {
-      const res = await fetch(`/api/ads/creative/media?advertiserId=${uid}`, {
+      const res = await fetch(resolveApiUrl(`/api/ads/creative/media?advertiserId=${encodeURIComponent(uid)}`), {
         headers: getAuthHeaders(),
       });
       if (res.ok) {

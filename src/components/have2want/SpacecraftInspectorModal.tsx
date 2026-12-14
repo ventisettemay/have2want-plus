@@ -290,7 +290,7 @@ export default function SpacecraftInspectorModal({
                           📡 NORAD CATNR: <strong className="text-white">{currentTelemetry.noradId}</strong> • Propagatore: <strong className="text-sky-300">{currentTelemetry.propagationModel || 'SGP4/SDP4 (satellite.js)'}</strong> • Regime: <strong className="text-emerald-300">{currentTelemetry.orbitRegime}</strong> • Inclinazione: <strong className="text-white">{currentTelemetry.inclinationDeg?.toFixed(2)}°</strong> • Periodo: <strong className="text-white">{currentTelemetry.periodMinutes?.toFixed(1)} min</strong>
                         </span>
                         <span className="text-emerald-400">
-                          Agg. {currentTelemetry.computedAtIso ? new Date(currentTelemetry.computedAtIso).toLocaleTimeString('it-IT') : 'Live'}
+                          Agg. {currentTelemetry.computedAtIso ? new Date(currentTelemetry.computedAtIso).toLocaleTimeString() : 'Live'}
                         </span>
                       </div>
                     </div>

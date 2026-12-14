@@ -1109,7 +1109,7 @@ export async function searchAnyWorldPlace(query: string): Promise<WorldPlaceResu
 
 // 2B. CALCOLO GEOGRAFICO: Identifica con altissima precisione il Paese più vicino a qualsiasi coordinata (lat, lng) del globo
 export function findNearestCountry(lat: number, lng: number): WorldCountry {
-  let closest: WorldCountry = WORLD_COUNTRIES[0];
+  let closest: WorldCountry | null = null;
   let minDistance = Infinity;
 
   // Normalizza la longitudine tra -180 e 180
@@ -1136,7 +1136,7 @@ export function findNearestCountry(lat: number, lng: number): WorldCountry {
     }
   }
 
-  return closest;
+  return closest || WORLD_COUNTRIES.find((c) => c.code === 'US') || WORLD_COUNTRIES[0];
 }
 
 // 3. REVERSE GEOCODING AUTOMATICO: Da coordinate (lat, lng) identifica Paese, Regione, Lingua e Valuta
@@ -1295,7 +1295,7 @@ export function handleCountrySelection(
 
   // Blocca esplicitamente Null Island (0,0) - nessun fallback silenzioso
   if (qLower === 'nullisland' || qLower === 'null island' || qLower === '(0,0)') {
-    throw new Error('Impossibile applicare fallback su Roma: coordinate Null Island (0,0) non valide');
+    throw new Error('Coordinate Null Island (0,0) non valide: seleziona una località reale');
   }
 
   // Usa atlas custom se fornito
@@ -1304,7 +1304,7 @@ export function handleCountrySelection(
     if (atlasKey) {
       const entry = customAtlas[atlasKey];
       if (entry.lat === 0 && entry.lng === 0) {
-        throw new Error('Impossibile applicare fallback su Roma: coordinate Null Island (0,0) non valide');
+        throw new Error('Coordinate Null Island (0,0) non valide: seleziona una località reale');
       }
       return {
         success: true,
@@ -1317,16 +1317,16 @@ export function handleCountrySelection(
       };
     }
     // Paese inesistente nell'atlas custom → errore, nessun fallback su Roma
-    throw new Error(`Impossibile applicare fallback su Roma: paese '${q}' non trovato`);
+    throw new Error(`Paese '${q}' non trovato nell'atlante globale`);
   }
 
   // Usa WORLD_COUNTRIES di default
   const country = findCountryByNameOrCode(q);
   if (!country) {
-    throw new Error(`Impossibile applicare fallback su Roma: paese '${q}' non trovato`);
+    throw new Error(`Paese '${q}' non trovato nell'atlante globale`);
   }
   if (country.lat === 0 && country.lng === 0) {
-    throw new Error('Impossibile applicare fallback su Roma: coordinate Null Island (0,0) non valide');
+    throw new Error('Coordinate Null Island (0,0) non valide: seleziona una località reale');
   }
   return {
     success: true,

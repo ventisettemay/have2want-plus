@@ -287,7 +287,7 @@ export default function MeteoNavigazioneModal({
                       </div>
                       <div className="flex items-center justify-between text-[10px] text-zinc-500">
                         <span>Fonte: {w.dataSource || 'Open-Meteo'}</span>
-                        <span>Rilevato: {w.lastUpdated ? new Date(w.lastUpdated).toLocaleString('it-IT') : 'N/A'}</span>
+                        <span>Rilevato: {w.lastUpdated ? new Date(w.lastUpdated).toLocaleString() : 'N/A'}</span>
                       </div>
                     </div>
                   )}

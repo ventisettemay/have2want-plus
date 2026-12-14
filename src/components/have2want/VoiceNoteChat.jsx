@@ -48,7 +48,7 @@ export default function VoiceNoteChat({
             durationText: m.voiceDurationSec ? `0:${String(m.voiceDurationSec).padStart(2, '0')}` : null,
             text: m.type === 'voice' ? 'Nota vocale' : m.content,
             voiceNoteUrl: m.voiceNoteUrl,
-            timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '',
+            timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '',
           }))
         );
       })

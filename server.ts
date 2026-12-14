@@ -126,6 +126,15 @@ import type {
   CreateCampaignInput,
   CertifyImpressionInput,
 } from './server/adTypes';
+import { fetchWindyWebcams } from './server/windyWebcams';
+import { fetchOmmSatellites } from './server/satellitesOmm';
+import { proxyOverpassQuery } from './server/overpassProxy';
+import {
+  createHandshake,
+  confirmHandshake,
+  resolveUserIdFromHeaders,
+} from './server/handshakeService';
+import { runGeminiAssist } from './server/aiAssist';
 
 import { httpRequest } from "./server/httpClient";
 const PI_API_BASE = 'https://api.minepi.com/v2';
@@ -253,7 +262,7 @@ function extractBearerToken(req: express.Request): string {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '8mb' }));
 
   const args = process.argv.slice(2);
   const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : NaN;
@@ -519,6 +528,80 @@ async function startServer() {
     } catch {
       return res.status(502).end();
     }
+  });
+
+  // Webcam live Windy (proxy server-side, nessuna chiave esposta al client)
+  app.get('/api/webcams', async (req, res) => {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const radiusKm = req.query.radius !== undefined ? Number(req.query.radius) : 50;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({
+        configured: false,
+        source: 'windy',
+        webcams: [],
+        message: 'Parametri lat e lng obbligatori per /api/webcams.',
+      });
+    }
+    const result = await fetchWindyWebcams(
+      { WINDY_WEBCAMS_API_KEY: process.env.WINDY_WEBCAMS_API_KEY },
+      { lat, lng, radiusKm, lang: typeof req.query.lang === 'string' ? req.query.lang : 'en' }
+    );
+    if (result.cacheSeconds > 0) res.setHeader('Cache-Control', `public, max-age=${result.cacheSeconds}`);
+    return res.status(result.status).json(result.body);
+  });
+
+  app.get('/api/webcams/nearby', async (req, res) => {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const radiusKm = req.query.radius !== undefined ? Number(req.query.radius) : 50;
+    const result = await fetchWindyWebcams(
+      { WINDY_WEBCAMS_API_KEY: process.env.WINDY_WEBCAMS_API_KEY },
+      { lat, lng, radiusKm, lang: typeof req.query.lang === 'string' ? req.query.lang : 'en' }
+    );
+    if (result.cacheSeconds > 0) res.setHeader('Cache-Control', `public, max-age=${result.cacheSeconds}`);
+    return res.status(result.status).json(result.body);
+  });
+
+  // Satelliti OMM (CelesTrak GP JSON)
+  app.get('/api/satellites/omm', async (req, res) => {
+    const group = typeof req.query.group === 'string' ? req.query.group : 'stations';
+    const limit = req.query.limit !== undefined ? Number(req.query.limit) : 100;
+    const norad = typeof req.query.norad === 'string' ? req.query.norad : undefined;
+    const result = await fetchOmmSatellites(group, limit, globalThis.fetch, norad);
+    if (result.cacheSeconds > 0) res.setHeader('Cache-Control', `public, max-age=${result.cacheSeconds}`);
+    return res.status(result.status).json(result.body);
+  });
+
+  // Overpass OSM (solo query read-only)
+  app.post('/api/osm/overpass', async (req, res) => {
+    const query = typeof req.body?.query === 'string'
+      ? req.body.query
+      : typeof req.body?.data === 'string'
+        ? req.body.data
+        : '';
+    const result = await proxyOverpassQuery(query);
+    if (result.cacheSeconds > 0) res.setHeader('Cache-Control', `public, max-age=${result.cacheSeconds}`);
+    return res.status(result.status).json(result.body);
+  });
+
+  // AI assist (Gemini REST, fail-closed senza chiave)
+  app.post('/api/ai/assist', async (req, res) => {
+    const result = await runGeminiAssist(
+      {
+        GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+        GEMINI_MODEL: process.env.GEMINI_MODEL,
+      },
+      {
+        prompt: req.body?.prompt,
+        system: req.body?.system,
+        imageBase64: req.body?.imageBase64,
+        mimeType: req.body?.mimeType,
+        targetSection: req.body?.targetSection,
+        temperature: req.body?.temperature,
+      }
+    );
+    return res.status(result.status).json(result.body);
   });
 
   // Pi Network SDK Backend Config
@@ -1798,6 +1881,47 @@ async function startServer() {
   // === Rotte sistema pubblicitario HAVE2WANT ADS (Punti 4-8) ===
 
   // POST /api/campaigns — crea campagna pubblicitaria completa (idempotente)
+  // Stretta di Mano — proposta e conferma
+  app.post('/api/handshakes/propose', async (req, res) => {
+    const authUserId = resolveUserIdFromHeaders(req.headers);
+    const fromUserId = authUserId || String(req.body?.fromUserId || '').trim();
+    const toUserId = String(req.body?.toUserId || '').trim();
+    if (!fromUserId) {
+      return res.status(401).json({ success: false, error: 'Autenticazione richiesta.' });
+    }
+    const result = await createHandshake(
+      {
+        UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+      },
+      {
+        listingId: req.body?.listingId,
+        fromUserId,
+        toUserId,
+        message: req.body?.message,
+      }
+    );
+    if (result.error) return res.status(result.status).json({ success: false, error: result.error });
+    return res.status(result.status).json({ success: true, duplicate: Boolean(result.duplicate), handshake: result.record });
+  });
+
+  app.post('/api/handshakes/confirm', async (req, res) => {
+    const authUserId = resolveUserIdFromHeaders(req.headers);
+    const userId = authUserId || String(req.body?.userId || '').trim();
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'Autenticazione richiesta.' });
+    }
+    const result = await confirmHandshake(
+      {
+        UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+      },
+      { handshakeId: req.body?.handshakeId, userId }
+    );
+    if (result.error) return res.status(result.status).json({ success: false, error: result.error });
+    return res.status(result.status).json({ success: true, handshake: result.record });
+  });
+
   app.post('/api/campaigns', async (req, res) => {
     try {
       const body = req.body as CreateCampaignInput;
@@ -1926,6 +2050,20 @@ async function startServer() {
       return res.json({ success: true, ...presign });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || 'Errore presign upload' });
+    }
+  });
+
+  // POST /api/ads/creatives — registra una creatività già caricata
+  app.post('/api/ads/creatives', async (req, res) => {
+    try {
+      const body = req.body;
+      if (!body || !body.type || !body.campaignId) {
+        return res.status(400).json({ success: false, error: 'Campi obbligatori: campaignId, type' });
+      }
+      const creative = await adAddCreative(body.campaignId, body);
+      return res.status(201).json({ success: true, creative });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Errore creazione creatività' });
     }
   });
 
@@ -2157,6 +2295,35 @@ async function startServer() {
         return res.json({ success: true, order });
       } catch (err: any) {
         return res.status(500).json({ success: false, error: err?.message || 'Errore dettaglio ordine' });
+      }
+    }
+  );
+
+  // POST /api/ads/orders/:id/assign — assegna un creator all'ordine
+  app.post(
+    '/api/ads/orders/:id/assign',
+    adsAuthMiddleware,
+    adsRateLimitMiddleware,
+    adsRoleMiddleware(['advertiser', 'platform']),
+    async (req, res) => {
+      try {
+        const { id } = req.params;
+        const { creatorId, creatorUsername } = req.body as { creatorId?: string; creatorUsername?: string };
+        if (!creatorId) {
+          return res.status(400).json({ success: false, error: 'Campo obbligatorio: creatorId' });
+        }
+        const order = adGetOrder(id);
+        if (!order) {
+          return res.status(404).json({ success: false, error: 'Ordine non trovato' });
+        }
+        const auth = (req as any).adAuth;
+        if (auth.role !== 'platform' && order.advertiserId !== auth.userId) {
+          return res.status(403).json({ success: false, error: 'Accesso negato a questo ordine' });
+        }
+        const updated = adAssignCreator(id, creatorId, creatorUsername);
+        return res.json({ success: true, order: updated });
+      } catch (err: any) {
+        return res.status(500).json({ success: false, error: err?.message || 'Errore assegnazione creator' });
       }
     }
   );

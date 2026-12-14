@@ -17,7 +17,7 @@ import { GlobalMarketplaceView } from './GlobalMarketplaceView';
 import BachecaLavoroP2P from './BachecaLavoroP2P';
 import LiveWeatherModal from './LiveWeatherModal';
 import StreetView360Modal from './StreetView360Modal';
-import LiveWebcamModal from './LiveWebcamModal';
+import LiveWebcamsModal from './LiveWebcamsModal';
 import MeteoNavigazioneModal from './MeteoNavigazioneModal';
 import SpacecraftInspectorModal from './SpacecraftInspectorModal';
 import { COUNTRIES } from '@/data/countries';
@@ -662,7 +662,7 @@ export default function MapView3DContainer({
             {/* SELETTORE A SCORRIMENTO DELLE REGIONI / TERRITORI */}
             <div className="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               <span className="text-[11px] font-black uppercase text-zinc-400 shrink-0 px-1">
-                {selectedCountry && selectedCountry.name !== 'Italia' ? `Territorio: ${selectedCountry.name}` : 'Scegli Regione:'}
+                {selectedCountry ? `Territorio: ${selectedCountry.name}` : 'Scegli Territorio:'}
               </span>
               {(selectedCountry && selectedCountry.name !== 'Italia') ? (
                 (selectedCountry.regions || [
@@ -679,15 +679,16 @@ export default function MapView3DContainer({
                   </button>
                 ))
               ) : (
-                ITALIAN_REGIONS.map((reg) => (
+                WORLD_COUNTRIES.slice(0, 12).map((country) => (
                   <button
-                    key={reg.id}
+                    key={country.code}
                     onClick={() => {
-                      setTargetCoords({ lat: reg.lat, lng: reg.lng });
+                      setTargetCoords({ lat: country.lat, lng: country.lng });
+                      setSelectedCountry(resolveCountryData(country));
                     }}
                     className="px-2.5 py-1 rounded-lg bg-zinc-900/90 hover:bg-[#00ff66] hover:text-black border border-zinc-700 hover:border-[#00ff66] text-xs font-bold text-zinc-200 shrink-0 transition-all cursor-pointer"
                   >
-                    {reg.name}
+                    {country.flag} {country.name}
                   </button>
                 ))
               )}
@@ -1370,13 +1371,12 @@ export default function MapView3DContainer({
         />
       )}
       {activeSatellite === 'WEBCAM' && (
-        <LiveWebcamModal
+        <LiveWebcamsModal
           isOpen={true}
           onClose={handleCloseSatelliteModal}
-          lat={targetCoords.lat}
-          lng={targetCoords.lng}
-          radiusKm={50}
-          countryCode={selectedCountry?.code || selectedCountry?.id || ''}
+          lat={targetCoords?.lat ?? null}
+          lng={targetCoords?.lng ?? null}
+          cityName={selectedCountry?.name || 'Mondo'}
         />
       )}
       {activeSatellite === 'METEO_ROUTE' && (

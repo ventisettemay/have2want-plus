@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { HaveWantListing, SalvavatuttoGuide } from "../types";
 import { classifyIntent, processTestnetRequest, ProcessedProduct } from "../lib/testnetEngine";
+import { getDefaultTerritoryCoordinates } from "@/lib/geoPrivacy";
 
 interface DiscreetAIAssistantProps {
   listings: HaveWantListing[];
@@ -94,10 +95,10 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
     attachedImageRef.current = img;
   };
   
-  // Coordinate geospaziali utente (Default: Asti / Torino con aggiornamento GPS nativo)
-  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>({
-    lat: 44.9008,
-    lng: 8.2065,
+  // Coordinate utente: territorio salvato o vista globale, poi aggiornate via GPS nativo.
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>(() => {
+    const territory = getDefaultTerritoryCoordinates();
+    return { lat: territory.lat, lng: territory.lng };
   });
   const [gpsStatus, setGpsStatus] = useState<"standard" | "gps_active">("standard");
 
@@ -156,7 +157,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
     const rec = new SpeechRecognition();
     rec.continuous = false;
-    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 

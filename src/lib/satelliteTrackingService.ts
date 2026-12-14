@@ -17,6 +17,7 @@ import {
   type SatRec,
 } from 'satellite.js';
 import type { SatelliteId } from './satelliteModularEngine';
+import { resolveApiUrl } from './apiConfig';
 
 export type SatelliteTrackStatus =
   | 'loading'
@@ -488,7 +489,7 @@ export async function fetchSatelliteOmmFromCelesTrak(
   const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
 
   try {
-    const url = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(String(noradId))}&FORMAT=json`;
+    const url = resolveApiUrl(`/api/satellites/omm?norad=${encodeURIComponent(String(noradId))}`);
     const res = await fetchImpl(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
@@ -497,7 +498,8 @@ export async function fetchSatelliteOmmFromCelesTrak(
     if (!res.ok) {
       return { ok: false, error: `CelesTrak HTTP ${res.status}` };
     }
-    const data = await res.json();
+    const payload = await res.json();
+    const data = Array.isArray(payload) ? payload : payload?.satellites;
     const record = Array.isArray(data) ? data[0] : data;
     if (!isValidOmmRecord(record)) {
       return { ok: false, error: `Nessun record OMM valido restituito per NORAD ${noradId}` };

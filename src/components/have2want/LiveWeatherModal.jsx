@@ -436,7 +436,7 @@ export default function LiveWeatherModal({
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Fonte Dati: {weather.dataSource}</span>
               </div>
-              <span>Rilevamento: {new Date(weather.lastUpdated).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>Rilevamento: {new Date(weather.lastUpdated).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
             </div>
 
             {/* Controllo Strato Atmosferico Dinamico 3D */}

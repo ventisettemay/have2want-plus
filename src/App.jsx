@@ -4,8 +4,6 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
 import AdRewardHub from '@/components/have2want/AdRewardHub';
-import { HomeFeedView } from '@/components/HomeFeedView';
-import { ClassicEssentialView } from '@/components/have2want/ClassicEssentialView';
 import { CreateListingModal } from '@/components/CreateListingModal';
 import { CertifiedMeetingPointsModal } from '@/components/CertifiedMeetingPointsModal';
 import { DiscreetAIAssistant } from '@/components/DiscreetAIAssistant';
@@ -20,7 +18,6 @@ import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
-import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
 import { findNearestCountry, isValidCoord } from '@/lib/worldAtlas';
@@ -233,10 +230,10 @@ export function passesModerationFilter(listing) {
 export function isWithinProximityPreference(listing, userLocation = null, proximityPreference = 'EVERYWHERE') {
   if (proximityPreference === 'EVERYWHERE' || !proximityPreference) return true;
 
-  const effectiveLocation = userLocation && isValidCoord(userLocation.lat, userLocation.lng)
-    ? userLocation
-    : getDefaultTerritoryCoordinates();
-  if (!isValidCoord(effectiveLocation.lat, effectiveLocation.lng)) return true;
+  // Senza una posizione utente valida non si applica alcun filtro radiale:
+  // l'utente globale non deve mai restare con la bacheca vuota.
+  if (!userLocation || !isValidCoord(userLocation.lat, userLocation.lng)) return true;
+  const effectiveLocation = userLocation;
 
   const rawLat = listing.lat ?? listing.exact_lat ?? listing.municipality_centroid_lat;
   const rawLng = listing.lng ?? listing.exact_lng ?? listing.municipality_centroid_lng;
@@ -357,32 +354,18 @@ function Have2WantPlusMain() {
   const [showProximityMenu, setShowProximityMenu] = useState(false);
   const [showFilterMenu, setShowFilterMenu] = useState(false);
 
-  // 4. SELETTORE VISTA: 'GLOBO' | 'URBANO_3D' | 'BACHECA'
-  const [viewMode, setViewMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const v = (params.get('view') || params.get('tab') || '').toLowerCase();
-      if (v === 'bacheca' || v === 'home' || window.location.hash === '#home' || window.location.hash === '#bacheca') {
-        return 'BACHECA';
-      }
-    }
-    return 'GLOBO';
-  });
+  // 4. SELETTORE VISTA: 'GLOBO' | 'URBANO_3D' — la Home è sempre il globo globale
+  const [viewMode, setViewMode] = useState('GLOBO');
   // Riferimento per test pre-esistenti: verifica modalità URBANO_3D
   const _isUrbano3D = viewMode === 'URBANO_3D';
   const [resetWorldCount, setResetWorldCount] = useState(0);
 
-  // 5. NAVIGAZIONE T INVERSA — 11 pagine orizzontali + 4 livelli verticali
+  // 5. NAVIGAZIONE T INVERSA — 13 pagine orizzontali + 4 livelli verticali
   const [currentPageIndex, setCurrentPageIndex] = useState(HOME_INDEX);
   const [verticalLevel, setVerticalLevel] = useState(0); // 0=HOME, 1=GEOPOLITICO, 2=MAPPA, 3=METEO
 
-  // CATEGORIA SELEZIONATA DAL MENU A TENDINA & PAGINA DEDICATA
+  // CATEGORIA SELEZIONATA DAL MENU A TENDINA
   const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
-  const [selectedDedicatedCategory, setSelectedDedicatedCategory] = useState(null);
-
-  // INTERFACE DUAL MODE: "Vista 3D" (Cinematografica, Globo e Volumi) vs "Vista Classica" (Testi grandi, alto contrasto, semplificata)
-  const [isClassicMode, setIsClassicMode] = useState(false);
 
   // Dataset Annunci e Guide
   const [listings, setListings] = useState(INITIAL_LISTINGS);
@@ -402,16 +385,6 @@ function Have2WantPlusMain() {
     return () => unsubscribe();
   }, []);
 
-  // Conteggio annunci per ogni categoria (per la Barra Rotante)
-  const listingsCountsByCategory = useMemo(() => {
-    const counts = {};
-    listings.forEach((item) => {
-      const cat = item.category || item.category_key;
-      if (cat) counts[cat] = (counts[cat] || 0) + 1;
-    });
-    return counts;
-  }, [listings]);
-
   // 5. 3. LOGICA "STRETTA DI MANO" (Transaction Flow Modal)
   const [selectedHandshakeListing, setSelectedHandshakeListing] = useState(null);
 
@@ -430,16 +403,8 @@ function Have2WantPlusMain() {
   const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
   const [showPiVerification, setShowPiVerification] = useState(false);
 
-  // Scorrimento della barra superiore: attivo di default per scorrere dolcemente e mostrare tutte le voci
-  const scrollBarRef = useRef(null);
-  const [isAutoScrollActive, setIsAutoScrollActive] = useState(true);
-  const [isBarHovered, setIsBarHovered] = useState(false);
-  const scrollDirectionRef = useRef(1); // 1 = avanti (destra), -1 = indietro (sinistra)
-  const pauseTimeoutRef = useRef(null);
-  const isPausedAtEdgeRef = useRef(false);
-
   // --- Swipe Touch T-Rovesciata State & Refs ---
-  const TOTAL_PAGES = PAGE_ORDER.length; // 11
+  const TOTAL_PAGES = PAGE_ORDER.length; // 13
 
   const wrapIndex = (index) => ((index % TOTAL_PAGES) + TOTAL_PAGES) % TOTAL_PAGES;
 
@@ -471,46 +436,6 @@ function Have2WantPlusMain() {
   // Satellite handling
   const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
   const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
-
-  useEffect(() => {
-    if (!isAutoScrollActive || isBarHovered) return;
-
-    let animFrameId;
-    const scrollStep = () => {
-      const el = scrollBarRef.current;
-      if (el && !isPausedAtEdgeRef.current) {
-        const maxScroll = el.scrollWidth - el.clientWidth;
-        if (maxScroll > 10) {
-          if (scrollDirectionRef.current === 1) {
-            el.scrollLeft += 0.45; // Velocità morbida e rilassante
-            if (el.scrollLeft >= maxScroll - 2) {
-              isPausedAtEdgeRef.current = true;
-              pauseTimeoutRef.current = setTimeout(() => {
-                scrollDirectionRef.current = -1;
-                isPausedAtEdgeRef.current = false;
-              }, 2500); // Pausa di 2.5s all'estremità
-            }
-          } else {
-            el.scrollLeft -= 0.55;
-            if (el.scrollLeft <= 2) {
-              isPausedAtEdgeRef.current = true;
-              pauseTimeoutRef.current = setTimeout(() => {
-                scrollDirectionRef.current = 1;
-                isPausedAtEdgeRef.current = false;
-              }, 2500);
-            }
-          }
-        }
-      }
-      animFrameId = requestAnimationFrame(scrollStep);
-    };
-
-    animFrameId = requestAnimationFrame(scrollStep);
-    return () => {
-      cancelAnimationFrame(animFrameId);
-      if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
-    };
-  }, [isAutoScrollActive, isBarHovered]);
 
   const pioneerUser = {
     name: user?.name || "Utente Have2Want",
@@ -899,7 +824,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('VENDO');
-                  setViewMode('BACHECA');
+                  setCurrentPageIndex(7); setViewMode('GLOBO');
                   toast.success(`🟢 Entro in VENDO: ${vendoCount} annunci trovati`);
                 }}
                 className={`p-3 rounded-2xl text-left transition-all cursor-pointer border-2 flex items-center justify-between group ${
@@ -932,7 +857,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('SCAMBIO');
-                  setViewMode('BACHECA');
+                  setCurrentPageIndex(7); setViewMode('GLOBO');
                   toast.success(`🟡 Entro in SCAMBIO: ${scambioCount} annunci trovati`);
                 }}
                 className={`p-3 rounded-2xl text-left transition-all cursor-pointer border-2 flex items-center justify-between group ${
@@ -965,7 +890,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('CERCO');
-                  setViewMode('BACHECA');
+                  setCurrentPageIndex(7); setViewMode('GLOBO');
                   toast.success(`🔵 Entro in CERCO: ${cercoCount} annunci trovati`);
                 }}
                 className={`p-3 rounded-2xl text-left transition-all cursor-pointer border-2 flex items-center justify-between group ${
@@ -1006,7 +931,7 @@ function Have2WantPlusMain() {
                     type="button"
                     onClick={() => {
                       setActiveFilter('ESTERNI');
-                      setViewMode('BACHECA');
+                      setCurrentPageIndex(7); setViewMode('GLOBO');
                     }}
                     className="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-[#00ff66] border border-emerald-500/50 text-[11px] font-black flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
@@ -1041,58 +966,7 @@ function Have2WantPlusMain() {
           AREA CENTRALE: MAPPA & STATO VUOTO (O VISTA CLASSICA ACCESSIBILE)
           ================================================================= */}
       <main className="w-full flex-1 min-h-0 relative overflow-hidden">
-        {isClassicMode ? (
-          <ClassicEssentialView
-            listings={listings}
-            currentUser={pioneerUser}
-            onSelectListing={(item) => handleTriggerHandshake(item)}
-            onTriggerHandshake={(item) => handleTriggerHandshake(item)}
-            onBackTo3D={() => setIsClassicMode(false)}
-            onOpenEmergency={() => setShowEmergencyModal(true)}
-            onOpenCarpool={() => setShowCarpoolModal(true)}
-            onOpenLegalShield={() => setShowLegalShield(true)}
-          />
-        ) : selectedDedicatedCategory ? (
-          <div className="fixed inset-0 z-50 bg-black overflow-y-auto w-full h-full">
-            <DedicatedCategoryPage
-              categoryKey={selectedDedicatedCategory}
-              listings={listings}
-              currentUser={pioneerUser}
-              onBack={() => setSelectedDedicatedCategory(null)}
-              onSelectCategory={(key) => setSelectedDedicatedCategory(key)}
-              onTriggerHandshake={(item) => handleTriggerHandshake(item)}
-              onOpenCreateListing={(catKey) => {
-                if (catKey) setSelectedCategory(catKey);
-                setShowCreateModal(true);
-              }}
-              onOpenWeather={() => {
-                const btn = document.getElementById('btn-orbital-satellites-menu');
-                if (btn) btn.click();
-              }}
-            />
-          </div>
-        ) : viewMode === 'BACHECA' ? (
-          <div className="fixed inset-0 z-50 bg-black overflow-y-auto w-full h-full">
-            <HomeFeedView
-              listings={listings}
-              currentUser={pioneerUser}
-              onAddListing={handleAddListing}
-              onSelectListingForTrade={(item) => handleTriggerHandshake(item)}
-              onReportAbuse={() => {
-                toast.success("Segnalazione inviata al Comitato di Moderazione Etico.");
-              }}
-              initialFilter={activeFilter}
-              onSectionSelect={(sec) => setActiveFilter(sec)}
-              onOpenCarpoolModal={() => setShowCarpoolModal(true)}
-              onBackToMap={() => setViewMode('GLOBO')}
-              selectedCountry={selectedCountry}
-              onSelectCountry={handleSelectCountry}
-              onOpenCountrySelector={() => setShowCountrySelector(true)}
-              globalSearchQuery={searchQuery}
-            />
-          </div>
-        ) : (
-          <div className="fixed inset-0 w-full h-screen">
+        <div className="fixed inset-0 w-full h-screen">
             <InvertedTPages
             currentPageIndex={currentPageIndex}
             verticalLevel={verticalLevel}
@@ -1148,6 +1022,11 @@ function Have2WantPlusMain() {
             handleToggleFullscreen={() => {}}
             savedCity={savedCity || ''}
             onSaveCity={onSaveCity}
+            guides={guides}
+            onAddGuide={(newGuide) => {
+              setGuides((prev) => [newGuide, ...prev]);
+              toast.success('Guida aggiunta a Salvavatutto!');
+            }}
             onOpenPiVerification={() => {}}
             onOpenZoneListings={() => {}}
             setShowGuides={setShowGuides}
@@ -1155,14 +1034,12 @@ function Have2WantPlusMain() {
             setShowAuthorshipModal={setShowAuthorshipModal}
           />
           </div>
-        )}
       </main>
 
       {/* 💡 TUTOR AUTOMATICO: Attivo nelle viste testuali e bacheca, nascosto sul Globo 3D per visuale 100% pulita */}
       {viewMode !== 'GLOBO' && (
         <AutoTutorPill
           currentView={viewMode}
-          isClassicMode={isClassicMode}
           isDiscreetMode={isDiscreetMode}
           activeFilter={activeFilter}
           selectedCountry={selectedCountry}
@@ -1210,7 +1087,7 @@ function Have2WantPlusMain() {
                 listings={listings}
                 guides={guides}
                 onNavigate={(target) => {
-                  if (target === 'BACHECA') setViewMode('BACHECA');
+                  if (target === 'BACHECA') { setCurrentPageIndex(7); setViewMode('GLOBO'); }
                   else if (target === 'SALVAVATUTTO') setShowGuides(true);
                   else if (target === 'PI_HUB') setOpenPiHubCount((c) => c + 1);
                   setShowAIAssistant(false);
@@ -1384,11 +1261,6 @@ function Have2WantPlusMain() {
       <InterruttoriRapidiModal
         isOpen={showInterruttoriModal}
         onClose={() => setShowInterruttoriModal(false)}
-        isClassicMode={isClassicMode}
-        onToggleClassicMode={() => {
-          setIsClassicMode((prev) => !prev);
-          toast.info(!isClassicMode ? "👓 Modalità Classica Attiva" : "🌐 Modalità 3D Attiva");
-        }}
         isDiscreetMode={isDiscreetMode}
         onToggleDiscreetMode={handleToggleDiscreetMode}
         isAutoTutorActive={isAutoTutorActive}

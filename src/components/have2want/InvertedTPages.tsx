@@ -12,7 +12,8 @@ import {
   MessageSquare,
   Globe,
   ShoppingBag,
-  Building2,
+  ShieldCheck,
+  BookOpen,
   ExternalLink,
   TreePine,
   Gamepad2,
@@ -45,7 +46,7 @@ import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES } from '@/data/countries';
 import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
+import { PAGE_ORDER, HOME_INDEX, TOTAL_PAGES, TOTAL_LEVELS, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
 import PageHeader from '@/components/ui/PageHeader';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 import PrivacyGate from '@/components/PrivacyGate';
@@ -59,7 +60,8 @@ import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import { EmergencyBeacon } from '@/components/EmergencyBeacon';
 import { GlobalSearchBar } from '@/components/GlobalSearchBar';
 import AdBannerSlot from '@/components/ads/AdBannerSlot';
-import SupplyCompareHub from '@/components/have2want/SupplyCompareHub';
+import { SalvavatuttoArchive } from '@/components/SalvavatuttoArchive';
+import { TrackTrickPage } from '@/components/have2want/TrackTrickPage';
 
 // ============================================================================
 // PAGE SHELL — contenitore a schermo pieno per ogni pagina orizzontale
@@ -93,7 +95,7 @@ const SoccorsoPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-rose-50 dark:bg-rose-950/20">
-    <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <EmergencyBeacon userCity={selectedCountry?.name || 'Mondo'} />
       <WorldEmergencyModal
@@ -116,7 +118,7 @@ const VetrinaPinPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
-    <PageHeader icon={MapPin} title="Vetrina PIN" subtitle="Visualizzazione Pubblicità & PIN Globo" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={MapPin} title="Vetrina PIN" subtitle="Visualizzazione Pubblicità & PIN Globo" color="amber" />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
         <AdBannerSlot placement="inline" />
@@ -149,7 +151,7 @@ const PubblicitaPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
-    <PageHeader icon={Megaphone} title="Creatore Pubblicità" subtitle="Creazione spot, immagini, video con AI" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={Megaphone} title="Creatore Pubblicità" subtitle="Creazione spot, immagini, video con AI" color="amber" />
     <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
       <div className="max-w-5xl mx-auto space-y-4">
         <CreativeStudio
@@ -240,7 +242,7 @@ const ChatPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-green-50 dark:bg-green-950/20">
-    <PageHeader icon={MessageSquare} title="Chat e Videochat" subtitle="Messaggistica privata, note vocali, videochiamate P2P" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={MessageSquare} title="Chat e Videochat" subtitle="Messaggistica privata, note vocali, videochiamate P2P" color="emerald" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <PiChatUnifiedHub
         currentUserId={currentUser?.id}
@@ -335,21 +337,19 @@ const MarketplacePage = ({
   </div>
 );
 
-/** Pagina 6: Supply Compare */
-const SupplyComparePage = ({
-  currentUser,
-  listings,
-  navigateToPage,
+/** Pagina 12: Guide & Riparazioni */
+const GuidePage = ({
+  guides = [],
+  onAddGuide,
 }: {
-  currentUser?: any;
-  listings: any[];
-  navigateToPage?: (index: number) => void;
+  guides?: any[];
+  onAddGuide?: (guide: any) => void;
 }) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-slate-50 dark:bg-slate-950/20">
-    <PageHeader icon={Building2} title="Confronta e Risparmia" subtitle="Comparazione prezzi e offerte tra commercianti" color="indigo" onHome={() => navigateToPage?.(HOME_INDEX)} />
+  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
+    <PageHeader icon={BookOpen} title="Guide & Riparazioni" subtitle="Manuali, riuso e autoproduzione condivisa" color="amber" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <SupplyCompareHub onBack={() => navigateToPage?.(HOME_INDEX)} currentUser={currentUser} />
+      <div className="max-w-5xl mx-auto">
+        <SalvavatuttoArchive guides={guides as any} onAddGuide={onAddGuide || (() => {})} />
       </div>
     </div>
   </div>
@@ -371,7 +371,7 @@ const MarketEsterniPage = ({
     <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-orange-50 dark:bg-orange-950/20">
       <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
         <div className="max-w-5xl mx-auto">
-          <PageHeader icon={ExternalLink} title="Market Esterni" subtitle="Partner, Gift Card, eSIM, Wallet" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
+          <PageHeader icon={ExternalLink} title="Market Esterni" subtitle="Partner, Gift Card, eSIM, Wallet" color="amber" />
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <button
               onClick={() => setChannel('pi')}
@@ -474,7 +474,7 @@ const ProfiloPage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-emerald-50 dark:bg-emerald-950/20">
-    <PageHeader icon={Wallet} title="Profilo e Wallet" subtitle="Pi Studio Hub, Impostazioni, Modalità Discreta" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
+    <PageHeader icon={Wallet} title="Profilo e Wallet" subtitle="Pi Studio Hub, Impostazioni, Modalità Discreta" color="emerald" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-6">
         <PioneerRewardsHubModal
@@ -845,6 +845,8 @@ interface InvertedTPagesProps {
   handleToggleFullscreen?: () => void;
   savedCity: string;
   onSaveCity?: (city: string) => void;
+  guides?: any[];
+  onAddGuide?: (guide: any) => void;
   onOpenPiVerification?: () => void;
   onOpenZoneListings?: () => void;
   setShowGuides?: (s: boolean) => void;
@@ -904,6 +906,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   handleToggleFullscreen,
   savedCity,
   onSaveCity,
+  guides,
+  onAddGuide,
   onOpenPiVerification,
   onOpenZoneListings,
   setShowGuides,
@@ -924,10 +928,10 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
       const dy = e.changedTouches[0].clientY - startY;
       if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
       if (Math.abs(dx) > Math.abs(dy)) {
-        const nextIdx = dx < 0 ? Math.min(10, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
+        const nextIdx = dx < 0 ? Math.min(TOTAL_PAGES - 1, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
         if (nextIdx !== currentPageIndex && typeof onPageChange === 'function') onPageChange(nextIdx);
       } else if (currentPageIndex === HOME_INDEX) {
-        const nextLvl = dy < 0 ? Math.min(3, verticalLevel + 1) : Math.max(0, verticalLevel - 1);
+        const nextLvl = dy < 0 ? Math.min(TOTAL_LEVELS - 1, verticalLevel + 1) : Math.max(0, verticalLevel - 1);
         if (nextLvl !== verticalLevel && typeof onLevelChange === 'function') onLevelChange(nextLvl);
       }
     };
@@ -953,6 +957,48 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
     onLevelChange(0);
     onGoHome();
   }, [onLevelChange, onGoHome]);
+
+  const renderGlobePage = () => (
+    <HomeGloboPage
+      listings={listings}
+      currentUser={currentUser}
+      activeFilter={activeFilter}
+      setActiveFilter={setActiveFilter}
+      searchQuery={searchQuery}
+      setSearchQuery={setSearchQuery}
+      viewMode={viewMode}
+      setViewMode={setViewMode}
+      resetWorldCount={resetWorldCount}
+      handleResetToWorld={handleResetToWorld}
+      focusItalyCount={focusItalyCount}
+      selectedCountry={selectedCountry}
+      setSelectedCountry={setSelectedCountry}
+      showPins={showPins}
+      setShowPins={setShowPins}
+      countrySelectCount={countrySelectCount}
+      openPiHubCount={openPiHubCount}
+      openAdModalCount={openAdModalCount}
+      openVoiceChatCount={openVoiceChatCount}
+      isDiscreetMode={isDiscreetMode}
+      handleToggleDiscreetMode={handleToggleDiscreetMode}
+      proximityPreference={proximityPreference}
+      setProximityPreference={setProximityPreference}
+      handleTriggerHandshake={handleTriggerHandshake}
+      handleBuildingSelect={handleBuildingSelect}
+      handleOpenAdHub={handleOpenAdHub}
+      setShowTutorModal={setShowTutorModal}
+      activeSatelliteChannel={activeSatelliteChannel}
+      setActiveSatelliteChannel={setActiveSatelliteChannel}
+      focusedSatelliteId={null}
+      setFocusedSatelliteId={() => {}}
+      focusSatelliteTrigger={0}
+      setFocusSatelliteTrigger={() => {}}
+      setShowCreateModal={setShowCreateModal}
+      globeAction={null}
+      sponsoredBusinesses={sponsoredBusinesses}
+      userPosition={userPosition}
+    />
+  );
 
   // Render pagina orizzontale
   const renderHorizontalPage = () => {
@@ -1008,6 +1054,23 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
         );
       case 5:
         return (
+          <ProfiloPage
+            currentUser={currentUser}
+            savedCity={savedCity}
+            onSaveCity={onSaveCity || (() => {})}
+            onOpenPiVerification={onOpenPiVerification || (() => {})}
+            onOpenZoneListings={onOpenZoneListings || (() => {})}
+            setShowGuides={setShowGuides || (() => {})}
+            setShowDriveExport={setShowDriveExport || (() => {})}
+            setShowAuthorshipModal={setShowAuthorshipModal || (() => {})}
+            sponsoredBusinesses={sponsoredBusinesses}
+            navigateToPage={onPageChange}
+          />
+        );
+      case 6:
+        return renderGlobePage();
+      case 7:
+        return (
           <MarketplacePage
             listings={listings}
             currentUser={currentUser}
@@ -1024,15 +1087,14 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             sponsoredBusinesses={sponsoredBusinesses}
           />
         );
-      case 6:
+      case 8:
         return (
-          <SupplyComparePage
+          <TrackTrickPage
             currentUser={currentUser}
-            listings={listings}
-            navigateToPage={onPageChange}
+            selectedCountry={selectedCountry}
           />
         );
-      case 7:
+      case 9:
         return (
           <MarketEsterniPage
             currentUser={currentUser}
@@ -1040,7 +1102,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             navigateToPage={onPageChange}
           />
         );
-      case 8:
+      case 10:
         return (
           <Km0Page
             listings={listings}
@@ -1052,25 +1114,12 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             sponsoredBusinesses={sponsoredBusinesses}
           />
         );
-      case 9:
+      case 11:
         return (
           <ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />
         );
-      case 10:
-        return (
-          <ProfiloPage
-            currentUser={currentUser}
-            savedCity={savedCity}
-            onSaveCity={onSaveCity || (() => {})}
-            onOpenPiVerification={onOpenPiVerification || (() => {})}
-            onOpenZoneListings={onOpenZoneListings || (() => {})}
-            setShowGuides={setShowGuides || (() => {})}
-            setShowDriveExport={setShowDriveExport || (() => {})}
-            setShowAuthorshipModal={setShowAuthorshipModal || (() => {})}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={onPageChange}
-          />
-        );
+      case 12:
+        return <GuidePage guides={guides} onAddGuide={onAddGuide} />;
       default:
         return null;
     }
@@ -1128,46 +1177,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   return (
     <div className="w-full h-full relative overflow-hidden bg-black">
       {/* Livello 0 (HOME): Globo 3D a schermo intero */}
-      {verticalLevel === 0 ? (
-        <HomeGloboPage
-          listings={listings}
-          currentUser={currentUser}
-          activeFilter={activeFilter}
-          setActiveFilter={setActiveFilter}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          viewMode={viewMode}
-          setViewMode={setViewMode}
-          resetWorldCount={resetWorldCount}
-          handleResetToWorld={handleResetToWorld}
-          focusItalyCount={focusItalyCount}
-          selectedCountry={selectedCountry}
-          setSelectedCountry={setSelectedCountry}
-          showPins={showPins}
-          setShowPins={setShowPins}
-          countrySelectCount={countrySelectCount}
-          openPiHubCount={openPiHubCount}
-          openAdModalCount={openAdModalCount}
-          openVoiceChatCount={openVoiceChatCount}
-          isDiscreetMode={isDiscreetMode}
-          handleToggleDiscreetMode={handleToggleDiscreetMode}
-          proximityPreference={proximityPreference}
-          setProximityPreference={setProximityPreference}
-          handleTriggerHandshake={handleTriggerHandshake}
-          handleBuildingSelect={handleBuildingSelect}
-          handleOpenAdHub={handleOpenAdHub}
-          setShowTutorModal={setShowTutorModal}
-          activeSatelliteChannel={activeSatelliteChannel}
-          setActiveSatelliteChannel={setActiveSatelliteChannel}
-          focusedSatelliteId={null}
-          setFocusedSatelliteId={() => {}}
-          focusSatelliteTrigger={0}
-          setFocusSatelliteTrigger={() => {}}
-          setShowCreateModal={setShowCreateModal}
-          globeAction={null}
-          sponsoredBusinesses={sponsoredBusinesses}
-          userPosition={userPosition}
-        />
+      {verticalLevel === 0 && currentPageIndex === HOME_INDEX ? (
+        renderGlobePage()
       ) : (
         <>
           {/* Pagina orizzontale (sempre visibile) */}

@@ -126,7 +126,7 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
               <span>Valuta del Luogo: {currency?.name}</span>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-300 bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-600/40">
-              <span>1 π ≈ {currency?.symbol} {rate.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</span>
+              <span>1 π ≈ {currency?.symbol} {rate.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
             </div>
           </div>
 
@@ -163,7 +163,7 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
               <div className="flex items-center gap-2">
                 <span className="text-sm font-black text-emerald-400">{currency?.symbol}</span>
                 <span className="text-base font-black text-white truncate">
-                  {calculatedLocal.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {calculatedLocal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>

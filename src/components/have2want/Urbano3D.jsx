@@ -745,9 +745,9 @@ export const isUrbanToolsOpen = true;
 
 // Commercianti Pi iniziali (tipologie: PI_ACCEPTED, AD_ONLY, DOUBLE_RING)
 export const INITIAL_PI_MERCHANTS = [
-  { id: 'biz_1', name: 'Panificio Antico', city: 'Bologna', lat: 44.4949, lng: 11.3426, piAccepted: true, hasAd: false },
-  { id: 'biz_2', name: 'Bar Centrale', city: 'Roma', lat: 41.8902, lng: 12.4922, piAccepted: false, hasAd: true },
-  { id: 'biz_3', name: 'Ferramenta Pi', city: 'Milano', lat: 45.4642, lng: 9.1900, piAccepted: true, hasAd: true },
+  { id: 'biz_1', name: 'Artisan Bakery', city: 'New York', lat: 40.7128, lng: -74.0060, piAccepted: true, hasAd: false },
+  { id: 'biz_2', name: 'Central Bar', city: 'London', lat: 51.5074, lng: -0.1278, piAccepted: false, hasAd: true },
+  { id: 'biz_3', name: 'Pi Hardware', city: 'Tokyo', lat: 35.6762, lng: 139.6503, piAccepted: true, hasAd: true },
 ];
 
 /**

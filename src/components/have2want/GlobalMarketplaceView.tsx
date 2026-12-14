@@ -66,15 +66,15 @@ export function GlobalMarketplaceView({
       id: 'brt_1',
       intent: 'BARATTO_SCAMBIO',
       title: 'Offro: Bicicletta Gravel 28" · Cerco: Trapano a batteria o Pannello Solare',
-      city: 'Bologna',
-      author: 'Marco R.',
+      city: 'London',
+      author: 'Mark R.',
     },
     {
       id: 'brt_2',
       intent: 'ACQUISTO_CERCO',
       title: 'Cerco: Forno elettrico da banco / Impastatrice per laboratorio',
-      city: 'Napoli',
-      author: 'Lucia M.',
+      city: 'New York',
+      author: 'Lucy M.',
     },
   ]);
 

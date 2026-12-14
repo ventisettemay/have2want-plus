@@ -151,7 +151,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
     const rec = new SpeechRecognition();
     rec.continuous = false;
-    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
     rec.interimResults = false;
 
     rec.onstart = () => {

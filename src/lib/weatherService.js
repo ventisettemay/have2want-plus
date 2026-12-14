@@ -235,7 +235,7 @@ export async function getRealtimeWeather(lat, lng) {
     const dailyTimes = json.daily?.time || [];
     const dailyForecast = dailyTimes.map((dateStr, idx) => {
       const dateObj = new Date(dateStr);
-      const dayName = dateObj.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+      const dayName = dateObj.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
       return {
         date: dateStr,
         dayName,
