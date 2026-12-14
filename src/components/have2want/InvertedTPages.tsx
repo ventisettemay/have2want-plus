@@ -61,7 +61,6 @@ import { EmergencyBeacon } from '@/components/EmergencyBeacon';
 import { GlobalSearchBar } from '@/components/GlobalSearchBar';
 import AdBannerSlot from '@/components/ads/AdBannerSlot';
 import { SalvavatuttoArchive } from '@/components/SalvavatuttoArchive';
-import { TrackTrickPage } from '@/components/have2want/TrackTrickPage';
 
 // ============================================================================
 // PAGE SHELL — contenitore a schermo pieno per ogni pagina orizzontale
@@ -1053,23 +1052,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
           />
         );
       case 5:
-        return (
-          <ProfiloPage
-            currentUser={currentUser}
-            savedCity={savedCity}
-            onSaveCity={onSaveCity || (() => {})}
-            onOpenPiVerification={onOpenPiVerification || (() => {})}
-            onOpenZoneListings={onOpenZoneListings || (() => {})}
-            setShowGuides={setShowGuides || (() => {})}
-            setShowDriveExport={setShowDriveExport || (() => {})}
-            setShowAuthorshipModal={setShowAuthorshipModal || (() => {})}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={onPageChange}
-          />
-        );
-      case 6:
         return renderGlobePage();
-      case 7:
+      case 6:
         return (
           <MarketplacePage
             listings={listings}
@@ -1087,14 +1071,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             sponsoredBusinesses={sponsoredBusinesses}
           />
         );
-      case 8:
-        return (
-          <TrackTrickPage
-            currentUser={currentUser}
-            selectedCountry={selectedCountry}
-          />
-        );
-      case 9:
+      case 7:
         return (
           <MarketEsterniPage
             currentUser={currentUser}
@@ -1102,7 +1079,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             navigateToPage={onPageChange}
           />
         );
-      case 10:
+      case 8:
         return (
           <Km0Page
             listings={listings}
@@ -1114,12 +1091,25 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             sponsoredBusinesses={sponsoredBusinesses}
           />
         );
-      case 11:
+      case 9:
         return (
           <ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />
         );
-      case 12:
-        return <GuidePage guides={guides} onAddGuide={onAddGuide} />;
+      case 10:
+        return (
+          <ProfiloPage
+            currentUser={currentUser}
+            savedCity={savedCity}
+            onSaveCity={onSaveCity || (() => {})}
+            onOpenPiVerification={onOpenPiVerification || (() => {})}
+            onOpenZoneListings={onOpenZoneListings || (() => {})}
+            setShowGuides={setShowGuides || (() => {})}
+            setShowDriveExport={setShowDriveExport || (() => {})}
+            setShowAuthorshipModal={setShowAuthorshipModal || (() => {})}
+            sponsoredBusinesses={sponsoredBusinesses}
+            navigateToPage={onPageChange}
+          />
+        );
       default:
         return null;
     }

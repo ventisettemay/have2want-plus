@@ -3,11 +3,11 @@
 // Libreria di navigazione Architettura T Inversa — HAVE2WANT PLUS
 // ============================================================================
 
-/** Indice centrale HOME nel carosello orizzontale (6 pagine a sinistra + Home + 6 a destra) */
-export const HOME_INDEX = 6;
+/** Indice centrale HOME nel carosello orizzontale (5 pagine a sinistra + Home + 5 a destra) */
+export const HOME_INDEX = 5;
 
 /** Numero totale di pagine orizzontali */
-export const TOTAL_PAGES = 13;
+export const TOTAL_PAGES = 11;
 
 /** Numero totale di livelli verticali */
 export const TOTAL_LEVELS = 4;
@@ -21,7 +21,7 @@ export const SWIPE_THRESHOLD_Y = 200;
 /** Cooldown tra swipe (ms) */
 export const SWIPE_COOLDOWN_MS = 400;
 
-/** Definizione delle 13 pagine orizzontali (T Inversa) */
+/** Definizione delle 11 pagine orizzontali (T Inversa) */
 export interface InvertedTPage {
   id: string;
   label: string;
@@ -32,22 +32,20 @@ export interface InvertedTPage {
 }
 
 export const PAGE_ORDER: InvertedTPage[] = [
-  // SINISTRA (indici 0-5) — 6 pagine
+  // SINISTRA (indici 0-4) — 5 pagine
   { id: 'soccorso',           label: 'Soccorso',           icon: 'AlertTriangle',  color: '#ef4444', channel: 'EMERGENCY',      branch: 'left' },
   { id: 'vetrina_pin',        label: 'Vetrina PIN',        icon: 'MapPin',         color: '#ffd700', channel: 'CREATOR_ADS',  branch: 'left' },
   { id: 'pubblicita',         label: 'Pubblicità',         icon: 'Megaphone',      color: '#ffd700', channel: 'CREATOR_ADS',  branch: 'left' },
   { id: 'defiance',           label: 'Defiance Pulse',     icon: 'Film',           color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
   { id: 'chat',               label: 'Chat e Videochat',   icon: 'MessageSquare',  color: '#22c55e', channel: 'CHAT',         branch: 'left' },
-  { id: 'profilo',            label: 'Profilo e Wallet',   icon: 'Wallet',         color: '#10b981', channel: 'PROFILE',      branch: 'left' },
-  // CENTRO (indice 6) — HOME / GLOBO
+  // CENTRO (indice 5) — HOME / GLOBO
   { id: 'home',               label: 'Home',               icon: 'Globe',          color: '#00ff66', channel: 'HOME',         branch: 'center' },
-  // DESTRA (indici 7-12) — 6 pagine
+  // DESTRA (indici 6-10) — 5 pagine
   { id: 'marketplace',        label: 'Marketplace',        icon: 'ShoppingBag',    color: '#a855f7', channel: 'SUPERMARKET',  branch: 'right' },
-  { id: 'tracktrick',         label: 'TrackTrick Hub',     icon: 'ShieldCheck',    color: '#14b8a6', channel: 'TRACKTRICK',   branch: 'right' },
   { id: 'market_esterni',     label: 'Market Esterni',     icon: 'ExternalLink',   color: '#f97316', channel: 'EXTERNAL',     branch: 'right' },
   { id: 'km0',                label: 'Km 0',               icon: 'TreePine',       color: '#10b981', channel: 'KMZERO',       branch: 'right' },
   { id: 'actionflow',         label: 'ActionFlow',         icon: 'Gamepad2',       color: '#8b5cf6', channel: 'ACTIONFLOW',   branch: 'right' },
-  { id: 'guide',              label: 'Guide & Riparazioni', icon: 'BookOpen',      color: '#f59e0b', channel: 'GUIDES',       branch: 'right' },
+  { id: 'profilo',            label: 'Profilo e Wallet',   icon: 'Wallet',         color: '#10b981', channel: 'PROFILE',      branch: 'right' },
 ];
 
 /** Definizione dei 4 livelli verticali */

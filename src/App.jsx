@@ -404,7 +404,7 @@ function Have2WantPlusMain() {
   const [showPiVerification, setShowPiVerification] = useState(false);
 
   // --- Swipe Touch T-Rovesciata State & Refs ---
-  const TOTAL_PAGES = PAGE_ORDER.length; // 13
+  const TOTAL_PAGES = PAGE_ORDER.length; // 11
 
   const wrapIndex = (index) => ((index % TOTAL_PAGES) + TOTAL_PAGES) % TOTAL_PAGES;
 
@@ -824,7 +824,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('VENDO');
-                  setCurrentPageIndex(7); setViewMode('GLOBO');
+                  setCurrentPageIndex(6); setViewMode('GLOBO');
                   toast.success(`🟢 Entro in VENDO: ${vendoCount} annunci trovati`);
                 }}
                 className={`p-3 rounded-2xl text-left transition-all cursor-pointer border-2 flex items-center justify-between group ${
@@ -857,7 +857,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('SCAMBIO');
-                  setCurrentPageIndex(7); setViewMode('GLOBO');
+                  setCurrentPageIndex(6); setViewMode('GLOBO');
                   toast.success(`🟡 Entro in SCAMBIO: ${scambioCount} annunci trovati`);
                 }}
                 className={`p-3 rounded-2xl text-left transition-all cursor-pointer border-2 flex items-center justify-between group ${
@@ -890,7 +890,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('CERCO');
-                  setCurrentPageIndex(7); setViewMode('GLOBO');
+                  setCurrentPageIndex(6); setViewMode('GLOBO');
                   toast.success(`🔵 Entro in CERCO: ${cercoCount} annunci trovati`);
                 }}
                 className={`p-3 rounded-2xl text-left transition-all cursor-pointer border-2 flex items-center justify-between group ${
@@ -931,7 +931,7 @@ function Have2WantPlusMain() {
                     type="button"
                     onClick={() => {
                       setActiveFilter('ESTERNI');
-                      setCurrentPageIndex(7); setViewMode('GLOBO');
+                      setCurrentPageIndex(6); setViewMode('GLOBO');
                     }}
                     className="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-[#00ff66] border border-emerald-500/50 text-[11px] font-black flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
@@ -1087,7 +1087,7 @@ function Have2WantPlusMain() {
                 listings={listings}
                 guides={guides}
                 onNavigate={(target) => {
-                  if (target === 'BACHECA') { setCurrentPageIndex(7); setViewMode('GLOBO'); }
+                  if (target === 'BACHECA') { setCurrentPageIndex(6); setViewMode('GLOBO'); }
                   else if (target === 'SALVAVATUTTO') setShowGuides(true);
                   else if (target === 'PI_HUB') setOpenPiHubCount((c) => c + 1);
                   setShowAIAssistant(false);
