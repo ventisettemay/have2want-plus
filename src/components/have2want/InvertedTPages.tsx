@@ -25,8 +25,6 @@ import {
 import WorldEmergencyModal from './WorldEmergencyModal';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import CreativeStudio from './CreativeStudio';
-import { AdPublishModal } from './AdPublishModal';
-import { AdStreamManager } from '@/components/AdStreamManager';
 import BusinessSponsorModal from './BusinessSponsorModal';
 import DefiancePulseHub from './DefiancePulseHub';
 import VideoCreator from './VideoCreator';
@@ -48,15 +46,12 @@ import { applyGeoPrivacy } from '@/lib/geoPrivacy';
 import { HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
 import PageHeader from '@/components/ui/PageHeader';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
-import PrivacyGate from '@/components/PrivacyGate';
-import { LegalShieldAndModeration } from '@/components/LegalShieldAndModeration';
 import { ListingExpiryManager } from '@/components/ListingExpiryManager';
 import { RegisterShopModal } from '@/components/RegisterShopModal';
 import { AbuseReportModal } from '@/components/have2want/AbuseReportModal';
 import { ExchangeProposalModal } from '@/components/have2want/ExchangeProposalModal';
 import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
-import { EmergencyBeacon } from '@/components/EmergencyBeacon';
 import { GlobalSearchBar } from '@/components/GlobalSearchBar';
 import AdBannerSlot from '@/components/ads/AdBannerSlot';
 import SupplyCompareHub from '@/components/have2want/SupplyCompareHub';
@@ -95,7 +90,6 @@ const SoccorsoPage = ({
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-rose-50 dark:bg-rose-950/20">
     <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <EmergencyBeacon userCity={selectedCountry?.name || 'Mondo'} />
       <WorldEmergencyModal
         isOpen={true}
         onClose={() => navigateToPage?.(HOME_INDEX)}
@@ -161,9 +155,6 @@ const PubblicitaPage = ({
           Listino: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").listPricePi} Pi — Sconto 50%: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").currentPricePi} Pi
         </div>
         <div className="pt-4">
-          <AdStreamManager currentUser={currentUser || { id: "pioneer", piBalance: 0.45 } as any} />
-        </div>
-        <div className="pt-4">
           <BusinessSponsorModal
             isOpen={true}
             onClose={() => navigateToPage?.(HOME_INDEX)}
@@ -175,12 +166,6 @@ const PubblicitaPage = ({
               region: selectedCountry?.name || '',
               countryCode: selectedCountry?.code || '',
             }}
-          />
-          <AdPublishModal
-            isOpen={false}
-            onClose={() => {}}
-            onAddListing={() => {}}
-            currentUser={currentUser || { id: "pioneer" } as any}
           />
         </div>
       </div>
@@ -483,8 +468,6 @@ const ProfiloPage = ({
         />
         <div className="space-y-3">
           <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
-          <PrivacyGate isOpen={true} onAccept={() => {}} />
-          <LegalShieldAndModeration currentUser={currentUser || {}} isAgreementAccepted={true} onAcceptAgreement={() => {}} />
           <RegisterShopModal
             isOpen={false}
             onClose={() => {}}
