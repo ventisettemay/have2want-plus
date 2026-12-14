@@ -942,9 +942,6 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   const page = getPageByIndex(currentPageIndex);
   const level = VERTICAL_LEVELS.find((l) => l.level === verticalLevel);
 
-  // Determina se mostrare il livello verticale sopra la pagina corrente
-  const showVerticalLevel = verticalLevel > 0;
-
   const handleVerticalBack = useCallback(() => {
     onLevelChange(verticalLevel - 1);
   }, [onLevelChange, verticalLevel]);
@@ -1125,10 +1122,13 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
     }
   };
 
+  const isHomePage = currentPageIndex === HOME_INDEX;
+  const showGlobe = verticalLevel > 0 || isHomePage;
+
   return (
     <div className="w-full h-full relative overflow-hidden bg-black">
-      {/* Livello 0 (HOME): Globo 3D a schermo intero */}
-      {verticalLevel === 0 ? (
+      {/* Globo 3D: HOME oppure livello verticale attivo */}
+      {showGlobe ? (
         <HomeGloboPage
           listings={listings}
           currentUser={currentUser}
@@ -1169,24 +1169,21 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
           userPosition={userPosition}
         />
       ) : (
-        <>
-          {/* Pagina orizzontale (sempre visibile) */}
-          <div className="w-full h-full">
-            {renderHorizontalPage()}
-          </div>
+        <div className="w-full h-full">
+          {renderHorizontalPage()}
+        </div>
+      )}
 
-          {/* Livello verticale sovrapposto (solo se verticalLevel > 0) */}
-          {showVerticalLevel && verticalLevel > 0 && (
-            <div className="absolute inset-0 z-40">
-              <PageShell
-                onBack={handleVerticalBack}
-                onHome={handleVerticalHome}
-                active={true}
-                children={renderVerticalLevel()}
-              />
-            </div>
-          )}
-        </>
+      {/* Livello verticale sovrapposto (solo se verticalLevel > 0) */}
+      {verticalLevel > 0 && (
+        <div className="absolute inset-0 z-40">
+          <PageShell
+            onBack={handleVerticalBack}
+            onHome={handleVerticalHome}
+            active={true}
+            children={renderVerticalLevel()}
+          />
+        </div>
       )}
 
     </div>
