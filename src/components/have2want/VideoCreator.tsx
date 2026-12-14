@@ -76,6 +76,7 @@ interface TextOverlay {
 }
 
 interface VideoCreatorProps {
+  embedded?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onExport?: (result: { format: string; width: number; height: number; blobUrl: string; mimeType: string }) => void;

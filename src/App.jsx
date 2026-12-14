@@ -61,7 +61,6 @@ import {
   ExternalLink
 } from 'lucide-react';
 
-import { InvertedTPages } from '@/components/have2want/InvertedTPages';
 import {
   PAGE_ORDER,
   HOME_INDEX,
@@ -1093,66 +1092,74 @@ function Have2WantPlusMain() {
           </div>
         ) : (
           <div className="fixed inset-0 w-full h-screen">
-            <InvertedTPages
-            currentPageIndex={currentPageIndex}
-            verticalLevel={verticalLevel}
-            onPageChange={setCurrentPageIndex}
-            onLevelChange={setVerticalLevel}
-            onGoHome={() => {
-              setCurrentPageIndex(HOME_INDEX);
-              setVerticalLevel(0);
-            }}
-            listings={listings}
-            currentUser={pioneerUser}
-            activeFilter={activeFilter}
-            setActiveFilter={setActiveFilter}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-            resetWorldCount={resetWorldCount}
-            handleResetToWorld={handleResetToWorld}
-            focusItalyCount={focusItalyCount}
-            selectedCountry={selectedCountry}
-            setSelectedCountry={setSelectedCountry}
-            showPins={showPins}
-            setShowPins={setShowPins}
-            countrySelectCount={countrySelectCount}
-            openPiHubCount={openPiHubCount}
-            openAdModalCount={openAdModalCount}
-            openVoiceChatCount={openVoiceChatCount}
-            isDiscreetMode={isDiscreetMode}
-            handleToggleDiscreetMode={handleToggleDiscreetMode}
-            proximityPreference={proximityPreference}
-            setProximityPreference={setProximityPreference}
-            handleTriggerHandshake={handleTriggerHandshake}
-            handleBuildingSelect={handleTriggerHandshake}
-            handleOpenAdHub={handleOpenAdHub}
-            setShowTutorModal={setShowTutorModal}
-            activeSatelliteChannel={activeSatelliteChannel}
-            setActiveSatelliteChannel={setActiveSatelliteChannel}
-            focusedSatelliteId={focusedSatelliteId}
-            setFocusedSatelliteId={setFocusedSatelliteId}
-            focusSatelliteTrigger={focusSatelliteTrigger}
-            setFocusSatelliteTrigger={setFocusSatelliteTrigger}
-            setShowCreateModal={setShowCreateModal}
-            globeAction={null}
-            sponsoredBusinesses={null}
-            creatorPromos={null}
-            activeChat={null}
-            targetCoords={null}
-            userPosition={userPosition}
-            handleOpenVoiceChat={() => {}}
-            setSelectedExternalPlace={() => {}}
-            isFullscreenMap={false}
-            handleToggleFullscreen={() => {}}
-            savedCity={savedCity || ''}
-            onSaveCity={onSaveCity}
-            onOpenPiVerification={() => {}}
-            onOpenZoneListings={() => {}}
-            setShowGuides={setShowGuides}
-            setShowDriveExport={setShowDriveExport}
-            setShowAuthorshipModal={setShowAuthorshipModal}
+            <MapView3DContainer
+              listings={listings}
+              currentProfile={pioneerUser}
+              filter={activeFilter}
+              searchQuery={searchQuery}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              onResetFilter={() => {
+                setActiveFilter(null);
+                setSearchQuery('');
+              }}
+              resetWorldTrigger={resetWorldCount}
+              onResetToWorld={handleResetToWorld}
+              focusItalyTrigger={focusItalyCount}
+              selectedCountryId={selectedCountry?.id || null}
+              countrySelectTrigger={countrySelectCount}
+              onSelectCountry={handleSelectCountry}
+              openPiHubTrigger={openPiHubCount}
+              openAdModalTrigger={openAdModalCount}
+              openVoiceChatTrigger={openVoiceChatCount}
+              savedUserCity={savedCity || ''}
+              onSaveUserCity={onSaveCity}
+              onOpenPiVerification={() => setShowPiVerification(true)}
+              onOpenAuthorship={() => setShowAuthorshipModal(true)}
+              onOpenCountrySelector={() => setShowCountrySelector(true)}
+              isDiscreetMode={isDiscreetMode}
+              onToggleDiscreetMode={handleToggleDiscreetMode}
+              proximityPreference={proximityPreference}
+              onProximityPreferenceChange={setProximityPreference}
+              onTriggerHandshake={handleTriggerHandshake}
+              onAddListing={handleAddListing}
+              onSelectListing={handleTriggerHandshake}
+              onOpenAdHub={handleOpenAdHub}
+              onOpenCreateListing={() => setShowCreateModal(true)}
+              onOpenGuides={() => setShowGuides(true)}
+              onOpenTutor={() => setShowTutorModal(true)}
+              activeSatelliteChannel={activeSatelliteChannel}
+              onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+              focusedSatelliteId={focusedSatelliteId}
+              focusSatelliteTrigger={focusSatelliteTrigger}
+              horizontalIndex={currentPageIndex}
+              onHorizontalIndexChange={setCurrentPageIndex}
+              verticalLevel={verticalLevel}
+              onVerticalLevelChange={setVerticalLevel}
+              isClassicMode={isClassicMode}
+              onOpenBacheca={() => setViewMode('BACHECA')}
+              onToggleClassicMode={() => setIsClassicMode((prev) => !prev)}
+              onOpenCarpool={() => setShowCarpoolModal(true)}
+              onOpenMeetingPoints={() => setShowMeetingPoints(true)}
+              onOpenDriveBackup={() => setShowDriveExport(true)}
+              onOpenSettings={() => setShowInterruttoriModal(true)}
+              onOpenSearch={() => {}}
+              onCycleProximity={() => {
+                const next =
+                  proximityPreference === 'EVERYWHERE'
+                    ? 'COMMUNITY'
+                    : proximityPreference === 'COMMUNITY'
+                    ? 'NEAR_YOU'
+                    : 'EVERYWHERE';
+                setProximityPreference(next);
+              }}
+              proximityLabel={
+                proximityPreference === 'NEAR_YOU'
+                  ? '≤25km'
+                  : proximityPreference === 'COMMUNITY'
+                  ? '≤80km'
+                  : 'Mondo'
+              }
           />
           </div>
         )}

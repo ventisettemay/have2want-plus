@@ -49,6 +49,7 @@ const TEMPLATES: Array<{ id: string; label: string; bg: string; color: string; a
 ];
 
 interface CreativeStudioProps {
+  embedded?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onExport?: (result: { format: string; width: number; height: number; dataUrl: string; mimeType: string }) => void;

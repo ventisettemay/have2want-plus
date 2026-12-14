@@ -20,6 +20,7 @@ import {
 } from '@/lib/externalGatewayServices';
 
 interface WorldEmergencyModalProps {
+  embedded?: boolean;
   isOpen: boolean;
   onClose: () => void;
   defaultCountryCode?: string;

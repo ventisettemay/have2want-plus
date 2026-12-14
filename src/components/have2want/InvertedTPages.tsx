@@ -1,1176 +1,690 @@
-// ============================================================================
-// src/components/have2want/InvertedTPages.tsx
-// Rendering delle 11 pagine orizzontali e 4 livelli verticali (Architettura T Inversa)
-// ============================================================================
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { toast } from 'sonner';
-import {
-  AlertTriangle,
-  MapPin,
-  Megaphone,
-  Film,
-  MessageSquare,
-  Globe,
-  ShoppingBag,
-  Building2,
-  ExternalLink,
-  TreePine,
-  Gamepad2,
-  Wallet,
-  CloudSun,
-  Map,
-} from 'lucide-react';
+// HAVE2WANT PLUS — T Rovesciata (Riorganizzazione Strutturale ⊥)
+// Componenti di pagina compositi per l'asse orizzontale (Pubblicità, Defiance, Market Esterni)
+// e overlay di navigazione spaziale ⊥ privo di barra pulsanti a scorrimento.
 
-// --- Page components ---
-import WorldEmergencyModal from './WorldEmergencyModal';
-import { TerritorialAdBanner } from './TerritorialAdBanner';
-import CreativeStudio from './CreativeStudio';
+import React, { useState, useRef } from 'react';
+import {
+  Megaphone,
+  Palette,
+  Zap,
+  Sparkles,
+  Video,
+  Globe,
+  ExternalLink,
+  ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronDown,
+  Compass,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import BusinessSponsorModal from './BusinessSponsorModal';
+import CreativeStudio from './CreativeStudio';
+import AdRewardHub from './AdRewardHub';
 import DefiancePulseHub from './DefiancePulseHub';
 import VideoCreator from './VideoCreator';
-import PiChatUnifiedHub from './PiChatUnifiedHub';
-import { GlobalMarketplaceView } from './GlobalMarketplaceView';
 import { ExternalListings } from './ExternalListings';
-import VetrinaKmZero from './VetrinaKmZero';
-import ActionFlowHubModal from './ActionFlowHubModal';
-import { PioneerRewardsHubModal } from './PioneerRewardsHubModal';
-import PiNetworkHub from './PiNetworkHub';
-import MapView3DContainer from './MapView3DContainer';
-import Urbano3D from './Urbano3D';
-import LiveWeatherModal from './LiveWeatherModal';
-import MeteoNavigazioneModal from './MeteoNavigazioneModal';
-import { CountrySelectorModal } from '@/components/CountrySelectorModal';
-import { COUNTRIES } from '@/data/countries';
-import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
-import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-import { HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
-import PageHeader from '@/components/ui/PageHeader';
-import LanguageSelectorModal from '@/components/LanguageSelectorModal';
-import { ListingExpiryManager } from '@/components/ListingExpiryManager';
-import { RegisterShopModal } from '@/components/RegisterShopModal';
-import { AbuseReportModal } from '@/components/have2want/AbuseReportModal';
-import { ExchangeProposalModal } from '@/components/have2want/ExchangeProposalModal';
-import { getCountryAdPricingByType } from '@/lib/countryAdvertisingPricing';
-import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
-import { GlobalSearchBar } from '@/components/GlobalSearchBar';
-import AdBannerSlot from '@/components/ads/AdBannerSlot';
-import SupplyCompareHub from '@/components/have2want/SupplyCompareHub';
+import { getMarketplaces } from '@/lib/externalMarketplaces';
+import { GLOBAL_PORTALS_RADAR } from '@/lib/countryPortalsRadar';
+import { WORLD_COUNTRIES } from '@/lib/worldAtlas';
+import {
+  HORIZONTAL_PAGES,
+  VERTICAL_GLOBE_LEVELS,
+  HOME_HORIZONTAL_INDEX,
+  VerticalGlobeLevel,
+  getHorizontalPage,
+  getVerticalLevelDef,
+  clampHorizontalIndex,
+  clampVerticalLevel,
+  SWIPE_THRESHOLD_PX,
+} from '@/lib/invertedTNavigation';
 
-// ============================================================================
-// PAGE SHELL — contenitore a schermo pieno per ogni pagina orizzontale
-// ============================================================================
-const PageShell = ({
-  onBack,
-  onHome,
-  children,
-  active = true,
+/* ============================================================================
+   PAGINA 2: PUBBLICITÀ (Sponsorizza Vetrina / Pin · Creative Studio · Pi Ads)
+   ============================================================================ */
+export function PubblicitaPage({
+  onAddSponsoredBusiness,
+  h2wCommercialAds = [],
+  onAddCommercialAd,
+  currentLocation,
+  currentUserId = 'current_user',
+  initialSubTab = 'SPONSOR',
 }: {
-  onBack?: () => void;
-  onHome?: () => void;
-  children: React.ReactNode;
-  active?: boolean;
-}) => (
-  <div className="relative w-full h-full flex flex-col bg-black">{children}</div>
-);
-
-// ============================================================================
-// SINGOLE PAGINE ORIZZONTALI (indici 0-10)
-// ============================================================================
-
-/** Pagina 0: Soccorso */
-const SoccorsoPage = ({
-  selectedCountry,
-  sponsoredBusinesses = [],
-  navigateToPage,
-}: {
-  selectedCountry?: any;
-  sponsoredBusinesses?: any[];
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-rose-50 dark:bg-rose-950/20">
-    <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" onHome={() => navigateToPage?.(HOME_INDEX)} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <WorldEmergencyModal
-        isOpen={true}
-        onClose={() => navigateToPage?.(HOME_INDEX)}
-        defaultCountryCode={selectedCountry?.code || 'GLOBAL'}
-      />
-    </div>
-  </div>
-);
-
-/** Pagina 1: Vetrina PIN */
-const VetrinaPinPage = ({
-  currentUser,
-  sponsoredBusinesses = [],
-  navigateToPage,
-}: {
-  currentUser?: any;
-  sponsoredBusinesses?: any[];
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
-    <PageHeader icon={MapPin} title="Vetrina PIN" subtitle="Visualizzazione Pubblicità & PIN Globo" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <AdBannerSlot placement="inline" />
-        <TerritorialAdBanner
-          onOpenRewardsHub={() => {}}
-          variant="feed_inline"
-        />
-      </div>
-    </div>
-  </div>
-);
-
-/** Pagina 2: Pubblicità */
-const PubblicitaPage = ({
-  currentUser,
-  selectedCountry,
-  publishShopToCloud,
-  setSponsoredBusinesses,
-  sponsoredBusinesses = [],
-  targetCoords,
-  navigateToPage,
-}: {
-  currentUser?: any;
-  selectedCountry?: any;
-  publishShopToCloud?: any;
-  setSponsoredBusinesses?: any;
-  sponsoredBusinesses?: any[];
-  targetCoords?: any;
-  userPosition?: { lat: number; lng: number } | null;
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
-    <PageHeader icon={Megaphone} title="Creatore Pubblicità" subtitle="Creazione spot, immagini, video con AI" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <CreativeStudio
-          isOpen={true}
-          onClose={() => navigateToPage?.(HOME_INDEX)}
-          currentUserId={currentUser?.id}
-        />
-        <div className="pt-2 text-xs text-zinc-500">
-          Listino: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").listPricePi} Pi — Sconto 50%: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").currentPricePi} Pi
-        </div>
-        <div className="pt-4">
-          <BusinessSponsorModal
-            isOpen={true}
-            onClose={() => navigateToPage?.(HOME_INDEX)}
-            onAddSponsoredBusiness={() => {}}
-            currentLocation={{
-              lat: selectedCountry?.lat || 0,
-              lng: selectedCountry?.lng || 0,
-              city: selectedCountry?.name || '',
-              region: selectedCountry?.name || '',
-              countryCode: selectedCountry?.code || '',
-            }}
-          />
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-/** Pagina 3: Defiance Pulse */
-const DefiancePage = ({
-  currentUser,
-  publishCreatorPromoToCloud,
-  setCreatorPromos,
-  creatorPromos = [],
-  sponsoredBusinesses = [],
-  navigateToPage,
-}: {
-  currentUser?: any;
-  publishCreatorPromoToCloud?: any;
-  setCreatorPromos?: any;
-  creatorPromos?: any[];
-  sponsoredBusinesses?: any[];
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-black">
-    <DefiancePulseHub
-      isOpen={true}
-      onClose={() => navigateToPage?.(HOME_INDEX)}
-    />
-    <VideoCreatorPlaceholder />
-  </div>
-);
-
-/** Placeholder for VideoCreator inline */
-const VideoCreatorPlaceholder = () => (
-  <div className="px-4 pb-16">
-    <div className="max-w-5xl mx-auto space-y-4">
-      <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30">
-        <h3 className="text-lg font-black text-white mb-2">Video Creator</h3>
-        <p className="text-rose-300/80 text-sm">Crea e pubblica video con AI, musica e contenuti creator.</p>
-      </div>
-    </div>
-  </div>
-);
-
-/** Pagina 4: Chat e Videochat */
-const ChatPage = ({
-  currentUser,
-  activeChat,
-  active,
-  sponsoredBusinesses = [],
-  navigateToPage,
-}: {
-  currentUser?: any;
-  activeChat?: any;
-  active?: boolean;
-  sponsoredBusinesses?: any[];
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-green-50 dark:bg-green-950/20">
-    <PageHeader icon={MessageSquare} title="Chat e Videochat" subtitle="Messaggistica privata, note vocali, videochiamate P2P" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <PiChatUnifiedHub
-        currentUserId={currentUser?.id}
-        isOpen={active}
-        onClose={() => {}}
-        recipientName={activeChat?.participantName}
-      />
-      <ExchangeProposalModal
-        isOpen={false}
-        onClose={() => {}}
-        sourceListing={{ id: "chat-demo", title: "Demo" } as any}
-        currentUser={{ name: "Pioneer", username: "@pioneer" } as any}
-        onProposeExchange={async () => {}}
-      />
-    </div>
-  </div>
-);
-
-/** Pagina 5: Marketplace Interno */
-const MarketplacePage = ({
-  listings,
-  currentUser,
-  activeFilter,
-  searchQuery,
-  isDiscreetMode,
-  handleToggleDiscreetMode,
-  selectedCategory,
-  setSelectedCategory,
-  viewMode,
-  setViewMode,
-  proximityPreference,
-  setProximityPreference,
-  sponsoredBusinesses = [],
-}: {
-  listings: any[];
-  currentUser?: any;
-  activeFilter?: string | null;
-  searchQuery: string;
-  isDiscreetMode: boolean;
-  handleToggleDiscreetMode: () => void;
-  selectedCategory: string;
-  setSelectedCategory: (cat: string) => void;
-  viewMode: string;
-  setViewMode: (mode: string) => void;
-  proximityPreference: string;
-  setProximityPreference: (pref: string) => void;
-  sponsoredBusinesses?: any[];
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-purple-50 dark:bg-purple-950/20">
-    <PageHeader icon={ShoppingBag} title="Marketplace Interno" subtitle="Merce comune, baratto, lavoro, punti sicuri, filtro prossimità" color="purple" />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <div className="flex flex-wrap gap-2 mb-4">
-          {['NEAR_YOU', 'COMMUNITY', 'EVERYWHERE'].map((pref) => (
-            <button
-              key={pref}
-              onClick={() => setProximityPreference(pref)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                proximityPreference === pref
-                  ? 'bg-[#00ff66] text-black font-black'
-                  : 'bg-purple-100 dark:bg-purple-900/30 hover:bg-purple-200 dark:hover:bg-purple-800/50 text-purple-800 dark:text-purple-200'
-              }`}
-            >
-              <span>{pref === 'NEAR_YOU' ? '📍 ≤25km' : pref === 'COMMUNITY' ? '🏘️ ≤80km' : '🌍 Mondo'}</span>
-            </button>
-          ))}
-        </div>
-        <GlobalSearchBar shops={[]} listings={listings || []} onFlyToTarget={() => {}} />
-        <GlobalMarketplaceView
-          currentUser={currentUser}
-        />
-        <ListingExpiryManager
-          userListings={listings || []}
-          onToggleAutoRenew={() => {}}
-          onManualRenew={() => {}}
-        />
-        <AbuseReportModal
-          isOpen={false}
-          onClose={() => {}}
-          targetId="listing-demo"
-          targetType="listing"
-        />
-        <ExchangeProposalModal
-          isOpen={false}
-          onClose={() => {}}
-          sourceListing={(listings && listings[0]) || { id: "demo", title: "Demo" } as any}
-          currentUser={{ name: "Pioneer", username: "@pioneer" } as any}
-          onProposeExchange={async () => {}}
-        />
-      </div>
-    </div>
-  </div>
-);
-
-/** Pagina 6: Supply Compare */
-const SupplyComparePage = ({
-  currentUser,
-  listings,
-  navigateToPage,
-}: {
-  currentUser?: any;
-  listings: any[];
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-slate-50 dark:bg-slate-950/20">
-    <PageHeader icon={Building2} title="Confronta e Risparmia" subtitle="Comparazione prezzi e offerte tra commercianti" color="indigo" onHome={() => navigateToPage?.(HOME_INDEX)} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <SupplyCompareHub onBack={() => navigateToPage?.(HOME_INDEX)} currentUser={currentUser} />
-      </div>
-    </div>
-  </div>
-);
-
-/** Pagina 7: Market Esterni */
-const MarketEsterniPage = ({
-  currentUser,
-  selectedCountry,
-  navigateToPage,
-}: {
-  currentUser?: any;
-  selectedCountry?: any;
-  navigateToPage?: (index: number) => void;
-}) => {
-  const [channel, setChannel] = React.useState('external');
-  const countryCode = selectedCountry?.code || 'GLOBAL';
-  return (
-    <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-orange-50 dark:bg-orange-950/20">
-      <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-        <div className="max-w-5xl mx-auto">
-          <PageHeader icon={ExternalLink} title="Market Esterni" subtitle="Partner, Gift Card, eSIM, Wallet" color="amber" onHome={() => navigateToPage?.(HOME_INDEX)} />
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            <button
-              onClick={() => setChannel('pi')}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'pi' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700'}`}
-            >
-              π Canale Pi
-            </button>
-            <button
-              onClick={() => setChannel('external')}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${channel === 'external' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700'}`}
-            >
-              🌐 Canale Esterno
-            </button>
-            <span className="px-2 py-1 rounded-full text-[10px] text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
-              {countryCode}
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-        <div className="max-w-5xl mx-auto">
-          <ExternalListings country={countryCode} query="" />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/** Pagina 8: Km 0 */
-const Km0Page = ({
-  listings,
-  currentUser,
-  activeFilter,
-  searchQuery,
-  isDiscreetMode,
-  handleToggleDiscreetMode,
-  sponsoredBusinesses = [],
-}: {
-  listings: any[];
-  currentUser?: any;
-  activeFilter?: string | null;
-  searchQuery: string;
-  isDiscreetMode: boolean;
-  handleToggleDiscreetMode: () => void;
-  sponsoredBusinesses?: any[];
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-emerald-50 dark:bg-emerald-950/20">
-    <PageHeader icon={TreePine} title="Km 0" subtitle="Agricoltura, macelleria, ittico e produttori locali a filiera corta" color="emerald" />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <VetrinaKmZero
-        currentUser={currentUser}
-      />
-      <RegisterShopModal
-        isOpen={false}
-        onClose={() => {}}
-        onRegister={() => {}}
-      />
-    </div>
-  </div>
-);
-
-/** Pagina 9: ActionFlow */
-const ActionFlowPage = ({
-  sponsoredBusinesses = [],
-}: {
-  sponsoredBusinesses?: any[];
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-violet-50 dark:bg-violet-950/20">
-    <PageHeader icon={Gamepad2} title="ActionFlow Hub" subtitle="Campagne ufficiali verificate" color="purple" />
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto">
-        <ActionFlowHubModal isOpen={true} onClose={() => {}} />
-      </div>
-    </div>
-  </div>
-);
-
-/** Pagina 10: Profilo e Wallet */
-const ProfiloPage = ({
-  currentUser,
-  savedCity,
-  onSaveCity,
-  onOpenPiVerification,
-  onOpenZoneListings,
-  setShowGuides,
-  setShowDriveExport,
-  setShowAuthorshipModal,
-  sponsoredBusinesses = [],
-  navigateToPage,
-}: {
-  currentUser?: any;
-  savedCity: string;
-  onSaveCity: (city: string) => void;
-  onOpenPiVerification: () => void;
-  onOpenZoneListings: () => void;
-  setShowGuides: (show: boolean) => void;
-  setShowDriveExport: (show: boolean) => void;
-  setShowAuthorshipModal: (show: boolean) => void;
-  sponsoredBusinesses?: any[];
-  navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-emerald-50 dark:bg-emerald-950/20">
-    <PageHeader icon={Wallet} title="Profilo e Wallet" subtitle="Pi Studio Hub, Impostazioni, Modalità Discreta" color="emerald" onHome={() => navigateToPage?.(HOME_INDEX)} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <PioneerRewardsHubModal
-          isOpen={true}
-          onClose={() => navigateToPage?.(HOME_INDEX)}
-        />
-        <div className="space-y-3">
-          <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
-          <RegisterShopModal
-            isOpen={false}
-            onClose={() => {}}
-            onRegister={() => {}}
-          />
-          <ProfileWalletModal isOpen={true} onClose={() => {}} savedCity="" onSaveCity={() => {}} onOpenPiVerification={() => {}} />
-        </div>
-        <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            onClick={() => setShowGuides(true)}
-            className="w-full py-3 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 hover:bg-emerald-200 dark:hover:bg-emerald-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-200"
-          >
-            <span>📚</span> <span>Salvavatutto Archive</span>
-          </button>
-          <button
-            onClick={() => setShowDriveExport(true)}
-            className="w-full py-3 rounded-xl bg-sky-100 dark:bg-sky-900/30 hover:bg-sky-200 dark:hover:bg-sky-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-sky-800 dark:text-sky-200"
-          >
-            <span>☁️</span> <span>Drive Exporter</span>
-          </button>
-          <button
-            onClick={() => setShowAuthorshipModal(true)}
-            className="w-full py-3 rounded-xl bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-800/50 text-left text-xs font-bold flex items-center justify-center gap-2 text-violet-800 dark:text-violet-200"
-          >
-            <span>🏆</span> <span>Certificato Autore</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-// ============================================================================
-// LIVELLI VERTICALI (0=HOME/Globo, 1=GEOPOLITICO, 2=MAPPA, 3=METEO)
-// ============================================================================
-
-/** Livello 0: HOME — Globo 3D */
-const HomeGloboPage = ({
-  listings,
-  currentUser,
-  activeFilter,
-  setActiveFilter,
-  searchQuery,
-  setSearchQuery,
-  viewMode,
-  setViewMode,
-  resetWorldCount,
-  handleResetToWorld,
-  focusItalyCount,
-  selectedCountry,
-  userPosition,
-  showPins,
-  setShowPins,
-  setSelectedCountry,
-  countrySelectCount,
-  openPiHubCount,
-  openAdModalCount,
-  openVoiceChatCount,
-  isDiscreetMode,
-  handleToggleDiscreetMode,
-  proximityPreference,
-  setProximityPreference,
-  handleTriggerHandshake,
-  handleBuildingSelect,
-  handleOpenAdHub,
-  setShowTutorModal,
-  activeSatelliteChannel,
-  setActiveSatelliteChannel,
-  focusedSatelliteId,
-  setFocusedSatelliteId,
-  focusSatelliteTrigger,
-  setFocusSatelliteTrigger,
-  setShowCreateModal,
-  globeAction,
-  sponsoredBusinesses = [],
-}: {
-  listings: any[];
-  currentUser?: any;
-  activeFilter?: string | null;
-  setActiveFilter: (f: string | null) => void;
-  searchQuery: string;
-  setSearchQuery: (q: string) => void;
-  viewMode: string;
-  setViewMode: (m: string) => void;
-  resetWorldCount: number;
-  handleResetToWorld: () => void;
-  focusItalyCount: number;
-  selectedCountry?: any;
-  userPosition?: { lat: number; lng: number } | null;
-  setSelectedCountry: (c: any) => void;
-  showPins?: boolean;
-  setShowPins?: (v: boolean) => void;
-  countrySelectCount: number;
-  openPiHubCount: number;
-  openAdModalCount: number;
-  openVoiceChatCount: number;
-  isDiscreetMode: boolean;
-  handleToggleDiscreetMode: () => void;
-  proximityPreference: string;
-  setProximityPreference: (p: string) => void;
-  handleTriggerHandshake: (l: any) => void;
-  handleBuildingSelect: (l: any) => void;
-  handleOpenAdHub: () => void;
-  setShowTutorModal: (s: boolean) => void;
-  activeSatelliteChannel?: string | null;
-  setActiveSatelliteChannel: (c: string | null) => void;
-  focusedSatelliteId?: string | null;
-  setFocusedSatelliteId: (id: string | null) => void;
-  focusSatelliteTrigger: number;
-  setFocusSatelliteTrigger: (t: number) => void;
-  setShowCreateModal: (s: boolean) => void;
-  globeAction?: any;
-  sponsoredBusinesses?: any[];
-}) => (
-  <div className="w-full h-full relative">
-    <MapView3DContainer
-      listings={listings}
-      currentProfile={currentUser}
-      filter={activeFilter}
-      searchQuery={searchQuery}
-      viewMode={viewMode}
-      onViewModeChange={setViewMode}
-      onResetFilter={() => { setActiveFilter(null); setSearchQuery(''); }}
-      resetWorldTrigger={resetWorldCount}
-      onResetToWorld={handleResetToWorld}
-      focusItalyTrigger={focusItalyCount}
-      selectedCountryId={selectedCountry?.id || null}
-      countrySelectTrigger={countrySelectCount}
-      onSelectCountry={setSelectedCountry}
-      openPiHubTrigger={openPiHubCount}
-      openAdModalTrigger={openAdModalCount}
-      openVoiceChatTrigger={openVoiceChatCount}
-      isDiscreetMode={isDiscreetMode}
-      onToggleDiscreetMode={handleToggleDiscreetMode}
-      proximityPreference={proximityPreference}
-      onProximityPreferenceChange={setProximityPreference}
-      onTriggerHandshake={handleTriggerHandshake}
-      onSelectListing={handleBuildingSelect}
-      onOpenAdHub={handleOpenAdHub}
-      onOpenTutor={() => setShowTutorModal(true)}
-      activeSatelliteChannel={activeSatelliteChannel}
-      onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-      userPosition={userPosition}
-      focusedSatelliteId={focusedSatelliteId}
-      focusSatelliteTrigger={focusSatelliteTrigger}
-    />
-  </div>
-);
-
-/** Livello 1: GEOPOLITICO — confini e 195 paesi */
-const GeopoliticoLevel = ({
-  selectedCountry,
-  setSelectedCountry,
-  onBack,
-}: {
-  selectedCountry?: any;
-  userPosition?: { lat: number; lng: number } | null;
-  setSelectedCountry: (c: any) => void;
-  onBack: () => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-zinc-950 dark:bg-zinc-900">
-    <PageHeader icon={Globe} title="Geopolitico" subtitle="Confini politici e 195 paesi del mondo" color="indigo" onBack={onBack} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <CountrySelectorModal
-        isOpen={true}
-        onClose={onBack}
-        selectedCountry={selectedCountry || null}
-        onSelectCountry={setSelectedCountry}
-        listingsCountsByCountry={{}}
-      />
-    </div>
-  </div>
-);
-
-/** Livello 2: MAPPA — Urbano 3D, edifici e rotte OSRM */
-const MappaLevel = ({
-  targetCoords,
-  userPosition,
-  selectedCountry,
-  handleBuildingSelect,
-  isFullscreenMap,
-  handleToggleFullscreen,
-  activeSatelliteChannel,
-  handleOpenVoiceChat,
-  setSelectedExternalPlace,
-  activeFilter,
-  listings,
-  sponsoredBusinesses,
-  creatorPromos,
-  goVerticalDown,
-  onLocationChange,
-}: {
-  targetCoords?: any;
-  userPosition?: { lat: number; lng: number } | null;
-  selectedCountry?: any;
-  handleBuildingSelect: (l: any) => void;
-  isFullscreenMap: boolean;
-  handleToggleFullscreen: () => void;
-  activeSatelliteChannel?: string | null;
-  handleOpenVoiceChat: () => void;
-  setSelectedExternalPlace: (p: any) => void;
-  activeFilter?: string | null;
-  listings: any[];
-  sponsoredBusinesses?: any[];
-  creatorPromos?: any[];
-  goVerticalDown: () => void;
-  onLocationChange?: (p?: any) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-cyan-50 dark:bg-cyan-950/20">
-    <PageHeader icon={Map} title="Mappa 3D" subtitle="GPS, Strade/Edifici Reali, OSRM, Meteo Integrato, Webcam" color="sky" onBack={goVerticalDown} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <Urbano3D
-        centroLat={targetCoords?.lat ?? selectedCountry?.lat}
-        centroLng={targetCoords?.lng ?? selectedCountry?.lng}
-        lat={targetCoords?.lat ?? selectedCountry?.lat}
-        lng={targetCoords?.lng ?? selectedCountry?.lng}
-        onBazarSelect={handleBuildingSelect}
-        countryName={selectedCountry?.name || 'Territorio'}
-        isFullscreen={isFullscreenMap}
-        onToggleFullscreen={handleToggleFullscreen}
-        placeData={selectedCountry ? {
-          name: selectedCountry.capital || selectedCountry.name,
-          displayName: selectedCountry.capital ? `${selectedCountry.capital}, ${selectedCountry.name}` : selectedCountry.name,
-          countryName: selectedCountry.name,
-          countryCode: selectedCountry.code || 'GLOBO',
-          flag: selectedCountry.flag,
-          language: selectedCountry.language || { name: selectedCountry.lang || 'Lingua Locale' },
-          currency: selectedCountry.currencyData || { code: selectedCountry.currency || 'EUR', symbol: 'π' },
-          lat: selectedCountry.lat,
-          lng: selectedCountry.lng,
-          timezone: selectedCountry.timezone,
-        } : null}
-        onLocationChange={(place) => {
-          if (place && isValidCoord(place.lat, place.lng)) {
-            onLocationChange(place);
-          }
-        }}
-        filter={activeFilter}
-        filteredListings={listings}
-        onSelectListing={handleBuildingSelect}
-        selectedListing={null}
-        onBackToGlobe={() => { goVerticalDown(); }}
-        sponsoredBusinesses={sponsoredBusinesses}
-        onHandshake={() => {}}
-        onOpenVoiceChat={handleOpenVoiceChat}
-        onSelectExternalPlace={setSelectedExternalPlace as any}
-      />
-    </div>
-  </div>
-);
-
-/** Livello 3: METEO — Globo, RainViewer e cartina meteorologica */
-const MeteoLevel = ({
-  selectedCountry,
-  targetCoords,
-  sponsoredBusinesses = [],
-  onBack,
-}: {
-  selectedCountry?: any;
-  targetCoords?: any;
-  userPosition?: { lat: number; lng: number } | null;
-  sponsoredBusinesses?: any[];
-  onBack: () => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-sky-50 dark:bg-sky-950/20">
-    <PageHeader icon={CloudSun} title="Meteo Live" subtitle="Previsioni Open-Meteo, radar 3D, allerte mondiali" color="sky" onBack={onBack} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <div className="p-4 rounded-2xl bg-sky-100 dark:bg-sky-900/30 border border-sky-300 dark:border-sky-700">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
-          <p className="text-sky-700 dark:text-sky-300">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale.</p>
-        </div>
-        <LiveWeatherModal
-          isOpen={true}
-          onClose={() => {}}
-          weather={null}
-          place={selectedCountry ? {
-            name: selectedCountry.name,
-            countryName: selectedCountry.name,
-            lat: selectedCountry.lat,
-            lng: selectedCountry.lng,
-            timezone: selectedCountry.timezone || 'UTC',
-          } : (targetCoords ? {
-            name: targetCoords.countryName || 'Destinazione',
-            countryName: targetCoords.countryName || 'Mondo',
-            lat: targetCoords.lat,
-            lng: targetCoords.lng,
-            timezone: 'UTC',
-          } : null)}
-          country={selectedCountry || null}
-          weatherEffectsEnabled={true}
-          onToggleWeatherEffects={() => {}}
-        />
-      </div>
-    </div>
-  </div>
-);
-
-// ============================================================================
-// COMPONENTE PRINCIPALE: InvertedTPages
-// ============================================================================
-
-interface InvertedTPagesProps {
-  /** Indice pagina corrente (0-10) */
-  currentPageIndex: number;
-  /** Livello verticale corrente (0-3) */
-  verticalLevel: number;
-  /** Callback cambio pagina */
-  onPageChange: (index: number) => void;
-  /** Callback cambio livello */
-  onLevelChange: (level: number) => void;
-  /** Callback navigazione home */
-  onGoHome: () => void;
-  /** Dati applicativi condivisi */
-  listings: any[];
-  currentUser?: any;
-  activeFilter?: string | null;
-  setActiveFilter?: (f: string | null) => void;
-  searchQuery: string;
-  setSearchQuery?: (q: string) => void;
-  viewMode: string;
-  setViewMode?: (m: string) => void;
-  resetWorldCount: number;
-  handleResetToWorld?: () => void;
-  focusItalyCount: number;
-  selectedCountry?: any;
-  setSelectedCountry?: (c: any) => void;
-  showPins?: boolean;
-  setShowPins?: (v: boolean) => void;
-  countrySelectCount: number;
-  openPiHubCount: number;
-  openAdModalCount: number;
-  openVoiceChatCount: number;
-  isDiscreetMode: boolean;
-  handleToggleDiscreetMode?: () => void;
-  proximityPreference: string;
-  setProximityPreference?: (p: string) => void;
-  handleTriggerHandshake?: (l: any) => void;
-  handleBuildingSelect?: (l: any) => void;
-  handleOpenAdHub?: () => void;
-  setShowTutorModal?: (s: boolean) => void;
-  activeSatelliteChannel?: string | null;
-  setActiveSatelliteChannel?: (c: string | null) => void;
-  focusedSatelliteId?: string | null;
-  setFocusedSatelliteId?: (id: string | null) => void;
-  focusSatelliteTrigger: number;
-  setFocusSatelliteTrigger?: (t: number) => void;
-  setShowCreateModal?: (s: boolean) => void;
-  globeAction?: any;
-  sponsoredBusinesses?: any[];
-  creatorPromos?: any[];
-  activeChat?: any;
-  targetCoords?: any;
-  userPosition?: { lat: number; lng: number } | null;
-  handleOpenVoiceChat?: () => void;
-  setSelectedExternalPlace?: (p: any) => void;
-  isFullscreenMap: boolean;
-  handleToggleFullscreen?: () => void;
-  savedCity: string;
-  onSaveCity?: (city: string) => void;
-  onOpenPiVerification?: () => void;
-  onOpenZoneListings?: () => void;
-  setShowGuides?: (s: boolean) => void;
-  setShowDriveExport?: (s: boolean) => void;
-  setShowAuthorshipModal?: (s: boolean) => void;
-}
-
-export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
-  currentPageIndex,
-  verticalLevel,
-  onPageChange,
-  onLevelChange,
-  onGoHome,
-  listings,
-  currentUser,
-  activeFilter,
-  setActiveFilter,
-  searchQuery,
-  setSearchQuery,
-  viewMode,
-  setViewMode,
-  resetWorldCount,
-  handleResetToWorld,
-  focusItalyCount,
-  selectedCountry,
-  setSelectedCountry,
-  showPins,
-  setShowPins,
-  countrySelectCount,
-  openPiHubCount,
-  openAdModalCount,
-  openVoiceChatCount,
-  isDiscreetMode,
-  handleToggleDiscreetMode,
-  proximityPreference,
-  setProximityPreference,
-  handleTriggerHandshake,
-  handleBuildingSelect,
-  handleOpenAdHub,
-  setShowTutorModal,
-  activeSatelliteChannel,
-  setActiveSatelliteChannel,
-  focusedSatelliteId,
-  setFocusedSatelliteId,
-  focusSatelliteTrigger,
-  setFocusSatelliteTrigger,
-  setShowCreateModal,
-  globeAction,
-  sponsoredBusinesses,
-  creatorPromos,
-  activeChat,
-  targetCoords,
-  userPosition,
-  handleOpenVoiceChat,
-  setSelectedExternalPlace,
-  isFullscreenMap,
-  handleToggleFullscreen,
-  savedCity,
-  onSaveCity,
-  onOpenPiVerification,
-  onOpenZoneListings,
-  setShowGuides,
-  setShowDriveExport,
-  setShowAuthorshipModal,
-}) => {
-  const handlePageChange = useCallback(
-    (index: number) => {
-      onPageChange(index);
-    },
-    [onPageChange]
-  );
+  onAddSponsoredBusiness: (biz: any) => void;
+  h2wCommercialAds?: Array<{ id: string; title: string; mediaUrl: string; placement?: string }>;
+  onAddCommercialAd: (ad: { id: string; title: string; mediaUrl: string; placement?: string }) => void;
+  currentLocation?: { lat?: number | null; lng?: number | null; city?: string; region?: string; countryCode?: string };
+  currentUserId?: string;
+  initialSubTab?: 'SPONSOR' | 'STUDIO' | 'PI_ADS';
+}) {
+  const [subTab, setSubTab] = useState<'SPONSOR' | 'STUDIO' | 'PI_ADS'>(initialSubTab);
 
   React.useEffect(() => {
-    let startX = 0;
-    let startY = 0;
-    const onStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-    };
-    const onEnd = (e: TouchEvent) => {
-      if (e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - startX;
-      const dy = e.changedTouches[0].clientY - startY;
-      if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        const nextIdx = dx < 0 ? Math.min(10, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
-        if (nextIdx !== currentPageIndex && typeof handlePageChange === 'function') handlePageChange(nextIdx);
-      } else if (currentPageIndex === HOME_INDEX) {
-        const nextLvl = dy < 0 ? Math.min(3, verticalLevel + 1) : Math.max(0, verticalLevel - 1);
-        if (nextLvl !== verticalLevel && typeof onLevelChange === 'function') onLevelChange(nextLvl);
-      }
-    };
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchend', onEnd, { passive: true });
-    return () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchend', onEnd);
-    };
-  }, [currentPageIndex, verticalLevel, handlePageChange, onLevelChange]);
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
-  const page = getPageByIndex(currentPageIndex);
-  const level = VERTICAL_LEVELS.find((l) => l.level === verticalLevel);
+  return (
+    <div className="w-full h-full flex flex-col bg-zinc-950 text-white overflow-hidden">
+      {/* Selettore interno alla Pagina Pubblicità */}
+      <div className="shrink-0 px-4 sm:px-6 py-2.5 bg-black/90 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-lg">📣</span>
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-amber-400">
+              CANALE PUBBLICITÀ &amp; CREATIVITÀ H2W
+            </div>
+            <div className="text-xs font-bold text-zinc-300">
+              Sponsorizza Negozi, Crea Banner o Guadagna Crediti Pi Ads
+            </div>
+          </div>
+        </div>
 
-  const handleVerticalBack = useCallback(() => {
-    onLevelChange(verticalLevel - 1);
-  }, [onLevelChange, verticalLevel]);
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            id="btn-pubblicita-tab-sponsor"
+            onClick={() => setSubTab('SPONSOR')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all border ${
+              subTab === 'SPONSOR'
+                ? 'bg-[#ffd700] text-black border-[#ffd700]'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+            }`}
+          >
+            <Megaphone className="w-3.5 h-3.5" />
+            <span>Sponsorizza Pin/Vetrina</span>
+          </button>
 
-  const handleVerticalHome = useCallback(() => {
-    onLevelChange(0);
-    onGoHome();
-  }, [onLevelChange, onGoHome]);
+          <button
+            type="button"
+            id="btn-pubblicita-tab-studio"
+            onClick={() => setSubTab('STUDIO')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all border ${
+              subTab === 'STUDIO'
+                ? 'bg-cyan-400 text-black border-cyan-300'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>Creative Studio H2W</span>
+          </button>
 
-  // Render pagina orizzontale
-  const renderHorizontalPage = () => {
-    switch (currentPageIndex) {
-      case 0:
-        return (
-          <SoccorsoPage
-            selectedCountry={selectedCountry}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={handlePageChange}
-          />
-        );
-      case 1:
-        return (
-          <VetrinaPinPage
-            currentUser={currentUser}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={handlePageChange}
-          />
-        );
-      case 2:
-        return (
-          <PubblicitaPage
-            currentUser={currentUser}
-            selectedCountry={selectedCountry}
-            publishShopToCloud={() => {}}
-            setSponsoredBusinesses={() => {}}
-            sponsoredBusinesses={sponsoredBusinesses}
-            targetCoords={targetCoords}
-            navigateToPage={handlePageChange}
-          />
-        );
-      case 3:
-        return (
-          <DefiancePage
-            currentUser={currentUser}
-            publishCreatorPromoToCloud={() => {}}
-            setCreatorPromos={() => {}}
-            creatorPromos={creatorPromos}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={handlePageChange}
-          />
-        );
-      case 4:
-        return (
-          <ChatPage
-            currentUser={currentUser}
-            activeChat={activeChat}
-            active={currentPageIndex === 4}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={handlePageChange}
-          />
-        );
-      case 5:
-        return null;
-      case 6:
-        return (
-          <MarketplacePage
-            listings={listings}
-            currentUser={currentUser}
-            activeFilter={activeFilter}
-            searchQuery={searchQuery}
-            isDiscreetMode={isDiscreetMode}
-            handleToggleDiscreetMode={handleToggleDiscreetMode || (() => {})}
-            selectedCategory="ALL"
-            setSelectedCategory={() => {}}
-            viewMode={viewMode}
-            setViewMode={setViewMode || (() => {})}
-            proximityPreference={proximityPreference}
-            setProximityPreference={setProximityPreference || (() => {})}
-            sponsoredBusinesses={sponsoredBusinesses}
-          />
-        );
-      case 7:
-        return (
-          <MarketEsterniPage
-            currentUser={currentUser}
-            selectedCountry={selectedCountry}
-            navigateToPage={handlePageChange}
-          />
-        );
-      case 8:
-        return (
-          <Km0Page
-            listings={listings}
-            currentUser={currentUser}
-            activeFilter={activeFilter}
-            searchQuery={searchQuery}
-            isDiscreetMode={isDiscreetMode}
-            handleToggleDiscreetMode={handleToggleDiscreetMode || (() => {})}
-            sponsoredBusinesses={sponsoredBusinesses}
-          />
-        );
-      case 9:
-        return (
-          <ActionFlowPage sponsoredBusinesses={sponsoredBusinesses} />
-        );
-      case 10:
-        return (
-          <ProfiloPage
-            currentUser={currentUser}
-            savedCity={savedCity}
-            onSaveCity={onSaveCity || (() => {})}
-            onOpenPiVerification={onOpenPiVerification || (() => {})}
-            onOpenZoneListings={onOpenZoneListings || (() => {})}
-            setShowGuides={setShowGuides || (() => {})}
-            setShowDriveExport={setShowDriveExport || (() => {})}
-            setShowAuthorshipModal={setShowAuthorshipModal || (() => {})}
-            sponsoredBusinesses={sponsoredBusinesses}
-            navigateToPage={handlePageChange}
-          />
-        );
-      default:
-        return null;
-    }
-  };
+          <button
+            type="button"
+            id="btn-pubblicita-tab-piads"
+            onClick={() => setSubTab('PI_ADS')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all border ${
+              subTab === 'PI_ADS'
+                ? 'bg-[#00ff66] text-black border-[#00ff66]'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+            }`}
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>Pi Ads SDK</span>
+          </button>
+        </div>
+      </div>
 
-  // Render livello verticale (sovrapposto alla pagina HOME)
-  const renderVerticalLevel = () => {
-    switch (verticalLevel) {
-      case 1:
-        return (
-          <GeopoliticoLevel
-            selectedCountry={selectedCountry}
-            setSelectedCountry={setSelectedCountry || (() => {})}
-            onBack={handleVerticalBack}
+      <div className="flex-1 min-h-0 overflow-hidden relative">
+        {subTab === 'SPONSOR' && (
+          <BusinessSponsorModal
+            isOpen={true}
+            embedded={true}
+            onClose={() => {}}
+            onAddSponsoredBusiness={onAddSponsoredBusiness as unknown as () => void}
+            onOpenCreativeStudio={() => setSubTab('STUDIO')}
+            attachedCommercialBanner={(h2wCommercialAds[0] || null) as any}
+            currentLocation={{
+              lat: typeof currentLocation?.lat === 'number' ? currentLocation.lat : Number.NaN,
+              lng: typeof currentLocation?.lng === 'number' ? currentLocation.lng : Number.NaN,
+              city: currentLocation?.city || '',
+              region: currentLocation?.region || '',
+              countryCode: currentLocation?.countryCode || '',
+            }}
           />
-        );
-      case 2:
-        return (
-          <MappaLevel
-            targetCoords={targetCoords}
-            selectedCountry={selectedCountry}
-            handleBuildingSelect={handleBuildingSelect || (() => {})}
-            isFullscreenMap={isFullscreenMap}
-            handleToggleFullscreen={handleToggleFullscreen || (() => {})}
-            activeSatelliteChannel={activeSatelliteChannel}
-            handleOpenVoiceChat={handleOpenVoiceChat || (() => {})}
-            setSelectedExternalPlace={setSelectedExternalPlace || (() => {})}
-            activeFilter={activeFilter}
-            listings={listings}
-            sponsoredBusinesses={sponsoredBusinesses}
-            creatorPromos={creatorPromos}
-            goVerticalDown={handleVerticalBack}
-            onLocationChange={(place) => {
-              if (setSelectedCountry) {
-                const country = findCountryByNameOrCode(place.countryName || place.name || '');
-                if (country) setSelectedCountry(country);
+        )}
+
+        {subTab === 'STUDIO' && (
+          <CreativeStudio
+            isOpen={true}
+            embedded={true}
+            onClose={() => setSubTab('SPONSOR')}
+            currentUserId={currentUserId}
+            onExport={(res) => {
+              if (res?.dataUrl) {
+                onAddCommercialAd({
+                  id: 'cs_' + Date.now(),
+                  title: 'Banner Pubblicità H2W',
+                  mediaUrl: res.dataUrl,
+                  placement: 'BANNER',
+                });
+                toast.success('🎨 Grafica Pubblicitaria H2W pronta! Collegala ora al tuo Pin o Vetrina su Have2Want.');
+                setSubTab('SPONSOR');
               }
             }}
           />
-        );
-      case 3:
-        return (
-          <MeteoLevel
-            selectedCountry={selectedCountry}
-            targetCoords={targetCoords}
-            sponsoredBusinesses={sponsoredBusinesses}
-            onBack={handleVerticalBack}
+        )}
+
+        {subTab === 'PI_ADS' && (
+          <div className="w-full h-full overflow-y-auto p-4 sm:p-8 flex items-start justify-center bg-zinc-950">
+            <div className="w-full max-w-lg space-y-4">
+              <AdRewardHub />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   PAGINA 3: DEFIANCE (Defiance Pulse Hub · Video Creator Studio)
+   ============================================================================ */
+export function DefiancePage({
+  currentCountryCode = 'IT',
+  defianceCreatorVideos = [],
+  onAddCreatorVideo,
+  currentUserId = 'current_user',
+  username = '@creator_defiance',
+  initialSubTab = 'HUB',
+}: {
+  currentCountryCode?: string;
+  defianceCreatorVideos?: Array<any>;
+  onAddCreatorVideo: (video: any) => void;
+  currentUserId?: string;
+  username?: string;
+  initialSubTab?: 'HUB' | 'VIDEO_CREATOR';
+}) {
+  const [subTab, setSubTab] = useState<'HUB' | 'VIDEO_CREATOR'>(initialSubTab);
+
+  React.useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  return (
+    <div className="w-full h-full flex flex-col bg-zinc-950 text-white overflow-hidden">
+      <div className="shrink-0 px-4 sm:px-6 py-2 bg-black/90 border-b border-rose-500/30 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-lg">🎵</span>
+          <span className="text-xs font-black uppercase tracking-wider text-rose-400">
+            DEFIANCE PULSE NETWORK
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            id="btn-defiance-tab-hub"
+            onClick={() => setSubTab('HUB')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all border ${
+              subTab === 'HUB'
+                ? 'bg-rose-500 text-white border-rose-400'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Defiance Pulse</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-defiance-tab-video"
+            onClick={() => setSubTab('VIDEO_CREATOR')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all border ${
+              subTab === 'VIDEO_CREATOR'
+                ? 'bg-pink-500 text-white border-pink-400'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+            }`}
+          >
+            <Video className="w-3.5 h-3.5" />
+            <span>Video Creator</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-hidden relative">
+        {subTab === 'HUB' ? (
+          <DefiancePulseHub
+            isOpen={true}
+            embedded={true}
+            onClose={() => {}}
+            currentCountryCode={currentCountryCode}
+            initialSection={defianceCreatorVideos.length > 0 ? 'VIDEO' : 'CREATOR'}
+            externalCreatorVideos={defianceCreatorVideos}
+            onOpenVideoCreator={() => setSubTab('VIDEO_CREATOR')}
+            onPublishCreatorPromo={(promo: any) => {
+              if (promo?.mediaUrl) {
+                onAddCreatorVideo({
+                  id: promo.id,
+                  title: promo.title,
+                  mediaUrl: promo.mediaUrl,
+                  creator: username || '@creator_defiance',
+                });
+              }
+            }}
           />
-        );
-      default:
-        return null;
+        ) : (
+          <VideoCreator
+            isOpen={true}
+            embedded={true}
+            onClose={() => setSubTab('HUB')}
+            currentUserId={currentUserId}
+            onExport={(res) => {
+              if (res?.blobUrl) {
+                onAddCreatorVideo({
+                  id: 'vc_' + Date.now(),
+                  title: 'Video Creator Defiance',
+                  mediaUrl: res.blobUrl,
+                  creator: username || '@creator_defiance',
+                  category: 'Video Creator & Musica',
+                });
+                toast.success('🎬 Video pubblicato in Defiance Pulse!');
+                setSubTab('HUB');
+              }
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   PAGINA 7: MARKET ESTERNI (eBay, Amazon, Portali Locali & Radar Globale)
+   ============================================================================ */
+export function MarketEsterniPage({
+  externalSearchQuery,
+  onChangeSearchQuery,
+  externalCountryCode,
+  onChangeCountryCode,
+}: {
+  externalSearchQuery: string;
+  onChangeSearchQuery: (q: string) => void;
+  externalCountryCode: string;
+  onChangeCountryCode: (code: string) => void;
+}) {
+  const activeCountryKey = (externalCountryCode || 'GLOBAL').toUpperCase();
+  const quickMarketplaces = getMarketplaces(activeCountryKey);
+  const countryRadar = GLOBAL_PORTALS_RADAR[activeCountryKey] || GLOBAL_PORTALS_RADAR.IT;
+
+  return (
+    <div className="w-full h-full overflow-y-auto bg-zinc-950 text-white p-4 sm:p-6">
+      <div className="max-w-4xl mx-auto space-y-5 pb-16">
+        {/* Header Market Esterni */}
+        <div className="p-4 sm:p-5 rounded-3xl bg-black border border-orange-500/40 shadow-2xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-orange-500/20 border border-orange-400/50 flex items-center justify-center text-2xl">
+                🛒
+              </div>
+              <div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-orange-400">
+                  GATEWAY-RELAIS · MARKETPLACE ESTERNI
+                </div>
+                <h2 className="text-base sm:text-lg font-black text-white">
+                  Ricerca su eBay, Amazon &amp; Store Esteri
+                </h2>
+              </div>
+            </div>
+
+            <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-950/80 text-[#00ff66] border border-emerald-500/40 flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Solo Pi Coin (π · Zero Fiat)</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={externalSearchQuery}
+              onChange={(e) => onChangeSearchQuery(e.target.value)}
+              placeholder="Cerca prodotti esteri su Amazon, eBay..."
+              className="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-400"
+            />
+            <select
+              value={externalCountryCode}
+              onChange={(e) => onChangeCountryCode(e.target.value)}
+              className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-white focus:outline-none focus:border-orange-400 sm:max-w-[220px]"
+            >
+              <option value="GLOBAL">🌐 Globale</option>
+              {WORLD_COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flag} {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Link diretti ai Marketplace del Paese selezionato */}
+          {quickMarketplaces.length > 0 && (
+            <div className="pt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold text-zinc-400 mr-1 flex items-center gap-1">
+                <Globe className="w-3.5 h-3.5 text-orange-400" />
+                <span>Portali diretti ({activeCountryKey}):</span>
+              </span>
+              {quickMarketplaces.slice(0, 6).map((mp) => {
+                const searchUrl = mp.url.replace(
+                  '{query}',
+                  encodeURIComponent((externalSearchQuery || 'offerte').trim())
+                );
+                return (
+                  <a
+                    key={mp.id}
+                    href={searchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-zinc-700 hover:border-orange-400 text-[11px] font-bold flex items-center gap-1 transition-all"
+                  >
+                    <span>{mp.flag || '🌐'}</span>
+                    <span>{mp.name}</span>
+                    <ExternalLink className="w-3 h-3 text-orange-400" />
+                  </a>
+                );
+              })}
+            </div>
+          )}
+
+          <ExternalListings
+            country={externalCountryCode}
+            query={externalSearchQuery || 'offerte'}
+          />
+        </div>
+
+        {/* Radar Culturale Portali Locali */}
+        {countryRadar && (
+          <div className="p-4 sm:p-5 rounded-3xl bg-zinc-900/70 border border-zinc-800 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">{countryRadar.flag}</span>
+                <div>
+                  <div className="text-xs font-black text-white">
+                    Radar Scambi Locali · {countryRadar.countryName} ({countryRadar.nativeName})
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Keyword tipica: <span className="text-orange-300 font-mono">{countryRadar.dominantSearchKeyword}</span>
+                  </div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-zinc-400">
+                Piattaforme di scambio del territorio
+              </span>
+            </div>
+
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              {countryRadar.culturalTradingHabit}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {countryRadar.mainExchangePortals.map((portal) => (
+                <div
+                  key={portal.name}
+                  className="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 flex flex-col gap-1"
+                >
+                  <div className="text-xs font-black text-orange-300">{portal.name}</div>
+                  <div className="text-[11px] text-zinc-400">{portal.description}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   OVERLAY & GESTURE NAVIGATORE ⊥ (ZERO BARRA SATELLITI — SOLO SWIPE & BUSSOLA ⊥)
+   ============================================================================ */
+export function InvertedTNavigatorOverlay({
+  horizontalIndex,
+  verticalLevel,
+  onHorizontalChange,
+  onVerticalChange,
+  geoLabel = 'Mondo Intero',
+  isClassicMode = false,
+}: {
+  horizontalIndex: number;
+  verticalLevel: VerticalGlobeLevel;
+  onHorizontalChange: (nextIdx: number) => void;
+  onVerticalChange: (nextLvl: VerticalGlobeLevel) => void;
+  geoLabel?: string;
+  isClassicMode?: boolean;
+}) {
+  const currentPage = getHorizontalPage(horizontalIndex);
+  const currentVert = getVerticalLevelDef(verticalLevel);
+  const isHome = horizontalIndex === HOME_HORIZONTAL_INDEX;
+
+  // Vertical swipe tracking dedicated to top/bottom bands & HUD strip (safe over 3D/MapLibre)
+  const vTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleVerticalHandleTouchStart = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    const t = e.touches?.[0];
+    if (t) vTouchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleVerticalBandTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    const start = vTouchStartRef.current;
+    vTouchStartRef.current = null;
+    const t = e.changedTouches?.[0];
+    if (!start || !t) return;
+    const dy = t.clientY - start.y;
+    const dx = t.clientX - start.x;
+    if (isHome && Math.abs(dy) >= SWIPE_THRESHOLD_PX && Math.abs(dy) >= Math.abs(dx)) {
+      onVerticalChange(clampVerticalLevel(verticalLevel + (dy < 0 ? 1 : -1)));
+    } else if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+      onHorizontalChange(clampHorizontalIndex(horizontalIndex + (dx < 0 ? 1 : -1)));
     }
   };
 
-  const displayGlobe = verticalLevel > 0 || currentPageIndex === HOME_INDEX;
+  // Horizontal edge swipe strips (work smoothly even over WebGL / MapLibre canvases without blocking sphere orbit)
+  const edgeTouchRef = useRef<{ x: number; y: number } | null>(null);
+  const onEdgeTouchStart = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    const t = e.touches?.[0];
+    if (t) edgeTouchRef.current = { x: t.clientX, y: t.clientY };
+  };
+  const onEdgeTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    const start = edgeTouchRef.current;
+    edgeTouchRef.current = null;
+    const t = e.changedTouches?.[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) >= Math.abs(dy)) {
+      const step = dx < 0 ? 1 : -1;
+      onHorizontalChange(clampHorizontalIndex(horizontalIndex + step));
+    }
+  };
+
+  const prevPage = horizontalIndex > 0 ? getHorizontalPage(horizontalIndex - 1) : null;
+  const nextPage = horizontalIndex < HORIZONTAL_PAGES.length - 1 ? getHorizontalPage(horizontalIndex + 1) : null;
 
   return (
-    <div className="w-full h-full relative overflow-hidden bg-black">
-      {/* Globo 3D: HOME oppure livello verticale attivo */}
-      {displayGlobe ? (
-        <HomeGloboPage
-          listings={listings}
-          currentUser={currentUser}
-          activeFilter={activeFilter}
-          setActiveFilter={setActiveFilter}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          viewMode={viewMode}
-          setViewMode={setViewMode}
-          resetWorldCount={resetWorldCount}
-          handleResetToWorld={handleResetToWorld}
-          focusItalyCount={focusItalyCount}
-          selectedCountry={selectedCountry}
-          setSelectedCountry={setSelectedCountry}
-          showPins={showPins}
-          setShowPins={setShowPins}
-          countrySelectCount={countrySelectCount}
-          openPiHubCount={openPiHubCount}
-          openAdModalCount={openAdModalCount}
-          openVoiceChatCount={openVoiceChatCount}
-          isDiscreetMode={isDiscreetMode}
-          handleToggleDiscreetMode={handleToggleDiscreetMode}
-          proximityPreference={proximityPreference}
-          setProximityPreference={setProximityPreference}
-          handleTriggerHandshake={handleTriggerHandshake}
-          handleBuildingSelect={handleBuildingSelect}
-          handleOpenAdHub={handleOpenAdHub}
-          setShowTutorModal={setShowTutorModal}
-          activeSatelliteChannel={activeSatelliteChannel}
-          setActiveSatelliteChannel={setActiveSatelliteChannel}
-          focusedSatelliteId={null}
-          setFocusedSatelliteId={() => {}}
-          focusSatelliteTrigger={0}
-          setFocusSatelliteTrigger={() => {}}
-          setShowCreateModal={setShowCreateModal}
-          globeAction={null}
-          sponsoredBusinesses={sponsoredBusinesses}
-          userPosition={userPosition}
+    <>
+      {/* Fascia superiore trasparente in HOME: swipe verticale 1 dito (UP/DOWN) tra L+0, L+1, L+2, L+3 senza ruotare il 3D */}
+      {!isClassicMode && isHome && (
+        <div
+          id="inverted-t-band-top"
+          data-swipe-zone="top-vertical"
+          onTouchStart={handleVerticalHandleTouchStart}
+          onTouchEnd={handleVerticalBandTouchEnd}
+          className={
+            verticalLevel <= 1
+              ? 'absolute top-0 left-9 right-16 h-14 z-15 pointer-events-auto touch-none'
+              : 'absolute top-12 left-9 right-16 h-7 z-15 pointer-events-auto touch-none'
+          }
+          title="Fascia superiore: scorri su o giù con 1 dito per cambiare livello 3D"
         />
-      ) : (
-        <div className="w-full h-full">
-          {renderHorizontalPage()}
+      )}
+
+      {/* Fascia inferiore trasparente in HOME: swipe verticale 1 dito (UP/DOWN) intorno alla barra HUD senza ruotare il 3D */}
+      {!isClassicMode && isHome && (
+        <div
+          id="inverted-t-band-bottom"
+          data-swipe-zone="bottom-vertical"
+          onTouchStart={handleVerticalHandleTouchStart}
+          onTouchEnd={handleVerticalBandTouchEnd}
+          className="absolute bottom-0 left-9 right-9 h-14 z-20 pointer-events-auto touch-none"
+          title="Fascia inferiore: scorri su o giù con 1 dito per cambiare livello 3D"
+        />
+      )}
+
+      {/* Bordo sinistro: swipe orizzontale 1 dito (0 <-> 10) sopra i canvas 3D e le pagine */}
+      {!isClassicMode && (
+        <div
+          id="inverted-t-edge-left"
+          data-swipe-zone="left-horizontal"
+          onTouchStart={onEdgeTouchStart}
+          onTouchEnd={onEdgeTouchEnd}
+          onClick={() => prevPage && onHorizontalChange(horizontalIndex - 1)}
+          title={prevPage ? `Scorri a sinistra: ${prevPage.label}` : 'Bordo sinistro'}
+          className={`absolute left-0 top-14 bottom-16 w-8 z-20 flex items-center justify-start transition-opacity select-none touch-none ${
+            prevPage ? 'opacity-45 hover:opacity-95 cursor-pointer' : 'opacity-0 pointer-events-auto'
+          }`}
+        >
+          {prevPage && (
+            <div className="w-6 h-12 rounded-r-xl bg-black/80 border border-l-0 border-zinc-700/80 flex items-center justify-center text-zinc-200 hover:text-[#00ff66] shadow-lg">
+              <ChevronLeft className="w-4 h-4" />
+            </div>
+          )}
         </div>
       )}
 
-      {/* Livello verticale sovrapposto (solo se verticalLevel > 0) */}
-      {verticalLevel > 0 && (
-        <div className="absolute inset-0 z-40">
-          <PageShell
-            onBack={handleVerticalBack}
-            onHome={handleVerticalHome}
-            active={true}
-            children={renderVerticalLevel()}
+      {/* Bordo destro: swipe orizzontale 1 dito (0 <-> 10) sopra i canvas 3D e le pagine */}
+      {!isClassicMode && (
+        <div
+          id="inverted-t-edge-right"
+          data-swipe-zone="right-horizontal"
+          onTouchStart={onEdgeTouchStart}
+          onTouchEnd={onEdgeTouchEnd}
+          onClick={() => nextPage && onHorizontalChange(horizontalIndex + 1)}
+          title={nextPage ? `Scorri a destra: ${nextPage.label}` : 'Bordo destro'}
+          className={`absolute right-0 top-36 bottom-16 w-8 z-20 flex items-center justify-end transition-opacity select-none touch-none ${
+            nextPage ? 'opacity-45 hover:opacity-95 cursor-pointer' : 'opacity-0 pointer-events-auto'
+          }`}
+        >
+          {nextPage && (
+            <div className="w-6 h-12 rounded-l-xl bg-black/80 border border-r-0 border-zinc-700/80 flex items-center justify-center text-zinc-200 hover:text-[#00ff66] shadow-lg">
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Indicatore Spaziale Compatto ⊥ + Maniglie Swipe Verticale (solo stato e bussola, zero barra pulsanti) */}
+      <div
+        id="inverted-t-hud"
+        onTouchStart={handleVerticalHandleTouchStart}
+        onTouchEnd={handleVerticalBandTouchEnd}
+        className="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-30 pointer-events-auto touch-none flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/85 backdrop-blur-md border border-zinc-800/90 shadow-2xl text-[11px]"
+      >
+        {/* Freccia pagina sinistra */}
+        <button
+          type="button"
+          id="btn-t-prev-page"
+          disabled={!prevPage}
+          onClick={() => prevPage && onHorizontalChange(prevPage.index)}
+          className="p-1 rounded-full text-zinc-400 hover:text-white disabled:opacity-25 cursor-pointer disabled:cursor-default"
+          title={prevPage ? `← ${prevPage.label}` : 'Inizio (Soccorso)'}
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
+
+        {/* Pillola posizione corrente */}
+        <button
+          type="button"
+          id="btn-t-home-reset"
+          onClick={() => {
+            if (!isHome) {
+              onHorizontalChange(HOME_HORIZONTAL_INDEX);
+            } else if (verticalLevel !== 0) {
+              onVerticalChange(0);
+            }
+          }}
+          className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-700/80 text-white font-black cursor-pointer hover:border-[#00ff66]/70 transition-colors"
+          title={isHome ? 'HOME · Tocca per Livello 0 (Globo 3D)' : 'Torna al centro (HOME · Indice 5)'}
+        >
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: isHome ? currentVert.accentColor : currentPage.accentColor }}
           />
-        </div>
-      )}
+          <span className="whitespace-nowrap">
+            {isHome ? currentVert.shortLabel : currentPage.label}
+          </span>
+          <span className="text-[9px] font-mono text-zinc-400">
+            {isHome ? `L+${verticalLevel}` : `${horizontalIndex}/10`}
+          </span>
+        </button>
 
-    </div>
+        {/* Indicatori Verticali (solo in HOME o indicazione rapida 4 livelli Globo) */}
+        {isHome && (
+          <div className="flex items-center gap-1 pl-1 border-l border-zinc-800">
+            <button
+              type="button"
+              id="btn-t-vert-down"
+              disabled={verticalLevel <= 0}
+              onClick={() => onVerticalChange(clampVerticalLevel(verticalLevel - 1))}
+              className="p-0.5 rounded text-zinc-400 hover:text-[#00ff66] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+              title="Livello inferiore"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="flex items-center gap-1" aria-label="Livelli verticali Globo">
+              {VERTICAL_GLOBE_LEVELS.map((lvl) => {
+                const active = verticalLevel === lvl.level;
+                return (
+                  <button
+                    key={lvl.level}
+                    type="button"
+                    id={`btn-t-level-${lvl.level}`}
+                    onClick={() => onVerticalChange(lvl.level)}
+                    title={`Livello +${lvl.level}: ${lvl.label}`}
+                    className={`rounded-full transition-all cursor-pointer ${
+                      active ? 'w-3.5 h-2' : 'w-2 h-2 bg-zinc-700 hover:bg-zinc-500'
+                    }`}
+                    style={active ? { backgroundColor: lvl.accentColor } : undefined}
+                  />
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              id="btn-t-vert-up"
+              disabled={verticalLevel >= 3}
+              onClick={() => onVerticalChange(clampVerticalLevel(verticalLevel + 1))}
+              className="p-0.5 rounded text-zinc-400 hover:text-[#00ff66] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+              title="Livello superiore"
+            >
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Contesto geografico sintetico */}
+        {isHome && geoLabel && geoLabel !== 'Territorio non selezionato' && (
+          <span className="hidden md:inline-flex items-center gap-1 text-[10px] text-zinc-400 pl-1 border-l border-zinc-800 max-w-[120px] truncate">
+            <Compass className="w-3 h-3 text-[#00ff66] shrink-0" />
+            <span className="truncate">{geoLabel}</span>
+          </span>
+        )}
+
+        {/* Freccia pagina destra */}
+        <button
+          type="button"
+          id="btn-t-next-page"
+          disabled={!nextPage}
+          onClick={() => nextPage && onHorizontalChange(nextPage.index)}
+          className="p-1 rounded-full text-zinc-400 hover:text-white disabled:opacity-25 cursor-pointer disabled:cursor-default"
+          title={nextPage ? `${nextPage.label} →` : 'Fine (Profilo)'}
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </>
   );
-};
-
-export default InvertedTPages;
+}

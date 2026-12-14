@@ -33,9 +33,13 @@ import TextTailsBackdrop from './TextTailsBackdrop';
 export type CreatorPlacementTarget = 'PIN' | 'BANNER' | 'CREATOR_SPACE';
 
 interface DefiancePulseHubProps {
+  embedded?: boolean;
+  initialSection?: string;
   isOpen: boolean;
   onClose: () => void;
   currentCountryCode?: string;
+  externalCreatorVideos?: any[];
+  onOpenVideoCreator?: () => void;
   onOpenBusinessSponsor?: () => void;
   onPublishCreatorPromo?: (promo: {
     id: string;
