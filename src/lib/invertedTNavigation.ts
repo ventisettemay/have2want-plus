@@ -39,9 +39,9 @@ export const PAGE_ORDER: InvertedTPage[] = [
   { id: 'defiance',           label: 'Defiance Pulse',     icon: 'Film',           color: '#ec4899', channel: 'DEFIANCE_PULSE', branch: 'left' },
   { id: 'chat',               label: 'Chat e Videochat',   icon: 'MessageSquare',  color: '#22c55e', channel: 'CHAT',         branch: 'left' },
   // CENTRO (indice 5) — HOME
-  { id: 'marketplace',        label: 'Marketplace',        icon: 'ShoppingBag',    color: '#a855f7', channel: 'SUPERMARKET',  branch: 'center' },
+  { id: 'home',               label: 'HOME',               icon: 'Globe',          color: '#00ff66', channel: null,           branch: 'center' },
   // DESTRA (indici 6-10)
-  { id: 'supply_compare',     label: 'Confronta e Risparmia', icon: 'Building2',   color: '#14b8a6', channel: 'SUPPLY_COMPARE', branch: 'right' },
+  { id: 'marketplace',        label: 'Marketplace',        icon: 'ShoppingBag',    color: '#a855f7', channel: 'SUPERMARKET',  branch: 'right' },
   { id: 'market_esterni',     label: 'Market Esterni',     icon: 'ExternalLink',   color: '#f97316', channel: 'EXTERNAL',     branch: 'right' },
   { id: 'km0',                label: 'Km 0',               icon: 'TreePine',       color: '#10b981', channel: 'KMZERO',       branch: 'right' },
   { id: 'actionflow',         label: 'ActionFlow',         icon: 'Gamepad2',       color: '#8b5cf6', channel: 'ACTIONFLOW',   branch: 'right' },

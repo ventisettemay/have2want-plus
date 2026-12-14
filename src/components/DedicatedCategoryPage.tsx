@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { HaveWantListing, PioneerUser } from '../types';
 import { REAL_CATEGORIES_MATRIX, getCategoryDefinition } from '../categories';
-import { RotatingCategoryBar, ROTATING_BAR_ITEMS, RotatingBarItem } from './RotatingCategoryBar';
 
 interface DedicatedCategoryPageProps {
   categoryKey: string;
@@ -145,23 +144,6 @@ export const DedicatedCategoryPage: React.FC<DedicatedCategoryPageProps> = ({
         </button>
       </header>
 
-      {/* 2. LA BARRA ROTANTE SUBITO ACCESSIBILE PER CAMBIARE PAGINA ALL'ISTANTE */}
-      <RotatingCategoryBar
-        activeKey={categoryKey}
-        onSelect={(item) => {
-          if (item.type === 'category') {
-            onSelectCategory(item.key);
-            setSelectedSubcategory('ALL');
-            setSelectedIntent('ALL');
-            setSearchQuery('');
-          } else if (item.key === 'CONOSCENZE_MESTIERI' && onOpenCraftKnowledge) {
-            onOpenCraftKnowledge();
-          }
-        }}
-        listingsCounts={categoryCounts}
-        onOpenWeather={onOpenWeather}
-        onOpenCraftKnowledge={onOpenCraftKnowledge}
-      />
 
       {/* 3. HERO BANNER SPECIFICO CON FOTOGRAFIA REALE (MAI DISEGNINI O ICONCINE) */}
       <div className="relative w-full h-48 sm:h-64 overflow-hidden border-b border-zinc-900 shrink-0">

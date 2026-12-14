@@ -45,10 +45,8 @@ import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES } from '@/data/countries';
 import { WORLD_COUNTRIES, isValidCoord, findCountryByNameOrCode } from '@/lib/worldAtlas';
 import { applyGeoPrivacy } from '@/lib/geoPrivacy';
-import { PAGE_ORDER, HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
+import { HOME_INDEX, VERTICAL_LEVELS, getPageByIndex } from '@/lib/invertedTNavigation';
 import PageHeader from '@/components/ui/PageHeader';
-import CarouselIndicator from '@/components/ui/CarouselIndicator';
-import FloatingMenu from '@/components/ui/FloatingMenu';
 import LanguageSelectorModal from '@/components/LanguageSelectorModal';
 import PrivacyGate from '@/components/PrivacyGate';
 import { LegalShieldAndModeration } from '@/components/LegalShieldAndModeration';
@@ -912,11 +910,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   setShowDriveExport,
   setShowAuthorshipModal,
 }) => {
-  const [showGlobe, setShowGlobe] = useState(true);
-
   const handlePageChange = useCallback(
     (index: number) => {
-      setShowGlobe(index === HOME_INDEX);
       onPageChange(index);
     },
     [onPageChange]
@@ -959,7 +954,6 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
   }, [onLevelChange, verticalLevel]);
 
   const handleVerticalHome = useCallback(() => {
-    setShowGlobe(true);
     onLevelChange(0);
     onGoHome();
   }, [onLevelChange, onGoHome]);
@@ -1017,6 +1011,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
           />
         );
       case 5:
+        return null;
+      case 6:
         return (
           <MarketplacePage
             listings={listings}
@@ -1032,14 +1028,6 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             proximityPreference={proximityPreference}
             setProximityPreference={setProximityPreference || (() => {})}
             sponsoredBusinesses={sponsoredBusinesses}
-          />
-        );
-      case 6:
-        return (
-          <SupplyComparePage
-            currentUser={currentUser}
-            listings={listings}
-            navigateToPage={handlePageChange}
           />
         );
       case 7:
@@ -1135,68 +1123,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
     }
   };
 
-  const isHomePage = currentPageIndex === HOME_INDEX;
-  const displayGlobe = verticalLevel > 0 || (isHomePage && showGlobe);
-
-  const menuActions = [
-    {
-      id: 'home',
-      label: 'Home',
-      icon: '🌍',
-      onClick: () => {
-        setShowGlobe(true);
-        onPageChange(HOME_INDEX);
-        onLevelChange(0);
-      },
-    },
-    {
-      id: 'marketplace',
-      label: 'Marketplace',
-      icon: '🛒',
-      onClick: () => {
-        setShowGlobe(false);
-        onPageChange(HOME_INDEX);
-        onLevelChange(0);
-      },
-    },
-    {
-      id: 'mappa',
-      label: 'Mappa 3D',
-      icon: '🗺️',
-      onClick: () => {
-        setShowGlobe(true);
-        onPageChange(HOME_INDEX);
-        onLevelChange(2);
-      },
-    },
-    {
-      id: 'chat',
-      label: 'Chat',
-      icon: '💬',
-      onClick: () => {
-        handlePageChange(4);
-        onLevelChange(0);
-      },
-    },
-    {
-      id: 'profilo',
-      label: 'Profilo',
-      icon: '👤',
-      onClick: () => {
-        handlePageChange(10);
-        onLevelChange(0);
-      },
-    },
-    {
-      id: 'soccorso',
-      label: 'Soccorso',
-      icon: '🚨',
-      onClick: () => {
-        handlePageChange(0);
-        onLevelChange(0);
-      },
-    },
-  ];
+  const displayGlobe = verticalLevel > 0 || currentPageIndex === HOME_INDEX;
 
   return (
     <div className="w-full h-full relative overflow-hidden bg-black">
@@ -1259,18 +1186,6 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
         </div>
       )}
 
-      {/* Indicatore carosello: visibile sulle pagine orizzontali */}
-      {verticalLevel === 0 && !displayGlobe && (
-        <div className="absolute inset-x-0 bottom-0 z-50 bg-gradient-to-t from-black via-black/80 to-transparent pt-10 pb-3 pointer-events-auto">
-          <CarouselIndicator
-            total={PAGE_ORDER.length}
-            current={currentPageIndex}
-            onDotClick={handlePageChange}
-          />
-        </div>
-      )}
-
-      <FloatingMenu actions={menuActions} />
     </div>
   );
 };
