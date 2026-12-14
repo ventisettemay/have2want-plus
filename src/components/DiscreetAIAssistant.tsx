@@ -156,7 +156,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
 
     const rec = new SpeechRecognition();
     rec.continuous = false;
-    rec.lang = "it-IT";
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 

@@ -138,7 +138,7 @@ const INITIAL_VIDEO_REELS: VideoReelItem[] = [
 export default function DefiancePulseHub({
   isOpen,
   onClose,
-  currentCountryCode = 'IT',
+  currentCountryCode = 'GLOBAL',
   onOpenBusinessSponsor,
   onPublishCreatorPromo,
 }: DefiancePulseHubProps) {
@@ -462,7 +462,7 @@ export default function DefiancePulseHub({
   };
 
   const promoPricing = getCountryAdPricingByType(
-    currentCountryCode || 'IT',
+    currentCountryCode || 'GLOBAL',
     'CREATOR_PROMO',
     promoDuration
   );

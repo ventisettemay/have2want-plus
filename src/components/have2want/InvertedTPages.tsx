@@ -95,7 +95,7 @@ const SoccorsoPage = ({
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-rose-50 dark:bg-rose-950/20">
     <PageHeader icon={AlertTriangle} title="Soccorso" subtitle="Emergenze mondiali, mutuo aiuto, presidi civici" color="rose" onHome={() => navigateToPage?.(HOME_INDEX)} />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <EmergencyBeacon userCity={selectedCountry?.name || 'Italia'} />
+      <EmergencyBeacon userCity={selectedCountry?.name || 'Mondo'} />
       <WorldEmergencyModal
         isOpen={true}
         onClose={() => navigateToPage?.(HOME_INDEX)}
@@ -158,7 +158,7 @@ const PubblicitaPage = ({
           currentUserId={currentUser?.id}
         />
         <div className="pt-2 text-xs text-zinc-500">
-          Listino: {getCountryAdPricingByType(selectedCountry?.code || "IT", "CREATOR_PROMO", "WEEKLY").listPricePi} Pi — Sconto 50%: {getCountryAdPricingByType(selectedCountry?.code || "IT", "CREATOR_PROMO", "WEEKLY").currentPricePi} Pi
+          Listino: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").listPricePi} Pi — Sconto 50%: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").currentPricePi} Pi
         </div>
         <div className="pt-4">
           <AdStreamManager currentUser={currentUser || { id: "pioneer", piBalance: 0.45 } as any} />

@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import {
   WORLD_COUNTRIES,
-  searchAnyWorldPlace
+  searchAnyWorldPlace,
+  findCountryByNameOrCode
 } from '@/lib/worldAtlas';
 import {
   GLOBAL_HIERARCHY,
@@ -31,9 +32,11 @@ export default function WorldNavigatorModal({
   isOpen,
   onClose,
   onSelectLocation,
-  currentCountry = 'Italia',
-  currentCity = 'Territorio'
+  onSelectPlace,
+  currentCountry = 'Mondo',
+  currentCity = ''
 }) {
+  const selectLocation = onSelectLocation || onSelectPlace;
   const [activeTab, setActiveTab] = useState('TERRITORI'); // 'TERRITORI' | 'BACHECA_MONDIALE' | 'SEARCH' | 'MONDO' | 'METROPOLI'
   const [selectedContinent, setSelectedContinent] = useState('Tutti');
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,8 +45,26 @@ export default function WorldNavigatorModal({
   const [isPending, startTransition] = useTransition();
 
   // Stato Gerarchico Multi-Livello (Stato -> Regione -> Provincia -> Comune)
-  const [selectedHierarchyCountryCode, setSelectedHierarchyCountryCode] = useState('GLOBAL');
-  const activeHierarchy = getHierarchyForCountry(selectedHierarchyCountryCode) || GLOBAL_HIERARCHY[0];
+  const [selectedHierarchyCountryCode, setSelectedHierarchyCountryCode] = useState(() => {
+    if (currentCountry && currentCountry !== 'Mondo') {
+      const match = findCountryByNameOrCode(currentCountry);
+      if (match && getHierarchyForCountry(match.code)) return match.code;
+    }
+    try {
+      const saved = localStorage.getItem('h2w_selected_country');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const code = parsed?.code || parsed?.id;
+        if (code && getHierarchyForCountry(code)) return String(code).toUpperCase();
+      }
+    } catch {}
+    try {
+      const region = (typeof navigator !== 'undefined' ? navigator.language : '').split('-')[1];
+      if (region && getHierarchyForCountry(region)) return region.toUpperCase();
+    } catch {}
+    return '';
+  });
+  const activeHierarchy = getHierarchyForCountry(selectedHierarchyCountryCode);
   
   const availableRegions = activeHierarchy?.regions || [];
   const [selectedHierarchyRegionName, setSelectedHierarchyRegionName] = useState(availableRegions[0]?.name || '');
@@ -137,13 +158,13 @@ export default function WorldNavigatorModal({
   ];
 
   const handleSelectPlace = (place) => {
-    onSelectLocation({
+    selectLocation?.({
       lat: place.lat,
       lng: place.lng,
       name: place.name,
       displayName: place.displayName || place.name,
       countryName: place.countryName || place.country || 'Mondo',
-      countryCode: place.countryCode || 'IT',
+      countryCode: place.countryCode || findCountryByNameOrCode(place.countryName || place.country || place.name)?.code || '',
       stateOrRegion: place.stateOrRegion || '',
       flag: place.flag || '📍',
       language: place.language,
@@ -158,7 +179,7 @@ export default function WorldNavigatorModal({
   };
 
   const handleSelectCountry = (country) => {
-    onSelectLocation({
+    selectLocation?.({
       lat: country.lat,
       lng: country.lng,
       name: country.capital,
@@ -179,7 +200,7 @@ export default function WorldNavigatorModal({
   };
 
   const handleSelectRegione = (regione) => {
-    onSelectLocation({
+    selectLocation?.({
       lat: regione.lat,
       lng: regione.lng,
       name: regione.capital,

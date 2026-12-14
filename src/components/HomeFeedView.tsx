@@ -48,6 +48,7 @@ import { spendPoints, awardPoints } from "@/lib/communityRewardsService";
 import { Country, COUNTRIES, getCountryForListing } from "@/data/countries";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
 import { getListingOriginBadge } from "@/lib/listingOrigin";
+import { getDefaultTerritoryCoordinates } from "@/lib/geoPrivacy";
 import { PioneerRewardsHubModal } from "@/components/have2want/PioneerRewardsHubModal";
 import { TerritorialAdBanner } from "@/components/have2want/TerritorialAdBanner";
 import { ListingDetailModal } from "@/components/have2want/ListingDetailModal";
@@ -198,7 +199,7 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
 
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = "it-IT";
+      recognition.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
       recognition.continuous = false;
       recognition.interimResults = false;
 
@@ -467,8 +468,8 @@ export const HomeFeedView: React.FC<HomeFeedViewProps> = ({
         city: newCity || "Territorio Locale",
         province: newProvince || "",
       },
-      lat: (typeof currentUser.lat === "number" ? currentUser.lat : 41.8902) + (Math.random() - 0.5) * 0.04,
-      lng: (typeof currentUser.lng === "number" ? currentUser.lng : 12.4922) + (Math.random() - 0.5) * 0.04,
+      lat: (typeof currentUser.lat === "number" ? currentUser.lat : getDefaultTerritoryCoordinates().lat) + (Math.random() - 0.5) * 0.04,
+      lng: (typeof currentUser.lng === "number" ? currentUser.lng : getDefaultTerritoryCoordinates().lng) + (Math.random() - 0.5) * 0.04,
       locationArea: newProvince ? `${newCity || "Territorio"} (${newProvince})` : (newCity || "Territorio"),
       isFuzzyLocation: true,
       imageUrl: newImageUrl.trim() || defaultImages[newCategory] || defaultImages.casa_fai_da_te,

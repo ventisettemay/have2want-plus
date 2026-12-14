@@ -23,8 +23,8 @@ import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { DedicatedCategoryPage } from '@/components/DedicatedCategoryPage';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
-import { findNearestCountry } from '@/lib/worldAtlas';
-import { setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
+import { findNearestCountry, isValidCoord } from '@/lib/worldAtlas';
+import { getDefaultTerritoryCoordinates, setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 import { INITIAL_LISTINGS, SALVAVATUTTO_GUIDES } from '@/data';
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 import { fetchExternal, getMarketplaces } from '@/lib/externalMarketplaces';
@@ -109,7 +109,10 @@ const KNOWN_MUNICIPALITY_CENTROIDS = {
   'tokyo': { lat: 35.6762, lng: 139.6503 }
 };
 
-export function calculateMunicipalityCentroid(cityName = '', rawLat = 41.8902, rawLng = 12.4922) {
+export function calculateMunicipalityCentroid(cityName = '', rawLat = null, rawLng = null) {
+  const fallback = getDefaultTerritoryCoordinates();
+  const baseLat = typeof rawLat === 'number' ? rawLat : fallback.lat;
+  const baseLng = typeof rawLng === 'number' ? rawLng : fallback.lng;
   const normalized = (cityName || '').trim().toLowerCase();
   if (KNOWN_MUNICIPALITY_CENTROIDS[normalized]) {
     return {
@@ -130,8 +133,8 @@ export function calculateMunicipalityCentroid(cityName = '', rawLat = 41.8902, r
   const offsetLng = (((Math.abs(hash >> 3)) % 100) / 1000) - 0.05;
 
   return {
-    lat: Number((Math.round((rawLat + offsetLat) * 100) / 100).toFixed(4)),
-    lng: Number((Math.round((rawLng + offsetLng) * 100) / 100).toFixed(4)),
+    lat: Number((Math.round((baseLat + offsetLat) * 100) / 100).toFixed(4)),
+    lng: Number((Math.round((baseLng + offsetLng) * 100) / 100).toFixed(4)),
     radiusKm: 2.5,
     label: `Centroide Territoriale (${cityName || 'Comune'})`
   };
@@ -139,7 +142,8 @@ export function calculateMunicipalityCentroid(cityName = '', rawLat = 41.8902, r
 
 export function applyGeoPrivacy(listing, isGlobalDiscreetMode = false) {
   if (!listing) {
-    return { lat: 41.8902, lng: 12.4922, isMasked: false, mode: 'STANDARD', radiusKm: 0, label: 'Posizione predefinita' };
+    const fallback = getDefaultTerritoryCoordinates();
+    return { lat: fallback.lat, lng: fallback.lng, isMasked: false, mode: 'STANDARD', radiusKm: 0, label: fallback.label || 'Posizione globale' };
   }
 
   const isDiscreet = isGlobalDiscreetMode ||
@@ -160,8 +164,9 @@ export function applyGeoPrivacy(listing, isGlobalDiscreetMode = false) {
       };
     }
 
-    const rawLat = listing.exact_lat ?? listing.lat ?? 41.8902;
-    const rawLng = listing.exact_lng ?? listing.lng ?? 12.4922;
+    const fallback = getDefaultTerritoryCoordinates();
+    const rawLat = listing.exact_lat ?? listing.lat ?? fallback.lat;
+    const rawLng = listing.exact_lng ?? listing.lng ?? fallback.lng;
     const centroid = calculateMunicipalityCentroid(listing.city || listing.locationArea, rawLat, rawLng);
 
     return {
@@ -174,9 +179,10 @@ export function applyGeoPrivacy(listing, isGlobalDiscreetMode = false) {
     };
   }
 
+  const fallback = getDefaultTerritoryCoordinates();
   return {
-    lat: listing.exact_lat ?? listing.lat ?? 41.8902,
-    lng: listing.exact_lng ?? listing.lng ?? 12.4922,
+    lat: listing.exact_lat ?? listing.lat ?? fallback.lat,
+    lng: listing.exact_lng ?? listing.lng ?? fallback.lng,
     isMasked: false,
     mode: 'ESATTA',
     radiusKm: 0,
@@ -224,14 +230,19 @@ export function passesModerationFilter(listing) {
   return true;
 }
 
-export function isWithinProximityPreference(listing, userLocation = { lat: 41.8902, lng: 12.4922 }, proximityPreference = 'EVERYWHERE') {
+export function isWithinProximityPreference(listing, userLocation = null, proximityPreference = 'EVERYWHERE') {
   if (proximityPreference === 'EVERYWHERE' || !proximityPreference) return true;
+
+  const effectiveLocation = userLocation && isValidCoord(userLocation.lat, userLocation.lng)
+    ? userLocation
+    : getDefaultTerritoryCoordinates();
+  if (!isValidCoord(effectiveLocation.lat, effectiveLocation.lng)) return true;
 
   const rawLat = listing.lat ?? listing.exact_lat ?? listing.municipality_centroid_lat;
   const rawLng = listing.lng ?? listing.exact_lng ?? listing.municipality_centroid_lng;
   if (rawLat === undefined || rawLng === undefined) return true;
 
-  const dist = haversineDistanceKm(userLocation.lat, userLocation.lng, rawLat, rawLng);
+  const dist = haversineDistanceKm(effectiveLocation.lat, effectiveLocation.lng, rawLat, rawLng);
   if (proximityPreference === 'NEAR_YOU') return dist <= 25; // Entro 25 km
   if (proximityPreference === 'COMMUNITY') return dist <= 80; // Entro 80 km
   return true;
@@ -241,7 +252,7 @@ export function filterVisibleListings({
   listings = [],
   activeFilter = null,
   searchQuery = '',
-  userLocation = { lat: 41.8902, lng: 12.4922 },
+  userLocation = null,
   proximityPreference = 'EVERYWHERE',
   isDiscreetMode = false
 }) {
@@ -572,7 +583,10 @@ function Have2WantPlusMain() {
   // Integrazione pubblicazione trasferte da utente: crea l'annuncio sulla bacheca/mappa
   const handlePublishTripToListing = (trip) => {
     const originLower = (trip.originCity || '').toLowerCase();
-    let lat = 41.8902, lng = 12.4922; // Default Roma
+    const fallbackCoords = userPosition && isValidCoord(userPosition.lat, userPosition.lng)
+      ? userPosition
+      : getDefaultTerritoryCoordinates();
+    let lat = fallbackCoords.lat, lng = fallbackCoords.lng;
     if (originLower.includes('milan')) { lat = 45.4642; lng = 9.1900; }
     else if (originLower.includes('torin') || originLower.includes('asti')) { lat = 45.0703; lng = 7.6869; }
     else if (originLower.includes('bologn')) { lat = 44.4949; lng = 11.3426; }
@@ -655,6 +669,9 @@ function Have2WantPlusMain() {
           const country = findNearestCountry(coords.lat, coords.lng);
           if (country) {
             setSelectedCountry(country);
+            if (isValidCoord(country.lat, country.lng)) {
+              setDefaultTerritoryCoordinates(country.lat, country.lng, country.name);
+            }
             setCountrySelectCount((prev) => prev + 1);
             if (viewMode !== 'GLOBO') setViewMode('GLOBO');
             toast.success(`${country.flag || '🌍'} Posizione rilevata: ${country.name}`);
@@ -688,6 +705,10 @@ function Have2WantPlusMain() {
     setCountrySelectCount((prev) => prev + 1);
     if (viewMode !== 'GLOBO') setViewMode('GLOBO');
     setResetWorldCount((prev) => prev + 1);
+    try {
+      localStorage.removeItem('h2w_selected_country');
+      localStorage.removeItem('h2w_user_country_coords');
+    } catch {}
     toast.info('🌍 Vista Macro Globale (Tutto il Mondo)');
   };
 
@@ -698,11 +719,12 @@ function Have2WantPlusMain() {
     try {
       if (country) {
         localStorage.setItem('h2w_selected_country', JSON.stringify(country));
-        if (typeof country.lat === 'number' && typeof country.lng === 'number') {
-          setDefaultTerritoryCoordinates(country.lat, country.lng, country.name || 'Territorio Selezionato');
+        if (isValidCoord(country.lat, country.lng)) {
+          setDefaultTerritoryCoordinates(country.lat, country.lng, country.name);
         }
       } else {
         localStorage.removeItem('h2w_selected_country');
+        localStorage.removeItem('h2w_user_country_coords');
       }
     } catch {}
     if (country && country.name) toast.success((country.flag ? country.flag + ' ' : '') + country.name);
@@ -713,6 +735,9 @@ function Have2WantPlusMain() {
   const handleFocusItaly = () => {
     const italy = COUNTRIES.find((c) => c.id === 'it');
     setSelectedCountry(italy || null);
+    if (italy && isValidCoord(italy.lat, italy.lng)) {
+      setDefaultTerritoryCoordinates(italy.lat, italy.lng, 'Italia');
+    }
     setCountrySelectCount((prev) => prev + 1);
     if (viewMode !== 'GLOBO') setViewMode('GLOBO');
     setFocusItalyCount((prev) => prev + 1);
@@ -1310,7 +1335,7 @@ function Have2WantPlusMain() {
       <WorldEmergencyModal
         isOpen={showEmergencyModal}
         onClose={() => setShowEmergencyModal(false)}
-        defaultCountryCode="IT"
+        defaultCountryCode={selectedCountry?.code || selectedCountry?.id || 'GLOBAL'}
       />
 
       <GlobalCarpoolModal

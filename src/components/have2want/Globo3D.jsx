@@ -115,11 +115,8 @@ function Globo3D({
   const isRotatingRef = useRef(true);
   isRotatingRef.current = isRotating;
 
-  // Modalità filtro territori nella barra: 'ITALIA' o 'MONDO'
-  const [territoryTab, setTerritoryTab] = useState('ITALIA');
-  const flyToSatelliteRef = useRef(null);
-
   // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
+  const flyToSatelliteRef = useRef(null);
   useEffect(() => {
     if (focusedSatelliteId && flyToSatelliteRef.current) {
       flyToSatelliteRef.current(focusedSatelliteId, false);
@@ -182,6 +179,8 @@ function Globo3D({
 
   // Active identified zone state for floating UI
   const [activeZone, setActiveZone] = useState(null);
+  const activeZoneRef = useRef(null);
+  activeZoneRef.current = activeZone;
   const [isZoomingIn, setIsZoomingIn] = useState(false);
 
   // Callback refs to always access latest callbacks inside Three.js loop without re-running useEffect
@@ -220,11 +219,9 @@ function Globo3D({
     canvas.height = 56;
     const ctx = canvas.getContext('2d');
 
-    const isItaly = country.id === 'it';
-
     // Sfondo del badge con angoli arrotondati (Nero Puro #000000, Bordo Neon #00ff66)
     ctx.fillStyle = '#000000';
-    ctx.strokeStyle = isSelected ? '#00ff66' : isItaly ? '#00ff66' : '#ffffff';
+    ctx.strokeStyle = isSelected ? '#00ff66' : '#ffffff';
     ctx.lineWidth = 2.5;
 
     const x = 3, y = 3, w = 204, h = 50, r = 10;
@@ -1493,16 +1490,10 @@ function Globo3D({
       const currentDist = camera.position.distanceTo(controls.target);
 
       // Se siamo già vicini al globo, ingrandisci passando alla cartina con edifici 3D
-      if (currentDist <= 76 && onEnterUrban3DRef.current) {
-        const target = activeZone || (userPosition && userPosition.lat && userPosition.lng
-          ? { lat: userPosition.lat, lng: userPosition.lng, name: 'Posizione attuale', countryName: 'Territorio', flag: '🌍' }
-          : null);
-        if (!target) {
-          toast.info('Seleziona un territorio per aprire la vista urbana 3D');
-          return;
-        }
-        toast.info(`🏙️ Ingrandimento Edifici 3D: Apertura vista urbana su ${target.name}...`);
-        onEnterUrban3DRef.current(target);
+      const currentZone = activeZoneRef.current;
+      if (currentDist <= 76 && currentZone && onEnterUrban3DRef.current) {
+        toast.info(`🏙️ Ingrandimento Edifici 3D: Apertura vista urbana su ${currentZone.name}...`);
+        onEnterUrban3DRef.current(currentZone);
         return;
       }
 
@@ -1572,9 +1563,10 @@ function Globo3D({
       lastTapY = clientY;
 
       if (isDoubleTap) {
-        if (activeZone && onEnterUrban3DRef.current) {
-          toast.info(`🏙️ Ingrandimento su ${activeZone.name}: Apertura mappa dettagliata...`);
-          onEnterUrban3DRef.current(activeZone);
+        const currentZone = activeZoneRef.current;
+        if (currentZone && onEnterUrban3DRef.current) {
+          toast.info(`🏙️ Ingrandimento su ${currentZone.name}: Apertura mappa dettagliata...`);
+          onEnterUrban3DRef.current(currentZone);
           return;
         } else {
           zoomInManual();
@@ -2152,17 +2144,18 @@ function Globo3D({
             <button
               id="btn-globe-to-urban-3d"
               onClick={() => {
-                if (onEnterUrban3DRef.current) {
-                  const target = activeZone || (userPosition && userPosition.lat && userPosition.lng
-                    ? { lat: userPosition.lat, lng: userPosition.lng, name: 'Posizione attuale', countryName: 'Territorio', flag: '🌍' }
-                    : null);
-                  if (!target) {
-                    toast.info('Seleziona un territorio per aprire la vista urbana 3D');
-                    return;
-                  }
-                  toast.info(`🏙️ Apertura Vista Edifici 3D su ${target.name}...`);
-                  onEnterUrban3DRef.current(target);
+                if (!onEnterUrban3DRef.current) return;
+                const target = activeZone || (
+                  userPosition && typeof userPosition.lat === 'number' && typeof userPosition.lng === 'number'
+                    ? { lat: userPosition.lat, lng: userPosition.lng, name: 'La tua posizione', countryName: '', flag: '📍' }
+                    : null
+                );
+                if (!target) {
+                  toast.info('Tocca un territorio sul globo per aprire la vista Edifici 3D');
+                  return;
                 }
+                toast.info(`🏙️ Apertura Vista Edifici 3D su ${target.name}...`);
+                onEnterUrban3DRef.current(target);
               }}
               className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-amber-400/20 text-amber-400 hover:text-amber-300 border border-zinc-800 hover:border-amber-400 flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95 shadow-md shadow-amber-500/10"
               title="Vista Edifici 3D: guarda i palazzi volumetrici a livello strada e verifica gli sponsor sul luogo"

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Radar, X, MapPin, Navigation, Handshake } from 'lucide-react';
+import { getDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 import { haversineDistanceKm } from '@/lib/geoPrivacy';
 import { isValidCoord } from '@/lib/worldAtlas';
 
@@ -22,12 +23,15 @@ export default function RadarProximityModal({
   onClose,
   listings = [],
   businesses = [],
-  centerLat = 41.9028,
-  centerLng = 12.4964,
+  centerLat = null,
+  centerLng = null,
   territoryLabel = 'Zona Attuale',
   onSelectListing,
   onFlyToCoords,
 }: RadarProximityModalProps) {
+  const defaultTerritory = getDefaultTerritoryCoordinates();
+  const effectiveCenterLat = typeof centerLat === 'number' ? centerLat : defaultTerritory.lat;
+  const effectiveCenterLng = typeof centerLng === 'number' ? centerLng : defaultTerritory.lng;
   const [radiusKm, setRadiusKm] = useState<number>(80);
 
   const nearbyResults = useMemo(() => {
@@ -42,11 +46,11 @@ export default function RadarProximityModal({
       raw: any;
     }> = [];
 
-    const hasCenter = isValidCoord(centerLat, centerLng);
+    const hasCenter = isValidCoord(effectiveCenterLat, effectiveCenterLng);
 
     listings.forEach((l) => {
       if (isValidCoord(l?.lat, l?.lng)) {
-        const dist = hasCenter ? haversineDistanceKm(centerLat, centerLng, l.lat, l.lng) : 0;
+        const dist = hasCenter ? haversineDistanceKm(effectiveCenterLat, effectiveCenterLng, l.lat, l.lng) : Infinity;
         if (dist <= radiusKm) {
           items.push({
             id: `l-${l.id}`,
@@ -64,7 +68,7 @@ export default function RadarProximityModal({
 
     businesses.forEach((b) => {
       if (isValidCoord(b?.lat, b?.lng)) {
-        const dist = hasCenter ? haversineDistanceKm(centerLat, centerLng, b.lat, b.lng) : 0;
+        const dist = hasCenter ? haversineDistanceKm(effectiveCenterLat, effectiveCenterLng, b.lat, b.lng) : Infinity;
         if (dist <= radiusKm) {
           items.push({
             id: `b-${b.id}`,
@@ -81,7 +85,7 @@ export default function RadarProximityModal({
     });
 
     return items.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 24);
-  }, [listings, businesses, centerLat, centerLng, radiusKm, territoryLabel]);
+  }, [listings, businesses, effectiveCenterLat, effectiveCenterLng, radiusKm, territoryLabel]);
 
   if (!isOpen) return null;
 

@@ -55,7 +55,18 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
 }) => {
   const { login } = useAuth();
   const [activeTab, setActiveTab] = useState<ShieldTab>("intro");
-  const [selectedCountryCode, setSelectedCountryCode] = useState<string>("IT");
+  const [selectedCountryCode, setSelectedCountryCode] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("have2want_legal_country");
+      if (saved) return saved;
+    } catch {}
+    const lang = typeof navigator !== "undefined" ? navigator.language : "";
+    const region = lang.split("-")[1]?.toUpperCase();
+    if (region && INTERNATIONAL_COMPLIANCE_COUNTRIES.some((c) => c.id === region)) {
+      return region;
+    }
+    return "GLOBAL";
+  });
   const [showCertificate, setShowCertificate] = useState(false);
 
   // Le 5 Spunte di Responsabilità e Conformità

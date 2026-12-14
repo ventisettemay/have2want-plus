@@ -38,8 +38,10 @@ import {
   PI_COMMUNITY_BASELINE_EUR,
   PI_COMMUNITY_BASELINE_USD
 } from "../lib/piRealPriceService";
+import { findCountryByNameOrCode } from "@/lib/worldAtlas";
+import { getDefaultTerritoryCoordinates } from "@/lib/geoPrivacy";
 
-// Coordinates dictionary for major Italian cities and default centroid
+// Coordinates dictionary for major cities; unknown locations fall back to the selected country, never to Italy
 const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   asti: { lat: 44.9008, lng: 8.2068 },
   torino: { lat: 45.0703, lng: 7.6869 },
@@ -234,10 +236,17 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     }
 
     const normCity = newCity.trim().toLowerCase();
-    const cityCoord = CITY_COORDINATES[normCity] || {
-      lat: 44.9008 + (Math.random() - 0.5) * 0.05,
-      lng: 8.2068 + (Math.random() - 0.5) * 0.05
-    };
+    const countryMatch =
+      findCountryByNameOrCode(newCity.trim()) || findCountryByNameOrCode(newProvince.trim());
+    const userCoords =
+      typeof currentUser.lat === "number" && typeof currentUser.lng === "number"
+        ? { lat: currentUser.lat, lng: currentUser.lng }
+        : null;
+    const cityCoord =
+      CITY_COORDINATES[normCity] ||
+      (countryMatch ? { lat: countryMatch.lat, lng: countryMatch.lng } : null) ||
+      userCoords ||
+      getDefaultTerritoryCoordinates();
 
     const fuzzyOffsetLat = (Math.random() - 0.5) * 0.012;
     const fuzzyOffsetLng = (Math.random() - 0.5) * 0.012;

@@ -60,7 +60,7 @@ export function GlobalMarketplaceView({
   const [barattoIntent, setBarattoIntent] = useState<'BARATTO_SCAMBIO' | 'ACQUISTO_CERCO'>('BARATTO_SCAMBIO');
   const [barattoHave, setBarattoHave] = useState('');
   const [barattoWant, setBarattoWant] = useState('');
-  const [barattoCity, setBarattoCity] = useState(currentUser?.city || 'Roma');
+  const [barattoCity, setBarattoCity] = useState(currentUser?.city || '');
   const [barattoItems, setBarattoItems] = useState([
     {
       id: 'brt_1',
@@ -147,12 +147,12 @@ export function GlobalMarketplaceView({
       imageUrl: product.imageUrl,
       images: [product.imageUrl],
       created_at: new Date().toISOString(),
-      city: currentUser?.city || 'Roma',
+      city: currentUser?.city || 'Territorio',
       author: {
         name: currentUser?.name || 'Pioneer User',
         username: currentUser?.username || 'pioneer_me',
         avatar: currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-        city: currentUser?.city || 'Roma',
+        city: currentUser?.city || 'Territorio',
         reputation: 5.0,
         isPioneerVerified: true,
       },

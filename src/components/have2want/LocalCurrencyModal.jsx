@@ -30,7 +30,9 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(language?.greeting || `Benvenuto a ${placeName}`);
-      utterance.lang = language?.code || 'it-IT';
+      utterance.lang = (language?.code && language.code !== 'und')
+        ? language.code
+        : ((typeof navigator !== 'undefined' && navigator.language) || 'en-US');
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
 
@@ -87,7 +89,7 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
               <span>Lingua Ufficiale del Luogo</span>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">
-              {language?.code || 'IT'}
+              {language?.code || 'GLOBAL'}
             </span>
           </div>
 

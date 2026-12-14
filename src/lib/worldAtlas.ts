@@ -1204,7 +1204,7 @@ export async function lookupLocationFromCoords(lat: number, lng: number): Promis
   }
 
   // Fallback garantito sul paese più vicino (MAI default Italia se le coordinate sono in Africa o altrove!)
-  const fallbackCountry = matchedCountry || COUNTRY_BY_CODE.get('IT')!;
+  const fallbackCountry = matchedCountry || findNearestCountry(lat, lng);
   return {
     id: `coord_${lat.toFixed(3)}_${lng.toFixed(3)}`,
     name: fallbackCountry.name,
@@ -1240,7 +1240,7 @@ export function formatLocalPrice(
 // 5. ORA LOCALE DEL LUOGO FORMATTATA
 export function getLocalTimeString(timezone: string): string {
   try {
-    return new Intl.DateTimeFormat('it-IT', {
+    return new Intl.DateTimeFormat(undefined, {
       timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
@@ -1248,7 +1248,7 @@ export function getLocalTimeString(timezone: string): string {
       hour12: false,
     }).format(new Date());
   } catch (e) {
-    return new Date().toLocaleTimeString('it-IT');
+    return new Date().toLocaleTimeString();
   }
 }
 

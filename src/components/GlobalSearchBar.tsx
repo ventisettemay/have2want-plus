@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { HaveWantListing, CommerceShop } from "@/types";
 import { ListingOriginBadge } from "@/components/have2want/ListingOriginBadge";
+import { findCountryByNameOrCode } from "@/lib/worldAtlas";
 
 export type SearchTargetType = "nation" | "city" | "product";
 
@@ -96,7 +97,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
     const rec = new SpeechRecognition();
     rec.continuous = false;
-    rec.lang = "it-IT";
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
     rec.interimResults = false;
 
     rec.onstart = () => {
@@ -153,6 +154,31 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
         count: relatedListings.length + relatedShops.length,
       };
     });
+
+  // Fallback globale: qualsiasi Stato del mondo è cercabile anche se non è nella lista curata
+  if (cleanQuery && matchedNations.length === 0) {
+    const worldCountry = findCountryByNameOrCode(cleanQuery);
+    if (worldCountry) {
+      const relatedListings = listings.filter(
+        (l) =>
+          l.locationArea.toLowerCase().includes(worldCountry.name.toLowerCase()) ||
+          l.author.city.toLowerCase().includes(worldCountry.name.toLowerCase())
+      );
+      const relatedShops = shops.filter((s) =>
+        s.city.toLowerCase().includes(worldCountry.name.toLowerCase())
+      );
+      matchedNations.push({
+        type: "nation",
+        query: worldCountry.name.toLowerCase(),
+        name: worldCountry.name,
+        lat: worldCountry.lat,
+        lng: worldCountry.lng,
+        lod: "macro",
+        description: `${worldCountry.continent} • Capitale: ${worldCountry.capital}`,
+        count: relatedListings.length + relatedShops.length,
+      });
+    }
+  }
 
   // 2. Cities Match (Urban LOD)
   const matchedCities: FlightTarget[] = KNOWN_CITIES
@@ -472,7 +498,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
             {matchedNations.length === 0 && matchedCities.length === 0 && matchedProducts.length === 0 && (
               <div className="p-6 text-center text-slate-400 text-xs">
-                Nessun bersaglio geografico trovato per "{searchTerm}". Prova con "Italia", "Asti", "Bici" o "Pomodori".
+                Nessun bersaglio geografico trovato per "{searchTerm}". Prova con "Tokyo", "Parigi", "New York" o "Bici".
               </div>
             )}
 

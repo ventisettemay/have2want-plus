@@ -199,8 +199,8 @@ export function resolveCountryData(countryData) {
       lng: countryMatch.lng,
       lang: countryMatch.lang || 'Lingua Locale',
       currency: countryMatch.currency || 'PI (π)',
-      language: { name: countryMatch.lang || 'Italiano' },
-      currencyData: { code: countryMatch.currency || 'EUR', symbol: 'π' },
+      language: { name: countryMatch.lang || 'Lingua Locale' },
+      currencyData: { code: countryMatch.currency || 'PI', symbol: 'π' },
       timezone: 'UTC',
     };
   }
@@ -294,7 +294,19 @@ export default function MapView3DContainer({
   const [internalResetTrigger, setInternalResetTrigger] = useState(0);
   const [zoomMode, setZoomMode] = useState('MACRO');
 
-  const [targetCoords, setTargetCoords] = useState({ lat: 41.8902, lng: 12.4922 }); // Default Roma, Italia
+  const [targetCoords, setTargetCoords] = useState(() => {
+    const initialCountry = selectedCountryId
+      ? WORLD_COUNTRIES.find((c) =>
+          c.code.toLowerCase() === String(selectedCountryId).toLowerCase() ||
+          c.code3.toLowerCase() === String(selectedCountryId).toLowerCase()
+        )
+      : null;
+    if (initialCountry) return { lat: initialCountry.lat, lng: initialCountry.lng };
+    if (userPosition && typeof userPosition.lat === 'number' && typeof userPosition.lng === 'number') {
+      return { lat: userPosition.lat, lng: userPosition.lng };
+    }
+    return { lat: 0, lng: 0 };
+  });
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const [handshakeListing, setHandshakeListing] = useState(null);
@@ -1198,9 +1210,9 @@ export default function MapView3DContainer({
         currentLocation={{
           lat: targetCoords.lat,
           lng: targetCoords.lng,
-          city: selectedCountry?.name || 'Territorio',
-          region: selectedCountry?.name || 'Italia',
-          countryCode: selectedCountry?.code || 'GLOBAL',
+          city: selectedCountry?.name || '',
+          region: selectedCountry?.name || '',
+          countryCode: selectedCountry?.code || selectedCountry?.id || 'GLOBAL',
         }}
       />
 
@@ -1222,7 +1234,7 @@ export default function MapView3DContainer({
       <WorldEmergencyModal
         isOpen={isEmergencyModalOpen}
         onClose={() => setIsEmergencyModalOpen(false)}
-        defaultCountryCode={selectedCountry?.id || 'GLOBAL'}
+        defaultCountryCode={selectedCountry?.code || selectedCountry?.id || 'GLOBAL'}
       />
 
       <GlobalCarpoolModal
@@ -1364,7 +1376,7 @@ export default function MapView3DContainer({
           lat={targetCoords.lat}
           lng={targetCoords.lng}
           radiusKm={50}
-          countryCode={selectedCountry?.code || 'GLOBAL'}
+          countryCode={selectedCountry?.code || selectedCountry?.id || ''}
         />
       )}
       {activeSatellite === 'METEO_ROUTE' && (
@@ -1382,7 +1394,7 @@ export default function MapView3DContainer({
         <WorldEmergencyModal
           isOpen={true}
           onClose={handleCloseSatelliteModal}
-          defaultCountryCode={selectedCountry?.id || 'GLOBAL'}
+          defaultCountryCode={selectedCountry?.code || selectedCountry?.id || 'GLOBAL'}
         />
       )}
       {activeSatellite === 'RADAR' && (

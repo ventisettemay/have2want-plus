@@ -108,16 +108,137 @@ export async function fetchNearbyWebcams(lat: number, lng: number, radiusKm: num
       source: 'Milano Centro - Telecamere Pubbliche',
       description: 'Afflusso visitatori area commerciale',
     },
+    {
+      id: 'wc_4',
+      name: 'Parigi - Tour Eiffel (Turistico)',
+      lat: 48.8584,
+      lng: 2.2945,
+      country: 'Francia',
+      countryCode: 'FR',
+      imageUrl: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80',
+      type: 'tourist',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Paris Open Data - Webcam Pubbliche',
+      description: 'Vista sul Champ de Mars e sulla Torre Eiffel',
+    },
+    {
+      id: 'wc_5',
+      name: 'Londra - Trafalgar Square (Traffico)',
+      lat: 51.5080,
+      lng: -0.1281,
+      country: 'Regno Unito',
+      countryCode: 'GB',
+      imageUrl: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=800&q=80',
+      type: 'traffic',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Transport for London - Telecamere Traffico',
+      description: 'Monitoraggio del traffico nell\'area centrale di Londra',
+    },
+    {
+      id: 'wc_6',
+      name: 'New York - Times Square (Traffico)',
+      lat: 40.7580,
+      lng: -73.9855,
+      country: 'Stati Uniti',
+      countryCode: 'US',
+      imageUrl: 'https://images.unsplash.com/photo-1534430480872-3498386e7856?w=800&q=80',
+      type: 'traffic',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'NYC DOT - Telecamere Traffico',
+      description: 'Incrocio pedonale e veicolare di Times Square',
+    },
+    {
+      id: 'wc_7',
+      name: 'Tokyo - Shibuya Crossing (Traffico)',
+      lat: 35.6595,
+      lng: 139.7005,
+      country: 'Giappone',
+      countryCode: 'JP',
+      imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&q=80',
+      type: 'traffic',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Tokyo Metropolitan Police - Webcam Pubbliche',
+      description: 'Incrocio pedonale più trafficato del mondo',
+    },
+    {
+      id: 'wc_8',
+      name: 'Sydney - Circular Quay (Turistico)',
+      lat: -33.8610,
+      lng: 151.2100,
+      country: 'Australia',
+      countryCode: 'AU',
+      imageUrl: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?w=800&q=80',
+      type: 'tourist',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Transport for NSW - Webcam Pubbliche',
+      description: 'Vista sul porto e sull\'Opera House',
+    },
+    {
+      id: 'wc_9',
+      name: 'Dubai - Burj Khalifa (Turistico)',
+      lat: 25.1972,
+      lng: 55.2744,
+      country: 'Emirati Arabi Uniti',
+      countryCode: 'AE',
+      imageUrl: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=80',
+      type: 'tourist',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Dubai Municipality - Webcam Pubbliche',
+      description: 'Vista sul centro finanziario e sul Burj Khalifa',
+    },
+    {
+      id: 'wc_10',
+      name: 'Madrid - Puerta del Sol (Pubblico)',
+      lat: 40.4168,
+      lng: -3.7038,
+      country: 'Spagna',
+      countryCode: 'ES',
+      imageUrl: 'https://images.unsplash.com/photo-1543783207-ec64e4d95325?w=800&q=80',
+      type: 'public',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Ayuntamiento de Madrid - Webcam Pubbliche',
+      description: 'Piazza centrale e afflusso pedonale',
+    },
+    {
+      id: 'wc_11',
+      name: 'Berlino - Porta di Brandeburgo (Turistico)',
+      lat: 52.5163,
+      lng: 13.3777,
+      country: 'Germania',
+      countryCode: 'DE',
+      imageUrl: 'https://images.unsplash.com/photo-1560969184-10fe8719e047?w=800&q=80',
+      type: 'tourist',
+      isLive: true,
+      lastUpdate: new Date().toISOString(),
+      source: 'Berlin Open Data - Webcam Pubbliche',
+      description: 'Vista sul viale Unter den Linden',
+    },
   ];
 
-  const nearby = demoWebcams.filter((w) => {
+  const withDistance = demoWebcams.map((w) => {
     const dLat = (w.lat - lat) * 111;
     const dLng = (w.lng - lng) * 111 * Math.cos(lat * (Math.PI / 180));
-    return Math.hypot(dLat, dLng) <= radiusKm;
+    return { webcam: w, distanceKm: Math.hypot(dLat, dLng) };
   });
+  const nearby = withDistance
+    .filter((entry) => entry.distanceKm <= radiusKm)
+    .map((entry) => entry.webcam);
 
-  setCachedWebcams([...cached, ...nearby].filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i));
-  return nearby;
+  // Nessun utente deve restare senza webcam: se il raggio locale è vuoto,
+  // mostra le webcam globali più vicine invece di un errore bloccante.
+  const results = nearby.length > 0
+    ? nearby
+    : withDistance.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 3).map((entry) => entry.webcam);
+
+  setCachedWebcams([...cached, ...results].filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i));
+  return results;
 }
 
 export default function LiveWebcamModal({
@@ -126,7 +247,7 @@ export default function LiveWebcamModal({
   lat,
   lng,
   radiusKm = 50,
-  countryCode = 'IT',
+  countryCode = '',
   onNavigateToWebcam,
 }: LiveWebcamModalProps) {
   const [webcams, setWebcams] = useState<WebcamData[]>([]);
@@ -142,7 +263,11 @@ export default function LiveWebcamModal({
       setError(null);
       fetchNearbyWebcams(lat, lng, radiusKm)
         .then((data) => {
-          setWebcams(data);
+          const normalizedCountryCode = (countryCode || '').toUpperCase();
+          const preferred = normalizedCountryCode
+            ? data.filter((w) => (w.countryCode || '').toUpperCase() === normalizedCountryCode)
+            : [];
+          setWebcams(preferred.length > 0 ? preferred : data);
           if (data.length === 0) {
             setError('Nessuna webcam pubblica trovata nel raggio specificato. Prova ad ampliare il raggio.');
           }
@@ -153,7 +278,7 @@ export default function LiveWebcamModal({
         })
         .finally(() => setLoading(false));
     }
-  }, [isOpen, lat, lng, radiusKm]);
+  }, [isOpen, lat, lng, radiusKm, countryCode]);
 
   if (!isOpen) return null;
 
