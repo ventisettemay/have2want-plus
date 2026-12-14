@@ -9,7 +9,6 @@ import VetrinaKmZero from './VetrinaKmZero';
 import { GlobalMarketplaceView } from './GlobalMarketplaceView';
 import { ExternalListings } from './ExternalListings';
 import BusinessSponsorModal from './BusinessSponsorModal';
-import CreativeStudio from './CreativeStudio';
 import DefiancePulseHub from './DefiancePulseHub';
 import ActionFlowHubModal from './ActionFlowHubModal';
 import { SupplyCompareHub } from './SupplyCompareHub';
@@ -23,8 +22,10 @@ interface OrbitalSatellitesHubProps {
   onOpenChat?: (merchantId: string) => void;
   isWeatherActive?: boolean;
   onOpenSatelliteChannel?: (channel: string) => void;
-  /** Callback per fly-to satellitare sul Globo3D: aggiorna focusedSatelliteId e focusSatelliteTrigger */
-  onFlyToSatellite?: (satelliteId: string) => void;
+  /** Naviga direttamente alla pagina orizzontale della T rovesciata */
+  onNavigateToPage?: (index: number) => void;
+  /** Naviga direttamente al livello verticale sotto la Home */
+  onNavigateToLevel?: (level: number) => void;
   /** Modalità inline: rende i canali senza fixed inset-0, per paginazione fluida su sfondo LED */
   inline?: boolean;
   /** Ancora il menu in basso e lo apre verso l'alto, lasciando il globo visibile */
@@ -98,7 +99,8 @@ export default function OrbitalSatellitesHub({
   onOpenChat,
   isWeatherActive: isWeatherActiveProp = true,
   onOpenSatelliteChannel,
-  onFlyToSatellite,
+  onNavigateToPage,
+  onNavigateToLevel,
   inline = false,
   dock = false,
 }: OrbitalSatellitesHubProps) {
@@ -243,16 +245,38 @@ export default function OrbitalSatellitesHub({
     },
   ];
 
+  const CHANNEL_PAGE_INDEX: Record<string, number> = {
+    EMERGENCY: 0,
+    PUBLISH_STORE: 1,
+    CREATOR_ADS: 2,
+    DEFIANCE_PULSE: 3,
+    CHAT: 4,
+    SUPERMARKET: 6,
+    SUPPLY_COMPARE: 6,
+    EXTERNAL: 8,
+    KMZERO: 9,
+    ACTIONFLOW: 10,
+  };
+
+  const CHANNEL_LEVEL_INDEX: Record<string, number> = {
+    MAP: 2,
+    WEATHER: 3,
+  };
+
   const handleChannelClick = (chan: typeof channels[0]) => {
-    setActiveChannel(chan.id);
+    // Un solo tap = una sola destinazione: pagina T, livello verticale o canale interno.
     setIsMenuOpen(false);
-    if (onOpenSatelliteChannel) {
-      onOpenSatelliteChannel(chan.id);
+    const level = CHANNEL_LEVEL_INDEX[chan.id];
+    if (level !== undefined && onNavigateToLevel) {
+      onNavigateToLevel(level);
+      return;
     }
-    // Fly-to satellitare sul Globo3D: aggiorna focusedSatelliteId e focusSatelliteTrigger
-    if (onFlyToSatellite && chan.satId) {
-      onFlyToSatellite(String(chan.satId));
+    const page = CHANNEL_PAGE_INDEX[chan.id];
+    if (page !== undefined && onNavigateToPage) {
+      onNavigateToPage(page);
+      return;
     }
+    setActiveChannel(chan.id);
   };
 
   return (
@@ -493,18 +517,6 @@ export default function OrbitalSatellitesHub({
           <DefiancePulseHub
             isOpen={true}
             onClose={() => setActiveChannel(null)}
-          />
-        </ChannelWrapper>
-      )}
-
-      {/* CANALE: CREATOR ADS — Pubblicità VIP a Pagamento */}
-      {activeChannel === 'CREATOR_ADS' && (
-        <ChannelWrapper title="CREATOR ADS — PUBBLICITÀ VIP A PAGAMENTO" icon="📢" color="rose" onClose={() => setActiveChannel(null)} inline={inline}>
-          <CreativeStudio
-            isOpen={true}
-            onClose={() => setActiveChannel(null)}
-            currentUserId={currentUser?.id || 'current_user'}
-            onExport={() => setActiveChannel(null)}
           />
         </ChannelWrapper>
       )}

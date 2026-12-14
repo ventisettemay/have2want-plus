@@ -65,7 +65,6 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   UPSTASH_REDIS_REST_TOKEN?: string;
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_UPLOAD_PRESET?: string;
-  WINDY_WEBCAMS_API_KEY?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
 }

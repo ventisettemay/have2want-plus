@@ -103,6 +103,7 @@ export default function PiChatUnifiedHub({
           <VoiceNoteChatComponent
             isOpen={true}
             onClose={onClose}
+            chatId={chatRoomId}
             chatRoomId={chatRoomId}
             recipientName={recipientName}
             recipientRole={recipientRole}

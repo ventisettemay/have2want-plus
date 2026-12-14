@@ -484,10 +484,10 @@ function Globo3D({
     // 2. TELECAMERA ORBITALE (Centratura elevata: il globo è sollevato verticalmente per liberare la parte inferiore)
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
     const isInitialPortrait = width < height;
-    const initialMobileRatio = isInitialPortrait ? Math.max(1.6, (height / width) * 0.8) : 1.0;
-    // Puntamento leggermente abbassato sul target (0, -8, 0) o sollevamento camera per mostrare il globo alto e chiaro
-    const defaultCameraPos = new THREE.Vector3(20, 36, 155 * initialMobileRatio);
-    const defaultCameraTarget = new THREE.Vector3(0, -6, 0);
+    const initialMobileRatio = isInitialPortrait ? Math.max(1.55, (height / width) * 0.75) : 1.0;
+    // Vista macro centrata: distanza maggiore per tenere l'intero globo dentro il viewport
+    const defaultCameraPos = new THREE.Vector3(20, 36, 185 * initialMobileRatio);
+    const defaultCameraTarget = new THREE.Vector3(0, 0, 0);
     camera.position.copy(defaultCameraPos);
 
     // 3. RENDERER WEBGL
@@ -507,7 +507,7 @@ function Globo3D({
     controls.dampingFactor = 0.05; // Frena dolcemente, previene scivolamenti o oscillazioni eccessive
     controls.rotateSpeed = 0.35; // Risposta controllata, fluida e precisa senza scatti repentini
     controls.minDistance = 61; // Permette zoom super ravvicinato sul territorio senza bloccarsi
-    controls.maxDistance = 260; // Vista panoramica macro
+    controls.maxDistance = 340; // Vista panoramica macro con globo interamente visibile
     controls.zoomSpeed = 1.25; // Zoom touch/pinch e rotella reattivo ed immediato
     controls.enablePan = false;
     controls.update();
@@ -1984,9 +1984,9 @@ function Globo3D({
 
       // Aggiorna la vista globale proporzionale su orientamento o ridimensionamento
       const port = width < height;
-      const ratio = port ? Math.max(1.6, (height / width) * 0.8) : 1.0;
-      defaultCameraPos.set(20, 36, 155 * ratio);
-      defaultCameraTarget.set(0, -6, 0);
+      const ratio = port ? Math.max(1.55, (height / width) * 0.75) : 1.0;
+      defaultCameraPos.set(20, 36, 185 * ratio);
+      defaultCameraTarget.set(0, 0, 0);
     };
 
     window.addEventListener('resize', handleResize);

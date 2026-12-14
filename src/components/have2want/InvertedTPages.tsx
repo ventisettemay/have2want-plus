@@ -553,6 +553,8 @@ const HomeGloboPage = ({
   setShowTutorModal,
   activeSatelliteChannel,
   setActiveSatelliteChannel,
+  onNavigateToPage,
+  onNavigateToLevel,
   focusedSatelliteId,
   setFocusedSatelliteId,
   focusSatelliteTrigger,
@@ -591,6 +593,8 @@ const HomeGloboPage = ({
   setShowTutorModal: (s: boolean) => void;
   activeSatelliteChannel?: string | null;
   setActiveSatelliteChannel: (c: string | null) => void;
+  onNavigateToPage?: (index: number) => void;
+  onNavigateToLevel?: (level: number) => void;
   focusedSatelliteId?: string | null;
   setFocusedSatelliteId: (id: string | null) => void;
   focusSatelliteTrigger: number;
@@ -627,6 +631,8 @@ const HomeGloboPage = ({
       onOpenTutor={() => setShowTutorModal(true)}
       activeSatelliteChannel={activeSatelliteChannel}
       onActiveSatelliteChannelChange={setActiveSatelliteChannel}
+      onNavigateToPage={onNavigateToPage}
+      onNavigateToLevel={onNavigateToLevel}
       userPosition={userPosition}
       focusedSatelliteId={focusedSatelliteId}
       focusSatelliteTrigger={focusSatelliteTrigger}
@@ -989,6 +995,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
       setShowTutorModal={setShowTutorModal}
       activeSatelliteChannel={activeSatelliteChannel}
       setActiveSatelliteChannel={setActiveSatelliteChannel}
+      onNavigateToPage={onPageChange}
+      onNavigateToLevel={onLevelChange}
       focusedSatelliteId={null}
       setFocusedSatelliteId={() => {}}
       focusSatelliteTrigger={0}

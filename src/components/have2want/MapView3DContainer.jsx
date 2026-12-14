@@ -269,6 +269,8 @@ export default function MapView3DContainer({
   focusSatelliteTrigger = 0,
   showPins = true,
   setShowPins = () => {},
+  onNavigateToPage,
+  onNavigateToLevel,
 }) {
   const [internalLodLevel, setInternalLodLevel] = useState('GLOBO');
   const lodLevel = viewMode || internalLodLevel;
@@ -1474,6 +1476,8 @@ export default function MapView3DContainer({
               toast.success(`💬 Handshake chat avviato per: ${mId}`);
             }}
             onOpenSatelliteChannel={(channel) => setActiveSatellite(channel)}
+            onNavigateToPage={onNavigateToPage}
+            onNavigateToLevel={onNavigateToLevel}
           />
         </div>
       </div>
