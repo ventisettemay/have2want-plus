@@ -195,6 +195,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     define: {
+      'import.meta.env.VITE_CESIUM_ION_TOKEN': 'undefined',
       'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(googleMapsApiKey),
       'import.meta.env.VITE_MAPILLARY_ACCESS_TOKEN': JSON.stringify(mapillaryAccessToken),
     },
