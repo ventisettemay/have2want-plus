@@ -17,7 +17,7 @@ import { GlobalMarketplaceView } from './GlobalMarketplaceView';
 import BachecaLavoroP2P from './BachecaLavoroP2P';
 import LiveWeatherModal from './LiveWeatherModal';
 import StreetView360Modal from './StreetView360Modal';
-import LiveWebcamModal from './LiveWebcamModal';
+import LiveWebcamsModal from './LiveWebcamsModal';
 import MeteoNavigazioneModal from './MeteoNavigazioneModal';
 import SpacecraftInspectorModal from './SpacecraftInspectorModal';
 import { COUNTRIES } from '@/data/countries';
@@ -1370,13 +1370,13 @@ export default function MapView3DContainer({
         />
       )}
       {activeSatellite === 'WEBCAM' && (
-        <LiveWebcamModal
+        <LiveWebcamsModal
           isOpen={true}
           onClose={handleCloseSatelliteModal}
           lat={targetCoords.lat}
           lng={targetCoords.lng}
           radiusKm={50}
-          countryCode={selectedCountry?.code || selectedCountry?.id || ''}
+          cityName={selectedCountry?.name || 'Mondo'}
         />
       )}
       {activeSatellite === 'METEO_ROUTE' && (

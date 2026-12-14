@@ -46,6 +46,7 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   VITE_PI_SANDBOX?: string;
   ALLOWED_ORIGINS?: string;
   PI_VALIDATION_KEY?: string;
+  WINDY_WEBCAMS_API_KEY?: string;
   DB?: D1DatabaseLike;
   ASSETS?: { fetch: (req: Request) => Promise<Response> };
   // Multi-nodo esterno (fallback automatico)
@@ -413,6 +414,157 @@ export async function handleWorkerRequest(
       200,
       NO_CACHE_HEADERS
     );
+  }
+
+  // GET /api/webcams/nearby — proxy server-side per Windy Webcams API v3
+  if (method === 'GET' && pathname === '/api/webcams/nearby') {
+    const latParam = url.searchParams.get('lat');
+    const lngParam = url.searchParams.get('lng');
+    const radiusParam = url.searchParams.get('radius');
+    const lat = latParam === null ? Number.NaN : Number(latParam);
+    const lng = lngParam === null ? Number.NaN : Number(lngParam);
+    const radiusRaw = radiusParam === null ? Number.NaN : Number(radiusParam);
+    const radius = Number.isFinite(radiusRaw) ? Math.min(250, Math.max(1, radiusRaw)) : 50;
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return jsonResponse(
+        {
+          configured: false,
+          source: 'windy',
+          webcams: [],
+          message: 'Coordinate non valide per la ricerca webcam.',
+        },
+        400,
+        NO_CACHE_HEADERS
+      );
+    }
+
+    const apiKey =
+      typeof env.WINDY_WEBCAMS_API_KEY === 'string'
+        ? env.WINDY_WEBCAMS_API_KEY.trim()
+        : '';
+
+    if (!apiKey) {
+      return jsonResponse(
+        {
+          configured: false,
+          source: 'windy',
+          webcams: [],
+          message:
+            'WINDY_WEBCAMS_API_KEY non configurata. Imposta il secret sul Worker per abilitare le webcam live.',
+        },
+        200,
+        NO_CACHE_HEADERS
+      );
+    }
+
+    const upstreamUrl = new URL('https://api.windy.com/webcams/api/v3/webcams');
+    upstreamUrl.searchParams.set('nearby', `${lat},${lng},${radius}`);
+    upstreamUrl.searchParams.set('limit', '50');
+    upstreamUrl.searchParams.set('include', 'images,location,player,urls');
+    upstreamUrl.searchParams.set('lang', 'it');
+
+    try {
+      const upstream = await safeFetch(upstreamUrl.toString(), {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'x-windy-api-key': apiKey,
+        },
+        redirect: 'error',
+      });
+
+      if (!upstream.ok) {
+        const status = upstream.status;
+        const authFailure = status === 401 || status === 403;
+        return jsonResponse(
+          {
+            configured: !authFailure,
+            source: 'windy',
+            webcams: [],
+            message: authFailure
+              ? `Chiave Windy non valida o non autorizzata (HTTP ${status}).`
+              : `Servizio webcam Windy temporaneamente non disponibile (HTTP ${status}).`,
+          },
+          200,
+          NO_CACHE_HEADERS
+        );
+      }
+
+      const payload: any = await upstream.json();
+      const rawWebcams = Array.isArray(payload?.webcams) ? payload.webcams : [];
+      const webcams = rawWebcams
+        .filter((w: any) => w && w.status === 'active')
+        .map((w: any) => {
+          const location = w.location || {};
+          const currentImage = w.images?.current || {};
+          const webcamLat = Number(location.latitude);
+          const webcamLng = Number(location.longitude);
+          return {
+            id: String(w.webcamId ?? ''),
+            title: String(w.title ?? 'Webcam'),
+            status: String(w.status ?? 'active'),
+            lat: webcamLat,
+            lng: webcamLng,
+            city: String(location.city ?? ''),
+            region: String(location.region ?? ''),
+            country: String(location.country ?? ''),
+            previewImageUrl: String(
+              currentImage.preview || currentImage.thumbnail || ''
+            ),
+            playerUrl: w.player?.live ? String(w.player.live) : null,
+            windyPageUrl: w.urls?.detail
+              ? String(w.urls.detail)
+              : `https://www.windy.com/webcams/${w.webcamId}`,
+            lastUpdatedIso: w.lastUpdatedOn ? String(w.lastUpdatedOn) : null,
+          };
+        })
+        .filter(
+          (w: any) =>
+            w.id &&
+            w.previewImageUrl &&
+            Number.isFinite(w.lat) &&
+            Number.isFinite(w.lng) &&
+            w.lat >= -90 &&
+            w.lat <= 90 &&
+            w.lng >= -180 &&
+            w.lng <= 180
+        );
+
+      return jsonResponse(
+        {
+          configured: true,
+          source: 'windy',
+          webcams,
+          message:
+            webcams.length > 0
+              ? `${webcams.length} webcam live trovate entro ${radius} km.`
+              : `Nessuna webcam live attiva entro ${radius} km.`,
+        },
+        200,
+        { 'Cache-Control': 'public, max-age=300' }
+      );
+    } catch (err: any) {
+      return jsonResponse(
+        {
+          configured: true,
+          source: 'windy',
+          webcams: [],
+          message:
+            err?.message ||
+            'Errore di rete nel recupero delle webcam Windy.',
+        },
+        200,
+        NO_CACHE_HEADERS
+      );
+    }
   }
 
   // Bridge Pi Network -> Firebase Auth Custom Token (POST /api/auth/firebase-token)

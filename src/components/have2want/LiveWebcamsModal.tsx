@@ -8,6 +8,7 @@ interface LiveWebcamsModalProps {
   lat: number | null;
   lng: number | null;
   cityName: string;
+  radiusKm?: number;
 }
 
 export default function LiveWebcamsModal({
@@ -16,6 +17,7 @@ export default function LiveWebcamsModal({
   lat,
   lng,
   cityName,
+  radiusKm = 40,
 }: LiveWebcamsModalProps) {
   const [loading, setLoading] = useState(false);
   const [configured, setConfigured] = useState(false);
@@ -25,12 +27,12 @@ export default function LiveWebcamsModal({
   const loadWebcams = useCallback(async () => {
     if (typeof lat !== 'number' || typeof lng !== 'number') return;
     setLoading(true);
-    const res = await fetchNearbyLiveWebcams(lat, lng, 40);
+    const res = await fetchNearbyLiveWebcams(lat, lng, radiusKm);
     setConfigured(res.configured);
     setWebcams(res.webcams);
     setMessage(res.message || '');
     setLoading(false);
-  }, [lat, lng]);
+  }, [lat, lng, radiusKm]);
 
   useEffect(() => {
     if (isOpen) {
@@ -100,7 +102,7 @@ export default function LiveWebcamsModal({
             </div>
           ) : webcams.length === 0 ? (
             <div className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-center text-xs text-zinc-300">
-              {message || `Nessuna webcam live attiva rilevata entro 40 km da ${cityName}.`}
+              {message || `Nessuna webcam live attiva rilevata entro ${radiusKm} km da ${cityName}.`}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
