@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Globo3D from './Globo3D';
-import OrbitalSatellitesHub from './OrbitalSatellitesHub';
 import Urbano3D from './Urbano3D';
 import VoiceNoteChat from './VoiceNoteChat';
 import PiNetworkHub from './PiNetworkHub';
@@ -746,6 +745,53 @@ export default function MapView3DContainer({
                 return;
               }
 
+              // Un satellite = una destinazione della T rovesciata.
+              const SATELLITE_LEVEL_MAP = {
+                MAP_SAT: 2,
+                MAP: 2,
+                STREET_360_SAT: 2,
+                STRADARIO: 2,
+                RADAR: 2,
+                METEO_SAT: 3,
+                METEO: 3,
+                WEATHER: 3,
+              };
+              const SATELLITE_PAGE_MAP = {
+                SOCCORSO_SAT: 0,
+                COMMUNITY_RESCUE_SAT: 0,
+                EMERGENCY: 0,
+                PUBLISH_STORE_SAT: 1,
+                PUBLISH_STORE: 1,
+                CREATOR_ADS_SAT: 2,
+                CREATOR_ADS: 2,
+                BUSINESS_ADS_SAT: 2,
+                BUSINESS_ADS: 2,
+                DEFIANCE_PULSE_SAT: 3,
+                DEFIANCE_PULSE: 3,
+                PI_CHAT_SAT: 4,
+                CHAT: 4,
+                GLOBAL_MARKET_SAT: 6,
+                SUPERMARKET: 6,
+                SUPPLY_COMPARE: 6,
+                TRACKTRICK: 7,
+                EXTERNAL_MARKET_SAT: 8,
+                EXTERNAL: 8,
+                KM0_SAT: 9,
+                KMZERO: 9,
+                ACTIONFLOW_SAT: 10,
+                ACTIONFLOW: 10,
+              };
+              const targetLevel = SATELLITE_LEVEL_MAP[satIdentifier];
+              if (targetLevel !== undefined && onNavigateToLevel) {
+                onNavigateToLevel(targetLevel);
+                return;
+              }
+              const targetPage = SATELLITE_PAGE_MAP[satIdentifier];
+              if (targetPage !== undefined && onNavigateToPage) {
+                onNavigateToPage(targetPage);
+                return;
+              }
+
               // COMANDO OPERATIVO DIRETTO A TOCCO SINGOLO (Zero finestre intermedie)
               // 1 tocco = attiva il filtro specifico. 2° tocco = disattiva e ripristina la visuale.
               switch (satIdentifier) {
@@ -1466,21 +1512,6 @@ export default function MapView3DContainer({
           onSuccess={handleWatchToUnlockSuccess}
         />
       )}
-      <div className="fixed bottom-12 inset-x-0 z-30 flex justify-center pointer-events-none">
-        <div className="pointer-events-auto">
-          <OrbitalSatellitesHub
-            currentUser={currentProfile || { id: 'pioneer_001', trust_rating: 4.9 }}
-            country={selectedCountry}
-            dock
-            onOpenChat={(mId) => {
-              toast.success(`💬 Handshake chat avviato per: ${mId}`);
-            }}
-            onOpenSatelliteChannel={(channel) => setActiveSatellite(channel)}
-            onNavigateToPage={onNavigateToPage}
-            onNavigateToLevel={onNavigateToLevel}
-          />
-        </div>
-      </div>
     </div>
   );
 }

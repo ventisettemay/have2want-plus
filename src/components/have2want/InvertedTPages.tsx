@@ -934,10 +934,15 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
       const dy = e.changedTouches[0].clientY - startY;
       if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
       if (Math.abs(dx) > Math.abs(dy)) {
+        // La barra orizzontale della T è attiva solo sulla Home (livello 0).
+        if (verticalLevel !== 0) return;
         const nextIdx = dx < 0 ? Math.min(TOTAL_PAGES - 1, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
         if (nextIdx !== currentPageIndex && typeof onPageChange === 'function') onPageChange(nextIdx);
       } else if (currentPageIndex === HOME_INDEX) {
-        const nextLvl = dy < 0 ? Math.min(TOTAL_LEVELS - 1, verticalLevel + 1) : Math.max(0, verticalLevel - 1);
+        // Colonna verticale della T: Home -> Geo -> Mappa -> Meteo -> Home.
+        const nextLvl = dy < 0
+          ? (verticalLevel + 1) % TOTAL_LEVELS
+          : (verticalLevel - 1 + TOTAL_LEVELS) % TOTAL_LEVELS;
         if (nextLvl !== verticalLevel && typeof onLevelChange === 'function') onLevelChange(nextLvl);
       }
     };

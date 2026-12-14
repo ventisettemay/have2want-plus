@@ -17,7 +17,6 @@ import GlobalCarpoolModal from '@/components/have2want/GlobalCarpoolModal';
 import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
-import OrbitalSatellitesHub from '@/components/have2want/OrbitalSatellitesHub';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
 import { findNearestCountry, isValidCoord } from '@/lib/worldAtlas';
