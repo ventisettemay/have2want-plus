@@ -183,7 +183,7 @@ export default function MarketplaceOrdersModal({ isOpen, onClose, currentUser }:
                       </span>
                     )}
                     <span className="ml-auto text-[10px] text-zinc-500">
-                      {new Date(order.createdAt).toLocaleString('it-IT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {new Date(order.createdAt).toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
 

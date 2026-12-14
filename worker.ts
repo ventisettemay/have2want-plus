@@ -32,6 +32,15 @@ import {
   type WalletSyncEnv,
 } from './server/firestoreWalletSync';
 import { getGoogleDatastoreAccessToken } from './server/firebaseAuthToken';
+import { fetchWindyWebcams } from './server/windyWebcams';
+import { fetchOmmSatellites } from './server/satellitesOmm';
+import { proxyOverpassQuery } from './server/overpassProxy';
+import {
+  createHandshake,
+  confirmHandshake,
+  resolveUserIdFromHeaders,
+} from './server/handshakeService';
+import { runGeminiAssist } from './server/aiAssist';
 async function safeFetch(input: any, init?: any) {
   try {
     return await globalThis.fetch(input, init);
@@ -56,6 +65,9 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   UPSTASH_REDIS_REST_TOKEN?: string;
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_UPLOAD_PRESET?: string;
+  WINDY_WEBCAMS_API_KEY?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
 }
 
 // Rate limiting per Cloudflare Worker (usando Durable Objects o cache edge)
@@ -723,6 +735,140 @@ export async function handleWorkerRequest(
     } catch {
       return new Response(null, { status: 502, headers: PUBLIC_CORS_HEADERS });
     }
+  }
+
+  // Webcam live Windy (proxy server-side)
+  if (method === 'GET' && (pathname === '/api/webcams' || pathname === '/api/webcams/nearby')) {
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng'));
+    const radiusKm = url.searchParams.get('radius') !== null
+      ? Number(url.searchParams.get('radius'))
+      : 50;
+    const result = await fetchWindyWebcams(
+      { WINDY_WEBCAMS_API_KEY: env.WINDY_WEBCAMS_API_KEY },
+      {
+        lat,
+        lng,
+        radiusKm,
+        lang: url.searchParams.get('lang') || 'en',
+      },
+      safeFetch
+    );
+    const headers: Record<string, string> = result.cacheSeconds > 0
+      ? { 'Cache-Control': `public, max-age=${result.cacheSeconds}` }
+      : NO_CACHE_HEADERS;
+    return jsonResponse(result.body, result.status, headers);
+  }
+
+  // Satelliti OMM (CelesTrak GP JSON)
+  if (method === 'GET' && pathname === '/api/satellites/omm') {
+    const result = await fetchOmmSatellites(
+      url.searchParams.get('group') || 'stations',
+      url.searchParams.get('limit') !== null ? Number(url.searchParams.get('limit')) : 100,
+      safeFetch,
+      url.searchParams.get('norad') || undefined
+    );
+    const headers: Record<string, string> = result.cacheSeconds > 0
+      ? { 'Cache-Control': `public, max-age=${result.cacheSeconds}` }
+      : NO_CACHE_HEADERS;
+    return jsonResponse(result.body, result.status, headers);
+  }
+
+  // Overpass OSM (solo query read-only)
+  if (method === 'POST' && pathname === '/api/osm/overpass') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    const query = typeof body.query === 'string'
+      ? body.query
+      : typeof body.data === 'string'
+        ? body.data
+        : '';
+    const result = await proxyOverpassQuery(query, safeFetch);
+    const headers: Record<string, string> = result.cacheSeconds > 0
+      ? { 'Cache-Control': `public, max-age=${result.cacheSeconds}` }
+      : NO_CACHE_HEADERS;
+    return jsonResponse(result.body, result.status, headers);
+  }
+
+  // AI assist (Gemini REST, fail-closed senza chiave)
+  if (method === 'POST' && pathname === '/api/ai/assist') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    const result = await runGeminiAssist(
+      { GEMINI_API_KEY: env.GEMINI_API_KEY, GEMINI_MODEL: env.GEMINI_MODEL },
+      {
+        prompt: body.prompt,
+        system: body.system,
+        imageBase64: body.imageBase64,
+        mimeType: body.mimeType,
+        targetSection: body.targetSection,
+        temperature: body.temperature,
+      },
+      safeFetch
+    );
+    return jsonResponse(result.body, result.status, NO_CACHE_HEADERS);
+  }
+
+  // Stretta di Mano — proposta e conferma
+  if (method === 'POST' && pathname === '/api/handshakes/propose') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    const authUserId = resolveUserIdFromHeaders(request.headers);
+    const fromUserId = authUserId || String(body.fromUserId || '').trim();
+    if (!fromUserId) {
+      return jsonResponse({ success: false, error: 'Autenticazione richiesta.' }, 401, NO_CACHE_HEADERS);
+    }
+    const result = await createHandshake(
+      {
+        UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+      },
+      {
+        listingId: body.listingId,
+        fromUserId,
+        toUserId: body.toUserId,
+        message: body.message,
+      },
+      safeFetch
+    );
+    if (result.error) {
+      return jsonResponse({ success: false, error: result.error }, result.status, NO_CACHE_HEADERS);
+    }
+    return jsonResponse(
+      { success: true, duplicate: Boolean(result.duplicate), handshake: result.record },
+      result.status,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (method === 'POST' && pathname === '/api/handshakes/confirm') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    const authUserId = resolveUserIdFromHeaders(request.headers);
+    const userId = authUserId || String(body.userId || '').trim();
+    if (!userId) {
+      return jsonResponse({ success: false, error: 'Autenticazione richiesta.' }, 401, NO_CACHE_HEADERS);
+    }
+    const result = await confirmHandshake(
+      {
+        UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+      },
+      { handshakeId: body.handshakeId, userId },
+      safeFetch
+    );
+    if (result.error) {
+      return jsonResponse({ success: false, error: result.error }, result.status, NO_CACHE_HEADERS);
+    }
+    return jsonResponse({ success: true, handshake: result.record }, result.status, NO_CACHE_HEADERS);
   }
 
   // 4. GET /api/pi/config
@@ -1989,11 +2135,132 @@ export async function handleWorkerRequest(
 
   // ==================== ADS / FEED / CAMPAIGNS (Worker edge parity) ====================
   // Colma le rotte presenti in server.ts ma assenti nel Worker (no fs: stato in-memory per isolate).
-  const workerAds = (globalThis as any).__h2w_worker_ads || ((globalThis as any).__h2w_worker_ads = { campaigns: new Map<string, any>(), impressions: new Map<string, any>(), rewards: new Map<string, any>() });
+  const workerAds = (globalThis as any).__h2w_worker_ads || ((globalThis as any).__h2w_worker_ads = {
+    campaigns: new Map<string, any>(),
+    impressions: new Map<string, any>(),
+    rewards: new Map<string, any>(),
+    creatives: new Map<string, any>(),
+    orders: new Map<string, any>(),
+    media: new Map<string, any>(),
+    projects: new Map<string, any>(),
+  });
 
   // GET /api/feed/ads — feed pubblicitario (empty di default, nessun 404)
   if (method === 'GET' && pathname === '/api/feed/ads') {
     return jsonResponse({ success: true, ads: [], count: 0, rateLimited: false, remaining: 0 }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // === Creative Studio / Progetti (parità edge, stato in-memory) ===
+  if (method === 'GET' && pathname === '/api/ads/creative/projects') {
+    const advertiserId = url.searchParams.get('advertiserId') || '';
+    const projects = Array.from(workerAds.projects.values()).filter(
+      (item: any) => !advertiserId || item.advertiserId === advertiserId
+    );
+    return jsonResponse({ success: true, projects, count: projects.length }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  if (method === 'POST' && pathname === '/api/ads/creative/projects') {
+    const body = await parseJsonBody(request);
+    if (!body?.name || !body?.type || !body?.width || !body?.height) {
+      return jsonResponse(
+        { success: false, error: 'Campi obbligatori: name, type, width, height' },
+        400,
+        {},
+        piCors.headers
+      );
+    }
+    const id = String(body.id || `prj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const project = {
+      id,
+      advertiserId: String(body.advertiserId || request.headers.get('x-user-id') || ''),
+      ...body,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    workerAds.projects.set(id, project);
+    return jsonResponse({ success: true, project }, 201, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  if (pathname.startsWith('/api/ads/creative/projects/')) {
+    const segments = pathname.split('/');
+    const id = segments[5];
+    const action = segments[6];
+    const existing = workerAds.projects.get(id);
+
+    if (method === 'GET' && !action) {
+      if (!existing) return jsonResponse({ success: false, error: 'Progetto non trovato' }, 404, {}, piCors.headers);
+      return jsonResponse({ success: true, project: existing }, 200, NO_CACHE_HEADERS, piCors.headers);
+    }
+
+    if ((method === 'PUT' || method === 'PATCH') && !action) {
+      if (!existing) return jsonResponse({ success: false, error: 'Progetto non trovato' }, 404, {}, piCors.headers);
+      const body = await parseJsonBody(request);
+      const project = { ...existing, ...body, id, updatedAt: new Date().toISOString() };
+      workerAds.projects.set(id, project);
+      return jsonResponse({ success: true, project }, 200, NO_CACHE_HEADERS, piCors.headers);
+    }
+
+    if (method === 'DELETE' && !action) {
+      if (!workerAds.projects.delete(id)) {
+        return jsonResponse({ success: false, error: 'Progetto non trovato' }, 404, {}, piCors.headers);
+      }
+      return jsonResponse({ success: true }, 200, NO_CACHE_HEADERS, piCors.headers);
+    }
+
+    if (method === 'POST' && action === 'export') {
+      if (!existing) return jsonResponse({ success: false, error: 'Progetto non trovato' }, 404, {}, piCors.headers);
+      const body = await parseJsonBody(request);
+      const project = {
+        ...existing,
+        exportedUrl: body?.exportedUrl || null,
+        exportedMimeType: body?.mimeType || null,
+        exportedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      workerAds.projects.set(id, project);
+      return jsonResponse({ success: true, project }, 200, NO_CACHE_HEADERS, piCors.headers);
+    }
+  }
+
+  // GET /api/ads/creative/media — libreria media (parità edge)
+  if (method === 'GET' && pathname === '/api/ads/creative/media') {
+    const advertiserId = url.searchParams.get('advertiserId') || '';
+    const media = Array.from(workerAds.media.values()).filter(
+      (item: any) => !advertiserId || item.advertiserId === advertiserId
+    );
+    return jsonResponse({ success: true, media, count: media.length }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/creative/media — aggiunge media (parità edge)
+  if (method === 'POST' && pathname === '/api/ads/creative/media') {
+    const body = await parseJsonBody(request);
+    if (!body?.fileKey || !body?.fileUrl || !body?.fileName || !body?.mimeType) {
+      return jsonResponse(
+        { success: false, error: 'Campi obbligatori: fileKey, fileUrl, fileName, mimeType' },
+        400,
+        {},
+        piCors.headers
+      );
+    }
+    const id = String(body.id || `med_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const media = {
+      id,
+      advertiserId: String(body.advertiserId || request.headers.get('x-user-id') || ''),
+      ...body,
+      createdAt: new Date().toISOString(),
+    };
+    workerAds.media.set(id, media);
+    return jsonResponse({ success: true, media }, 201, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // DELETE /api/ads/creative/media/:id
+  if (method === 'DELETE' && pathname.startsWith('/api/ads/creative/media/')) {
+    const id = pathname.split('/')[5];
+    const deleted = workerAds.media.delete(id);
+    if (!deleted) {
+      return jsonResponse({ success: false, error: 'Media non trovato' }, 404, {}, piCors.headers);
+    }
+    return jsonResponse({ success: true }, 200, NO_CACHE_HEADERS, piCors.headers);
   }
 
   // POST /api/campaigns — crea campagna (idempotente in-memory)
@@ -2037,6 +2304,37 @@ export async function handleWorkerRequest(
       return jsonResponse({ success: false, error: 'Campi obbligatori: amount, idempotencyKey' }, 400, {}, piCors.headers);
     }
     return jsonResponse({ success: true, duplicate: false, entry: { id, amount: body.amount, idempotencyKey: body.idempotencyKey } }, 200, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/creatives — registra una creatività
+  if (method === 'POST' && pathname === '/api/ads/creatives') {
+    const body = await parseJsonBody(request);
+    if (!body?.type) {
+      return jsonResponse({ success: false, error: 'Campo obbligatorio: type' }, 400, {}, piCors.headers);
+    }
+    const id = String(body.id || `crt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const creative = { id, status: 'pending_review', ...body };
+    workerAds.creatives.set(id, creative);
+    return jsonResponse({ success: true, creative }, 201, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // POST /api/ads/orders/:id/assign — assegna un creator
+  if (method === 'POST' && pathname.startsWith('/api/ads/orders/') && pathname.endsWith('/assign')) {
+    const id = pathname.split('/')[4];
+    const body = await parseJsonBody(request);
+    if (!body?.creatorId) {
+      return jsonResponse({ success: false, error: 'Campo obbligatorio: creatorId' }, 400, {}, piCors.headers);
+    }
+    const existing = workerAds.orders.get(id) || { id, advertiserId: body.advertiserId || '' };
+    const order = {
+      ...existing,
+      creatorId: body.creatorId,
+      creatorUsername: body.creatorUsername || null,
+      status: 'in_production',
+      updatedAt: new Date().toISOString(),
+    };
+    workerAds.orders.set(id, order);
+    return jsonResponse({ success: true, order }, 200, NO_CACHE_HEADERS, piCors.headers);
   }
 
   // POST /api/ads/creatives/:id/review

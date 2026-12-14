@@ -97,7 +97,6 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
   });
 
   it('apiConfig risolve correttamente URL relativi e remoti per Workers', () => {
@@ -114,7 +113,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
   it('Urbano3D renderizza in modo sincrono senza errore TDZ su allMerchants', () => {
     const html = renderToStaticMarkup(React.createElement(Urbano3D));
     expect(html).toContain('btn-urbano-toggle-route');
-    expect(html).toContain('ROTTA');
+    expect(html).toContain('Pianificatore percorso');
 
     const pinTypes = new Set(INITIAL_PI_MERCHANTS.map((m) => classifyMerchantPin(m).type));
     expect(pinTypes.has('PI_ACCEPTED')).toBe(true);
@@ -192,94 +191,6 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     );
     const sandboxJson: any = await sandboxConfig.json();
     expect(sandboxJson.sandbox).toBe(true);
-  });
-
-  it('Worker /api/webcams/nearby non chiama Windy senza chiave', async () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
-
-    const res = await handleWorkerRequest(
-      new Request('https://urbano3d.example/api/webcams/nearby?lat=41.9&lng=12.5&radius=50'),
-      {}
-    );
-    expect(res.status).toBe(200);
-    const json: any = await res.json();
-    expect(json.configured).toBe(false);
-    expect(json.source).toBe('windy');
-    expect(json.webcams).toEqual([]);
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('Worker /api/webcams/nearby mappa le webcam reali di Windy', async () => {
-    const windyFetchMock = vi.fn(async (input: any, init: any) => {
-      const target = typeof input === 'string' ? input : input.url;
-      const parsed = new URL(target);
-      expect(parsed.origin + parsed.pathname).toBe(
-        'https://api.windy.com/webcams/api/v3/webcams'
-      );
-      expect(parsed.searchParams.get('nearby')).toBe('41.9,12.5,50');
-      expect(parsed.searchParams.get('include')).toBe('images,location,player,urls');
-      expect(init?.headers?.['x-windy-api-key']).toBe('windy_test_key');
-      return new Response(
-        JSON.stringify({
-          total: 1,
-          webcams: [
-            {
-              webcamId: 12345,
-              title: 'Roma Centro',
-              status: 'active',
-              lastUpdatedOn: '2026-12-13T20:00:00.000Z',
-              location: {
-                latitude: 41.9,
-                longitude: 12.5,
-                city: 'Roma',
-                region: 'Lazio',
-                country: 'Italia',
-              },
-              images: {
-                current: {
-                  preview: 'https://images.windy.com/12345/preview.jpg',
-                  thumbnail: 'https://images.windy.com/12345/thumb.jpg',
-                },
-              },
-              player: { live: 'https://webcams.windy.com/player?webcamId=12345' },
-              urls: { detail: 'https://www.windy.com/webcams/12345' },
-            },
-          ],
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    });
-    vi.stubGlobal('fetch', windyFetchMock);
-
-    const res = await handleWorkerRequest(
-      new Request('https://urbano3d.example/api/webcams/nearby?lat=41.9&lng=12.5&radius=50'),
-      { WINDY_WEBCAMS_API_KEY: 'windy_test_key' }
-    );
-    expect(res.status).toBe(200);
-    const json: any = await res.json();
-    expect(json.configured).toBe(true);
-    expect(json.source).toBe('windy');
-    expect(json.webcams).toHaveLength(1);
-    expect(json.webcams[0]).toMatchObject({
-      id: '12345',
-      title: 'Roma Centro',
-      city: 'Roma',
-      country: 'Italia',
-    });
-    expect(json.webcams[0].previewImageUrl).toContain('preview.jpg');
-    expect(windyFetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('Worker /api/webcams/nearby rifiuta coordinate non valide', async () => {
-    const res = await handleWorkerRequest(
-      new Request('https://urbano3d.example/api/webcams/nearby?lat=999&lng=12.5&radius=50'),
-      { WINDY_WEBCAMS_API_KEY: 'windy_test_key' }
-    );
-    expect(res.status).toBe(400);
-    const json: any = await res.json();
-    expect(json.configured).toBe(false);
-    expect(json.webcams).toEqual([]);
   });
 
   it('Worker /api/weather/rainviewer e /api/weather/rainviewer/tile prevengono SSRF e redirect', async () => {

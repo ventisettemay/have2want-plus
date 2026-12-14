@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { CheckCircle2, Lock, Sparkles, MapPin, Handshake, ChevronDown, ChevronUp, UserCheck, Check } from 'lucide-react';
 import { getListingOriginBadge } from '@/lib/listingOrigin';
+import { resolveApiUrl } from '@/lib/apiConfig';
 
 /**
  * Consegna & Ritiro a Mano
@@ -44,6 +45,37 @@ export default function StrettaDiMano({
     setIsSubmitting(true);
     try {
       if (listing?.id) {
+        // Registra la stretta di mano anche sul backend condiviso (audit durevole).
+        try {
+          if (!isOwner && currentUid && listing.ownerUid) {
+            const proposalRes = await fetch(resolveApiUrl('/api/handshakes/propose'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                listingId: listing.id,
+                fromUserId: currentUid,
+                toUserId: listing.ownerUid,
+                message: 'Proposta stretta di mano inviata dal ritirante',
+              }),
+            });
+            const proposalData = await proposalRes.json().catch(() => ({}));
+            const handshakeId = proposalData?.handshake?.id;
+            if (handshakeId) {
+              await updateListingInCloud(listing.id, {
+                handshakeId,
+                handshakeStatus: 'pending',
+              });
+            }
+          } else if ((isOwner || isMatchedBuyer) && listing.handshakeId) {
+            await fetch(resolveApiUrl('/api/handshakes/confirm'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ handshakeId: listing.handshakeId, userId: currentUid }),
+            });
+          }
+        } catch {
+          // Il backend condiviso è un audit aggiuntivo: Firestore resta la fonte primaria.
+        }
         if (isOwner || isMatchedBuyer) {
           const updated = await updateListingInCloud(listing.id, {
             handshake_confirmed: true,

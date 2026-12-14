@@ -27,6 +27,8 @@ interface OrbitalSatellitesHubProps {
   onFlyToSatellite?: (satelliteId: string) => void;
   /** Modalità inline: rende i canali senza fixed inset-0, per paginazione fluida su sfondo LED */
   inline?: boolean;
+  /** Ancora il menu in basso e lo apre verso l'alto, lasciando il globo visibile */
+  dock?: boolean;
 }
 
 type ChannelId =
@@ -98,6 +100,7 @@ export default function OrbitalSatellitesHub({
   onOpenSatelliteChannel,
   onFlyToSatellite,
   inline = false,
+  dock = false,
 }: OrbitalSatellitesHubProps) {
   const [activeChannel, setActiveChannel] = useState<ChannelId>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -271,12 +274,12 @@ export default function OrbitalSatellitesHub({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00ff66] opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#00ff66]"></span>
           </span>
-          <span className="font-black tracking-wide">CANALI TERRITORIALI</span>
+          <span className="font-black tracking-wide">{dock ? 'SATELLITI · CANALI' : 'CANALI TERRITORIALI'}</span>
         </button>
 
         {/* Dropdown Menu when clicked */}
         {isMenuOpen && (
-          <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-zinc-950/98 border border-zinc-800 rounded-2xl p-3 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+          <div className={`absolute ${dock ? 'left-1/2 -translate-x-1/2 bottom-full mb-2 max-h-[62vh] overflow-y-auto' : 'right-0 top-full mt-2'} w-[min(92vw,24rem)] bg-zinc-950/98 border border-zinc-800 rounded-2xl p-3 shadow-2xl z-50 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150`}>
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5 mb-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-base">🌐</span>

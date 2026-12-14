@@ -25,6 +25,8 @@ import {
 } from '@/lib/communityRewardsService';
 import AdRewardHub from './AdRewardHub';
 import { PioneerRewardsHubModal } from './PioneerRewardsHubModal';
+import { auth } from '@/lib/firebase';
+import { resolveApiUrl } from '@/lib/apiConfig';
 
 export interface ProfileWalletModalProps {
   isOpen: boolean;
@@ -50,6 +52,7 @@ export default function ProfileWalletModal({
   const [cityInput, setCityInput] = useState(savedCity || '');
   const [rewardsState, setRewardsState] = useState<PioneerRewardsState>(() => getPioneerRewardsState());
   const [showFullRewardsHub, setShowFullRewardsHub] = useState(false);
+  const [isSyncingWallet, setIsSyncingWallet] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,6 +68,38 @@ export default function ProfileWalletModal({
   const displayName = user?.name || 'Utente Have2Want';
   const displayHandle = user?.username || '@utente_locale';
   const isVerifiedPioneer = Boolean(user?.verified_pioneer);
+
+  const handleSyncWallet = async () => {
+    if (isSyncingWallet) return;
+    setIsSyncingWallet(true);
+    try {
+      const token = await auth.currentUser?.getIdToken?.();
+      const response = await fetch(resolveApiUrl('/api/wallet/points'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'x-firebase-token': token } : {}),
+        },
+        body: JSON.stringify({
+          firebaseIdToken: token || '',
+          pointsDelta: 0,
+          actionType: 'MANUAL_WALLET_SYNC',
+          description: 'Sincronizzazione manuale Wallet Have2Want',
+          txId: `wallet_sync_${Date.now()}`,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data?.success) {
+        toast.success('Wallet sincronizzato con Firestore.');
+      } else {
+        toast.error(data?.error || 'Sincronizzazione wallet non disponibile.');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Errore di rete durante la sincronizzazione wallet.');
+    } finally {
+      setIsSyncingWallet(false);
+    }
+  };
 
   const handleSaveCitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,6 +310,16 @@ export default function ProfileWalletModal({
                     {rewardsState.pioneerWalletAddress || 'Nessun indirizzo Pi Wallet salvato — impostalo nella finestra Prelievo.'}
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleSyncWallet}
+                  disabled={isSyncingWallet}
+                  className="w-full py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <Zap className={`w-4 h-4 ${isSyncingWallet ? 'animate-pulse' : ''}`} />
+                  <span>{isSyncingWallet ? 'Sincronizzazione…' : 'Sincronizza Wallet con Firestore'}</span>
+                </button>
               </div>
             )}
 

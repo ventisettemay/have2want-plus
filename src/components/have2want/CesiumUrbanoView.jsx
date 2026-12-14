@@ -73,9 +73,12 @@ function createCesiumViewer(container, hasIonToken) {
   viewer.scene.screenSpaceCameraController.enableZoom = true;
   viewer.scene.screenSpaceCameraController.enablePan = true;
 
-  // Luce solare per ombre realistiche su facciate e tetti
-  viewer.scene.light = new Cesium.DirectionalLight();
-  viewer.scene.light.direction = new Cesium.Cartesian3(-0.5, -0.5, -0.8);
+  // Luce solare per ombre realistiche su facciate e tetti.
+  // DirectionalLight richiede un oggetto options: senza di esso Cesium lancia
+  // "Expected options to be typeof object, actual typeof was undefined".
+  viewer.scene.light = new Cesium.DirectionalLight({
+    direction: new Cesium.Cartesian3(-0.5, -0.5, -0.8),
+  });
 
   return viewer;
 }

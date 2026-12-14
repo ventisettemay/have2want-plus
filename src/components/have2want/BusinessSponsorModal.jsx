@@ -6,11 +6,8 @@ import { useH2W } from '@/lib/h2wContext';
 
 export default function BusinessSponsorModal({
   isOpen = false,
-  embedded = false,
   onClose = () => {},
   onAddSponsoredBusiness = () => {},
-  onOpenCreativeStudio = () => {},
-  attachedCommercialBanner = null,
   currentLocation = { lat: 0, lng: 0, city: '', region: '', countryCode: 'GLOBAL' }
 }) {
   const [name, setName] = useState('');

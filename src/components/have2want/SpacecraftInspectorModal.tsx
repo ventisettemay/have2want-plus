@@ -142,9 +142,9 @@ export default function SpacecraftInspectorModal({
   const liveTrackedCount = (Object.values(telemetryMap) as SatelliteTelemetry[]).filter((t) => t.status === 'live').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-3xl max-h-[92vh] bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col text-white"
+        className="relative w-full max-w-3xl max-h-[78vh] sm:max-h-[92vh] bg-zinc-950 border border-zinc-800 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col text-white pb-[env(safe-area-inset-bottom)]"
         style={{ boxShadow: `0 0 60px -15px ${currentSat.color}35` }}
       >
         {/* HEADER MODALE */}
@@ -290,7 +290,7 @@ export default function SpacecraftInspectorModal({
                           📡 NORAD CATNR: <strong className="text-white">{currentTelemetry.noradId}</strong> • Propagatore: <strong className="text-sky-300">{currentTelemetry.propagationModel || 'SGP4/SDP4 (satellite.js)'}</strong> • Regime: <strong className="text-emerald-300">{currentTelemetry.orbitRegime}</strong> • Inclinazione: <strong className="text-white">{currentTelemetry.inclinationDeg?.toFixed(2)}°</strong> • Periodo: <strong className="text-white">{currentTelemetry.periodMinutes?.toFixed(1)} min</strong>
                         </span>
                         <span className="text-emerald-400">
-                          Agg. {currentTelemetry.computedAtIso ? new Date(currentTelemetry.computedAtIso).toLocaleTimeString('it-IT') : 'Live'}
+                          Agg. {currentTelemetry.computedAtIso ? new Date(currentTelemetry.computedAtIso).toLocaleTimeString() : 'Live'}
                         </span>
                       </div>
                     </div>

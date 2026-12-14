@@ -28,7 +28,7 @@ const DEFAULT_RECORDS: FlatTestnetRecord[] = [
     current_category: 'Varie',
     is_18_plus: true,
     technical_specs: { anno: '2023', chilometraggio: '45.000 km' },
-    location: { latitude: 45.4642, longitude: 9.19 },
+    location: { latitude: 40.7128, longitude: -74.0060 },
     image_url: DEFAULT_FALLBACK_IMAGE,
   },
   {
@@ -37,7 +37,7 @@ const DEFAULT_RECORDS: FlatTestnetRecord[] = [
     current_category: 'Varie',
     is_18_plus: false,
     technical_specs: { anno: '2022', chilometraggio: '30.000 km' },
-    location: { latitude: 45.0703, longitude: 7.6869 },
+    location: { latitude: 51.5074, longitude: -0.1278 },
     image_url:
       'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&auto=format&fit=crop&q=80',
   },

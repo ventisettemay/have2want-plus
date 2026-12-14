@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, MapPin, Maximize2, Minimize2, Wifi, WifiOff, RefreshCw, Eye, Video, WifiSync, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { fetchNearbyLiveWebcams } from '@/lib/webcamService';
 
 interface WebcamData {
   id: string;
@@ -61,9 +62,33 @@ export async function fetchNearbyWebcams(lat: number, lng: number, radiusKm: num
     if (nearby.length > 0) return nearby;
   }
 
-  // Fonti aperte: windy.com, webcams.travel, traffic cam APIs pubbliche
-  // Per questa implementazione usiamo dati demo rappresentativi
-  // In produzione: collegare API reali (Windy, Weather Underground, ecc.)
+  // Prima fonte: proxy server-side Windy Webcams (globale, nessun blocco geografico).
+  try {
+    const live = await fetchNearbyLiveWebcams(lat, lng, radiusKm);
+    if (live.webcams.length > 0) {
+      const mapped: WebcamData[] = live.webcams.map((w) => ({
+        id: w.id,
+        name: w.title,
+        lat: w.lat,
+        lng: w.lng,
+        country: w.country,
+        countryCode: '',
+        imageUrl: w.previewImageUrl,
+        streamUrl: w.playerUrl || undefined,
+        type: 'public',
+        isLive: w.status === 'live',
+        lastUpdate: w.lastUpdatedIso || undefined,
+        source: w.windyPageUrl,
+        description: [w.city, w.region, w.country].filter(Boolean).join(' · '),
+      }));
+      setCachedWebcams([...cached, ...mapped].filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i));
+      return mapped;
+    }
+  } catch {
+    // Fallback al catalogo demo globale sottostante.
+  }
+
+  // Fallback demo globale: nessuna preferenza di paese, l'Italia è solo una voce.
   const demoWebcams: WebcamData[] = [
     {
       id: 'wc_1',
@@ -221,6 +246,9 @@ export async function fetchNearbyWebcams(lat: number, lng: number, radiusKm: num
       description: 'Vista sul viale Unter den Linden',
     },
   ];
+
+  // Mostra prima le webcam globali; l'Italia è solo una voce tra le altre.
+  demoWebcams.sort((a, b) => Number(a.countryCode === 'IT') - Number(b.countryCode === 'IT'));
 
   const withDistance = demoWebcams.map((w) => {
     const dLat = (w.lat - lat) * 111;
@@ -422,7 +450,7 @@ export default function LiveWebcamModal({
                       {wc.lastUpdate && (
                         <span className="flex items-center gap-0.5">
                           <RefreshCw className="w-2.5 h-2.5" />
-                          {new Date(wc.lastUpdate).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(wc.lastUpdate).toLocaleString(undefined, { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       )}
                     </div>
@@ -490,7 +518,7 @@ export default function LiveWebcamModal({
                   <p className="text-zinc-300">{selectedWebcam.description || 'Nessuna descrizione disponibile.'}</p>
                   <div className="p-3 rounded-xl bg-black border border-zinc-800 flex items-center justify-between text-zinc-400">
                     <span>Fonte: {selectedWebcam.source || 'Catalogo pubblico'}</span>
-                    <span className="font-mono">{selectedWebcam.lastUpdate ? new Date(selectedWebcam.lastUpdate).toLocaleString('it-IT') : 'N/A'}</span>
+                    <span className="font-mono">{selectedWebcam.lastUpdate ? new Date(selectedWebcam.lastUpdate).toLocaleString() : 'N/A'}</span>
                   </div>
                   <p className="text-zinc-500">
                     Nota: le webcam provengono da fonti pubbliche e aperte. Have2Want non gestisce né ospita i flussi video.

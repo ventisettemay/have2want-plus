@@ -45,22 +45,32 @@ interface GlobalSearchBarProps {
 
 // Rigorous geographical index for macro/urban target flight
 const KNOWN_NATIONS = [
-  { name: "Italia", query: "italia", lat: 41.8719, lng: 12.5674, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Stati Uniti", query: "stati uniti", lat: 39.8283, lng: -98.5795, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Regno Unito", query: "regno unito", lat: 55.3781, lng: -3.4360, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Giappone", query: "giappone", lat: 36.2048, lng: 138.2529, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Emirati Arabi", query: "emirati arabi", lat: 23.4241, lng: 53.8478, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
   { name: "Francia", query: "francia", lat: 46.2276, lng: 2.2137, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
   { name: "Spagna", query: "spagna", lat: 40.4637, lng: -3.7492, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
   { name: "Germania", query: "germania", lat: 51.1657, lng: 10.4515, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
-  { name: "Svizzera", query: "svizzera", lat: 46.8182, lng: 8.2275, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Brasile", query: "brasile", lat: -14.2350, lng: -51.9253, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "India", query: "india", lat: 20.5937, lng: 78.9629, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Australia", query: "australia", lat: -25.2744, lng: 133.7751, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
+  { name: "Italia", query: "italia", lat: 41.8719, lng: 12.5674, lod: "macro" as const, desc: "Centroide Geografico Nazionale • Aggregazione Territoriale" },
 ];
 
 const KNOWN_CITIES = [
-  { name: "Asti", query: "asti", lat: 44.9008, lng: 8.2065, lod: "urban" as const, desc: "Nucleo Territoriale Attivo • Piemonte" },
-  { name: "Torino", query: "torino", lat: 45.0703, lng: 7.6869, lod: "urban" as const, desc: "Area Urbana Attiva • Piemonte" },
-  { name: "Firenze", query: "firenze", lat: 43.7696, lng: 11.2558, lod: "urban" as const, desc: "Distretto Ciclofficine & Artigiani • Toscana" },
-  { name: "Bologna", query: "bologna", lat: 44.4949, lng: 11.3426, lod: "urban" as const, desc: "Centroide Salute & Erboristeria • Emilia-Romagna" },
-  { name: "Milano", query: "milano", lat: 45.4642, lng: 9.1900, lod: "urban" as const, desc: "Polo Formazione Digitale & Servizi • Lombardia" },
-  { name: "Roma", query: "roma", lat: 41.9028, lng: 12.4964, lod: "urban" as const, desc: "Capitale & Macro Centroide • Lazio" },
-  { name: "Matera", query: "matera", lat: 40.6664, lng: 16.6043, lod: "urban" as const, desc: "Custodi Memoria & Tradizioni • Basilicata" },
-  { name: "Parigi", query: "parigi", lat: 48.8566, lng: 2.3522, lod: "urban" as const, desc: "Nucleo Rurale Marittimo / Île-de-France" },
+  { name: "New York", query: "new york", lat: 40.7128, lng: -74.0060, lod: "urban" as const, desc: "Area Urbana Attiva • Nord America" },
+  { name: "Londra", query: "londra", lat: 51.5074, lng: -0.1278, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Tokyo", query: "tokyo", lat: 35.6762, lng: 139.6503, lod: "urban" as const, desc: "Area Urbana Attiva • Asia" },
+  { name: "Dubai", query: "dubai", lat: 25.2048, lng: 55.2708, lod: "urban" as const, desc: "Area Urbana Attiva • Medio Oriente" },
+  { name: "Parigi", query: "parigi", lat: 48.8566, lng: 2.3522, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Barcellona", query: "barcellona", lat: 41.3851, lng: 2.1734, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Berlino", query: "berlino", lat: 52.5200, lng: 13.4050, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Sydney", query: "sydney", lat: -33.8688, lng: 151.2093, lod: "urban" as const, desc: "Area Urbana Attiva • Oceania" },
+  { name: "Roma", query: "roma", lat: 41.9028, lng: 12.4964, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Milano", query: "milano", lat: 45.4642, lng: 9.1900, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Torino", query: "torino", lat: 45.0703, lng: 7.6869, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
+  { name: "Asti", query: "asti", lat: 44.9008, lng: 8.2065, lod: "urban" as const, desc: "Area Urbana Attiva • Europa" },
 ];
 
 export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
@@ -97,7 +107,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
 
     const rec = new SpeechRecognition();
     rec.continuous = false;
-    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "it-IT";
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
     rec.interimResults = false;
 
     rec.onstart = () => {

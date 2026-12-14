@@ -133,7 +133,7 @@ export default function LiveWebcamsModal({
                     <div className="flex items-center justify-between pt-1.5 border-t border-zinc-800 text-[10px]">
                       <span className="text-zinc-500">
                         {cam.lastUpdatedIso
-                          ? new Date(cam.lastUpdatedIso).toLocaleTimeString('it-IT', {
+                          ? new Date(cam.lastUpdatedIso).toLocaleTimeString(undefined, {
                               hour: '2-digit',
                               minute: '2-digit',
                             })

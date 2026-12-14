@@ -113,7 +113,7 @@ export async function fetchLivePiMarketData(): Promise<PiMarketData> {
           priceEur: pi.eur ? (pi.eur < 1 ? Number(pi.eur.toFixed(4)) : Number(pi.eur.toFixed(2))) : Number((pi.usd * 0.90).toFixed(4)),
           source: 'CoinMarketCap / CoinGecko Live',
           pair: 'PI / USDT',
-          volume24hUsd: pi.usd_24h_vol ? `$ ${Math.round(pi.usd_24h_vol).toLocaleString('it-IT')} USD` : '$ 3,500,000 USD',
+          volume24hUsd: pi.usd_24h_vol ? `$ ${Math.round(pi.usd_24h_vol).toLocaleString()} USD` : '$ 3,500,000 USD',
           change24hPercent: Number((pi.usd_24h_change || 0).toFixed(2)),
           lastUpdated: new Date().toISOString(),
           disclaimer: DEFAULT_REAL_MARKET.disclaimer,
