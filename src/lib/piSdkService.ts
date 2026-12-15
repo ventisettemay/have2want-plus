@@ -215,23 +215,38 @@ export function clearPiSession(): void {
 
 export async function exchangePiTokenForFirebaseSession(piToken: string): Promise<{
   success: boolean;
-  firebaseToken?: string;
+  customToken?: string;
+  firebaseUid?: string;
   error?: string;
 }> {
   if (typeof fetch !== 'function') {
     return { success: false, error: 'Fetch API non disponibile' };
   }
+  if (!piToken) {
+    return { success: false, error: 'Token Pi mancante' };
+  }
   try {
-    const response = await fetch('/api/pi/exchange', {
+    // Il backend verifica il token Pi su /v2/me e restituisce un Firebase Custom Token.
+    const response = await fetch('/api/auth/firebase-token', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ piToken }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${piToken}`,
+      },
+      body: JSON.stringify({}),
     });
-    if (!response.ok) {
-      return { success: false, error: `Server rispose ${response.status}` };
+    const data = await response.json().catch(() => ({} as Record<string, unknown>));
+    if (!response.ok || !data?.customToken) {
+      return {
+        success: false,
+        error: (data as any)?.error || `Server rispose ${response.status}`,
+      };
     }
-    const data = await response.json();
-    return { success: true, firebaseToken: data?.firebaseToken || data?.token };
+    return {
+      success: true,
+      customToken: String((data as any).customToken),
+      firebaseUid: (data as any)?.firebaseUid,
+    };
   } catch (err: any) {
     return { success: false, error: err.message || 'Errore nello scambio token Pi→Firebase' };
   }

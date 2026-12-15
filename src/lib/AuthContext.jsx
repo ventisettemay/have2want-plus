@@ -11,6 +11,7 @@ import {
   exchangePiTokenForFirebaseSession,
   getCurrentPiAccessToken,
 } from './piSdkService';
+import { signInWithFirebaseCustomToken } from './firebase';
 
 const DEFAULT_USER_BASE = {
   id: 'user_pioneer_001',
@@ -70,7 +71,14 @@ export function AuthProvider({ children }) {
       const piToken = userData?.accessToken || getCurrentPiAccessToken();
       if (piToken) {
         exchangePiTokenForFirebaseSession(piToken)
-          .catch(() => {})
+          .then(async (result) => {
+            if (result?.success && result.customToken) {
+              await signInWithFirebaseCustomToken(result.customToken);
+            } else if (result && !result.success) {
+              console.warn('[Auth] Pi→Firebase non riuscito:', result.error);
+            }
+          })
+          .catch((err) => console.warn('[Auth] Pi→Firebase non riuscito:', err?.message || err))
           .finally(() => {
             setActiveWalletUser(merged.uid || merged.id, merged.username).catch(() => {});
           });
