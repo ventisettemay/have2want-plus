@@ -1990,13 +1990,15 @@ async function startServer() {
   // POST /api/ads/session/token — genera token di sessione firmato monouso
   app.post('/api/ads/session/token', adsAuthMiddleware, async (req, res) => {
     try {
-      const { userId, campaignId, ttlMs } = req.body as {
-        userId?: string;
+      const { campaignId, ttlMs } = req.body as {
         campaignId?: string;
         ttlMs?: number;
       };
+      const auth = (req as any).adAuth as { userId?: string } | undefined;
+      // SEC_04 — il proprietario della sessione è l'identità verificata
+      const userId = auth?.userId;
       if (!userId || !campaignId) {
-        return res.status(400).json({ success: false, error: 'Campi obbligatori: userId, campaignId' });
+        return res.status(400).json({ success: false, error: 'Campi obbligatori: campaignId (identità verificata richiesta)' });
       }
       const token = adCreateSessionToken({ userId, campaignId, ttlMs });
       return res.json({ success: true, token });
@@ -2023,10 +2025,15 @@ async function startServer() {
   app.post('/api/impressions/certify', adsAuthMiddleware, async (req, res) => {
     try {
       const body = req.body as CertifyImpressionInput;
-      if (!body || !body.campaignId || !body.userId || !body.sessionToken || !body.idempotencyKey || !body.nonce) {
-        return res.status(400).json({ success: false, error: 'Campi obbligatori mancanti: campaignId, userId, sessionToken, nonce, idempotencyKey' });
+      if (!body || !body.campaignId || !body.sessionToken || !body.sessionSignature || !body.idempotencyKey || !body.nonce) {
+        return res.status(400).json({ success: false, error: 'Campi obbligatori mancanti: campaignId, sessionToken, sessionSignature, nonce, idempotencyKey' });
       }
-      const result = await adCertifyImpression(body);
+      const auth = (req as any).adAuth as { userId?: string } | undefined;
+      if (!auth?.userId) {
+        return res.status(401).json({ success: false, error: 'Identità non verificata', code: 'UNAUTHENTICATED' });
+      }
+      // SEC_04 — l'identità dell'impressione è quella verificata, mai quella inviata dal client
+      const result = await adCertifyImpression({ ...body, userId: auth.userId });
       if (result.error) {
         return res.status(400).json({ success: false, error: result.error, duplicate: result.duplicate, rateLimited: result.rateLimited });
       }

@@ -126,6 +126,8 @@ export interface AdImpression {
   creativeId: string;
   userId: string;
   sessionToken: string;
+  /** Firma del token di sessione emesso da createSessionToken. */
+  sessionSignature?: string;
   nonce: string;
   idempotencyKey: string;
   status: AdImpressionStatus;
@@ -208,6 +210,8 @@ export interface CertifyImpressionInput {
   creativeId: string;
   userId: string;
   sessionToken: string;
+  /** Firma del token di sessione emesso da createSessionToken. */
+  sessionSignature?: string;
   nonce: string;
   idempotencyKey: string;
   visibilityDurationMs?: number;

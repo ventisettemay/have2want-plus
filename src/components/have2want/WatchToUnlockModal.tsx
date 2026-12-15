@@ -143,11 +143,30 @@ export const WatchToUnlockModal: React.FC<WatchToUnlockModalProps> = ({
     try {
       const abort = new AbortController();
       abortRef.current = abort;
+
+      // SEC_03 — sessione firmata e legata all'identità verificata lato server
+      const sessionRes = await fetch(resolveApiUrl('/api/ads/session/token'), {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaignId: ad.id }),
+        signal: abort.signal,
+      });
+      if (!sessionRes.ok) {
+        const errData = await sessionRes.json().catch(() => ({}));
+        throw new Error(errData.error || `Sessione annuncio non disponibile (${sessionRes.status})`);
+      }
+      const sessionData = await sessionRes.json();
+      const session = sessionData?.token;
+      if (!session?.token || !session?.signature) {
+        throw new Error('Token di sessione annuncio non ricevuto');
+      }
+
       const payload = {
         campaignId: ad.id,
-        userId: (user as any)?.id || 'local_user',
-        sessionToken: `session_${Date.now()}`,
-        nonce: `nonce_${Math.random().toString(36).slice(2, 10)}`,
+        userId: session.userId,
+        sessionToken: session.token,
+        sessionSignature: session.signature,
+        nonce: session.nonce,
         idempotencyKey: `imp_${ad.id}_${Date.now()}`,
         amount: ad.cost_per_impression ?? 0,
         creativeId: `creative_${ad.id}`,

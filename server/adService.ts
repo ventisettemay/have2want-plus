@@ -83,7 +83,10 @@ function hashValue(value: string): string {
  * Firma un payload e restituisce token + signature.
  */
 function signSessionPayload(payload: Record<string, unknown>): { token: string; signature: string } {
-  const token = `${genId()}.${Date.now()}.${crypto.randomBytes(8).toString('hex')}`;
+  // Il payload (userId, campaignId, nonce, scadenze) è dentro il token firmato:
+  // la sessione è quindi legata all'identità che l'ha richiesta.
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const token = `${body}.${crypto.randomBytes(8).toString('hex')}`;
   const signature = sha256Hmac(token, SESSION_SECRET);
   return { token, signature };
 }
@@ -322,27 +325,37 @@ export function verifySessionTokenFull(
     return { valid: false, error: 'token o signature mancanti' };
   }
 
+  if (!verifySessionTokenSignature(token, signature)) {
+    return { valid: false, error: 'firma token non valida' };
+  }
+
   const parts = token.split('.');
-  if (!Array.isArray(parts) || parts.length !== 3) {
+  if (!Array.isArray(parts) || parts.length !== 2) {
     return { valid: false, error: 'formato token non valido' };
   }
 
-  const [tokenId, issuedAtStr] = parts;
-  const issuedAt = Number(issuedAtStr);
-  const expiresAt = issuedAt + 10 * 60 * 1000; // stesso TTL usato in createSessionToken
+  let decoded: any;
+  try {
+    decoded = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+  } catch {
+    return { valid: false, error: 'payload token non valido' };
+  }
 
-  if (!verifySessionTokenSignature(token, signature)) {
-    return { valid: false, error: 'firma token non valida' };
+  const userId = typeof decoded?.userId === 'string' ? decoded.userId : '';
+  const campaignId = typeof decoded?.campaignId === 'string' ? decoded.campaignId : '';
+  const nonce = typeof decoded?.nonce === 'string' ? decoded.nonce : '';
+  const issuedAt = Number(decoded?.issuedAt);
+  const expiresAt = Number(decoded?.expiresAt);
+
+  if (!userId || !campaignId || !nonce || !Number.isFinite(issuedAt) || !Number.isFinite(expiresAt)) {
+    return { valid: false, error: 'payload token incompleto' };
   }
 
   if (nowMs() > expiresAt) {
     return { valid: false, error: 'token scaduto' };
   }
 
-  return {
-    valid: true,
-    payload: { userId: '', campaignId: '', nonce: tokenId, issuedAt, expiresAt },
-  };
+  return { valid: true, payload: { userId, campaignId, nonce, issuedAt, expiresAt } };
 }
 
 /**
@@ -440,6 +453,37 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
   const existing = findImpressionByIdempotencyKey(input.idempotencyKey);
   if (existing) {
     return { impression: existing, duplicate: true };
+  }
+
+  // 1b. SEC_03 — la sessione deve essere firmata e legata all'identità autenticata
+  const session = verifySessionTokenFull(input.sessionToken, input.sessionSignature || '');
+  if (!session.valid || !session.payload) {
+    return {
+      duplicate: false,
+      error: `sessione non valida: ${session.error || 'non verificabile'}`,
+      impression: {} as AdImpression,
+    };
+  }
+  if (session.payload.userId !== input.userId) {
+    return {
+      duplicate: false,
+      error: 'sessione associata a un altro utente',
+      impression: {} as AdImpression,
+    };
+  }
+  if (session.payload.campaignId !== input.campaignId) {
+    return {
+      duplicate: false,
+      error: 'sessione non valida per questa campagna',
+      impression: {} as AdImpression,
+    };
+  }
+  if (input.nonce && session.payload.nonce !== input.nonce) {
+    return {
+      duplicate: false,
+      error: 'nonce non coerente con la sessione',
+      impression: {} as AdImpression,
+    };
   }
 
   // 2. Anti-replay: nonce già utilizzato?
