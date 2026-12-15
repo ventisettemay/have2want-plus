@@ -323,7 +323,17 @@ describe('Motore Distribuzione Annunci (Punto 5)', () => {
   afterEach(() => resetStore());
 
   it('feed restituisce solo campagne attive con budget', async () => {
-    await createCampaign(makeCampaignInput());
+    const { campaign } = await createCampaign(makeCampaignInput());
+    const creativeId = `creative_feed_${Date.now()}`;
+    saveCreative({
+      id: creativeId,
+      campaignId: campaign.id,
+      type: 'banner',
+      title: 'Creative feed',
+      fileUrl: '/ads/feed.png',
+      format: 'png',
+    } as any);
+    approveCreative(creativeId);
     // Crea una campagna e poi esaurisci il suo budget
     const { campaign: exhausted } = await createCampaign(makeCampaignInput({
       idempotencyKey: 'camp_test_002',
