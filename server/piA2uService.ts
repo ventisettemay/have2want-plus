@@ -5,7 +5,7 @@ import { httpRequest } from './httpClient';
 //  1. Verifica identità utente: GET /v2/me (Authorization: Bearer <accessToken>)
 //  2. Controllo pagamenti pendenti: GET /v2/payments/incomplete_server_payments
 //  3. Creazione pagamento A2U: POST /v2/payments (Authorization: Key <PI_API_KEY>)
-//  4. Firma Stellar/Horizon TransactionV1 XDR con Ed25519 WebCrypto (PI_WALLET_SEED + PI_WALLET_PUBLIC_KEY) ed invio POST /transactions
+//  4. Firma Stellar/Horizon TransactionV1 XDR con Ed25519 WebCrypto (PI_WALLET_SEED; chiave pubblica derivata se assente) ed invio POST /transactions
 //  5. Completamento su Pi Platform API: POST /v2/payments/<paymentId>/complete con reale txid on-chain
 
 const PI_API_BASE = 'https://api.minepi.com/v2';
@@ -140,6 +140,100 @@ export function decodeStellarStrKey(
     throw new Error(`Checksum CRC16 StrKey (${expectedPrefix}...) non valido.`);
   }
   return decoded.slice(1, 33);
+}
+
+const STRKEY_PUBLIC_RE = /^G[A-Z2-7]{55}$/;
+const STRKEY_SEED_RE = /^S[A-Z2-7]{55}$/;
+
+/** Normalizza un valore letto dai secret: spazi, newline e virgolette di copia-incolla. */
+function normalizeSecret(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\s"']/g, '');
+}
+
+/** Deriva la chiave pubblica Ed25519 (G...) dalla chiave segreta (S...) senza dipendenze esterne. */
+export async function derivePublicKeyFromSeed(seedStr: string): Promise<string> {
+  const seed32 = decodeStellarStrKey(seedStr, 'seed');
+  const pkcs8 = new Uint8Array(ED25519_PKCS8_PREFIX.length + seed32.length);
+  pkcs8.set(ED25519_PKCS8_PREFIX, 0);
+  pkcs8.set(seed32, ED25519_PKCS8_PREFIX.length);
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pkcs8 as unknown as BufferSource,
+    { name: 'Ed25519' },
+    true,
+    ['sign']
+  );
+  const jwk = (await crypto.subtle.exportKey('jwk', key)) as { x?: string };
+  if (!jwk?.x) {
+    throw new Error('Chiave pubblica Ed25519 non esportabile dal runtime.');
+  }
+  const b64 = jwk.x.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(padded);
+  const pub32 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) pub32[i] = bin.charCodeAt(i);
+  if (pub32.length !== 32) {
+    throw new Error('Chiave pubblica derivata non valida.');
+  }
+  return encodeStellarStrKey('public', pub32);
+}
+
+export interface A2uWalletResolution {
+  ok: boolean;
+  seed?: string;
+  publicKey?: string;
+  publicKeySource?: 'env' | 'derived';
+  warnings: string[];
+  error?: string;
+}
+
+/**
+ * Risolve il wallet A2U leggendo i secret del runtime.
+ * La chiave pubblica viene derivata dalla seed: PI_WALLET_PUBLIC_KEY non è obbligatoria.
+ */
+export async function resolveA2uWallet(env: PiA2uEnv): Promise<A2uWalletResolution> {
+  const seed = normalizeSecret(env?.PI_WALLET_SEED);
+  const providedPublicKey = normalizeSecret(env?.PI_WALLET_PUBLIC_KEY);
+  const warnings: string[] = [];
+
+  if (!seed) {
+    return { ok: false, warnings, error: 'PI_WALLET_SEED non impostata nei secret del runtime.' };
+  }
+  if (!STRKEY_SEED_RE.test(seed)) {
+    return {
+      ok: false,
+      warnings,
+      error: 'PI_WALLET_SEED non è una chiave segreta S... valida (56 caratteri Base32).',
+    };
+  }
+  try {
+    decodeStellarStrKey(seed, 'seed');
+  } catch (err: any) {
+    return { ok: false, warnings, error: `PI_WALLET_SEED non decodificabile: ${err?.message || 'formato non valido'}.` };
+  }
+
+  let derived: string | undefined;
+  try {
+    derived = await derivePublicKeyFromSeed(seed);
+  } catch (err: any) {
+    warnings.push(`Derivazione chiave pubblica non disponibile: ${err?.message || 'errore'}`);
+  }
+
+  if (derived) {
+    if (providedPublicKey && providedPublicKey !== derived) {
+      warnings.push('PI_WALLET_PUBLIC_KEY non corrisponde alla seed: usata la chiave derivata.');
+    }
+    return { ok: true, seed, publicKey: derived, publicKeySource: 'derived', warnings };
+  }
+  if (STRKEY_PUBLIC_RE.test(providedPublicKey)) {
+    return { ok: true, seed, publicKey: providedPublicKey, publicKeySource: 'env', warnings };
+  }
+  return {
+    ok: false,
+    warnings,
+    error: 'Chiave pubblica non derivabile dalla seed e PI_WALLET_PUBLIC_KEY assente o non valida.',
+  };
 }
 
 class XdrWriter {
@@ -378,22 +472,26 @@ export function getA2uSigningReadiness(env: PiA2uEnv): {
   ready: boolean;
   hasPublicKey: boolean;
   hasWalletSeed: boolean;
+  publicKeyDerivable: boolean;
   missingRequirements: string[];
 } {
-  const pub = typeof env?.PI_WALLET_PUBLIC_KEY === 'string' ? env.PI_WALLET_PUBLIC_KEY.trim() : '';
-  const seed = typeof env?.PI_WALLET_SEED === 'string' ? env.PI_WALLET_SEED.trim() : '';
+  const pub = normalizeSecret(env?.PI_WALLET_PUBLIC_KEY);
+  const seed = normalizeSecret(env?.PI_WALLET_SEED);
 
-  const hasPublicKey = /^G[A-Z2-7]{55}$/.test(pub);
-  const hasWalletSeed = /^S[A-Z2-7]{55}$/.test(seed);
+  const hasPublicKey = STRKEY_PUBLIC_RE.test(pub);
+  const hasWalletSeed = STRKEY_SEED_RE.test(seed);
+  // La chiave pubblica si ricava dalla seed: basta PI_WALLET_SEED per firmare.
+  const publicKeyDerivable = hasWalletSeed;
 
   const missingRequirements: string[] = [];
-  if (!hasPublicKey) missingRequirements.push('PI_WALLET_PUBLIC_KEY (chiave pubblica G... Stellar/Pi)');
   if (!hasWalletSeed) missingRequirements.push('PI_WALLET_SEED (chiave segreta S... Stellar/Pi per firma Ed25519)');
+  if (!hasPublicKey && !publicKeyDerivable) missingRequirements.push('PI_WALLET_PUBLIC_KEY (chiave pubblica G... Stellar/Pi)');
 
   return {
-    ready: hasPublicKey && hasWalletSeed,
+    ready: hasWalletSeed,
     hasPublicKey,
     hasWalletSeed,
+    publicKeyDerivable,
     missingRequirements,
   };
 }
@@ -420,10 +518,10 @@ export async function executeServerA2uPayout(params: {
   body: Record<string, unknown>;
   createdRemotePayment: boolean;
 }> {
-  const readiness = getA2uSigningReadiness(params.env);
+  const wallet = await resolveA2uWallet(params.env);
 
-  // Non inventare MAI hash blockchain fittizi se il seed o la chiave pubblica mancano in modalità live
-  if (!readiness.ready) {
+  // Non inventare MAI hash blockchain fittizi: senza seed valida non si firma nulla.
+  if (!wallet.ok || !wallet.seed || !wallet.publicKey) {
     return {
       status: 501,
       createdRemotePayment: false,
@@ -433,9 +531,8 @@ export async function executeServerA2uPayout(params: {
         mode: 'live_pi_api',
         stage: 'horizon_signing_unconfigured',
         txHash: null,
-        missingRequirements: readiness.missingRequirements,
-        error:
-          'Completamento A2U Mainnet NON COMPLETATO: mancano PI_WALLET_PUBLIC_KEY / PI_WALLET_SEED per firma Horizon Ed25519. Nessun hash simulato restituito.',
+        missingRequirements: getA2uSigningReadiness(params.env).missingRequirements,
+        error: `Completamento A2U NON COMPLETATO: ${wallet.error || 'wallet di firma non configurato'}. Nessun hash simulato restituito.`,
       },
     };
   }
@@ -524,8 +621,8 @@ export async function executeServerA2uPayout(params: {
   const horizonResult = await signer({
     horizonUrl,
     networkPassphrase,
-    sourcePublicKey: String(params.env.PI_WALLET_PUBLIC_KEY).trim(),
-    walletSeed: String(params.env.PI_WALLET_SEED).trim(),
+    sourcePublicKey: wallet.publicKey,
+    walletSeed: wallet.seed,
     destinationAddress: destination,
     amountPi: params.netPiSent,
     memoPaymentId: paymentId,

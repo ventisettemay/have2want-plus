@@ -18,7 +18,7 @@ not_found_handling = "single-page-application"
 #   npx wrangler secret put PI_API_KEY
 #   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
 #   npx wrangler secret put PI_WALLET_SEED
-#   npx wrangler secret put PI_WALLET_PUBLIC_KEY
+#   (opzionale) npx wrangler secret put PI_WALLET_PUBLIC_KEY — derivata dalla seed se assente
 #
 # Opzionale (tier gratuito D1 per idempotenza atomica edge senza Firebase Admin):
 # [[d1_databases]]

@@ -8,6 +8,7 @@ import {
 } from '../worker';
 import Urbano3D, { INITIAL_PI_MERCHANTS } from '../src/components/have2want/Urbano3D';
 import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
+import { encodeStellarStrKey, derivePublicKeyFromSeed } from '../server/piA2uService';
 
 // Hoisted mocks for tests that need to intercept fetch
 const rainViewerFetchMock = vi.hoisted(() => {
@@ -432,10 +433,11 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       },
     };
 
+    const validA2uSeed = encodeStellarStrKey('seed', crypto.getRandomValues(new Uint8Array(32)));
     const fullA2uEnv = {
       ...env,
-      PI_WALLET_PUBLIC_KEY: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
-      PI_WALLET_SEED: 'SBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      PI_WALLET_PUBLIC_KEY: await derivePublicKeyFromSeed(validA2uSeed),
+      PI_WALLET_SEED: validA2uSeed,
       DB: sharedD1,
     };
 

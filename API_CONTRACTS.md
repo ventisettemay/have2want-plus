@@ -475,8 +475,8 @@ Proxy tile immagine (solo domini `tilecache.rainviewer.com` / `api.rainviewer.co
 | Variabile | Obbligatoria | Descrizione |
 |-----------|-------------|-------------|
 | `PI_API_KEY` | **SÌ** (pagamenti reali) | Secret key Pi Platform API |
-| `PI_WALLET_PUBLIC_KEY` | **SÌ** (per A2U) | Chiave pubblica Stellar/Pi `G...` 56 char |
-| `PI_WALLET_SEED` | **SÌ** (per A2U) | Chiave segreta Stellar/Pi `S...` 56 char |
+| `PI_WALLET_PUBLIC_KEY` | No (derivata) | Chiave pubblica Stellar/Pi `G...` 56 char; derivata da `PI_WALLET_SEED` se assente |
+| `PI_WALLET_SEED` | **SÌ** (solo per A2U) | Chiave segreta Stellar/Pi `S...` 56 char, unica credenziale di firma |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | **SÌ** (Auth/Firestore) | JSON completo Service Account Firebase |
 | `FIREBASE_WEB_API_KEY` | SÌ (verify Firebase ID token) | Web API Key Firebase project |
 | `VITE_PI_SANDBOX` | No (`"true"`/`"false"`) | Modalità Testnet vs Mainnet |

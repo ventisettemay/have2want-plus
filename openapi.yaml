@@ -18,7 +18,7 @@ info:
     
     **Credenziali richieste (server-side):**
     - `PI_API_KEY` — per `/api/pi/*` (fail-closed 503 se assente)
-    - `PI_WALLET_SEED` + `PI_WALLET_PUBLIC_KEY` — per A2U withdraw (fail-closed 501 se assenti)
+    - `PI_WALLET_SEED` — per A2U withdraw (fail-closed 501 se assente); `PI_WALLET_PUBLIC_KEY` e' opzionale e viene derivata dalla seed
     - `FIREBASE_SERVICE_ACCOUNT_JSON` — per Auth/Firestore (fail-closed 503 se assente)
     - `FIREBASE_WEB_API_KEY` — per verifica Firebase ID token
 
@@ -219,7 +219,7 @@ paths:
         '409':
           description: Idempotency-Key duplicata / saldo insufficiente
         '501':
-          description: PI_WALLET_SEED/PUBLIC_KEY mancanti (firma Horizon)
+          description: PI_WALLET_SEED assente o non valida (firma Horizon non eseguibile)
         '502':
           description: Errore Pi Platform API / Horizon
         '503':

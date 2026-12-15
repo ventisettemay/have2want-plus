@@ -1130,7 +1130,7 @@ async function startServer() {
     return res.status(501).json({
       success: false,
       mode: 'unconfigured',
-      error: 'PI_API_KEY non configurata: prelievi A2U reali non disponibili. Configurare PI_API_KEY, PI_WALLET_SEED e PI_WALLET_PUBLIC_KEY per operazioni reali.',
+      error: 'PI_API_KEY non configurata: prelievi A2U reali non disponibili. Configurare PI_API_KEY e PI_WALLET_SEED per operazioni reali.',
     });
   });
 
