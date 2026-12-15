@@ -1,5 +1,6 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import 'dotenv/config';
+import { isValidPiWalletAddress } from './src/lib/piWalletAddress';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -613,8 +614,14 @@ async function startServer() {
     const apiKey = getConfiguredPiApiKey();
     const env = getServerEnv();
     const a2uReadiness = getA2uSigningReadiness(env);
+    const sandbox = process.env.PI_NETWORK
+      ? String(process.env.PI_NETWORK).toLowerCase() === 'testnet'
+      : process.env.VITE_PI_SANDBOX === 'true';
     res.json({
-      sandbox: process.env.VITE_PI_SANDBOX === 'true',
+      sandbox,
+      network: sandbox ? 'testnet' : 'mainnet',
+      horizonUrl: sandbox ? 'https://api.testnet.minepi.com' : 'https://api.mainnet.minepi.com',
+      requireVerifiedWallet: String(process.env.PI_REQUIRE_VERIFIED_WALLET || '').toLowerCase() === 'true',
       serverConfigured: Boolean(apiKey),
       mode: apiKey ? 'live_pi_api' : 'structured_fallback',
       a2uHorizonSigningConfigured: a2uReadiness.ready,
@@ -955,6 +962,21 @@ async function startServer() {
       return res.status(400).json({
         success: false,
         error: 'Indirizzo Pi Wallet o Username Pioneer non valido (minimo 6 caratteri).',
+      });
+    }
+    const destinationAddress = walletAddress.trim();
+    if (destinationAddress.startsWith('G') && destinationAddress.length >= 40 && !isValidPiWalletAddress(destinationAddress)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Indirizzo wallet Pi non valido (checksum StrKey errato).',
+      });
+    }
+    const walletVerified = req.body?.walletVerified === true;
+    if (String(process.env.PI_REQUIRE_VERIFIED_WALLET || '').toLowerCase() === 'true' && !walletVerified) {
+      return res.status(403).json({
+        success: false,
+        code: 'WALLET_NOT_VERIFIED',
+        error: 'Wallet non verificato: accedi dal Pi Browser per autorizzare l\'indirizzo di accredito.',
       });
     }
 

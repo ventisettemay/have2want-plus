@@ -387,10 +387,10 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       }),
       env
     );
-    // SEC_12 — l'edge non ha il registro ordini: nessun pagamento non verificato viene approvato
-    expect(liveApprove.status).toBe(503);
+    // SEC_12 — senza identità Pi verificata nessun pagamento viene approvato
+    expect(liveApprove.status).toBe(401);
     const liveApproveJson: any = await liveApprove.json();
-    expect(liveApproveJson.code).toBe('PAYMENT_INTEGRITY_UNAVAILABLE');
+    expect(liveApproveJson.approved).toBe(false);
 
     const liveComplete = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/complete', {
@@ -400,9 +400,9 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       }),
       env
     );
-    expect(liveComplete.status).toBe(503);
+    expect(liveComplete.status).toBe(401);
     const liveCompleteJson: any = await liveComplete.json();
-    expect(liveCompleteJson.code).toBe('PAYMENT_INTEGRITY_UNAVAILABLE');
+    expect(liveCompleteJson.completed).toBe(false);
 
     // Mock D1 condiviso tra due isolate distinti
     const d1Rows = new Map<string, string>();

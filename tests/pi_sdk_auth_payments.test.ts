@@ -68,10 +68,10 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
 
   it('Dovrebbe fornire fallback sicuro di anteprima quando non è presente il bridge Pi', async () => {
     const result = await authenticateWithPiPortal();
-    expect(result.success).toBe(true);
-    expect(result.isSimulated).toBe(true);
-    expect(result.user?.username).toMatch(/^@pioneer_/);
-    expect(result.user?.uid).toMatch(/^pi_uid_/);
+    expect(result.success).toBe(false);
+    expect(result.outsidePiBrowser).toBe(true);
+    expect(result.user).toBeUndefined();
+    expect(result.error).toMatch(/Pi Browser/i);
   });
 
   it('Dovrebbe gestire correttamente i pagamenti tramite il bridge Pi', async () => {

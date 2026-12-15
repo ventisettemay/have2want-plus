@@ -13,6 +13,8 @@ import {
   saveWalletToCloud,
   subscribeToWalletCloud,
 } from './firestoreService';
+import { getVerifiedPiWallet, getCurrentPiAccessToken } from './piSdkService';
+import { isValidPiWalletAddress } from './piWalletAddress';
 
 export interface RewardTransaction {
   id: string;
@@ -37,6 +39,7 @@ export interface PioneerRewardsState {
   totalPointsEarned: number;
   pioneerUsername: string;
   pioneerWalletAddress: string;
+  pioneerWalletVerified: boolean;
   merchantPiBalance: number;
   adStreamEnabled: boolean;
   adCompletedStreak: number;
@@ -104,6 +107,7 @@ function getInitialRewardsState(walletId = getActiveWalletId()): PioneerRewardsS
     totalPointsEarned: 120,
     pioneerUsername: '@pioniere_001',
     pioneerWalletAddress: '',
+    pioneerWalletVerified: false,
     merchantPiBalance: 0,
     adStreamEnabled: true,
     adCompletedStreak: 0,
@@ -130,6 +134,7 @@ function normalizeState(raw: Partial<PioneerRewardsState>): PioneerRewardsState 
     totalPointsEarned: typeof raw.totalPointsEarned === 'number' && !Number.isNaN(raw.totalPointsEarned) ? Math.max(0, raw.totalPointsEarned) : base.totalPointsEarned,
     pioneerUsername: raw.pioneerUsername || base.pioneerUsername,
     pioneerWalletAddress: raw.pioneerWalletAddress || '',
+    pioneerWalletVerified: raw.pioneerWalletVerified === true,
     merchantPiBalance: typeof raw.merchantPiBalance === 'number' && !Number.isNaN(raw.merchantPiBalance) ? Math.max(0, raw.merchantPiBalance) : 0,
     adStreamEnabled: typeof raw.adStreamEnabled === 'boolean' ? raw.adStreamEnabled : true,
     adCompletedStreak: typeof raw.adCompletedStreak === 'number' ? raw.adCompletedStreak : 0,
@@ -159,6 +164,7 @@ function scheduleCloudSync(state: PioneerRewardsState) {
       merchantPiBalance: state.merchantPiBalance,
       pioneerUsername: state.pioneerUsername,
       pioneerWalletAddress: state.pioneerWalletAddress,
+      pioneerWalletVerified: state.pioneerWalletVerified,
       adStreamEnabled: state.adStreamEnabled,
       adCompletedStreak: state.adCompletedStreak,
       history: state.history,
@@ -440,6 +446,22 @@ export function calculateWithdrawalBreakdown(requestedPi: number) {
 /**
  * Esegue la richiesta di prelievo verso il wallet esterno Pi Network tramite backend Express (/api/pi/withdraw)
  */
+/**
+ * Destinazione del prelievo: il wallet verificato dall'autenticazione Pi ha precedenza
+ * su qualunque indirizzo digitato a mano (che resta "non verificato").
+ */
+export function resolveWithdrawalDestination(manualAddress?: string): {
+  address: string;
+  verified: boolean;
+  uid: string | null;
+} {
+  const verifiedWallet = getVerifiedPiWallet();
+  if (verifiedWallet) {
+    return { address: verifiedWallet.address, verified: true, uid: verifiedWallet.uid };
+  }
+  return { address: (manualAddress || '').trim(), verified: false, uid: null };
+}
+
 export async function executePiWithdrawal(
   requestedPi: number,
   walletAddress: string,
@@ -471,10 +493,17 @@ export async function executePiWithdrawal(
     };
   }
 
-  if (!walletAddress || walletAddress.trim().length < 6) {
+  const destination = resolveWithdrawalDestination(walletAddress);
+  if (!destination.address || destination.address.length < 6) {
     return {
       success: false,
-      error: 'Inserisci un indirizzo Pi Wallet o Username Pioneer valido.',
+      error: 'Nessun wallet Pi disponibile: accedi con il Pi Browser o inserisci un indirizzo.',
+    };
+  }
+  if (destination.verified && !isValidPiWalletAddress(destination.address)) {
+    return {
+      success: false,
+      error: 'Wallet verificato non valido: ripeti l\'accesso dal Pi Browser.',
     };
   }
 
@@ -486,14 +515,19 @@ export async function executePiWithdrawal(
 
   if (typeof fetch === 'function') {
     try {
+      const piToken = getCurrentPiAccessToken();
       const response = await fetch('/api/pi/withdraw', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(piToken ? { Authorization: `Bearer ${piToken}` } : {}),
+        },
         body: JSON.stringify({
           requestedPi,
-          walletAddress: walletAddress.trim(),
+          walletAddress: destination.address,
+          walletVerified: destination.verified,
           pioneerUsername: pioneerUsername || state.pioneerUsername,
-          uid,
+          uid: destination.uid || uid,
         }),
       });
       const payload = await response.json().catch(() => null);
@@ -525,12 +559,13 @@ export async function executePiWithdrawal(
 
   state.pointsBalance -= breakdown.requiredPoints;
   if (pioneerUsername) state.pioneerUsername = pioneerUsername;
-  state.pioneerWalletAddress = walletAddress;
+  state.pioneerWalletAddress = destination.address;
+  state.pioneerWalletVerified = destination.verified;
 
   const withdrawTx: RewardTransaction = {
     id: 'wth_' + Math.random().toString(36).substring(2, 9),
     type: 'WITHDRAW_PI',
-    description: `Prelievo sul Pi Wallet esterno (${walletAddress.substring(0, 10)}...)`,
+    description: `Prelievo sul Pi Wallet ${destination.verified ? 'verificato' : 'esterno'} (${destination.address.substring(0, 10)}...)`,
     pointsDelta: -breakdown.requiredPoints,
     piEquivalent: requestedPi,
     timestamp: Date.now(),

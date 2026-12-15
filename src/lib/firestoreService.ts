@@ -287,6 +287,7 @@ export interface CloudWalletPayload {
   merchantPiBalance?: number;
   pioneerUsername: string;
   pioneerWalletAddress?: string;
+  pioneerWalletVerified?: boolean;
   adStreamEnabled?: boolean;
   adCompletedStreak?: number;
   history: any[];

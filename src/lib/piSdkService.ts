@@ -1,5 +1,7 @@
 // Servizio di integrazione e ponte per Pi Network SDK 2.0 (Autenticazione e Pagamenti)
-// Compatibile con Pi Browser nativo (window.Pi), endpoint backend Express (/api/pi/*) e preview web
+// Compatibile con Pi Browser nativo (window.Pi) ed endpoint backend (/api/pi/*)
+import { resolvePiSandboxMode, resolvePiNetworkConfig } from './piNetworkConfig';
+import { isValidPiWalletAddress, normalizePiWalletAddress } from './piWalletAddress';
 
 declare global {
   interface Window {
@@ -13,6 +15,7 @@ declare global {
         user: {
           uid: string;
           username: string;
+          wallet_address?: string;
         };
       }>;
       createPayment: (
@@ -32,6 +35,8 @@ declare global {
   }
 }
 
+export { resolvePiSandboxMode };
+
 export interface PiAuthState {
   isAuthenticated: boolean;
   isPiBrowser: boolean;
@@ -46,38 +51,12 @@ export interface PiAuthState {
 export const PI_APP_WALLET_ADDRESS = 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X';
 export const PI_SANDBOX_APP_URL = 'https://sandbox.minepi.com/app/have2want-plus-zc2j';
 
-/**
- * Risolve dinamicamente la modalità sandbox senza blocco fisso a true:
- * - true se esplicitamente richiesto o se VITE_PI_SANDBOX="true" / ?sandbox=true / host sandbox.minepi.com
- * - false di default (Mainnet-ready in produzione)
- */
-export function resolvePiSandboxMode(explicitSandbox?: boolean): boolean {
-  if (typeof explicitSandbox === 'boolean') return explicitSandbox;
-
-  try {
-    const envVal = (import.meta as any)?.env?.VITE_PI_SANDBOX;
-    if (envVal === 'true') return true;
-    if (envVal === 'false') return false;
-  } catch {
-    // ignore outside Vite
-  }
-
-  if (typeof window !== 'undefined' && window.location) {
-    const href = window.location.href || '';
-    const host = window.location.hostname || '';
-    if (host.includes('sandbox.minepi.com') || href.includes('sandbox=true')) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 // Inizializza Pi SDK in modo sicuro rispettando l'ambiente reale configurato
 export function initPiSdk(sandbox: boolean = resolvePiSandboxMode()) {
   if (typeof window !== 'undefined' && window.Pi) {
     try {
-      window.Pi.init({ version: '2.0', sandbox });
+      const config = resolvePiNetworkConfig(sandbox);
+      window.Pi.init({ version: '2.0', sandbox: config.sandbox });
       return true;
     } catch (err) {
       console.warn('Pi.init info:', err);
@@ -95,63 +74,156 @@ export function checkIsPiBrowser(): boolean {
   return Boolean(window.Pi || isPiUa);
 }
 
+// ---- Wallet verificato dall'autenticazione Pi ----
+
+const WALLET_KEYS = {
+  address: 'have2want_pi_wallet_address',
+  uid: 'have2want_pi_wallet_uid',
+  verified: 'have2want_pi_wallet_verified',
+  source: 'have2want_pi_wallet_source',
+  updatedAt: 'have2want_pi_wallet_updated_at',
+} as const;
+
+export interface VerifiedPiWallet {
+  address: string;
+  uid: string;
+  verified: true;
+  source: 'pi_sdk_auth';
+  updatedAt: number;
+}
+
+/** Salva il wallet solo se l'indirizzo è un vero StrKey pubblico Pi. */
+export function setVerifiedPiWallet(uid: string, address: string): VerifiedPiWallet | null {
+  const normalized = normalizePiWalletAddress(address);
+  if (!uid || !normalized) return null;
+  const record: VerifiedPiWallet = {
+    address: normalized,
+    uid,
+    verified: true,
+    source: 'pi_sdk_auth',
+    updatedAt: Date.now(),
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(WALLET_KEYS.address, record.address);
+      localStorage.setItem(WALLET_KEYS.uid, record.uid);
+      localStorage.setItem(WALLET_KEYS.verified, 'true');
+      localStorage.setItem(WALLET_KEYS.source, record.source);
+      localStorage.setItem(WALLET_KEYS.updatedAt, String(record.updatedAt));
+    } catch {}
+  }
+  return record;
+}
+
+/** Restituisce il wallet verificato, opzionalmente solo se appartiene all'uid indicato. */
+export function getVerifiedPiWallet(expectedUid?: string | null): VerifiedPiWallet | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const address = localStorage.getItem(WALLET_KEYS.address);
+    const uid = localStorage.getItem(WALLET_KEYS.uid);
+    if (!address || !uid) return null;
+    if (localStorage.getItem(WALLET_KEYS.verified) !== 'true') return null;
+    if (expectedUid && uid !== expectedUid) return null;
+    if (!isValidPiWalletAddress(address)) return null;
+    return {
+      address,
+      uid,
+      verified: true,
+      source: 'pi_sdk_auth',
+      updatedAt: Number(localStorage.getItem(WALLET_KEYS.updatedAt) || 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearVerifiedPiWallet(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    Object.values(WALLET_KEYS).forEach((key) => localStorage.removeItem(key));
+  } catch {}
+}
+
 // Esegue l'autenticazione tramite Portale Pi
 export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promise<{
   success: boolean;
-  user?: { uid: string; username: string; firebaseUid?: string; accessToken?: string };
+  user?: {
+    uid: string;
+    username: string;
+    wallet_address?: string;
+    walletVerified?: boolean;
+    firebaseUid?: string;
+    accessToken?: string;
+  };
   firebaseUid?: string;
   accessToken?: string;
+  walletAddress?: string;
+  walletVerified?: boolean;
   isSimulated?: boolean;
+  outsidePiBrowser?: boolean;
   sandbox?: boolean;
   error?: string;
 }> {
-  const isSandbox = resolvePiSandboxMode(sandboxOverride);
+  const config = resolvePiNetworkConfig(sandboxOverride);
   try {
-    initPiSdk(isSandbox);
+    const initialized = initPiSdk(config.sandbox);
 
-    if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.authenticate === 'function') {
-      const pendingApprovals: string[] = [];
-      const authResult = await window.Pi.authenticate(
-        ['username', 'payments'],
-        (incompletePayment) => {
-          const identifier = String(incompletePayment?.identifier || '');
-          if (identifier) pendingApprovals.push(identifier);
-        }
-      );
-
-      // Il token Pi serve a Firebase e alle chiamate server autenticate: va persistito.
-      setPiAccessToken(authResult.accessToken);
-      for (const paymentId of pendingApprovals) {
-        void notifyServerApproval(paymentId);
-      }
-
+    if (!initialized || typeof window === 'undefined' || !window.Pi) {
+      // Fuori dal Pi Browser non esiste un'identità verificabile: nessuna sessione simulata.
       return {
-        success: true,
-        user: { ...authResult.user, accessToken: authResult.accessToken },
-        accessToken: authResult.accessToken,
+        success: false,
+        outsidePiBrowser: true,
         isSimulated: false,
-        sandbox: isSandbox,
-      };
-    } else {
-      const storedPioneer = localStorage.getItem('have2want_pioneer_user');
-      const pioneerUsername = storedPioneer || `@pioneer_${Math.floor(1000 + Math.random() * 9000)}`;
-      if (!storedPioneer) {
-        localStorage.setItem('have2want_pioneer_user', pioneerUsername);
-      }
-
-      return {
-        success: true,
-        user: {
-          uid: 'pi_uid_' + Math.random().toString(36).substring(2, 10),
-          username: pioneerUsername,
-        },
-        isSimulated: true,
-        sandbox: isSandbox,
+        sandbox: config.sandbox,
+        error:
+          "Autenticazione Pi non disponibile: apri l'applicazione nel Pi Browser per accedere con il tuo account.",
       };
     }
+
+    const pendingPayments: any[] = [];
+    const authResult = await window.Pi.authenticate(
+      ['username', 'payments', 'wallet_address'],
+      (incompletePayment) => {
+        if (incompletePayment?.identifier) pendingPayments.push(incompletePayment);
+      }
+    );
+
+    if (!authResult?.user?.uid || !authResult?.accessToken) {
+      return {
+        success: false,
+        sandbox: config.sandbox,
+        error: 'Risposta di autenticazione Pi incompleta.',
+      };
+    }
+
+    setPiAccessToken(authResult.accessToken);
+
+    // Lo scope wallet_address è documentato ma non sempre restituito: si usa solo se presente e valido.
+    const rawWallet = (authResult.user as { wallet_address?: string }).wallet_address;
+    const verifiedWallet = rawWallet ? setVerifiedPiWallet(authResult.user.uid, rawWallet) : null;
+
+    for (const pendingPayment of pendingPayments) {
+      void reconcileIncompletePayment(pendingPayment);
+    }
+
+    return {
+      success: true,
+      user: {
+        ...authResult.user,
+        wallet_address: verifiedWallet?.address,
+        walletVerified: Boolean(verifiedWallet),
+        accessToken: authResult.accessToken,
+      },
+      accessToken: authResult.accessToken,
+      walletAddress: verifiedWallet?.address,
+      walletVerified: Boolean(verifiedWallet),
+      isSimulated: false,
+      sandbox: config.sandbox,
+    };
   } catch (err: any) {
     return {
       success: false,
+      sandbox: config.sandbox,
       error: err.message || 'Errore durante la connessione al Portale Pi',
     };
   }
@@ -193,6 +265,17 @@ async function notifyServerCompletion(paymentId: string, txid: string): Promise<
   }
 }
 
+/** Riallinea un pagamento rimasto incompleto: approvazione e, se già su chain, completamento. */
+async function reconcileIncompletePayment(payment: any): Promise<void> {
+  const paymentId = String(payment?.identifier || '');
+  if (!paymentId) return;
+  await notifyServerApproval(paymentId);
+  const txid = String(payment?.transaction?.txid ?? payment?.transaction?.tx_id ?? '');
+  if (txid) {
+    await notifyServerCompletion(paymentId, txid);
+  }
+}
+
 export function setPiAccessToken(token: string | null | undefined): void {
   if (typeof window === 'undefined') return;
   try {
@@ -219,6 +302,7 @@ export function clearPiSession(): void {
     try {
       localStorage.removeItem('have2want_pi_access_token');
       localStorage.removeItem('have2want_pioneer_user');
+      clearVerifiedPiWallet();
     } catch {}
     if (typeof window.location !== 'undefined') {
       try {

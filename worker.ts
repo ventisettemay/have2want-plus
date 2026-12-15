@@ -41,6 +41,7 @@ import {
   resolveUserIdFromHeaders,
 } from './server/handshakeService';
 import { runGeminiAssist } from './server/aiAssist';
+import { isValidPiWalletAddress } from './src/lib/piWalletAddress';
 async function safeFetch(input: any, init?: any) {
   try {
     return await globalThis.fetch(input, init);
@@ -53,6 +54,8 @@ async function safeFetch(input: any, init?: any) {
 export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, WalletSyncEnv {
   PI_API_KEY?: string;
   VITE_PI_SANDBOX?: string;
+  PI_NETWORK?: string;
+  PI_REQUIRE_VERIFIED_WALLET?: string;
   ALLOWED_ORIGINS?: string;
   PI_VALIDATION_KEY?: string;
   WINDY_WEBCAMS_API_KEY?: string;
@@ -217,7 +220,14 @@ function getConfiguredPiApiKey(env: WorkerEnv): string {
 }
 
 function isSandboxMode(env: WorkerEnv): boolean {
+  const network = String(env?.PI_NETWORK || '').toLowerCase();
+  if (network === 'testnet') return true;
+  if (network === 'mainnet') return false;
   return String(env?.VITE_PI_SANDBOX || '').toLowerCase() === 'true';
+}
+
+function resolvePiHorizonUrl(env: WorkerEnv): string {
+  return isSandboxMode(env) ? 'https://api.testnet.minepi.com' : 'https://api.mainnet.minepi.com';
 }
 
 function resolvePiCorsHeaders(
@@ -275,6 +285,206 @@ function isValidPiIdentifier(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
   return trimmed.length >= 3 && trimmed.length <= 128 && /^[A-Za-z0-9_.:-]+$/.test(trimmed);
+}
+
+// ---- Ordini Pi firmati (HMAC-SHA256): integrità senza storage sul runtime edge ----
+interface PiOrderPayload {
+  v: 1;
+  uid: string;
+  amountPi: number;
+  metadata: Record<string, unknown>;
+  iat: number;
+  exp: number;
+  nonce: string;
+}
+
+const PI_ORDER_TTL_MS = 30 * 60 * 1000;
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(value: string): Uint8Array | null {
+  try {
+    const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function hmacSha256(secret: string, message: string): Promise<Uint8Array> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
+  return new Uint8Array(signature);
+}
+
+function constantTimeEquals(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function createPiOrderToken(
+  secret: string,
+  uid: string,
+  amountPi: number,
+  metadata: Record<string, unknown> = {}
+): Promise<{ orderId: string; payload: PiOrderPayload }> {
+  const now = Date.now();
+  const payload: PiOrderPayload = {
+    v: 1,
+    uid,
+    amountPi,
+    metadata,
+    iat: now,
+    exp: now + PI_ORDER_TTL_MS,
+    nonce: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(9))),
+  };
+  const encoded = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature = bytesToBase64Url(await hmacSha256(secret, encoded));
+  return { orderId: `ord_${encoded}.${signature}`, payload };
+}
+
+export async function verifyPiOrderToken(
+  secret: string,
+  token: unknown
+): Promise<{ ok: boolean; payload?: PiOrderPayload; error?: string }> {
+  if (typeof token !== 'string' || !token.startsWith('ord_')) {
+    return { ok: false, error: 'Ordine di pagamento assente o non valido.' };
+  }
+  const [encoded, signature] = token.slice(4).split('.');
+  if (!encoded || !signature) return { ok: false, error: 'Ordine di pagamento malformato.' };
+
+  const expected = bytesToBase64Url(await hmacSha256(secret, encoded));
+  if (!constantTimeEquals(expected, signature)) {
+    return { ok: false, error: 'Firma dell\'ordine non valida.' };
+  }
+
+  const raw = base64UrlToBytes(encoded);
+  if (!raw) return { ok: false, error: 'Ordine di pagamento illeggibile.' };
+
+  let payload: PiOrderPayload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(raw)) as PiOrderPayload;
+  } catch {
+    return { ok: false, error: 'Ordine di pagamento illeggibile.' };
+  }
+
+  if (payload?.v !== 1 || typeof payload.uid !== 'string' || !Number.isFinite(payload.amountPi)) {
+    return { ok: false, error: 'Contenuto dell\'ordine non valido.' };
+  }
+  if (typeof payload.exp !== 'number' || payload.exp < Date.now()) {
+    return { ok: false, error: 'Ordine di pagamento scaduto.' };
+  }
+  return { ok: true, payload };
+}
+
+async function fetchPiPayment(
+  paymentId: string,
+  apiKey: string
+): Promise<{ ok: boolean; payment?: any; status?: number; error?: string }> {
+  try {
+    const res = await safeFetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}`, {
+      method: 'GET',
+      headers: { Authorization: `Key ${apiKey}` },
+      redirect: 'error',
+    });
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: `Pi API HTTP ${res.status}` };
+    }
+    const body: any = await res.json().catch(() => ({}));
+    const payment = body?.payment ?? body;
+    if (!payment || typeof payment !== 'object') {
+      return { ok: false, status: 502, error: 'Risposta Pi priva del pagamento.' };
+    }
+    return { ok: true, payment };
+  } catch (err: any) {
+    return { ok: false, status: 502, error: err?.message || 'Errore connessione Pi Network' };
+  }
+}
+
+async function verifyPiCaller(
+  request: Request,
+  body: Record<string, any>
+): Promise<{ ok: boolean; uid?: string; status?: number; error?: string }> {
+  const accessToken = extractBearerToken(request, body);
+  if (!accessToken) {
+    return { ok: false, status: 401, error: 'accessToken Pi Pioneer obbligatorio.' };
+  }
+  try {
+    const meRes = await safeFetch(`${PI_API_BASE}/me`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      redirect: 'error',
+    });
+    if (!meRes.ok) {
+      return { ok: false, status: 401, error: 'Sessione Pi Pioneer non valida o scaduta (/v2/me).' };
+    }
+    const meData: any = await meRes.json().catch(() => ({}));
+    const uid = String(meData?.uid || '');
+    if (!uid) return { ok: false, status: 401, error: 'Identità Pi priva di uid.' };
+    return { ok: true, uid };
+  } catch (err: any) {
+    return { ok: false, status: 502, error: err?.message || 'Errore verifica identità Pi' };
+  }
+}
+
+/** Confronta il pagamento Pi con l'ordine firmato: nessun dato del client è considerato prova. */
+async function verifyPaymentIntegrity(
+  payment: any,
+  apiKey: string,
+  uid: string,
+  expectedTxid?: string
+): Promise<{ ok: boolean; status?: number; code?: string; error?: string; order?: PiOrderPayload }> {
+  if (payment?.status?.cancelled || payment?.status?.user_cancelled) {
+    return { ok: false, status: 409, code: 'PAYMENT_CANCELLED', error: 'Pagamento annullato su Pi Network.' };
+  }
+  const paymentUid = String(payment?.user_uid ?? payment?.uid ?? '');
+  if (paymentUid && paymentUid !== uid) {
+    return { ok: false, status: 403, code: 'PAYMENT_UID_MISMATCH', error: 'Pagamento appartenente a un altro utente.' };
+  }
+  const orderCheck = await verifyPiOrderToken(apiKey, payment?.metadata?.orderId);
+  if (!orderCheck.ok || !orderCheck.payload) {
+    return { ok: false, status: 409, code: 'ORDER_INVALID', error: orderCheck.error || 'Ordine non valido.' };
+  }
+  const order = orderCheck.payload;
+  if (order.uid !== uid) {
+    return { ok: false, status: 403, code: 'ORDER_UID_MISMATCH', error: 'Ordine non intestato a questo utente.' };
+  }
+  const paymentAmount = Number(payment?.amount);
+  if (!Number.isFinite(paymentAmount) || Math.abs(paymentAmount - order.amountPi) > 1e-9) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'AMOUNT_MISMATCH',
+      error: `Importo del pagamento (${paymentAmount}) diverso dall'ordine (${order.amountPi}).`,
+    };
+  }
+  if (expectedTxid) {
+    const onChainTxid = String(payment?.transaction?.txid ?? payment?.transaction?.tx_id ?? '');
+    if (onChainTxid && onChainTxid !== expectedTxid) {
+      return { ok: false, status: 409, code: 'TXID_MISMATCH', error: 'txid diverso da quello registrato su Pi.' };
+    }
+    if (payment?.status?.developer_approved !== true) {
+      return { ok: false, status: 409, code: 'PAYMENT_NOT_APPROVED', error: 'Pagamento non ancora approvato dal server.' };
+    }
+  }
+  return { ok: true, order };
 }
 
 function isAllowedRainViewerUrl(rawUrl: string): boolean {
@@ -886,6 +1096,9 @@ export async function handleWorkerRequest(
     return jsonResponse(
       {
         sandbox: isSandboxMode(env),
+        network: isSandboxMode(env) ? 'testnet' : 'mainnet',
+        horizonUrl: resolvePiHorizonUrl(env),
+        requireVerifiedWallet: String(env?.PI_REQUIRE_VERIFIED_WALLET || '').toLowerCase() === 'true',
         serverConfigured: Boolean(apiKey),
         mode: apiKey ? 'live_pi_api' : 'structured_fallback',
         firebaseCustomAuthConfigured: hasFirebaseServiceAccount(env),
@@ -894,6 +1107,67 @@ export async function handleWorkerRequest(
       },
       200,
       NO_CACHE_HEADERS,
+      piCors.headers
+    );
+  }
+
+  // 4b. POST /api/pi/orders — ordine firmato lato server (importo congelato)
+  if (method === 'POST' && pathname === '/api/pi/orders') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, {}, piCors.headers);
+    }
+    const apiKey = getConfiguredPiApiKey(env);
+    if (!apiKey) {
+      return jsonResponse(
+        {
+          success: false,
+          mode: 'unconfigured',
+          error: 'PI_API_KEY non configurata: impossibile creare ordini di pagamento reali.',
+        },
+        503,
+        {},
+        piCors.headers
+      );
+    }
+    const caller = await verifyPiCaller(request, body);
+    if (!caller.ok || !caller.uid) {
+      return jsonResponse(
+        { success: false, error: caller.error || 'Identità Pi non verificata' },
+        caller.status || 401,
+        {},
+        piCors.headers
+      );
+    }
+    const amountPi = Number(body.amountPi);
+    if (!Number.isFinite(amountPi) || amountPi <= 0 || amountPi > 1000) {
+      return jsonResponse(
+        { success: false, error: 'Importo ordine non valido (0 < amountPi <= 1000).' },
+        400,
+        {},
+        piCors.headers
+      );
+    }
+    const metadata =
+      body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
+        ? (body.metadata as Record<string, unknown>)
+        : {};
+    const { orderId, payload } = await createPiOrderToken(apiKey, caller.uid, amountPi, metadata);
+    console.info(`[AUDIT] Worker /api/pi/orders created`, { uid: caller.uid, amountPi });
+    return jsonResponse(
+      {
+        success: true,
+        order: {
+          orderId,
+          userId: caller.uid,
+          amountPi,
+          metadata,
+          expiresAt: payload.exp,
+        },
+        duplicate: false,
+      },
+      201,
+      {},
       piCors.headers
     );
   }
@@ -949,20 +1223,37 @@ export async function handleWorkerRequest(
       );
     }
 
-    // SEC_12 — il runtime edge non ha ancora il registro ordini (SEC_10): fail-closed.
-    console.error(`[AUDIT] Worker /api/pi/approve FAIL-CLOSED: registro ordini non disponibile su edge`);
-    return jsonResponse(
-      {
-        approved: false,
-        paymentId,
-        mode: 'integrity_unavailable',
-        code: 'PAYMENT_INTEGRITY_UNAVAILABLE',
-        error: 'Verifica ordine lato server non disponibile su runtime edge: pagamento non approvato.',
-      },
-      503,
-      {},
-      piCors.headers
-    );
+    // SEC_12 — identità del chiamante verificata su Pi e pagamento confrontato con l'ordine firmato.
+    const caller = await verifyPiCaller(request, body);
+    if (!caller.ok || !caller.uid) {
+      return jsonResponse(
+        { approved: false, paymentId, error: caller.error || 'Identità Pi non verificata' },
+        caller.status || 401,
+        {},
+        piCors.headers
+      );
+    }
+
+    const snapshot = await fetchPiPayment(paymentId, apiKey);
+    if (!snapshot.ok || !snapshot.payment) {
+      return jsonResponse(
+        { approved: false, paymentId, error: snapshot.error || 'Pagamento non trovato su Pi Network' },
+        snapshot.status || 404,
+        {},
+        piCors.headers
+      );
+    }
+
+    const integrity = await verifyPaymentIntegrity(snapshot.payment, apiKey, caller.uid);
+    if (!integrity.ok) {
+      console.warn(`[AUDIT] Worker /api/pi/approve blocked`, { paymentId, code: integrity.code });
+      return jsonResponse(
+        { approved: false, paymentId, code: integrity.code, error: integrity.error },
+        integrity.status || 409,
+        {},
+        piCors.headers
+      );
+    }
 
     try {
       const upstream = await safeFetch(
@@ -1132,23 +1423,43 @@ export async function handleWorkerRequest(
       );
     }
 
-    // SEC_12 — il runtime edge non ha ancora il registro ordini (SEC_10): fail-closed.
-    await releaseIdempotencyLock(payLockKey, env);
-    await releaseIdempotencyLock(txLockKey, env);
-    console.error(`[AUDIT] Worker /api/pi/complete FAIL-CLOSED: registro ordini non disponibile su edge`);
-    return jsonResponse(
-      {
-        completed: false,
-        paymentId,
-        txid,
-        mode: 'integrity_unavailable',
-        code: 'PAYMENT_INTEGRITY_UNAVAILABLE',
-        error: 'Verifica ordine lato server non disponibile su runtime edge: pagamento non completato.',
-      },
-      503,
-      {},
-      piCors.headers
-    );
+    // SEC_12 — identità del chiamante, ordine firmato, importo e txid verificati su Pi.
+    const caller = await verifyPiCaller(request, body);
+    if (!caller.ok || !caller.uid) {
+      await releaseIdempotencyLock(payLockKey, env);
+      await releaseIdempotencyLock(txLockKey, env);
+      return jsonResponse(
+        { completed: false, paymentId, txid, error: caller.error || 'Identità Pi non verificata' },
+        caller.status || 401,
+        {},
+        piCors.headers
+      );
+    }
+
+    const snapshot = await fetchPiPayment(paymentId, apiKey);
+    if (!snapshot.ok || !snapshot.payment) {
+      await releaseIdempotencyLock(payLockKey, env);
+      await releaseIdempotencyLock(txLockKey, env);
+      return jsonResponse(
+        { completed: false, paymentId, txid, error: snapshot.error || 'Pagamento non trovato su Pi Network' },
+        snapshot.status || 404,
+        {},
+        piCors.headers
+      );
+    }
+
+    const integrity = await verifyPaymentIntegrity(snapshot.payment, apiKey, caller.uid, txid);
+    if (!integrity.ok) {
+      await releaseIdempotencyLock(payLockKey, env);
+      await releaseIdempotencyLock(txLockKey, env);
+      console.warn(`[AUDIT] Worker /api/pi/complete blocked`, { paymentId, txid, code: integrity.code });
+      return jsonResponse(
+        { completed: false, paymentId, txid, code: integrity.code, error: integrity.error },
+        integrity.status || 409,
+        {},
+        piCors.headers
+      );
+    }
 
     try {
       const upstream = await safeFetch(
@@ -1253,11 +1564,12 @@ export async function handleWorkerRequest(
     }
     const { requestedPi, walletAddress, pioneerUsername, uid } = body;
     const amountNum = Number(requestedPi);
-    if (!Number.isFinite(amountNum) || amountNum < 0.5 || amountNum > 100) {
+    const networkFeePi = 0.01;
+    if (!Number.isFinite(amountNum) || amountNum <= networkFeePi || amountNum > 100) {
       return jsonResponse(
         {
           success: false,
-          error: 'Importo non valido: consentito tra 0.50 π e 100.00 π per operazione.',
+          error: `Importo non valido: deve superare la fee di rete di ${networkFeePi} π e non eccedere 100.00 π.`,
         },
         400,
         {},
@@ -1279,6 +1591,37 @@ export async function handleWorkerRequest(
         {},
         piCors.headers
       );
+    }
+    const destinationAddress = walletAddress.trim();
+    const looksLikeAddress = destinationAddress.startsWith('G') && destinationAddress.length >= 40;
+    if (looksLikeAddress && !isValidPiWalletAddress(destinationAddress)) {
+      return jsonResponse(
+        { success: false, error: 'Indirizzo wallet Pi non valido (checksum StrKey errato).' },
+        400,
+        {},
+        piCors.headers
+      );
+    }
+    const walletVerified = body.walletVerified === true;
+    if (
+      String(env?.PI_REQUIRE_VERIFIED_WALLET || '').toLowerCase() === 'true' &&
+      !walletVerified
+    ) {
+      return jsonResponse(
+        {
+          success: false,
+          code: 'WALLET_NOT_VERIFIED',
+          error: 'Wallet non verificato: accedi dal Pi Browser per autorizzare l\'indirizzo di accredito.',
+        },
+        403,
+        {},
+        piCors.headers
+      );
+    }
+    if (!walletVerified) {
+      console.warn('[AUDIT] Worker /api/pi/withdraw con wallet non verificato (indirizzo manuale)', {
+        uid: typeof uid === 'string' ? uid : '',
+      });
     }
 
     const rawIdempotencyKey =

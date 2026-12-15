@@ -83,7 +83,7 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     // 2. Errore wallet mancante (ora ha punti sufficienti, deve fallire su wallet)
     const failWallet = await executePiWithdrawal(0.5, '');
     expect(failWallet.success).toBe(false);
-    expect(failWallet.error).toContain('indirizzo Pi Wallet');
+    expect(failWallet.error).toContain('Nessun wallet Pi disponibile');
 
     // 3. Prelievo valido: il server conferma l'operazione
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({

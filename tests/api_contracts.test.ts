@@ -143,7 +143,7 @@ describe('API Contracts Verification (Worker Parity)', () => {
     it('POST /api/pi/withdraw validates amount range', async () => {
       const headers = { 'Idempotency-Key': 'test-key-1' };
       const resLow = await request('/api/pi/withdraw', 'POST', {
-        requestedPi: 0.25,
+        requestedPi: 0.01,
         walletAddress: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
         uid: 'uid_test',
       }, headers, baseEnv as Record<string, string>);

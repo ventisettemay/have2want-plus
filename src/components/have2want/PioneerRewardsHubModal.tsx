@@ -24,6 +24,7 @@ import {
   getPioneerRewardsState,
   calculateWithdrawalBreakdown,
   executePiWithdrawal,
+  resolveWithdrawalDestination,
   awardPoints,
   pointsToPi,
   piToPoints,
@@ -47,6 +48,7 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
   const [rewardsState, setRewardsState] = useState<PioneerRewardsState>(getPioneerRewardsState);
   const [withdrawAmountPi, setWithdrawAmountPi] = useState<number>(0.50);
   const [targetWalletAddress, setTargetWalletAddress] = useState<string>('');
+  const [verifiedWalletAddress, setVerifiedWalletAddress] = useState<string>('');
   const [isProcessingWithdrawal, setIsProcessingWithdrawal] = useState(false);
   const [isWatchingAd, setIsWatchingAd] = useState(false);
   const [adCountdown, setAdCountdown] = useState(5);
@@ -56,6 +58,8 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setRewardsState(getPioneerRewardsState());
+      const destination = resolveWithdrawalDestination();
+      setVerifiedWalletAddress(destination.verified ? destination.address : '');
       if (!targetWalletAddress && rewardsState.pioneerWalletAddress) {
         setTargetWalletAddress(rewardsState.pioneerWalletAddress);
       }
@@ -66,10 +70,11 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
 
   const currentPiValue = pointsToPi(rewardsState.pointsBalance);
   const breakdown = calculateWithdrawalBreakdown(withdrawAmountPi);
+  const effectiveWalletAddress = verifiedWalletAddress || targetWalletAddress.trim();
   const canWithdraw =
     rewardsState.pointsBalance >= breakdown.requiredPoints &&
     breakdown.isValidAmount &&
-    targetWalletAddress.trim().length >= 4;
+    effectiveWalletAddress.length >= 4;
 
   // Ricarica il credito esercente convertendo Punti Comunitari (1.000 punti = 1 π)
   const handleMerchantTopUp = () => {
@@ -126,7 +131,7 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
     try {
       const res = await executePiWithdrawal(
         withdrawAmountPi,
-        targetWalletAddress,
+        effectiveWalletAddress,
         rewardsState.pioneerUsername
       );
 
@@ -342,21 +347,37 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
               <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2">
                 <label className="text-zinc-300 font-bold flex items-center justify-between">
                   <span>Il tuo Username Pi Network o Indirizzo Wallet</span>
-                  <span className="text-[10px] text-zinc-400 font-mono">Testnet / Sandbox</span>
+                  <span className={`text-[10px] font-mono ${verifiedWalletAddress ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {verifiedWalletAddress ? 'VERIFICATO PI' : 'NON VERIFICATO'}
+                  </span>
                 </label>
-                <div className="relative">
-                  <Wallet className="w-4 h-4 text-amber-400 absolute left-3.5 top-3" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="es. @tuo_username_pioneer oppure GD..."
-                    value={targetWalletAddress}
-                    onChange={(e) => setTargetWalletAddress(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-xs focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-                <p className="text-[10px] text-zinc-400">
-                  L'accredito verrà inviato direttamente dal sistema di ricompense HAVE2WANT su questo indirizzo.
+                {verifiedWalletAddress ? (
+                  <div className="relative">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 absolute left-3.5 top-3" />
+                    <input
+                      type="text"
+                      readOnly
+                      value={verifiedWalletAddress}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border border-emerald-600/60 text-emerald-200 font-mono text-xs"
+                    />
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <Wallet className="w-4 h-4 text-amber-400 absolute left-3.5 top-3" />
+                    <input
+                      type="text"
+                      required
+                      placeholder="es. @tuo_username_pioneer oppure GD..."
+                      value={targetWalletAddress}
+                      onChange={(e) => setTargetWalletAddress(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-xs focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                )}
+                <p className={`text-[10px] ${verifiedWalletAddress ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  {verifiedWalletAddress
+                    ? 'Wallet verificato dall\'autenticazione Pi: l\'accredito viene inviato solo a questo indirizzo.'
+                    : 'Indirizzo non verificato: inseriscilo a mano oppure accedi dal Pi Browser per usare il wallet certificato.'}
                 </p>
               </div>
 
