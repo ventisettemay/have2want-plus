@@ -12,6 +12,7 @@ import {
   expect,
   beforeEach,
   afterEach,
+  vi,
 } from 'vitest';
 import {
   createOrder,
@@ -32,6 +33,7 @@ import {
 import { saveCreative, approveCreative, getCreative } from '../server/adStore';
 import {
   authenticateRequest,
+  resetAuthCacheForTests,
   authorizeRole,
   validateFileUpload,
   validateUrlNoSsrf,
@@ -386,44 +388,46 @@ describe('Punto 12 — Autenticazione server-side', () => {
     resetOrders();
   });
 
-  it('autentica con Pi Network Bearer token', () => {
+  it('autentica con Pi Network Bearer token verificato su /v2/me', async () => {
+    resetAuthCacheForTests();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ uid: 'UID-12345', username: 'pioneer' }), { status: 200 })));
     const req = {
       headers: { authorization: 'Bearer pi_access_token_12345' },
       ip: '1.2.3.4',
     } as any;
-    const result = authenticateRequest(req);
+    const result = await authenticateRequest(req);
     expect(result.authenticated).toBe(true);
-    expect(result.userId).toBe('pi_pi_access_token_');
+    expect(result.userId).toBe('uid-12345');
     expect(result.tokenType).toBe('pi_bearer');
     expect(result.role).toBe('user');
+    vi.unstubAllGlobals();
   });
 
-  it('autentica con Firebase ID token (X-Firebase-Token)', () => {
+  it('rifiuta il Firebase ID token header (non verificabile senza Admin SDK)', async () => {
     const req = {
       headers: { 'x-firebase-token': 'firebase_id_token_abcdef' },
       ip: '1.2.3.4',
     } as any;
-    const result = authenticateRequest(req);
-    expect(result.authenticated).toBe(true);
-    expect(result.tokenType).toBe('firebase_id');
+    const result = await authenticateRequest(req);
+    expect(result.authenticated).toBe(false);
   });
 
-  it('autentica con API key server-to-server', () => {
+  it('autentica con API key server-to-server', async () => {
     process.env.PI_API_KEY = 'test_secret_key';
     const req = {
       headers: { 'x-api-key': 'test_secret_key' },
       ip: '1.2.3.4',
     } as any;
-    const result = authenticateRequest(req);
+    const result = await authenticateRequest(req);
     expect(result.authenticated).toBe(true);
     expect(result.role).toBe('platform');
     expect(result.tokenType).toBe('api_key');
     delete process.env.PI_API_KEY;
   });
 
-  it('rifiuta richiesta senza autenticazione', () => {
+  it('rifiuta richiesta senza autenticazione', async () => {
     const req = { headers: {}, ip: '1.2.3.4' } as any;
-    const result = authenticateRequest(req);
+    const result = await authenticateRequest(req);
     expect(result.authenticated).toBe(false);
     expect(result.error).toContain('Autenticazione richiesta');
   });

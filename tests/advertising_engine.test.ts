@@ -16,7 +16,7 @@ import {
   createCampaign,
   addCreative,
   getAdFeed,
-  certifyImpression,
+  certifyImpression as certifyImpressionRaw,
   createSessionToken,
   verifySessionTokenFull,
   toggleCampaign,
@@ -70,6 +70,19 @@ import type {
   CreateCampaignInput,
   CertifyImpressionInput,
 } from '../server/adTypes';
+
+/**
+ * SEC_03 — ogni certificazione di test usa una sessione firmata e legata all'utente.
+ */
+async function certifyImpression(input: CertifyImpressionInput) {
+  const session = createSessionToken({ userId: input.userId, campaignId: input.campaignId });
+  return certifyImpressionRaw({
+    ...input,
+    sessionToken: session.token,
+    sessionSignature: session.signature,
+    nonce: session.nonce,
+  });
+}
 
 function resetStore(): void {
   resetMemoryIdempotencyForTests();
@@ -427,12 +440,14 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
     const { campaign } = await createCampaign(makeCampaignInput());
     const creative = await addCreative(campaign.id, { type: 'banner' });
 
+    const session = createSessionToken({ userId: 'user_replay_001', campaignId: campaign.id });
     const input1: CertifyImpressionInput = {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_replay_001',
-      sessionToken: 'session_replay',
-      nonce: 'nonce_replay_shared',
+      sessionToken: session.token,
+      sessionSignature: session.signature,
+      nonce: session.nonce,
       idempotencyKey: 'imp_replay_001',
       visibilityDurationMs: 3000,
     };
@@ -441,8 +456,8 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       idempotencyKey: 'imp_replay_002', // chiave diversa, stesso nonce
     };
 
-    await certifyImpression(input1);
-    const r2 = await certifyImpression(input2);
+    await certifyImpressionRaw(input1);
+    const r2 = await certifyImpressionRaw(input2);
     expect(r2.error).toContain('anti-replay');
   });
 
