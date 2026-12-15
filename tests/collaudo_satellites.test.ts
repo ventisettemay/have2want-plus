@@ -104,6 +104,28 @@ describe('COLLAUDO 1: 11 Satelliti Ufficiali + Globo 3D', () => {
     });
   });
 
+  it('1.5 ogni satellite ha una destinazione reale nella T rovesciata', async () => {
+    const fs = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const file = fileURLToPath(new URL('../src/components/have2want/MapView3DContainer.jsx', import.meta.url));
+    const src = fs.readFileSync(file, 'utf8');
+    const startLevel = src.indexOf('const SATELLITE_LEVEL_MAP');
+    const startPage = src.indexOf('const SATELLITE_PAGE_MAP');
+    const endPage = src.indexOf('};', startPage);
+    const routing = src.slice(startLevel, endPage);
+
+    INITIAL_SATELLITES_CATALOG.forEach((sat) => {
+      expect(routing.includes(`${sat.id}:`), `${sat.id} non porta a nessuna pagina o livello`).toBe(true);
+    });
+
+    // Il pulsante "Apri Canale" dell'ispettore deve passare dalla stessa mappa,
+    // altrimenti apre un canale interno inesistente e non succede nulla.
+    const launchStart = src.indexOf('onLaunchChannel={');
+    const launchBlock = src.slice(launchStart, src.indexOf('onSelectSatellite={', launchStart));
+    expect(launchBlock).toContain('SATELLITE_LEVEL_MAP[satId]');
+    expect(launchBlock).toContain('SATELLITE_PAGE_MAP[satId]');
+  });
+
   it('1.3 satelliteEngine gestisce stato ON/OFF e preset', () => {
     // Test toggle singolo
     const initialActive = satelliteEngine.getActiveCount();

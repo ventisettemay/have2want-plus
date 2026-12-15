@@ -27,6 +27,24 @@ import { getDisplayCoordinates, filterVisibleListings, applyGeoPrivacy } from '@
 import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 import { publishShopToCloud, subscribeToCloudShops } from '@/lib/firestoreService';
 import { satelliteEngine, INITIAL_SATELLITES_CATALOG } from '@/lib/satelliteModularEngine';
+
+// Un satellite = una destinazione della T rovesciata (livello verticale o pagina orizzontale)
+const SATELLITE_LEVEL_MAP = {
+  MAP_SAT: 2, MAP: 2, STRADARIO: 2, RADAR: 2,
+  METEO_SAT: 3, METEO: 3, WEATHER: 3,
+};
+const SATELLITE_PAGE_MAP = {
+  SOCCORSO_SAT: 0, COMMUNITY_RESCUE_SAT: 0, EMERGENCY: 0,
+  PUBLISH_STORE_SAT: 1, PUBLISH_STORE: 1,
+  CREATOR_ADS_SAT: 2, CREATOR_ADS: 2, BUSINESS_ADS_SAT: 2, BUSINESS_ADS: 2,
+  DEFIANCE_PULSE_SAT: 3, DEFIANCE_PULSE: 3,
+  PI_CHAT_SAT: 4, CHAT: 4,
+  GLOBAL_MARKET_SAT: 6, SUPERMARKET: 6, SUPPLY_COMPARE: 6,
+  TRACKTRICK: 7,
+  EXTERNAL_MARKET_SAT: 8, EXTERNAL: 8,
+  KM0_SAT: 9, KMZERO: 9,
+  ACTIONFLOW_SAT: 10, ACTIONFLOW: 10,
+};
 import MerchantDetailModal from './MerchantDetailModal';
 import StrettaDiMano from './StrettaDiMano';
 import WatchToUnlockModal from './WatchToUnlockModal';
@@ -745,42 +763,6 @@ export default function MapView3DContainer({
                 return;
               }
 
-              // Un satellite = una destinazione della T rovesciata.
-              const SATELLITE_LEVEL_MAP = {
-                MAP_SAT: 2,
-                MAP: 2,
-                STREET_360_SAT: 2,
-                STRADARIO: 2,
-                RADAR: 2,
-                METEO_SAT: 3,
-                METEO: 3,
-                WEATHER: 3,
-              };
-              const SATELLITE_PAGE_MAP = {
-                SOCCORSO_SAT: 0,
-                COMMUNITY_RESCUE_SAT: 0,
-                EMERGENCY: 0,
-                PUBLISH_STORE_SAT: 1,
-                PUBLISH_STORE: 1,
-                CREATOR_ADS_SAT: 2,
-                CREATOR_ADS: 2,
-                BUSINESS_ADS_SAT: 2,
-                BUSINESS_ADS: 2,
-                DEFIANCE_PULSE_SAT: 3,
-                DEFIANCE_PULSE: 3,
-                PI_CHAT_SAT: 4,
-                CHAT: 4,
-                GLOBAL_MARKET_SAT: 6,
-                SUPERMARKET: 6,
-                SUPPLY_COMPARE: 6,
-                TRACKTRICK: 7,
-                EXTERNAL_MARKET_SAT: 8,
-                EXTERNAL: 8,
-                KM0_SAT: 9,
-                KMZERO: 9,
-                ACTIONFLOW_SAT: 10,
-                ACTIONFLOW: 10,
-              };
               const targetLevel = SATELLITE_LEVEL_MAP[satIdentifier];
               if (targetLevel !== undefined && onNavigateToLevel) {
                 onNavigateToLevel(targetLevel);
@@ -1338,6 +1320,16 @@ export default function MapView3DContainer({
             WEBCAM: 'WEBCAM',
             METEO_ROUTE: 'METEO_ROUTE',
           };
+          const targetLevel = SATELLITE_LEVEL_MAP[satId];
+          if (targetLevel !== undefined && onNavigateToLevel) {
+            onNavigateToLevel(targetLevel);
+            return;
+          }
+          const targetPage = SATELLITE_PAGE_MAP[satId];
+          if (targetPage !== undefined && onNavigateToPage) {
+            onNavigateToPage(targetPage);
+            return;
+          }
           const targetChannel = CHANNEL_MAP[satId] || satId;
           setActiveSatellite(targetChannel);
         }}
