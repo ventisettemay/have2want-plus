@@ -119,7 +119,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
       u?.accessToken ||
       u?.idToken ||
       u?.token ||
-      (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
+      getCurrentPiAccessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);

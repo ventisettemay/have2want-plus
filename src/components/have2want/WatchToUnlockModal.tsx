@@ -4,6 +4,7 @@
 // Nessun accredito punti: il token è monouso, scadenza breve (10 min).
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { getCurrentPiAccessToken } from '@/lib/piSdkService';
 import { toast } from 'sonner';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import {
@@ -70,7 +71,7 @@ export const WatchToUnlockModal: React.FC<WatchToUnlockModalProps> = ({
       u?.accessToken ||
       u?.idToken ||
       u?.token ||
-      (typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token') : null);
+      getCurrentPiAccessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);

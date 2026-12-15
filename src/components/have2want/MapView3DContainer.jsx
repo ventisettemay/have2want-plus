@@ -8,6 +8,7 @@ import BusinessSponsorModal from './BusinessSponsorModal';
 import CreativeStudio from './CreativeStudio';
 import VideoCreator from './VideoCreator';
 import { resolveApiUrl } from '@/lib/apiConfig';
+import { getCurrentPiAccessToken } from '@/lib/piSdkService';
 import WorldEmergencyModal from './WorldEmergencyModal';
 import GlobalCarpoolModal from './GlobalCarpoolModal';
 import ExternalPlaceDetailModal from './ExternalPlaceDetailModal';
@@ -445,7 +446,7 @@ export default function MapView3DContainer({
     setSponsoredBusinesses((prev) => [newBiz, ...prev.filter((b) => b?.id !== newBiz?.id)]);
     try {
       const uid = (currentProfile?.id || 'current_user');
-      const token = (currentProfile?.accessToken) || localStorage.getItem('access_token') || localStorage.getItem('pi_access_token');
+      const token = (currentProfile?.accessToken) || getCurrentPiAccessToken();
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(resolveApiUrl('/api/campaigns'), {

@@ -614,7 +614,6 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
     // 10. DEC_19 — l'utente standard non percepisce ricompense pubblicitarie.
     // Il ricavo dell'impressione è interamente della piattaforma.
     const rewardPoints = 0;
-    const rewardMeta = { duplicate: false, capped: false };
 
     // 11. Ricavo piattaforma: 100% del costo impressione (nessuna quota utente)
     const commission = campaign.costPerImpression;
@@ -672,8 +671,8 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
       reward: {
         points: rewardPoints,
         type: 'promo_points',
-        duplicate: rewardMeta.duplicate,
-        capped: rewardMeta.capped,
+        duplicate: false,
+        capped: false,
       },
       duplicate: false,
     };

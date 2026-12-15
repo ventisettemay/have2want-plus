@@ -18,14 +18,12 @@ import {
   updateCampaignBudget,
   getReward,
   saveReward,
-  findRewardByIdempotencyKey,
   saveLedgerEntry,
   findLedgerByIdempotencyKey,
   sumLedgerByAccount,
   listLedgerByReference,
   listLedgerByUser,
   getDailyCaps,
-  incrementDailyCaps,
   listRewardsByUser,
   listImpressionsByUser,
   listImpressionsByUserToday,
@@ -257,7 +255,7 @@ export function creditUserReward({
   entry?: import('./adTypes').AdLedgerEntry;
   capped: boolean;
 } {
-    // DEC_19 — nessuna ricompensa monetaria o in punti agli utenti standard.
+  // DEC_19 — nessuna ricompensa monetaria o in punti agli utenti standard.
   // La funzione resta per compatibilità API ma non accredita nulla.
   return {
     reward: {
@@ -274,61 +272,6 @@ export function creditUserReward({
     duplicate: false,
     capped: false,
   };
-
-const existing = findRewardByIdempotencyKey(idempotencyKey);
-  if (existing) {
-    return { reward: existing, duplicate: true, capped: false };
-  }
-
-  // Rispetta i massimali giornalieri se forniti
-  let capped = false;
-  let pointsToCredit = points;
-  if (dailyCaps && dailyCaps.pointsEarned + points > dailyCaps.maxPoints) {
-    pointsToCredit = Math.max(0, dailyCaps.maxPoints - dailyCaps.pointsEarned);
-    capped = pointsToCredit < points;
-  }
-
-  const ledgerResult = recordLedgerEntry({
-    type: 'credit',
-    account: 'user_promo_points',
-    amount: pointsToCredit,
-    referenceId: userId,
-    description: `Reward pubblicitaria campagna ${campaignId}`,
-    idempotencyKey,
-  });
-
-  const reward: import('./adTypes').AdReward = {
-    id: genId(),
-    userId,
-    campaignId,
-    impressionId,
-    points: pointsToCredit,
-    type,
-    status: 'completed',
-    createdAt: nowMs(),
-    idempotencyKey,
-  };
-
-  saveReward(reward);
-
-  // Aggiorna daily caps
-  if (dailyCaps) {
-    incrementDailyCaps(userId, dailyCaps.date, {
-      points: pointsToCredit,
-    });
-  }
-
-  if (walletId && pointsToCredit > 0) {
-    syncWallet({
-      walletId,
-      pointsDelta: pointsToCredit,
-      actionType: 'AD_REWARD',
-      description: `Reward visualizzazione annuncio campagna ${campaignId}`,
-      txId: idempotencyKey,
-    }).catch(() => {});
-  }
-
-  return { reward, duplicate: false, entry: ledgerResult.entry, capped };
 }
 
 /**
