@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   initPiSdk,
   checkIsPiBrowser,
@@ -10,6 +10,18 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
   beforeEach(() => {
     localStorage.clear();
     delete (window as any).Pi;
+    // SEC_12 — il pagamento richiede un ordine creato dal server
+    localStorage.setItem('have2want_pi_access_token', 'pi_test_access_token');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, order: { orderId: 'ord_test_001' } }), { status: 201 })
+      )
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('Dovrebbe riconoscere se l\'app gira all\'interno di Pi Browser', () => {

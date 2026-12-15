@@ -386,7 +386,10 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       }),
       env
     );
-    expect(liveApprove.status).toBe(200);
+    // SEC_12 — l'edge non ha il registro ordini: nessun pagamento non verificato viene approvato
+    expect(liveApprove.status).toBe(503);
+    const liveApproveJson: any = await liveApprove.json();
+    expect(liveApproveJson.code).toBe('PAYMENT_INTEGRITY_UNAVAILABLE');
 
     const liveComplete = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/complete', {
@@ -396,7 +399,9 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       }),
       env
     );
-    expect(liveComplete.status).toBe(200);
+    expect(liveComplete.status).toBe(503);
+    const liveCompleteJson: any = await liveComplete.json();
+    expect(liveCompleteJson.code).toBe('PAYMENT_INTEGRITY_UNAVAILABLE');
 
     // Mock D1 condiviso tra due isolate distinti
     const d1Rows = new Map<string, string>();
@@ -488,7 +493,8 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     );
     expect(crossIsolateReplay.status).toBe(409);
 
-    expect(withdrawFetchMock).toHaveBeenCalledTimes(9);
+    // 7 = chiamate dei flussi di prelievo; approve/complete non raggiungono Pi (fail-closed SEC_12)
+    expect(withdrawFetchMock).toHaveBeenCalledTimes(7);
   });
 
   it('POST /api/auth/firebase-token autentica token Pi e firma Custom Token RS256 valido', async () => {
