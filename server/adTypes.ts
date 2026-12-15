@@ -170,6 +170,8 @@ export interface AdLedgerEntry {
   timestamp: number;
   idempotencyKey: string;
   balanceAfter?: number;
+  /** Direttiva economica — dati di prova della voce (es. txHash, chain, custody). */
+  metadata?: Record<string, unknown>;
 }
 
 export interface DailyUserCaps {

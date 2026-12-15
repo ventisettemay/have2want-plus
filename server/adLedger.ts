@@ -120,36 +120,48 @@ async function syncWallet(input: {
 export function recordLedgerEntry({
   type,
   account,
+  register,
   amount,
   referenceId,
   description,
   idempotencyKey,
   balanceAfter,
+  metadata,
 }: {
   type: AdLedgerType;
   account: AdLedgerAccount;
+  register?: AdLedgerRegister;
   amount: number;
   referenceId: string;
   description: string;
   idempotencyKey: string;
   balanceAfter?: number;
+  metadata?: Record<string, unknown>;
 }): { entry: import('./adTypes').AdLedgerEntry; duplicate: boolean } {
   const existing = findLedgerByIdempotencyKey(idempotencyKey);
   if (existing) {
     return { entry: existing, duplicate: true };
   }
 
+  const resolvedRegister = resolveLedgerRegister(account);
+  if (register && register !== resolvedRegister) {
+    throw new Error(
+      `registro ${register} incompatibile con il conto ${account} (atteso ${resolvedRegister})`
+    );
+  }
+
   const entry: import('./adTypes').AdLedgerEntry = {
     id: genId(),
     type,
     account,
-    register: resolveLedgerRegister(account),
+    register: resolvedRegister,
     amount,
     referenceId,
     description,
     timestamp: nowMs(),
     idempotencyKey,
     balanceAfter,
+    ...(metadata ? { metadata } : {}),
   };
 
   saveLedgerEntry(entry);

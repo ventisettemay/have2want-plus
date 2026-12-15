@@ -31,15 +31,17 @@ interface AdsStore {
   rateLimits: Record<string, RateLimitEntry>;
 }
 
-const EMPTY_STORE: AdsStore = {
-  campaigns: {},
-  creatives: {},
-  impressions: {},
-  rewards: {},
-  ledger: {},
-  dailyCaps: {},
-  rateLimits: {},
-};
+function createEmptyStore(): AdsStore {
+  return {
+    campaigns: {},
+    creatives: {},
+    impressions: {},
+    rewards: {},
+    ledger: {},
+    dailyCaps: {},
+    rateLimits: {},
+  };
+}
 
 let _cache: AdsStore | null = null;
 let _dirty = false;
@@ -49,7 +51,7 @@ function loadStore(): AdsStore {
   
   // Cloudflare Workers: no filesystem, use in-memory only
   if (IS_WORKER) {
-    _cache = { ...EMPTY_STORE };
+    _cache = createEmptyStore();
     return _cache;
   }
   
@@ -67,10 +69,10 @@ function loadStore(): AdsStore {
         rateLimits: parsed.rateLimits ?? {},
       };
     } else {
-      _cache = { ...EMPTY_STORE };
+      _cache = createEmptyStore();
     }
   } catch {
-    _cache = { ...EMPTY_STORE };
+    _cache = createEmptyStore();
   }
   return _cache;
 }
