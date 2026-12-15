@@ -135,7 +135,13 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
         rewardsState.pioneerUsername
       );
 
-      if (res.success) {
+      if (res.success && res.pendingReconciliation) {
+        setRewardsState(getPioneerRewardsState());
+        toast.warning('Prelievo inviato, completamento in riconciliazione', {
+          description: `La transazione ${res.txHash?.substring(0, 14)}... è on-chain. Il completamento su Pi verrà ritentato automaticamente: non ripetere il prelievo.`,
+        });
+        setActiveTab('history');
+      } else if (res.success) {
         setRewardsState(getPioneerRewardsState());
         toast.success('🚀 Prelievo inviato con successo su Pi Network!', {
           description: `Accreditati ${res.netPiSent} π sul tuo wallet (Costo transazione blockchain: -${res.feeDeducted} π). TX: ${res.txHash?.substring(0, 14)}...`,

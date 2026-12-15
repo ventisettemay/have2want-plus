@@ -495,6 +495,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
 
     const fullA2uEnv = {
       ...env,
+      PI_NETWORK: 'testnet',
       PI_WALLET_PUBLIC_KEY: await derivePublicKeyFromSeed(validA2uSeed),
       PI_WALLET_SEED: validA2uSeed,
       FIREBASE_SERVICE_ACCOUNT_JSON: serviceAccountJson,
@@ -557,7 +558,11 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
 
     // 7 = chiamate dei flussi di prelievo; approve/complete non raggiungono Pi (fail-closed SEC_12)
     const piCalls = withdrawFetchMock.mock.calls.filter((call) => String(call[0]).includes('api.minepi.com'));
-    expect(piCalls.length).toBe(7);
+    // 8 = verifica identità (2), lista pendenti (2, di cui una preventiva), creazione, complete, retry bloccato
+    expect(piCalls.length).toBe(8);
+    // Nessun doppio pagamento: una sola POST /v2/payments
+    const createPaymentCalls = piCalls.filter((call) => String(call[0]).endsWith('/v2/payments'));
+    expect(createPaymentCalls.length).toBe(1);
   });
 
   it('POST /api/auth/firebase-token autentica token Pi e firma Custom Token RS256 valido', async () => {

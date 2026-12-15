@@ -312,6 +312,14 @@ async function importEd25519PrivateKey(seed32: Uint8Array): Promise<CryptoKey> {
   );
 }
 
+/**
+ * Fee massima dichiarata (max_fee) nelle transazioni A2U.
+ * Misure reali su Pi: base 100000 stroops (0.01 π) sia Testnet sia Mainnet; sotto congestione
+ * la Testnet ha accettato fino a 118209 stroops. 200000 stroops evitano il rifiuto
+ * tx_insufficient_fee; Stellar addebita solo la fee necessaria, non il massimo dichiarato.
+ */
+export const PI_MAX_FEE_STROOPS = 200000;
+
 export async function buildSignedPiPaymentEnvelopeXdr(params: {
   networkPassphrase: string;
   sourcePublicKey: string;
@@ -338,7 +346,10 @@ export async function buildSignedPiPaymentEnvelopeXdr(params: {
   }
 
   const nextSeq = BigInt(params.accountSequence) + 1n;
-  const fee = Math.max(100000, Math.round(Number(params.baseFeeStroops || 100000)));
+  const fee = Math.max(
+    PI_MAX_FEE_STROOPS,
+    Math.round(Number(params.baseFeeStroops || PI_MAX_FEE_STROOPS))
+  );
   const nowSec = Math.floor(params.nowUnixSeconds ?? Date.now() / 1000);
   const memoText = String(params.memoPaymentId || '').slice(0, 28);
 
@@ -502,6 +513,60 @@ export function getA2uSigningReadiness(env: PiA2uEnv): {
  * prima di creare pagamenti orfani; quando configurati, utilizza il signer Ed25519/XDR integrato
  * (o il signer personalizzato passato nei test/hook).
  */
+/** Esegue SOLO il completamento Pi di un pagamento A2U già inviato on-chain. */
+export async function completeA2uPayment(
+  apiKey: string,
+  paymentId: string,
+  txid: string
+): Promise<{ ok: boolean; status: number; data: any; error?: string }> {
+  // Hook di collaudo: simula un complete fallito per provare la riconciliazione.
+  // Attivo solo fuori produzione e solo con PI_A2U_FORCE_COMPLETE_FAILURE=true.
+  const testEnv = (globalThis as any)?.process?.env || {};
+  if (
+    testEnv.NODE_ENV !== 'production' &&
+    String(testEnv.PI_A2U_FORCE_COMPLETE_FAILURE || '').toLowerCase() === 'true'
+  ) {
+    return {
+      ok: false,
+      status: 502,
+      data: {},
+      error: '[TEST] completamento A2U forzato a fallire (PI_A2U_FORCE_COMPLETE_FAILURE).',
+    };
+  }
+
+  try {
+    const res = await httpRequest(
+      `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Key ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ txid }),
+        redirect: 'error',
+      }
+    );
+    const data: any = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status || 502,
+        data,
+        error: data?.message || `Pi API HTTP ${res.status}`,
+      };
+    }
+    return { ok: true, status: res.status, data };
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: 502,
+      data: {},
+      error: err?.message || 'Errore di rete durante il completamento A2U.',
+    };
+  }
+}
+
 export async function executeServerA2uPayout(params: {
   apiKey: string;
   uid: string;
@@ -513,6 +578,12 @@ export async function executeServerA2uPayout(params: {
   sandbox: boolean;
   env: PiA2uEnv;
   horizonSigner?: HorizonSignerFn;
+  /** Invocata subito dopo la trasmissione on-chain, prima del complete: consente di persistere txid. */
+  onHorizonSubmitted?: (info: {
+    paymentId: string;
+    txid: string;
+    ledger?: number;
+  }) => Promise<void> | void;
 }): Promise<{
   status: number;
   body: Record<string, unknown>;
@@ -660,23 +731,24 @@ export async function executeServerA2uPayout(params: {
     };
   }
 
-  // 4. Completamento ufficiale A2U su Pi Platform API con il txid reale
-  const completeRes = await httpRequest(
-    `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Key ${params.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ txid: horizonResult.txid }),
-      redirect: 'error',
+  if (params.onHorizonSubmitted) {
+    try {
+      await params.onHorizonSubmitted({
+        paymentId,
+        txid: horizonResult.txid,
+        ledger: horizonResult.ledger,
+      });
+    } catch (err) {
+      // La transazione è già on-chain: la mancata persistenza non deve annullare il pagamento.
+      console.error('[A2U] persistenza stato submitted fallita', err);
     }
-  );
-  const completeData: any = await completeRes.json().catch(() => ({}));
-  if (!completeRes.ok) {
+  }
+
+  // 4. Completamento ufficiale A2U su Pi Platform API con il txid reale
+  const completeResult = await completeA2uPayment(params.apiKey, paymentId, horizonResult.txid);
+  if (!completeResult.ok) {
     return {
-      status: completeRes.status || 502,
+      status: completeResult.status || 502,
       createdRemotePayment: true,
       body: {
         success: false,
@@ -684,7 +756,7 @@ export async function executeServerA2uPayout(params: {
         stage: 'pi_payment_complete_failed',
         paymentId,
         txHash: horizonResult.txid,
-        error: completeData?.message || 'Errore completamento A2U su Pi Platform API',
+        error: completeResult.error || 'Errore completamento A2U su Pi Platform API',
       },
     };
   }

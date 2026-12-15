@@ -4,24 +4,34 @@ import {
   checkIsPiBrowser,
   authenticateWithPiPortal,
   executePiSdkPayment,
+  resetBackendNetworkCheckForTests,
 } from '../src/lib/piSdkService';
 
 describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
+    resetBackendNetworkCheckForTests();
     delete (window as any).Pi;
     // SEC_12 — il pagamento richiede un ordine creato dal server
     localStorage.setItem('have2want_pi_access_token', 'pi_test_access_token');
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(JSON.stringify({ success: true, order: { orderId: 'ord_test_001' } }), { status: 201 })
-      )
+      vi.fn(async (input: any) => {
+        if (String(input).includes('/api/pi/config')) {
+          return new Response(JSON.stringify({ network: 'mainnet' }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({ success: true, order: { orderId: 'ord_test_001' } }),
+          { status: 201 }
+        );
+      })
     );
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('Dovrebbe riconoscere se l\'app gira all\'interno di Pi Browser', () => {

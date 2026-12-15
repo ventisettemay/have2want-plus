@@ -27,6 +27,13 @@ const NETWORKS: Record<PiNetworkName, Omit<PiNetworkConfig, 'sandbox' | 'network
  * Risolve l'ambiente attivo: esplicito > VITE_PI_NETWORK > VITE_PI_SANDBOX > host/browser.
  * In assenza di configurazione resta Mainnet, come da default storico del progetto.
  */
+export class PiNetworkConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PiNetworkConfigError';
+  }
+}
+
 export function resolvePiSandboxMode(explicitSandbox?: boolean): boolean {
   if (typeof explicitSandbox === 'boolean') return explicitSandbox;
 
@@ -47,7 +54,10 @@ export function resolvePiSandboxMode(explicitSandbox?: boolean): boolean {
     if (host.includes('sandbox.minepi.com') || href.includes('sandbox=true')) return true;
   }
 
-  return false;
+  // Nessun default: scegliere Mainnet per omissione è pericoloso.
+  throw new PiNetworkConfigError(
+    'Rete Pi non configurata: imposta VITE_PI_NETWORK a "testnet" o "mainnet".'
+  );
 }
 
 export function resolvePiNetworkConfig(explicitSandbox?: boolean): PiNetworkConfig {

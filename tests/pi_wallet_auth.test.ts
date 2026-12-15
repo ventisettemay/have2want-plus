@@ -313,6 +313,11 @@ describe('Prelievo: idempotenza e rete', () => {
   beforeEach(() => {
     localStorage.clear();
     resetBackendNetworkCheckForTests();
+    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   afterEach(() => {
@@ -341,6 +346,33 @@ describe('Prelievo: idempotenza e rete', () => {
     expect(res.success).toBe(true);
     const withdrawCalls = fetchMock.mock.calls.filter((call) => String(call[0]).includes('/api/pi/withdraw'));
     expect(withdrawCalls.length).toBe(1);
+  });
+
+  it('tratta reconciliation_required come invio avvenuto e non come errore', async () => {
+    setVerifiedPiWallet('uid-1', WALLET);
+    const fetchMock = vi.fn(async (input: any) => {
+      if (String(input).includes('/api/pi/config')) {
+        return new Response(JSON.stringify({ network: 'mainnet' }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          success: false,
+          status: 'reconciliation_required',
+          stage: 'pi_payment_complete_failed',
+          txHash: 'tx_onchain_1',
+          netPiSent: 0.09,
+          feeDeducted: 0.01,
+        }),
+        { status: 502 }
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await executePiWithdrawal(0.1, 'indirizzo-digitato-a-mano', '@pioneer', 'uid-1');
+
+    expect(res.success).toBe(true);
+    expect(res.pendingReconciliation).toBe(true);
+    expect(res.txHash).toBe('tx_onchain_1');
   });
 
   it('blocca il pagamento se frontend e backend sono su reti diverse', async () => {

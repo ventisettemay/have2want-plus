@@ -484,6 +484,7 @@ export async function executePiWithdrawal(
   txHash?: string;
   mode?: string;
   newPointsBalance?: number;
+  pendingReconciliation?: boolean;
   error?: string;
 }> {
   const breakdown = calculateWithdrawalBreakdown(requestedPi);
@@ -548,6 +549,22 @@ export async function executePiWithdrawal(
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
+        // Transazione già on-chain ma complete Pi fallito: i fondi sono partiti, va riconciliata.
+        if (payload?.status === 'reconciliation_required' && payload?.txHash) {
+          return {
+            success: true,
+            pendingReconciliation: true,
+            txHash: payload.txHash,
+            mode: payload.mode || 'live_pi_api',
+            netPiSent:
+              typeof payload.netPiSent === 'number' ? payload.netPiSent : breakdown.netReceivedPi,
+            feeDeducted:
+              typeof payload.feeDeducted === 'number' ? payload.feeDeducted : breakdown.feePi,
+            error:
+              payload?.error ||
+              'Transazione inviata on-chain: completamento Pi in riconciliazione automatica.',
+          };
+        }
         return {
           success: false,
           error: payload?.error || `Errore server prelievo Pi (HTTP ${response.status})`,

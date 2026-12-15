@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   getPioneerRewardsState,
   savePioneerRewardsState,
@@ -38,10 +38,11 @@ describe('Sistema Unificato Saldi, Sandbox Pi, Radar RainViewer & Pin Esercenti'
   });
 
   it('Rimuove il blocco sandbox: true fisso e risolve sandbox dinamicamente', () => {
-    // Di default senza flag espliciti deve essere false (Mainnet-ready)
-    expect(resolvePiSandboxMode()).toBe(false);
     expect(resolvePiSandboxMode(true)).toBe(true);
     expect(resolvePiSandboxMode(false)).toBe(false);
+
+    // Nessun default implicito: senza configurazione esplicita non si sceglie Mainnet
+    expect(() => resolvePiSandboxMode()).toThrow(/non configurata/);
 
     const capturedInitOpts: Array<{ version: string; sandbox?: boolean }> = [];
     (window as any).Pi = {
@@ -49,13 +50,18 @@ describe('Sistema Unificato Saldi, Sandbox Pi, Radar RainViewer & Pin Esercenti'
         capturedInitOpts.push(opts);
       },
     };
-    const defaultInit = initPiSdk();
-    expect(defaultInit).toBe(true);
+
+    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
+    expect(resolvePiSandboxMode()).toBe(false);
+    expect(initPiSdk()).toBe(true);
     expect(capturedInitOpts[0]?.sandbox).toBe(false);
 
-    const explicitSandboxInit = initPiSdk(true);
-    expect(explicitSandboxInit).toBe(true);
+    vi.stubEnv('VITE_PI_NETWORK', 'testnet');
+    expect(resolvePiSandboxMode()).toBe(true);
+    expect(initPiSdk()).toBe(true);
     expect(capturedInitOpts[1]?.sandbox).toBe(true);
+
+    vi.unstubAllEnvs();
     delete (window as any).Pi;
   });
 

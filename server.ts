@@ -1,6 +1,14 @@
 // [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import 'dotenv/config';
 import { isValidPiWalletAddress } from './src/lib/piWalletAddress';
+import {
+  persistA2uOutcome,
+  shouldRefundPoints,
+  reconcileA2uWithdrawal,
+  reconcilePendingA2uForUid,
+  resolveA2uStatusFromPayout,
+} from './server/a2uReconciliation';
+import { saveA2uRecord } from './server/a2uStore';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -609,24 +617,33 @@ async function startServer() {
     return res.status(result.status).json(result.body);
   });
 
-  // Rete Pi del backend: PI_NETWORK prevale su VITE_PI_SANDBOX (mai mescolare gli ambienti)
-  const resolveServerPiSandbox = (): boolean => {
+  // Rete Pi del backend: PI_NETWORK prevale su VITE_PI_SANDBOX. Nessun default implicito.
+  const resolveServerPiNetwork = (): 'testnet' | 'mainnet' | null => {
     const network = String(process.env.PI_NETWORK || '').toLowerCase();
-    if (network === 'testnet') return true;
-    if (network === 'mainnet') return false;
-    return process.env.VITE_PI_SANDBOX === 'true';
+    if (network === 'testnet' || network === 'mainnet') return network;
+    const sandbox = String(process.env.VITE_PI_SANDBOX || '').toLowerCase();
+    if (sandbox === 'true') return 'testnet';
+    if (sandbox === 'false') return 'mainnet';
+    return null;
   };
+  const resolveServerPiSandbox = (): boolean => resolveServerPiNetwork() === 'testnet';
 
   // Pi Network SDK Backend Config
   app.get('/api/pi/config', (_req, res) => {
     const apiKey = getConfiguredPiApiKey();
     const env = getServerEnv();
     const a2uReadiness = getA2uSigningReadiness(env);
-    const sandbox = resolveServerPiSandbox();
+    const network = resolveServerPiNetwork();
+    const sandbox = network === 'testnet';
     res.json({
       sandbox,
-      network: sandbox ? 'testnet' : 'mainnet',
-      horizonUrl: sandbox ? 'https://api.testnet.minepi.com' : 'https://api.mainnet.minepi.com',
+      network: network ?? 'unconfigured',
+      horizonUrl:
+        network === 'testnet'
+          ? 'https://api.testnet.minepi.com'
+          : network === 'mainnet'
+            ? 'https://api.mainnet.minepi.com'
+            : null,
       requireVerifiedWallet: String(process.env.PI_REQUIRE_VERIFIED_WALLET || '').toLowerCase() === 'true',
       serverConfigured: Boolean(apiKey),
       mode: apiKey ? 'live_pi_api' : 'structured_fallback',
@@ -1094,6 +1111,26 @@ async function startServer() {
           debitedPoints = reserve.pointsDebited || 0;
         }
 
+        // Prima di creare un nuovo pagamento, riallinea quelli rimasti pendenti (solo complete).
+        try {
+          await reconcilePendingA2uForUid({ apiKey, uid, env });
+        } catch (err) {
+          console.warn('[A2U] riconciliazione preventiva fallita', err);
+        }
+
+        const declaredNetwork = resolveServerPiNetwork();
+        if (!declaredNetwork) {
+          await releaseLock();
+          return res.status(503).json({
+            success: false,
+            mode: 'live_pi_api',
+            code: 'PI_NETWORK_UNCONFIGURED',
+            error:
+              'Rete Pi non dichiarata: imposta PI_NETWORK ("testnet" o "mainnet") prima di eseguire prelievi reali.',
+          });
+        }
+
+        const payoutStartedAt = Date.now();
         const payoutResult = await executeServerA2uPayout({
           apiKey,
           uid,
@@ -1102,11 +1139,52 @@ async function startServer() {
           requestedPi: amountNum,
           feeDeducted,
           pioneerUsername,
-          sandbox: resolveServerPiSandbox(),
+          sandbox: declaredNetwork === 'testnet',
           env,
+          onHorizonSubmitted: async ({ paymentId, txid, ledger }) => {
+            await saveA2uRecord(
+              {
+                paymentId,
+                uid,
+                txid,
+                requestedPi: amountNum,
+                netPiSent,
+                feeDeducted,
+                destinationAddress: walletAddress.trim(),
+                status: 'submitted',
+                idempotencyKey,
+                createdAt: payoutStartedAt,
+                updatedAt: Date.now(),
+                attempts: 1,
+                lastError: null,
+                stage: `horizon_submitted:${ledger ?? ''}`,
+              },
+              env
+            );
+          },
         });
 
-        if (!payoutResult.createdRemotePayment && payoutResult.status >= 400) {
+        const payoutPaymentId =
+          typeof payoutResult.body?.paymentId === 'string' ? payoutResult.body.paymentId : '';
+        if (payoutPaymentId) {
+          await persistA2uOutcome(
+            {
+              paymentId: payoutPaymentId,
+              uid,
+              requestedPi: amountNum,
+              netPiSent,
+              feeDeducted,
+              destinationAddress: walletAddress.trim(),
+              idempotencyKey,
+              createdAt: payoutStartedAt,
+            },
+            payoutResult,
+            env
+          );
+        }
+
+        // Rimborso SOLO se non esiste una transazione on-chain.
+        if (shouldRefundPoints(payoutResult)) {
           if (debitedPoints > 0) {
             await refundWithdrawalPoints(
               {
@@ -1142,6 +1220,7 @@ async function startServer() {
 
         return res.status(payoutResult.status).json({
           ...payoutResult.body,
+          status: resolveA2uStatusFromPayout(payoutResult),
           idempotencyScope: acquiredScope,
         });
       } catch (err: any) {
@@ -1175,6 +1254,58 @@ async function startServer() {
   });
 
   // Sincronizzazione server-side autenticata punti wallet su Cloud Firestore (/api/wallet/points)
+  // Riconciliazione A2U: ritenta SOLO il complete di un prelievo già on-chain
+  app.post('/api/pi/a2u/reconcile', async (req, res) => {
+    const apiKey = getConfiguredPiApiKey();
+    if (!apiKey) {
+      return res.status(503).json({
+        success: false,
+        mode: 'unconfigured',
+        error: 'PI_API_KEY non configurata: riconciliazione A2U non disponibile.',
+      });
+    }
+    const paymentId = typeof req.body?.paymentId === 'string' ? req.body.paymentId.trim() : '';
+    if (!isValidPiIdentifier(paymentId)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_PAYMENT_ID',
+        error: 'paymentId non valido.',
+      });
+    }
+    const accessToken = extractBearerToken(req);
+    if (!accessToken) {
+      return res.status(401).json({
+        success: false,
+        error: 'accessToken Pi Pioneer obbligatorio per la riconciliazione.',
+      });
+    }
+    let uid = '';
+    try {
+      const meRes = await httpRequest(`${PI_API_BASE}/me`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        redirect: 'error',
+      });
+      if (!meRes.ok) {
+        return res.status(401).json({ success: false, error: 'Sessione Pi non valida.' });
+      }
+      const meData: any = await meRes.json().catch(() => ({}));
+      uid = String(meData?.uid || '');
+    } catch (err: any) {
+      return res.status(502).json({ success: false, error: err?.message || 'Errore verifica identità Pi' });
+    }
+    if (!uid) {
+      return res.status(401).json({ success: false, error: 'Identità Pi priva di uid.' });
+    }
+    const result = await reconcileA2uWithdrawal({
+      apiKey,
+      paymentId,
+      uid,
+      env: getServerEnv() as Record<string, any>,
+    });
+    return res.status(result.status).json(result.body);
+  });
+
   app.post('/api/wallet/points', async (req, res) => {
     try {
       const body = req.body || {};

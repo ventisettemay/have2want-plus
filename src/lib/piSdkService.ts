@@ -52,7 +52,7 @@ export const PI_APP_WALLET_ADDRESS = 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL7
 export const PI_SANDBOX_APP_URL = 'https://sandbox.minepi.com/app/have2want-plus-zc2j';
 
 // Inizializza Pi SDK in modo sicuro rispettando l'ambiente reale configurato
-export function initPiSdk(sandbox: boolean = resolvePiSandboxMode()) {
+export function initPiSdk(sandbox?: boolean) {
   if (typeof window !== 'undefined' && window.Pi) {
     try {
       const config = resolvePiNetworkConfig(sandbox);
@@ -164,8 +164,16 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
   sandbox?: boolean;
   error?: string;
 }> {
-  const config = resolvePiNetworkConfig(sandboxOverride);
+  const resolveSandboxSafe = (): boolean | undefined => {
+    try {
+      return resolvePiNetworkConfig(sandboxOverride).sandbox;
+    } catch {
+      return undefined;
+    }
+  };
+
   try {
+    const config = resolvePiNetworkConfig(sandboxOverride);
     const initialized = initPiSdk(config.sandbox);
 
     if (!initialized || typeof window === 'undefined' || !window.Pi) {
@@ -231,7 +239,7 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
   } catch (err: any) {
     return {
       success: false,
-      sandbox: config.sandbox,
+      sandbox: resolveSandboxSafe(),
       error: err.message || 'Errore durante la connessione al Portale Pi',
     };
   }
@@ -371,14 +379,27 @@ export function resetBackendNetworkCheckForTests(): void {
 
 export async function assertBackendNetworkMatches(): Promise<{ ok: boolean; error?: string }> {
   if (backendNetworkChecked) return backendNetworkChecked;
+
+  let local: ReturnType<typeof resolvePiNetworkConfig>;
+  try {
+    local = resolvePiNetworkConfig();
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Rete Pi non configurata.' };
+  }
+
   if (typeof fetch !== 'function') return { ok: true };
   try {
     const res = await fetch('/api/pi/config', { headers: { Accept: 'application/json' } });
     if (!res.ok) return { ok: true };
     const data: any = await res.json().catch(() => null);
     const backendNetwork = String(data?.network || '').toLowerCase();
-    if (!backendNetwork) return { ok: true };
-    const local = resolvePiNetworkConfig();
+    if (!backendNetwork || backendNetwork === 'unconfigured') {
+      backendNetworkChecked = {
+        ok: false,
+        error: 'Rete Pi del backend non configurata: nessuna transazione eseguita.',
+      };
+      return backendNetworkChecked;
+    }
     if (backendNetwork !== local.network) {
       backendNetworkChecked = {
         ok: false,
@@ -406,8 +427,8 @@ export async function executePiSdkPayment(options: {
   sandbox?: boolean;
   error?: string;
 }> {
-  const isSandbox = resolvePiSandboxMode(options.sandbox);
   try {
+    const isSandbox = resolvePiSandboxMode(options.sandbox);
     initPiSdk(isSandbox);
 
     const networkCheck = await assertBackendNetworkMatches();

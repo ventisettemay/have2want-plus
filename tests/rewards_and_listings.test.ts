@@ -86,20 +86,27 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     expect(failWallet.error).toContain('Nessun wallet Pi disponibile');
 
     // 3. Prelievo valido: il server conferma l'operazione
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        txHash: 'pi_live_tx_confirmed_123',
-        netPiSent: 0.49,
-        feeDeducted: 0.01,
-        mode: 'live_pi_api',
-      }),
+    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      if (String(input).includes('/api/pi/config')) {
+        return new Response(JSON.stringify({ network: 'mainnet' }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          txHash: 'pi_live_tx_confirmed_123',
+          netPiSent: 0.49,
+          feeDeducted: 0.01,
+          mode: 'live_pi_api',
+        }),
+        { status: 200 }
+      );
     }));
     const success = await executePiWithdrawal(0.5, 'pi_wallet_address_valid_123', '@Pioneer_Tester');
     expect(success.success).toBe(true);
     expect(success.netPiSent).toBe(0.49); // 0.5 - 0.01 fee
     expect(success.txHash).toMatch(/^pi_live_tx_/);
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
 
     // 4. Prelievo con importo superiore al saldo disponibile
     const failBalance = await executePiWithdrawal(999.0, 'pi_wallet_address_valid_123');
@@ -111,13 +118,17 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     addMerchantPiCredit(5, 'test_topup_2');
     const before = getPioneerRewardsState().merchantPiBalance;
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: false,
-      json: async () => ({ error: 'PI_API_KEY non configurata' }),
+    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      if (String(input).includes('/api/pi/config')) {
+        return new Response(JSON.stringify({ network: 'mainnet' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: 'PI_API_KEY non configurata' }), { status: 503 });
     }));
 
     const result = await executePiWithdrawal(0.5, 'pi_wallet_address_valid_123', '@Pioneer_Tester');
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
 
     expect(result.success).toBe(false);
     expect(result.txHash).toBeUndefined();
