@@ -1924,7 +1924,7 @@ async function startServer() {
     return res.status(result.status).json({ success: true, handshake: result.record });
   });
 
-  app.post('/api/campaigns', async (req, res) => {
+  app.post('/api/campaigns', adsAuthMiddleware, async (req, res) => {
     try {
       const body = req.body as CreateCampaignInput;
       if (!body || !body.advertiserId || !body.title || !body.budgetTotal || !body.costPerImpression) {
@@ -1943,7 +1943,7 @@ async function startServer() {
   });
 
   // GET /api/ads/campaigns — lista tutte le campagne (incluse draft/pausate)
-  app.get('/api/ads/campaigns', async (_req, res) => {
+  app.get('/api/ads/campaigns', adsAuthMiddleware, async (_req, res) => {
     try {
       const campaigns = require('./server/adStore').listAllCampaigns();
       return res.json({ success: true, campaigns, count: campaigns.length });
@@ -1953,7 +1953,7 @@ async function startServer() {
   });
 
   // POST /api/ads/campaigns/:id/toggle — attiva o sospende una campagna
-  app.post('/api/ads/campaigns/:id/toggle', async (req, res) => {
+  app.post('/api/ads/campaigns/:id/toggle', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
       const { status } = req.body as { status?: 'active' | 'paused' };
@@ -1988,7 +1988,7 @@ async function startServer() {
   });
 
   // POST /api/ads/session/token — genera token di sessione firmato monouso
-  app.post('/api/ads/session/token', async (req, res) => {
+  app.post('/api/ads/session/token', adsAuthMiddleware, async (req, res) => {
     try {
       const { userId, campaignId, ttlMs } = req.body as {
         userId?: string;
@@ -2006,7 +2006,7 @@ async function startServer() {
   });
 
   // POST /api/ads/session/verify — verifica token di sessione firmato
-  app.post('/api/ads/session/verify', async (req, res) => {
+  app.post('/api/ads/session/verify', adsAuthMiddleware, async (req, res) => {
     try {
       const { token, signature } = req.body as { token?: string; signature?: string };
       if (!token || !signature) {
@@ -2020,7 +2020,7 @@ async function startServer() {
   });
 
   // POST /api/impressions/certify — certifica un'impressione (atomica con contabilità)
-  app.post('/api/impressions/certify', async (req, res) => {
+  app.post('/api/impressions/certify', adsAuthMiddleware, async (req, res) => {
     try {
       const body = req.body as CertifyImpressionInput;
       if (!body || !body.campaignId || !body.userId || !body.sessionToken || !body.idempotencyKey || !body.nonce) {
@@ -2042,7 +2042,7 @@ async function startServer() {
   });
 
   // POST /api/uploads/presign — presign upload file creativo (storage locale/testnet)
-  app.post('/api/uploads/presign', async (req, res) => {
+  app.post('/api/uploads/presign', adsAuthMiddleware, async (req, res) => {
     try {
       const body = req.body as { fileName: string; contentType: string; maxSizeBytes?: number };
       if (!body || !body.fileName || !body.contentType) {
@@ -2056,7 +2056,7 @@ async function startServer() {
   });
 
   // POST /api/ads/creatives — registra una creatività già caricata
-  app.post('/api/ads/creatives', async (req, res) => {
+  app.post('/api/ads/creatives', adsAuthMiddleware, async (req, res) => {
     try {
       const body = req.body;
       if (!body || !body.type || !body.campaignId) {
@@ -2070,7 +2070,7 @@ async function startServer() {
   });
 
   // POST /api/ads/creatives/:id/review — approva o rifiuta una creatività
-  app.post('/api/ads/creatives/:id/review', async (req, res) => {
+  app.post('/api/ads/creatives/:id/review', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
       const { approved, rejectionReason } = req.body as { approved?: boolean; rejectionReason?: string };
@@ -2088,7 +2088,7 @@ async function startServer() {
   });
 
   // POST /api/ads/campaigns/:id/refund — rimborso storno contabile
-  app.post('/api/ads/campaigns/:id/refund', async (req, res) => {
+  app.post('/api/ads/campaigns/:id/refund', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
       const { amount, idempotencyKey } = req.body as { amount?: number; idempotencyKey?: string };
@@ -2106,7 +2106,7 @@ async function startServer() {
   });
 
   // POST /api/ads/rewards/:id/reverse — storno reward accreditato
-  app.post('/api/ads/rewards/:id/reverse', async (req, res) => {
+  app.post('/api/ads/rewards/:id/reverse', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
       const { idempotencyKey } = req.body as { idempotencyKey?: string };
@@ -2124,7 +2124,7 @@ async function startServer() {
   });
 
   // GET /api/ads/stats/:campaignId — statistiche campagna con riconciliazione contabile
-  app.get('/api/ads/stats/:campaignId', async (req, res) => {
+  app.get('/api/ads/stats/:campaignId', adsAuthMiddleware, async (req, res) => {
     try {
       const { campaignId } = req.params;
       const stats = adGetCampaignStats(campaignId);
@@ -2135,7 +2135,7 @@ async function startServer() {
   });
 
   // GET /api/ads/history/:userId — storico movimenti utente (reward, ledger, impressioni)
-  app.get('/api/ads/history/:userId', async (req, res) => {
+  app.get('/api/ads/history/:userId', adsAuthMiddleware, async (req, res) => {
     try {
       const { userId } = req.params;
       const history = adGetUserAdHistory(userId);
@@ -2146,7 +2146,7 @@ async function startServer() {
   });
 
   // GET /api/ads/reconciliation — report riconciliazione contabile globale
-  app.get('/api/ads/reconciliation', async (_req, res) => {
+  app.get('/api/ads/reconciliation', adsAuthMiddleware, async (_req, res) => {
     try {
       const report = adGetGlobalReconciliation();
       return res.json({ success: true, report });

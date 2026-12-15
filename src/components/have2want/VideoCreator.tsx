@@ -10,6 +10,7 @@ import React, {
   useRef,
   useCallback,
 } from 'react';
+import { getCurrentPiAccessToken } from '@/lib/piSdkService';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import {
@@ -405,9 +406,13 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     setIsFfmpegExporting(true);
     ffmpegAbortRef.current = new AbortController();
     try {
+      const piToken = getCurrentPiAccessToken();
       const presignRes = await fetch('/api/uploads/presign', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(piToken ? { Authorization: `Bearer ${piToken}` } : {}),
+        },
         body: JSON.stringify({
           fileName,
           contentType: 'video/mp4',

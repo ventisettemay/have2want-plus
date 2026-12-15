@@ -8,6 +8,7 @@ import React, {
   useRef,
   useCallback,
 } from 'react';
+import { getCurrentPiAccessToken } from '@/lib/piSdkService';
 import { useAuth } from '@/lib/AuthContext';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import { toast } from 'sonner';
@@ -345,9 +346,13 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
     cloudUploadAbortRef.current = new AbortController();
     try {
       // 1. Ottieni presign URL dal Blocco 2
+      const piToken = getCurrentPiAccessToken();
       const presignRes = await fetch('/api/uploads/presign', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(piToken ? { Authorization: `Bearer ${piToken}` } : {}),
+        },
         body: JSON.stringify({
           fileName,
           contentType: blob.type || 'image/png',
