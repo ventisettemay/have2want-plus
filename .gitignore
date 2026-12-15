@@ -6,6 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+!.env.production
 .audit-backup/
 .runtime-idempotency.json
 .runtime-pi-orders.json

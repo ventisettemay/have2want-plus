@@ -23,10 +23,6 @@ const NETWORKS: Record<PiNetworkName, Omit<PiNetworkConfig, 'sandbox' | 'network
   },
 };
 
-/**
- * Risolve l'ambiente attivo: esplicito > VITE_PI_NETWORK > VITE_PI_SANDBOX > host/browser.
- * In assenza di configurazione resta Mainnet, come da default storico del progetto.
- */
 export class PiNetworkConfigError extends Error {
   constructor(message: string) {
     super(message);
@@ -34,19 +30,47 @@ export class PiNetworkConfigError extends Error {
   }
 }
 
+declare const __PI_ENV__:
+  | { VITE_PI_NETWORK?: string; VITE_PI_SANDBOX?: string }
+  | undefined;
+
+/**
+ * Legge la configurazione di rete. `__PI_ENV__` è iniettato a build time da vite.config.ts:
+ * nel browser `import.meta.env` non esiste e un accesso dinamico restituirebbe sempre vuoto.
+ * In test `__PI_ENV__` non è definito e vale `import.meta.env`, che Vitest rende modificabile.
+ */
+function readBuildEnv(): { network?: string; sandbox?: string } {
+  let baked: { VITE_PI_NETWORK?: string; VITE_PI_SANDBOX?: string } | undefined;
+  let live: Record<string, string | undefined> = {};
+  try {
+    baked = typeof __PI_ENV__ !== 'undefined' ? __PI_ENV__ : undefined;
+  } catch {
+    baked = undefined;
+  }
+  try {
+    live = ((import.meta as any)?.env || {}) as Record<string, string | undefined>;
+  } catch {
+    live = {};
+  }
+  return {
+    network: baked?.VITE_PI_NETWORK || live.VITE_PI_NETWORK,
+    sandbox: baked?.VITE_PI_SANDBOX || live.VITE_PI_SANDBOX,
+  };
+}
+
+/**
+ * Risolve l'ambiente attivo: esplicito > VITE_PI_NETWORK > VITE_PI_SANDBOX > host/browser.
+ * Senza configurazione solleva PiNetworkConfigError: nessun default implicito.
+ */
 export function resolvePiSandboxMode(explicitSandbox?: boolean): boolean {
   if (typeof explicitSandbox === 'boolean') return explicitSandbox;
 
-  try {
-    const env = (import.meta as any)?.env || {};
-    const network = String(env.VITE_PI_NETWORK || '').toLowerCase();
-    if (network === 'testnet') return true;
-    if (network === 'mainnet') return false;
-    if (env.VITE_PI_SANDBOX === 'true') return true;
-    if (env.VITE_PI_SANDBOX === 'false') return false;
-  } catch {
-    // fuori da Vite
-  }
+  const env = readBuildEnv();
+  const network = String(env.network || '').toLowerCase();
+  if (network === 'testnet') return true;
+  if (network === 'mainnet') return false;
+  if (env.sandbox === 'true') return true;
+  if (env.sandbox === 'false') return false;
 
   if (typeof window !== 'undefined' && window.location) {
     const href = window.location.href || '';

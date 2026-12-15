@@ -195,6 +195,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     define: {
+      // Configurazione Pi letta a build time: nel browser import.meta.env non esiste.
+      __PI_ENV__: JSON.stringify({
+        VITE_PI_NETWORK: process.env.VITE_PI_NETWORK ?? env.VITE_PI_NETWORK ?? '',
+        VITE_PI_SANDBOX: process.env.VITE_PI_SANDBOX ?? env.VITE_PI_SANDBOX ?? '',
+      }),
       'import.meta.env.VITE_CESIUM_ION_TOKEN': 'undefined',
       'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(googleMapsApiKey),
       'import.meta.env.VITE_MAPILLARY_ACCESS_TOKEN': JSON.stringify(mapillaryAccessToken),
