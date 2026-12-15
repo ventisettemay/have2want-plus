@@ -20,6 +20,8 @@ const WALLETS_COLLECTION = 'wallets';
 const GUIDES_COLLECTION = 'guides';
 const ABUSE_REPORTS_COLLECTION = 'abuse_reports';
 const ORDERS_COLLECTION = 'marketplace_orders';
+const PULSE_POSTS_COLLECTION = 'pulse_posts';
+const TRACKTRICK_REPORTS_COLLECTION = 'tracktrick_reports';
 
 const knownExistingCloudWallets = new Set<string>();
 
@@ -188,6 +190,66 @@ export async function publishShopToCloud(shop: Record<string, any>): Promise<boo
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+/**
+ * Persiste un post/video Pulse su Cloud Firestore
+ */
+export async function publishPulsePostToCloud(post: Record<string, any>): Promise<boolean> {
+  if (!post) return false;
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) {
+    console.warn('[Firestore] Utente non autenticato: post Pulse salvato solo in locale.');
+    return false;
+  }
+  const postId = post.id || `pulse_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  try {
+    await setDoc(
+      doc(db, PULSE_POSTS_COLLECTION, postId),
+      cleanData({
+        ...post,
+        id: postId,
+        ownerUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${PULSE_POSTS_COLLECTION}/${postId}`, { silentReturn: true });
+    return false;
+  }
+}
+
+/**
+ * Persiste una segnalazione TrackTrick su Cloud Firestore
+ */
+export async function publishTrackTrickReportToCloud(report: Record<string, any>): Promise<boolean> {
+  if (!report) return false;
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) {
+    console.warn('[Firestore] Utente non autenticato: segnalazione TrackTrick salvata solo in locale.');
+    return false;
+  }
+  const reportId = report.id || `tt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  try {
+    await setDoc(
+      doc(db, TRACKTRICK_REPORTS_COLLECTION, reportId),
+      cleanData({
+        ...report,
+        id: reportId,
+        ownerUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${TRACKTRICK_REPORTS_COLLECTION}/${reportId}`, { silentReturn: true });
     return false;
   }
 }

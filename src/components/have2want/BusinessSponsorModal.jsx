@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Store, Megaphone, Sparkles, MapPin, Phone, Globe, X, Check, Mic, DollarSign, Calendar, Eye } from 'lucide-react';
+import { Store, Megaphone, ChevronDown, X, Calendar, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { getWeeklyAdvertisingPrice, COUNTRY_PRICING_CATALOG } from '@/lib/countryAdvertisingPricing';
 import { useH2W } from '@/lib/h2wContext';
 
 export default function BusinessSponsorModal({
   isOpen = false,
+  embedded = false,
   onClose = () => {},
   onAddSponsoredBusiness = () => {},
+  prefillName = '',
   currentLocation = { lat: 0, lng: 0, city: '', region: '', countryCode: 'GLOBAL' }
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(prefillName || '');
   const [category, setCategory] = useState('artigianato');
   const [countryCode, setCountryCode] = useState(currentLocation.countryCode || 'GLOBAL');
   const [city, setCity] = useState(currentLocation.city || '');
@@ -22,6 +24,7 @@ export default function BusinessSponsorModal({
   const [hours, setHours] = useState('Lun-Sab: 09:00 - 19:30');
   const [piAccepted, setPiAccepted] = useState(true);
   const [hasAd, setHasAd] = useState(true);
+  const [showDetails, setShowDetails] = useState(false);
   const { spendMerchantPi, merchantPiBalance } = useH2W();
 
   const pricing = getWeeklyAdvertisingPrice(countryCode);
@@ -87,26 +90,16 @@ export default function BusinessSponsorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl bg-black border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-white">
-        {/* Header Modale Sponsor */}
-        <div className="px-6 py-4 bg-black border-b border-zinc-900 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-[#00ff66]">
-              <Megaphone className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-black text-white uppercase tracking-wide">
-                Promuovi Attività o Bottega 3D
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Punto d'interesse visibile sulla mappa 3D
-              </p>
-            </div>
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200'}>
+      <div className={`relative w-full bg-black text-white flex flex-col ${embedded ? '' : 'max-w-xl border border-zinc-800 rounded-2xl shadow-2xl max-h-[90vh] overflow-hidden'}`}>
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Megaphone className="w-4 h-4 text-[#00ff66]" />
+            <h3 className="text-sm font-black uppercase tracking-wide">Promuovi attività</h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800 cursor-pointer transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -194,27 +187,49 @@ export default function BusinessSponsorModal({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="font-bold text-white uppercase tracking-wider text-[11px]">Telefono / WhatsApp</label>
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+39 333 1234567"
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="font-bold text-white uppercase tracking-wider text-[11px]">Orari di apertura</label>
-              <input
-                type="text"
-                value={hours}
-                onChange={(e) => setHours(e.target.value)}
-                placeholder="Lun-Sab: 09:00 - 19:30"
-                className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
-              />
-            </div>
+          <div className="rounded-xl border border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setShowDetails((v) => !v)}
+              className="w-full flex items-center justify-between px-3.5 py-2 text-zinc-300 font-bold uppercase tracking-wider text-[11px] cursor-pointer"
+            >
+              <span>Dettagli</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
+            </button>
+            {showDetails && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 pt-0">
+                <div className="space-y-1.5">
+                  <label className="font-bold text-white uppercase tracking-wider text-[11px]">Telefono / WhatsApp</label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+39 333 1234567"
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-white uppercase tracking-wider text-[11px]">Sito web</label>
+                  <input
+                    type="url"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="font-bold text-white uppercase tracking-wider text-[11px]">Orari di apertura</label>
+                  <input
+                    type="text"
+                    value={hours}
+                    onChange={(e) => setHours(e.target.value)}
+                    placeholder="Lun-Sab: 09:00 - 19:30"
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-[#00ff66]"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">

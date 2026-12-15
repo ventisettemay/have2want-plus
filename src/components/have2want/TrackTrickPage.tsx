@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { publishTrackTrickReportToCloud } from '@/lib/firestoreService';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
@@ -369,6 +370,33 @@ export function TrackTrickPage({
   const [reportCategory, setReportCategory] = useState('Costi nascosti');
   const [reportSummary, setReportSummary] = useState('');
   const [reportEvidence, setReportEvidence] = useState('1');
+  const [aiResult, setAiResult] = useState('');
+  const [isAiLoading, setIsAiLoading] = useState(false);
+
+  const handleAiAnalyze = async () => {
+    const target = query.trim();
+    if (!target) return;
+    setIsAiLoading(true);
+    setAiResult('');
+    try {
+      const res = await fetch('/api/ai/assist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: `Analizza "${target}" in 4 righe: TrueCost (costi nascosti), Trick (anomalie), Watch (alert), Act (azione).`,
+          system: 'Sei TrackTrick. Rispondi in italiano, massimo 4 righe, tono neutro, nessuna accusa senza prove.',
+          targetSection: 'TRACKTRICK',
+          temperature: 0.3,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setAiResult(typeof data?.text === 'string' ? data.text : '');
+    } catch {
+      setAiResult('');
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
 
   const activeEntity = useMemo(
     () => ENTITIES.find((entity) => entity.id === activeEntityId) || ENTITIES[0],
@@ -430,6 +458,7 @@ export function TrackTrickPage({
       summary: reportSummary.trim(),
     };
     setReports((current) => [newReport, ...current]);
+    publishTrackTrickReportToCloud(newReport).catch(() => {});
     setReportTitle('');
     setReportSummary('');
     setReportEvidence('1');
@@ -495,7 +524,20 @@ export function TrackTrickPage({
             >
               Track
             </button>
+            <button
+              type="button"
+              onClick={handleAiAnalyze}
+              disabled={isAiLoading || !query.trim()}
+              className="rounded-xl border border-zinc-700 bg-black/60 px-4 py-2.5 text-xs font-black text-teal-300 transition hover:border-teal-400 disabled:opacity-50"
+            >
+              {isAiLoading ? 'Analizzo...' : 'Analisi AI'}
+            </button>
           </div>
+          {aiResult && (
+            <div className="mt-2 rounded-xl border border-teal-500/30 bg-black/50 p-2.5 text-[11px] leading-relaxed text-zinc-200 whitespace-pre-wrap">
+              {aiResult}
+            </div>
+          )}
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
@@ -1007,7 +1049,7 @@ export function TrackTrickPage({
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[#050a12] text-white">
+    <div className="h-full w-full overflow-y-auto bg-[#050a12] text-white pt-14">
       <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-4 sm:px-6">
         <div className="overflow-hidden rounded-3xl border border-teal-500/30 bg-gradient-to-br from-[#071a24] via-[#07111b] to-[#050a12] p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

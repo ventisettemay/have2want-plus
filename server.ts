@@ -585,12 +585,14 @@ async function startServer() {
     return res.status(result.status).json(result.body);
   });
 
-  // AI assist (Gemini REST, fail-closed senza chiave)
+  // AI assist (Gemini -> Groq -> Workers AI -> fallback locale)
   app.post('/api/ai/assist', async (req, res) => {
     const result = await runGeminiAssist(
       {
         GEMINI_API_KEY: process.env.GEMINI_API_KEY,
         GEMINI_MODEL: process.env.GEMINI_MODEL,
+        GROQ_API_KEY: process.env.GROQ_API_KEY,
+        GROQ_MODEL: process.env.GROQ_MODEL,
       },
       {
         prompt: req.body?.prompt,

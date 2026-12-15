@@ -26,6 +26,7 @@ import { getLocalTimeString } from '@/lib/worldAtlas';
 import { getRealtimeWeather, getRealtimeMarineWeather, getRainViewerRadarData } from '@/lib/weatherService';
 
 export default function LiveWeatherModal({
+  embedded = false,
   isOpen,
   onClose,
   weather: initialWeather,
@@ -141,7 +142,7 @@ export default function LiveWeatherModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200'}>
       <div className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-white max-h-[90vh] overflow-y-auto">
         
         {/* Header Modale Meteo */}

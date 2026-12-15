@@ -28,7 +28,7 @@ import {
   publishSyncMessage,
 } from '@/lib/freeServicesConfig';
 import VideoBannerAndPin from './VideoBannerAndPin';
-import TextTailsBackdrop from './TextTailsBackdrop';
+import { publishPulsePostToCloud } from '@/lib/firestoreService';
 
 export type CreatorPlacementTarget = 'PIN' | 'BANNER' | 'CREATOR_SPACE';
 
@@ -140,13 +140,14 @@ const INITIAL_VIDEO_REELS: VideoReelItem[] = [
 ];
 
 export default function DefiancePulseHub({
+  embedded = false,
   isOpen,
   onClose,
   currentCountryCode = 'GLOBAL',
   onOpenBusinessSponsor,
   onPublishCreatorPromo,
 }: DefiancePulseHubProps) {
-  const [section, setSection] = useState<PulseSection>('CREATOR');
+  const [section, setSection] = useState<PulseSection>('VIDEO');
 
   // 1. CREATOR STATE (Self-promotion file upload + remote URL + placement PIN / BANNER / CREATOR_SPACE)
   const [creatorPosts, setCreatorPosts] = useState<
@@ -391,6 +392,13 @@ export default function DefiancePulseHub({
     }
 
     const postId = `cp_${Date.now()}`;
+    publishPulsePostToCloud({
+      id: postId,
+      title: newPostTitle.trim(),
+      tag: newPostTag,
+      mediaUrl: mediaUrl || undefined,
+      placement: placementTarget,
+    }).catch(() => {});
     setCreatorPosts((prev) => [
       {
         id: postId,
@@ -472,9 +480,8 @@ export default function DefiancePulseHub({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[92vh] bg-zinc-950 border border-rose-500/40 rounded-3xl overflow-hidden shadow-2xl flex flex-col text-white">
-        <TextTailsBackdrop showLogo={false} className="absolute inset-0 opacity-20" />
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200'}>
+      <div className={`relative w-full bg-zinc-950 flex flex-col text-white ${embedded ? 'rounded-xl border border-zinc-800 overflow-hidden' : 'max-w-4xl max-h-[92vh] border border-rose-500/40 rounded-3xl overflow-hidden shadow-2xl'}`}>
         {/* Header */}
         <div className="relative z-10 px-5 py-4 border-b border-zinc-800 bg-zinc-900/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -507,10 +514,8 @@ export default function DefiancePulseHub({
         {/* 4 Section Tabs: CREATOR | MUSICA | VIDEO | PROMOZIONE */}
         <div className="px-5 pt-3 pb-2 border-b border-zinc-900 bg-zinc-950 flex items-center gap-2 overflow-x-auto no-scrollbar">
           {[
-            { id: 'CREATOR' as const, label: 'Creator Studio', icon: Sparkles },
-            { id: 'MUSICA' as const, label: 'Musica', icon: Music },
             { id: 'VIDEO' as const, label: 'Video', icon: Video },
-            { id: 'PROMOZIONE' as const, label: 'Promozione', icon: Megaphone },
+            { id: 'MUSICA' as const, label: 'Musica', icon: Music },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = section === tab.id;
@@ -793,16 +798,7 @@ export default function DefiancePulseHub({
 
           {section === 'VIDEO' && (
             <div className="space-y-4">
-              {currentVideo.videoUrl ? (
-                <VideoBannerAndPin
-                  mode={currentVideo.placement === 'PIN' ? 'PIN' : 'BANNER'}
-                  adId={currentVideo.id}
-                  title={currentVideo.title}
-                  subtitle={`${currentVideo.creator} · ${currentVideo.description}`}
-                  videoUrl={currentVideo.videoUrl}
-                  badgeText={currentVideo.category}
-                />
-              ) : (
+              {(
                 <div className="rounded-2xl overflow-hidden border border-zinc-800 bg-black">
                   <canvas
                     ref={videoCanvasRef}

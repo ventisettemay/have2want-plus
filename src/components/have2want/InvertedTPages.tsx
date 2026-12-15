@@ -149,46 +149,81 @@ const PubblicitaPage = ({
   targetCoords?: any;
   userPosition?: { lat: number; lng: number } | null;
   navigateToPage?: (index: number) => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-amber-50 dark:bg-amber-950/20">
-    <PageHeader icon={Megaphone} title="Creatore Pubblicità" subtitle="Creazione spot, immagini, video con AI" color="amber" />
-    <div className="flex-1 overflow-y-auto px-4 pb-16 pt-2">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <CreativeStudio
-          isOpen={true}
-          onClose={() => navigateToPage?.(HOME_INDEX)}
-          currentUserId={currentUser?.id}
-        />
-        <div className="pt-2 text-xs text-zinc-500">
-          Listino: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").listPricePi} Pi — Sconto 50%: {getCountryAdPricingByType(selectedCountry?.code || "GLOBAL", "CREATOR_PROMO", "WEEKLY").currentPricePi} Pi
-        </div>
-        <div className="pt-4">
-          <AdStreamManager currentUser={currentUser || { id: "pioneer", piBalance: 0.45 } as any} />
-        </div>
-        <div className="pt-4">
-          <BusinessSponsorModal
-            isOpen={true}
-            onClose={() => navigateToPage?.(HOME_INDEX)}
-            onAddSponsoredBusiness={() => {}}
-            currentLocation={{
-              lat: selectedCountry?.lat || 0,
-              lng: selectedCountry?.lng || 0,
-              city: selectedCountry?.name || '',
-              region: selectedCountry?.name || '',
-              countryCode: selectedCountry?.code || '',
-            }}
-          />
-          <AdPublishModal
-            isOpen={false}
-            onClose={() => {}}
-            onAddListing={() => {}}
-            currentUser={currentUser || { id: "pioneer" } as any}
-          />
+}) => {
+  const [mode, setMode] = React.useState<'choose' | 'creative' | 'sponsor'>('choose');
+  const prefillName =
+    (currentUser as any)?.businessName ||
+    (currentUser as any)?.shopName ||
+    (currentUser as any)?.username ||
+    '';
+
+  return (
+    <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-black">
+      <PageHeader icon={Megaphone} title="Creatore Pubblicità" color="amber" />
+      <div className="flex-1 overflow-y-auto px-4 pb-16">
+        <div className="max-w-5xl mx-auto">
+          {mode === 'choose' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
+              <button
+                onClick={() => setMode('creative')}
+                className="p-6 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-[#00ff66] text-left cursor-pointer transition-colors"
+              >
+                <span className="block text-2xl mb-2">🎨</span>
+                <span className="block text-sm font-black text-white">Crea creatività</span>
+              </button>
+              <button
+                onClick={() => setMode('sponsor')}
+                className="p-6 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-[#00ff66] text-left cursor-pointer transition-colors"
+              >
+                <span className="block text-2xl mb-2">🏪</span>
+                <span className="block text-sm font-black text-white">Promuovi attività</span>
+              </button>
+            </div>
+          )}
+
+          {mode === 'creative' && (
+            <div className="pt-2">
+              <button onClick={() => setMode('choose')} className="text-xs text-zinc-400 mb-2 cursor-pointer">
+                ← Indietro
+              </button>
+              <CreativeStudio
+                embedded
+                isOpen={true}
+                onClose={() => setMode('choose')}
+                currentUserId={currentUser?.id}
+              />
+            </div>
+          )}
+
+          {mode === 'sponsor' && (
+            <div className="pt-2">
+              <button onClick={() => setMode('choose')} className="text-xs text-zinc-400 mb-2 cursor-pointer">
+                ← Indietro
+              </button>
+              <BusinessSponsorModal
+                embedded
+                isOpen={true}
+                onClose={() => setMode('choose')}
+                prefillName={prefillName}
+                onAddSponsoredBusiness={((biz: any) => {
+                  publishShopToCloud?.(biz);
+                  setSponsoredBusinesses?.([biz, ...(sponsoredBusinesses || [])]);
+                }) as any}
+                currentLocation={{
+                  lat: selectedCountry?.lat || 0,
+                  lng: selectedCountry?.lng || 0,
+                  city: selectedCountry?.name || '',
+                  region: selectedCountry?.name || '',
+                  countryCode: selectedCountry?.code || '',
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** Pagina 3: Defiance Pulse */
 const DefiancePage = ({
@@ -207,22 +242,18 @@ const DefiancePage = ({
   navigateToPage?: (index: number) => void;
 }) => (
   <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-black">
-    <DefiancePulseHub
-      isOpen={true}
-      onClose={() => navigateToPage?.(HOME_INDEX)}
-    />
-    <VideoCreatorPlaceholder />
-  </div>
-);
-
-/** Placeholder for VideoCreator inline */
-const VideoCreatorPlaceholder = () => (
-  <div className="px-4 pb-16">
-    <div className="max-w-5xl mx-auto space-y-4">
-      <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30">
-        <h3 className="text-lg font-black text-white mb-2">Video Creator</h3>
-        <p className="text-rose-300/80 text-sm">Crea e pubblica video con AI, musica e contenuti creator.</p>
-      </div>
+    <PageHeader icon={Film} title="Defiance Pulse" color="rose" />
+    <div className="flex-1 overflow-y-auto px-3 pb-16 space-y-4">
+      <DefiancePulseHub
+        embedded
+        isOpen={true}
+        onClose={() => navigateToPage?.(HOME_INDEX)}
+      />
+      <VideoCreator
+        embedded
+        isOpen={true}
+        onClose={() => navigateToPage?.(HOME_INDEX)}
+      />
     </div>
   </div>
 );
@@ -276,9 +307,11 @@ const MarketplacePage = ({
   proximityPreference,
   setProximityPreference,
   sponsoredBusinesses = [],
+  onOpenCreate,
 }: {
   listings: any[];
   currentUser?: any;
+  onOpenCreate?: () => void;
   activeFilter?: string | null;
   searchQuery: string;
   isDiscreetMode: boolean;
@@ -313,6 +346,7 @@ const MarketplacePage = ({
         <GlobalSearchBar shops={[]} listings={listings || []} onFlyToTarget={() => {}} />
         <GlobalMarketplaceView
           currentUser={currentUser}
+          onOpenCreate={onOpenCreate}
         />
         <ListingExpiryManager
           userListings={listings || []}
@@ -477,21 +511,33 @@ const ProfiloPage = ({
     <PageHeader icon={Wallet} title="Profilo e Wallet" subtitle="Pi Studio Hub, Impostazioni, Modalità Discreta" color="emerald" />
     <div className="flex-1 overflow-y-auto px-4 pb-16">
       <div className="max-w-5xl mx-auto space-y-6">
-        <PioneerRewardsHubModal
-          isOpen={true}
-          onClose={() => navigateToPage?.(HOME_INDEX)}
-        />
-        <div className="space-y-3">
-          <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
+        <section className="space-y-3">
+          <h2 className="text-xs font-black uppercase tracking-widest text-emerald-500">Area pubblica</h2>
+          <div className="space-y-3">
+            <LanguageSelectorModal isOpen={true} onClose={() => {}} inline={true} />
+            <RegisterShopModal
+              isOpen={false}
+              onClose={() => {}}
+              onRegister={() => {}}
+            />
+          </div>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4">
+          <h2 className="text-xs font-black uppercase tracking-widest text-emerald-300">🔒 Area privata</h2>
+          <p className="text-[11px] text-emerald-200/70">
+            Portafoglio, credenziali e dati personali: visibili solo a te, gestiti tramite SDK ufficiali Pi e Firebase Auth.
+          </p>
+          <PioneerRewardsHubModal
+            isOpen={true}
+            onClose={() => navigateToPage?.(HOME_INDEX)}
+          />
+          <AdStreamManager currentUser={currentUser || ({ id: 'pioneer', piBalance: 0 } as any)} />
+          <ProfileWalletModal isOpen={true} onClose={() => {}} savedCity="" onSaveCity={() => {}} onOpenPiVerification={() => {}} />
           <PrivacyGate isOpen={true} onAccept={() => {}} />
           <LegalShieldAndModeration currentUser={currentUser || {}} isAgreementAccepted={true} onAcceptAgreement={() => {}} />
-          <RegisterShopModal
-            isOpen={false}
-            onClose={() => {}}
-            onRegister={() => {}}
-          />
-          <ProfileWalletModal isOpen={true} onClose={() => {}} savedCity="" onSaveCity={() => {}} onOpenPiVerification={() => {}} />
-        </div>
+        </section>
+
         <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             onClick={() => setShowGuides(true)}
@@ -754,16 +800,22 @@ const MeteoLevel = ({
   userPosition?: { lat: number; lng: number } | null;
   sponsoredBusinesses?: any[];
   onBack: () => void;
-}) => (
-  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-sky-50 dark:bg-sky-950/20">
-    <PageHeader icon={CloudSun} title="Meteo Live" subtitle="Previsioni Open-Meteo, radar 3D, allerte mondiali" color="sky" onBack={onBack} />
-    <div className="flex-1 overflow-y-auto px-4 pb-16">
-      <div className="max-w-5xl mx-auto space-y-4">
-        <div className="p-4 rounded-2xl bg-sky-100 dark:bg-sky-900/30 border border-sky-300 dark:border-sky-700">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-3">🌍 Seleziona un territorio per il meteo locale</h3>
-          <p className="text-sky-700 dark:text-sky-300">Tocca un paese sul globo o usa il selettore nazione per vedere le condizioni meteo in tempo reale.</p>
+}) => {
+  const [weatherEffectsEnabled, setWeatherEffectsEnabled] = React.useState(true);
+  const placeName = selectedCountry?.name || targetCoords?.countryName || 'Mondo';
+
+  return (
+  <div className="w-full h-full flex flex-col min-h-screen pt-14 bg-black">
+    <PageHeader icon={CloudSun} title="Meteo Live" color="sky" onBack={onBack} />
+    <div className="flex-1 overflow-y-auto px-3 pb-16">
+      <div className="max-w-5xl mx-auto space-y-3">
+        <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-mono">
+          <span>Mondo</span>
+          <span>›</span>
+          <span className="text-white">{placeName}</span>
         </div>
         <LiveWeatherModal
+          embedded
           isOpen={true}
           onClose={() => {}}
           weather={null}
@@ -781,13 +833,14 @@ const MeteoLevel = ({
             timezone: 'UTC',
           } : null)}
           country={selectedCountry || null}
-          weatherEffectsEnabled={true}
-          onToggleWeatherEffects={() => {}}
+          weatherEffectsEnabled={weatherEffectsEnabled}
+          onToggleWeatherEffects={(enabled: boolean) => setWeatherEffectsEnabled(enabled)}
         />
       </div>
     </div>
   </div>
-);
+  );
+};
 
 // ============================================================================
 // COMPONENTE PRINCIPALE: InvertedTPages
@@ -934,6 +987,8 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
       const dy = e.changedTouches[0].clientY - startY;
       if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
       if (Math.abs(dx) > Math.abs(dy)) {
+        // Swipe orizzontale attivo solo nell'ultimo 20% inferiore dello schermo.
+        if (startY < window.innerHeight * 0.8) return;
         // La barra orizzontale della T è attiva solo sulla Home (livello 0).
         if (verticalLevel !== 0) return;
         const nextIdx = dx < 0 ? Math.min(TOTAL_PAGES - 1, currentPageIndex + 1) : Math.max(0, currentPageIndex - 1);
@@ -1082,6 +1137,7 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
             setViewMode={setViewMode || (() => {})}
             proximityPreference={proximityPreference}
             setProximityPreference={setProximityPreference || (() => {})}
+            onOpenCreate={() => setShowCreateModal?.(true)}
             sponsoredBusinesses={sponsoredBusinesses}
           />
         );
@@ -1189,6 +1245,27 @@ export const InvertedTPages: React.FC<InvertedTPagesProps> = ({
 
   return (
     <div className="w-full h-full relative overflow-hidden bg-black">
+      <nav className="absolute left-1 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-1 font-mono">
+        {PAGE_ORDER.map((p, idx) => {
+          const active = idx === currentPageIndex;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onPageChange(idx)}
+              title={p.label}
+              className="flex items-center gap-1.5 cursor-pointer"
+            >
+              <span className={`w-1 h-4 rounded-sm ${active ? 'bg-[#22c55e] animate-pulse' : 'bg-transparent'}`} />
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+              <span className={`hidden md:block text-[9px] uppercase tracking-tight ${active ? 'text-white' : 'text-zinc-500'}`}>
+                {p.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Livello 0 (HOME): Globo 3D a schermo intero */}
       {verticalLevel === 0 && currentPageIndex === HOME_INDEX ? (
         renderGlobePage()

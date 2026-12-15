@@ -66,6 +66,8 @@ export interface WorkerEnv extends FirebaseTokenEnv, IdempotencyEnv, PiA2uEnv, W
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_UPLOAD_PRESET?: string;
   GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  GROQ_MODEL?: string;
   GEMINI_MODEL?: string;
 }
 
@@ -791,14 +793,21 @@ export async function handleWorkerRequest(
     return jsonResponse(result.body, result.status, headers);
   }
 
-  // AI assist (Gemini REST, fail-closed senza chiave)
+  // AI assist (Gemini -> Groq -> Workers AI -> fallback locale)
   if (method === 'POST' && pathname === '/api/ai/assist') {
     const body = await parseJsonBody(request);
     if (!body) {
       return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
     }
     const result = await runGeminiAssist(
-      { GEMINI_API_KEY: env.GEMINI_API_KEY, GEMINI_MODEL: env.GEMINI_MODEL },
+      {
+        GEMINI_API_KEY: env.GEMINI_API_KEY,
+        GROQ_API_KEY: env.GROQ_API_KEY,
+        GROQ_MODEL: env.GROQ_MODEL,
+        GEMINI_MODEL: env.GEMINI_MODEL,
+        AI: (env as any).AI,
+        CF_AI_MODEL: (env as any).CF_AI_MODEL,
+      },
       {
         prompt: body.prompt,
         system: body.system,

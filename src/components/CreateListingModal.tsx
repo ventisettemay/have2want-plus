@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Plus,
@@ -32,6 +32,8 @@ import { toast } from "sonner";
 import { DEFAULT_LISTING_EXPIRY_DAYS } from "@/lib/listingExpiryConfig";
 import { ListingExpiryManager } from "./ListingExpiryManager";
 import { publishProductApi } from "../lib/testnetEngine";
+import { useRewardedAd } from "@/components/ads/AdBannerSlot";
+import { publishListingToCloud } from "@/lib/firestoreService";
 import { spendPoints, awardPoints } from "../lib/communityRewardsService";
 import {
   getCachedPiMarketData,
@@ -215,23 +217,28 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     }
   };
 
+  const rewarded = useRewardedAd({ placement: 'listing_publish' });
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      rewarded.show().catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDescription.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
       return;
     }
 
-    // === COSTO IN PUNTI ===
-    // Semplice (scritto a mano) = 2 punti | Con aiuto AI (voce) = 4 punti
-    const cost = hasUsedVoiceAI ? 4 : 2;
-    const spend = spendPoints(cost, `Pubblicazione annuncio: "${newTitle.trim()}"`);
-    if (!spend.success) {
-      toast.error(`Ti servono ${cost} punti per pubblicare.`, {
-        description: `Saldo attuale: ${spend.newBalance} punti. Guarda un video nell'Hub Ricompense per guadagnarli.`,
-      });
+    const rewardedOk = await rewarded.show();
+    if (!rewardedOk) {
+      toast.error('Guarda il video per pubblicare l\'annuncio');
       return;
     }
 
@@ -305,6 +312,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     };
 
     onAddListing(newListing);
+    publishListingToCloud(newListing).catch(() => {});
 
     // Premio per pubblicazione di un annuncio reale (solo annunci non demo)
     if (!isDemoListing) {
@@ -325,7 +333,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     });
 
     toast.success("🎉 Annuncio Pubblicato!", {
-      description: `Spesi ${cost} punti. Saldo rimasto: ${spend.newBalance} punti.`,
+      description: 'Annuncio pubblicato con successo.',
     });
 
     setHasUsedVoiceAI(false);
@@ -343,7 +351,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-md">
+            <div className="w-10 h-10 rounded-2xl bg-[#00ff66] text-slate-950 flex items-center justify-center font-black shadow-md">
               <Plus className="w-5 h-5 stroke-[3]" />
             </div>
             <div>
@@ -359,19 +367,11 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           </button>
         </div>
 
-        {/* 💡 AIUTO AUTOMATICO NON INVASIVO */}
-        <div className="px-3.5 py-2 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-emerald-200">
-          <span className="text-base shrink-0">💡</span>
-          <p className="text-[11px] leading-tight text-emerald-300">
-            <strong className="text-white font-semibold">Consiglio pratico:</strong> Scatta una foto dal vivo o usa il microfono per dettare. Il tuo indirizzo privato resta protetto: sulla mappa appare solo il centroide comunale (~2.5km).
-          </p>
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* 3 Action Switches */}
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              Intento di Scambio <span className="text-amber-400">*</span>
+              Intento di Scambio <span className="text-[#00ff66]">*</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -392,7 +392,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 onClick={() => setNewIntent("BARATTO_SCAMBIO")}
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "BARATTO_SCAMBIO"
-                    ? "bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 ring-2 ring-amber-300"
+                    ? "bg-[#00ff66] text-slate-950 shadow-md shadow-[#00ff66]/20 ring-2 ring-[#00ff66]"
                     : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
                 }`}
               >
@@ -405,7 +405,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 onClick={() => setNewIntent("ACQUISTO_CERCO")}
                 className={`py-2.5 px-2 rounded-2xl font-black text-xs transition-all flex flex-col items-center gap-1 cursor-pointer ${
                   newIntent === "ACQUISTO_CERCO"
-                    ? "bg-sky-400 text-slate-950 shadow-md shadow-sky-500/20 ring-2 ring-sky-300"
+                    ? "bg-[#00ff66] text-slate-950 shadow-md shadow-[#00ff66]/20 ring-2 ring-[#00ff66]"
                     : "bg-slate-950 text-slate-400 border border-slate-800 hover:bg-slate-800"
                 }`}
               >
@@ -419,7 +419,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold text-slate-300">
-                Titolo dell'Oggetto, Bene o Servizio <span className="text-amber-400">*</span>
+                Titolo dell'Oggetto, Bene o Servizio <span className="text-[#00ff66]">*</span>
               </label>
               <button
                 type="button"
@@ -427,7 +427,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 className={`text-[11px] px-2 py-0.5 rounded-lg border flex items-center gap-1 transition-all cursor-pointer ${
                   dictatingField === "title"
                     ? "bg-red-500 text-white border-red-400 animate-pulse"
-                    : "bg-slate-950 text-slate-400 hover:text-amber-300 border-slate-800"
+                    : "bg-slate-950 text-slate-400 hover:text-[#00ff66] border-slate-800"
                 }`}
                 title="Detta il titolo a voce"
               >
@@ -441,7 +441,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               placeholder="Es: Libri di Matematica 3° Superiore, Trapano Bosch, Bicicletta..."
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:outline-none focus:border-[#00ff66]"
             />
           </div>
 
@@ -476,7 +476,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                     setNewSubcategory(catObj.subcategories[0].key as RealSubcategoryKey);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-[#00ff66] cursor-pointer"
               >
                 {REAL_CATEGORIES_MATRIX.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -505,7 +505,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                     <label className="text-[10px] text-slate-400 font-bold block mb-1">
                       Prezzo in Valuta Locale ({selectedCurrency})
                     </label>
-                    <div className="flex items-center rounded-xl bg-slate-950 border border-slate-700 overflow-hidden focus-within:border-amber-400">
+                    <div className="flex items-center rounded-xl bg-slate-950 border border-slate-700 overflow-hidden focus-within:border-[#00ff66]">
                       <select
                         value={selectedCurrency}
                         onChange={(e) => setSelectedCurrency(e.target.value)}
@@ -529,17 +529,17 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   </div>
 
                   {/* Icona Sync Bidirezionale */}
-                  <div className="hidden sm:flex items-center justify-center pt-5 text-amber-400">
+                  <div className="hidden sm:flex items-center justify-center pt-5 text-[#00ff66]">
                     <ArrowRightLeft className="w-4 h-4" />
                   </div>
 
                   {/* Input Pi Coin Calcolato Automaticamente */}
                   <div className="relative">
-                    <label className="text-[10px] text-amber-400 font-bold block mb-1">
+                    <label className="text-[10px] text-[#00ff66] font-bold block mb-1">
                       Equivalente Convertito in Pi Coin (π)
                     </label>
-                    <div className="flex items-center rounded-xl bg-slate-950 border border-amber-500/50 overflow-hidden focus-within:border-amber-400">
-                      <span className="px-3 py-2 bg-amber-500/10 text-amber-400 font-bold text-xs border-r border-slate-800 font-mono">
+                    <div className="flex items-center rounded-xl bg-slate-950 border border-[#00ff66]/50 overflow-hidden focus-within:border-[#00ff66]">
+                      <span className="px-3 py-2 bg-[#00ff66]/10 text-[#00ff66] font-bold text-xs border-r border-slate-800 font-mono">
                         π
                       </span>
                       <input
@@ -550,7 +550,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                         value={newPiPrice || ""}
                         onChange={(e) => handlePiChange(e.target.value)}
                         placeholder="Es: 1.59"
-                        className="w-full px-3 py-2 bg-transparent text-amber-300 font-mono font-bold text-xs focus:outline-none"
+                        className="w-full px-3 py-2 bg-transparent text-[#00ff66] font-mono font-bold text-xs focus:outline-none"
                       />
                     </div>
                   </div>
@@ -571,7 +571,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                     className={`text-[10px] px-1.5 py-0.5 rounded border flex items-center gap-1 transition-all cursor-pointer ${
                       dictatingField === "exchange"
                         ? "bg-red-500 text-white border-red-400 animate-pulse"
-                        : "bg-slate-950 text-slate-400 hover:text-amber-300 border-slate-800"
+                        : "bg-slate-950 text-slate-400 hover:text-[#00ff66] border-slate-800"
                     }`}
                   >
                     <Mic className="w-2.5 h-2.5" />
@@ -583,7 +583,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   placeholder="Es: Libri di narrativa, attrezzi..."
                   value={newDesiredExchange}
                   onChange={(e) => setNewDesiredExchange(e.target.value)}
-                  className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-[#00ff66]"
                 />
               </div>
             )}
@@ -593,7 +593,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold text-slate-300">
-                Descrizione Dettagliata <span className="text-amber-400">*</span>
+                Descrizione Dettagliata <span className="text-[#00ff66]">*</span>
               </label>
               <button
                 type="button"
@@ -601,7 +601,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 className={`text-[11px] px-2 py-0.5 rounded-lg border flex items-center gap-1 transition-all cursor-pointer ${
                   dictatingField === "description"
                     ? "bg-red-500 text-white border-red-400 animate-pulse"
-                    : "bg-slate-950 text-slate-400 hover:text-amber-300 border-slate-800"
+                    : "bg-slate-950 text-slate-400 hover:text-[#00ff66] border-slate-800"
                 }`}
                 title="Detta la descrizione a voce"
               >
@@ -615,40 +615,27 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               placeholder="Descrivi dettagli, condizioni d'uso, disponibilità per lo scambio in presenza..."
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+              className="w-full px-3.5 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-[#00ff66] resize-none"
             />
           </div>
 
           {/* Location Area & Privacy Masking */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Città o Territorio</label>
-              <input
-                type="text"
-                required
-                value={newCity}
-                onChange={(e) => setNewCity(e.target.value)}
-                placeholder="Es. Roma, Paris, Madrid, New York..."
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Regione / Sigla Territoriale</label>
-              <input
-                type="text"
-                maxLength={4}
-                value={newProvince}
-                onChange={(e) => setNewProvince(e.target.value.toUpperCase())}
-                placeholder="Es. RM, 75, NY, 28..."
-                className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-400 uppercase font-mono"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1">Città</label>
+            <input
+              type="text"
+              required
+              value={newCity}
+              onChange={(e) => setNewCity(e.target.value)}
+              placeholder="Città"
+              className="w-full px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-[#00ff66]"
+            />
           </div>
 
           {/* Image Upload & Drag-and-Drop */}
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1">
-              Foto dell'Articolo (Carica File o Incolla URL)
+              Foto (opzionale)
             </label>
 
             {/* Hidden native input */}
@@ -700,11 +687,11 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className={`p-4 rounded-2xl border-2 border-dashed transition-all cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${
                   isDragging
-                    ? "border-amber-400 bg-amber-400/10"
+                    ? "border-[#00ff66] bg-[#00ff66]/10"
                     : "border-slate-800 hover:border-slate-700 bg-slate-950/60 hover:bg-slate-950"
                 }`}
               >
-                <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-amber-400">
+                <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-[#00ff66]">
                   <Camera className="w-4 h-4" />
                 </div>
                 <div>
@@ -718,26 +705,21 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               </div>
             )}
 
-            {/* Optional URL input fallback */}
-            <div className="mt-2">
-              <input
-                type="url"
-                placeholder="Oppure inserisci URL immagine (https://...)"
-                value={imagePreview?.startsWith("data:") ? "" : newImageUrl}
-                onChange={(e) => {
-                  setNewImageUrl(e.target.value);
-                  setImagePreview(e.target.value || null);
-                }}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-white text-[11px] focus:outline-none focus:border-amber-400 placeholder-slate-500"
-              />
-            </div>
           </div>
 
-          {/* Natura dell'Annuncio: Trasparenza Community (Reale vs Di Prova) */}
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-300 cursor-pointer"
+          >
+            <span>Avanzate</span>
+            <span>{showAdvanced ? '−' : '+'}</span>
+          </button>
+          {showAdvanced && (
           <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-amber-400" />
+                <Globe className="w-3.5 h-3.5 text-[#00ff66]" />
                 <span>Natura dell'Annuncio (Trasparenza)</span>
               </label>
               <span className="text-[10px] font-mono text-slate-400">Etichetta Pubblica</span>
@@ -767,15 +749,15 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 onClick={() => setIsDemoListing(true)}
                 className={`p-2.5 rounded-xl border text-left flex items-start gap-2 transition-all cursor-pointer ${
                   isDemoListing
-                    ? "bg-sky-500/10 border-sky-500/60 text-sky-300 ring-1 ring-sky-500/40"
+                    ? "bg-[#00ff66]/10 border-[#00ff66]/60 text-[#00ff66] ring-1 ring-[#00ff66]/40"
                     : "bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-300"
                 }`}
               >
-                <FlaskConical className={`w-4 h-4 shrink-0 mt-0.5 ${isDemoListing ? "text-sky-400" : "text-slate-600"}`} />
+                <FlaskConical className={`w-4 h-4 shrink-0 mt-0.5 ${isDemoListing ? "text-[#00ff66]" : "text-slate-600"}`} />
                 <div>
                   <div className="text-xs font-black flex items-center gap-1">
                     <span>Di Prova / Test</span>
-                    <span className="text-[9px] px-1 py-0.2 bg-sky-400/20 text-sky-300 rounded font-mono">🧪</span>
+                    <span className="text-[9px] px-1 py-0.2 bg-[#00ff66]/20 text-[#00ff66] rounded font-mono">🧪</span>
                   </div>
                   <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
                     Per prendere confidenza con l'app senza vincoli fisici di scambio.
@@ -784,32 +766,19 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               </button>
             </div>
           </div>
-
-          {/* Privacy Note */}
-          <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start gap-2 text-[11px] text-slate-400">
-            <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-            <span>
-              <strong>Protezione Privacy:</strong> La posizione viene posizionata come baricentro urbano fuzzy per proteggere l'indirizzo privato. L'incontro avverrà nei Punti Certificati.
-            </span>
-          </div>
+          )}
 
           {/* Actions */}
           <div className="flex gap-2 pt-1">
             <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors cursor-pointer"
-            >
-              Annulla
-            </button>
-            <button
               type="submit"
-              className="flex-1 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+              className="flex-1 py-2.5 rounded-2xl bg-[#00ff66] hover:bg-[#00ff66] text-slate-950 font-black text-xs shadow-lg shadow-[#00ff66]/20 transition-all cursor-pointer"
             >
               Pubblica Subito
             </button>
           </div>
         </form>
+        {rewarded.overlay}
       </motion.div>
     </div>
   );

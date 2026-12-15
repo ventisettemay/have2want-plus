@@ -84,6 +84,7 @@ interface VideoCreatorProps {
 }
 
 export const VideoCreator: React.FC<VideoCreatorProps> = ({
+  embedded = false,
   isOpen,
   onClose,
   onExport,
@@ -102,6 +103,9 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const [duration, setDuration] = useState<number>(0);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [renderedBlobUrl, setRenderedBlobUrl] = useState<string | null>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [musicName, setMusicName] = useState('');
 
   // --- Stati FFmpeg Step 3 ---
   const [isFfmpegLoading, setIsFfmpegLoading] = useState(false);
@@ -620,11 +624,11 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
-      <div className="relative w-full max-w-[1400px] max-h-[95vh] bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-sm">
-        <div className="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm'}>
+      <div className={`relative w-full bg-zinc-950 flex flex-col text-sm ${embedded ? 'rounded-xl border border-zinc-800 overflow-hidden' : 'max-w-[1400px] max-h-[95vh] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden'}`}>
+        <div className="px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Film className="w-5 h-5 text-violet-400" />
+            <Film className="w-4 h-4 text-[#00ff66]" />
             <h3 className="font-black text-white text-sm uppercase tracking-wider">Video Creator</h3>
           </div>
           <div className="flex items-center gap-2">
@@ -637,9 +641,36 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden flex">
-          <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
+        <div className="px-4 py-2 border-b border-zinc-800 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {[
+            { n: 1 as const, label: '1 Clip' },
+            { n: 2 as const, label: '2 Musica' },
+            { n: 3 as const, label: '3 Anteprima' },
+          ].map((s2) => (
+            <button
+              key={s2.n}
+              type="button"
+              onClick={() => setStep(s2.n)}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer border ${step === s2.n ? 'bg-[#00ff66]/20 text-[#00ff66] border-[#00ff66]/50' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}`}
+            >
+              {s2.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-hidden flex flex-col sm:flex-row">
+          <div className="w-full sm:w-80 border-b sm:border-b-0 sm:border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
             <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-300 cursor-pointer"
+              >
+                <span>Avanzate</span>
+                <span>{showAdvanced ? '−' : '+'}</span>
+              </button>
+              {showAdvanced && (
+              <div className="space-y-4">
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
                 <input
@@ -688,6 +719,10 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
                 )}
               </div>
 
+              </div>
+              )}
+
+              {step === 1 && (
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Importa media</label>
                 <input
@@ -706,6 +741,24 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
                 </button>
               </div>
 
+              )}
+
+              {step === 2 && (
+              <div>
+                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Musica (opzionale)</label>
+                <input
+                  type="file"
+                  accept="audio/*"
+                  onChange={(e) => setMusicName(e.target.files?.[0]?.name || '')}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-400 cursor-pointer focus:border-[#00ff66] focus:outline-none"
+                />
+                <p className="text-[10px] text-zinc-500 mt-1">
+                  {musicName ? `Traccia: ${musicName}` : 'Nessuna musica selezionata'}
+                </p>
+              </div>
+              )}
+
+              {step === 1 && (
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Timeline / Elementi</label>
                 <div className="max-h-48 overflow-y-auto space-y-1.5">
@@ -737,9 +790,15 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
                   )}
                 </div>
               </div>
+              )}
             </div>
 
             <div className="mt-4 pt-4 border-t border-zinc-800 space-y-2">
+              {step === 3 && (
+                <div className="text-[11px] text-zinc-400 text-center">
+                  {clips.length} clip · {texts.length} testi · {duration.toFixed(1)}s
+                </div>
+              )}
               <button
                 onClick={handleSaveProject}
                 className="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-500/30 transition-colors"

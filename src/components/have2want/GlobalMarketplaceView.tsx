@@ -35,6 +35,7 @@ export type GlobalMarketSection = 'CATALOGO' | 'BARATTO' | 'LAVORO';
 
 interface GlobalMarketplaceViewProps {
   onBack?: () => void;
+  onOpenCreate?: () => void;
   onAddWantListing?: (listing: HaveWantListing) => void;
   currentUser?: PioneerUser;
   initialSection?: GlobalMarketSection;
@@ -42,6 +43,7 @@ interface GlobalMarketplaceViewProps {
 
 export function GlobalMarketplaceView({
   onBack,
+  onOpenCreate,
   onAddWantListing,
   currentUser,
   initialSection = 'CATALOGO',
@@ -269,109 +271,16 @@ export function GlobalMarketplaceView({
         </div>
       ) : activeSection === 'BARATTO' ? (
         <div className="px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full space-y-5">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!barattoWant.trim()) return;
-              const titleText =
-                barattoIntent === 'BARATTO_SCAMBIO'
-                  ? `SCAMBIO: ${barattoHave.trim() || 'Proposta'} ➔ ${barattoWant.trim()}`
-                  : `CERCO: ${barattoWant.trim()}`;
-              const newItem = {
-                id: `baratto_${Date.now()}`,
-                intent: barattoIntent,
-                title: titleText,
-                city: barattoCity || 'Territorio',
-                author: currentUser?.name || 'Utente Have2Want',
-              };
-              setBarattoItems((prev) => [newItem, ...prev]);
-              if (onAddWantListing) {
-                onAddWantListing({
-                  id: newItem.id,
-                  title: titleText,
-                  description: `${barattoIntent === 'BARATTO_SCAMBIO' ? 'Proposta baratto diretto' : 'Richiesta acquisto / cerco'} su Mercato Globale.`,
-                  have_description: barattoHave.trim() || 'Oggetto / prestazione da concordare',
-                  want_description: barattoWant.trim(),
-                  category: 'casa_fai_da_te',
-                  subcategory: 'accessori_varie',
-                  intent: barattoIntent,
-                  action_type: barattoIntent === 'BARATTO_SCAMBIO' ? 'baratto_scambio' : 'acquisto_cerco',
-                  originType: 'REAL_P2P',
-                  isExternal: false,
-                  piPrice: 0,
-                  created_at: new Date().toISOString(),
-                  city: newItem.city,
-                  author: {
-                    name: newItem.author,
-                    username: currentUser?.username || 'pioneer_me',
-                    city: newItem.city,
-                    reputation: 5.0,
-                    isPioneerVerified: true,
-                  },
-                } as any);
-              }
-              setBarattoHave('');
-              setBarattoWant('');
-              toast.success('Proposta Baratto / Cerco pubblicata');
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenCreate) onOpenCreate();
+              else toast.info('Pubblica dal pulsante +');
             }}
-            className="p-5 rounded-2xl bg-zinc-950 border border-amber-500/40 space-y-3"
+            className="w-full py-3 rounded-2xl bg-[#00ff66] text-black text-xs font-black cursor-pointer"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-amber-300 uppercase">
-                Pubblica Scambio Diretto, Baratto o Richiesta Acquisto
-              </h2>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setBarattoIntent('BARATTO_SCAMBIO')}
-                  className={`px-3 py-1 rounded-lg text-xs font-black cursor-pointer ${
-                    barattoIntent === 'BARATTO_SCAMBIO' ? 'bg-amber-400 text-black' : 'bg-zinc-900 text-zinc-300'
-                  }`}
-                >
-                  Baratto / Scambio
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBarattoIntent('ACQUISTO_CERCO')}
-                  className={`px-3 py-1 rounded-lg text-xs font-black cursor-pointer ${
-                    barattoIntent === 'ACQUISTO_CERCO' ? 'bg-sky-400 text-black' : 'bg-zinc-900 text-zinc-300'
-                  }`}
-                >
-                  Cerco / Acquisto
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
-                type="text"
-                value={barattoHave}
-                onChange={(e) => setBarattoHave(e.target.value)}
-                placeholder={barattoIntent === 'BARATTO_SCAMBIO' ? 'Cosa offri in scambio...' : 'Budget o metodo (Pi / Scambio)...'}
-                className="px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white"
-              />
-              <input
-                type="text"
-                value={barattoWant}
-                onChange={(e) => setBarattoWant(e.target.value)}
-                placeholder="Cosa cerchi o vuoi acquistare..."
-                required
-                className="px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white"
-              />
-              <input
-                type="text"
-                value={barattoCity}
-                onChange={(e) => setBarattoCity(e.target.value)}
-                placeholder="Città / Area"
-                className="px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white"
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black text-xs font-black cursor-pointer"
-            >
-              Pubblica in Bacheca P2P
-            </button>
-          </form>
+            Pubblica annuncio
+          </button>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {barattoItems.map((b) => (
@@ -447,7 +356,7 @@ export function GlobalMarketplaceView({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
+          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2">
             {products.map((item) => {
               const buyUrl = buildMonetizedProductUrl(item, walletConfig);
               const piEquiv = calculateRealPiEquivalent(item.priceEur, 'EUR');
@@ -455,7 +364,7 @@ export function GlobalMarketplaceView({
               return (
                 <div
                   key={item.id}
-                  className="rounded-3xl bg-zinc-950 border border-zinc-800/90 hover:border-zinc-700 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/10 group"
+                  className="snap-start shrink-0 w-[280px] sm:w-[320px] rounded-3xl bg-zinc-950 border border-zinc-800/90 hover:border-zinc-700 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/10 group"
                 >
                   {/* Foto Prodotto Fisico in Alta Definizione */}
                   <div className="relative h-60 w-full overflow-hidden bg-zinc-900">
@@ -518,17 +427,6 @@ export function GlobalMarketplaceView({
                         {item.title}
                       </h3>
 
-                      {/* Pillole Specifiche Tecniche */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {Object.entries(item.specifications).map(([k, v]) => (
-                          <span
-                            key={k}
-                            className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300"
-                          >
-                            <strong className="text-zinc-400">{k}:</strong> {v}
-                          </span>
-                        ))}
-                      </div>
                     </div>
 
                     {/* I DUE PULSANTI CHIAVE: ACQUISTO CON COMMISSIONE O BARATTO HAVE2WANT */}
@@ -544,9 +442,6 @@ export function GlobalMarketplaceView({
                         <span>Ordina Online con Spedizione</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
-                      <span className="text-[9px] text-zinc-500 text-center block">
-                        Link affiliato tracciato · ID {walletConfig.partnerTrackingId.slice(0, 16)}{walletConfig.partnerTrackingId.length > 16 ? '…' : ''}
-                      </span>
 
                       {/* Pulsante 2: Trattenimento su Have2Want (Pubblica WANT per Baratto o Pi Coin) */}
                       <button
@@ -556,7 +451,7 @@ export function GlobalMarketplaceView({
                         title="Pubblica una richiesta di baratto o acquisto in Pi Coin nella bacheca di Have2Want"
                       >
                         <Repeat className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Cerco in Baratto su Have2Want (WANT)</span>
+                        <span>Cerco in baratto</span>
                       </button>
 
                       {/* Pulsante 3: Ordine Diretto Tracciato Non-Custodial (Zero Commissioni) */}

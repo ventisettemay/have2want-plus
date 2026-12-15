@@ -23,6 +23,7 @@ import {
   RefreshCw,
   CloudUpload,
   Phone,
+  ChevronDown,
 } from 'lucide-react';
 
 // --- Dipendenze AI Step 3 (frontend) ---
@@ -58,6 +59,7 @@ interface CreativeStudioProps {
 }
 
 export const CreativeStudio: React.FC<CreativeStudioProps> = ({
+  embedded = false,
   isOpen,
   onClose,
   onExport,
@@ -103,6 +105,9 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [projectName, setProjectName] = useState<string>('Progetto creativo');
   const [projects, setProjects] = useState<Array<{ id: string; name: string; updatedAt: number }>>([]);
+  const [prompt, setPrompt] = useState<string>('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const dimensions = format === 'custom' ? { w: customWidth, h: customHeight } : FORMAT_DIMENSIONS[format];
 
@@ -117,6 +122,53 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);
+
+  const handleAiGenerate = async () => {
+    const clean = prompt.trim();
+    if (!clean) {
+      toast.error('Scrivi cosa vuoi comunicare');
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const res = await fetch(resolveApiUrl('/api/ai/assist'), {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          prompt: `Crea una creatività pubblicitaria per: ${clean}. Rispondi solo con JSON {"title":"max 40 caratteri","subtitle":"max 60 caratteri","cta":"max 24 caratteri"}.`,
+          system: 'Sei un copywriter pubblicitario. Rispondi solo con JSON valido, nessun testo extra.',
+          targetSection: 'AD',
+          temperature: 0.5,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const text = typeof data?.text === 'string' ? data.text : '';
+      let parsed: any = null;
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        try {
+          parsed = JSON.parse(match[0]);
+        } catch {
+          parsed = null;
+        }
+      }
+      if (parsed && typeof parsed.title === 'string') {
+        setTitle(String(parsed.title).slice(0, 60));
+        if (typeof parsed.subtitle === 'string') setSubtitle(String(parsed.subtitle).slice(0, 80));
+        if (typeof parsed.cta === 'string') setCta(String(parsed.cta).slice(0, 32));
+        toast.success('Testi generati');
+      } else if (text) {
+        setTitle(text.slice(0, 60));
+        toast.success('Testo generato');
+      } else {
+        toast.error(data?.error || 'AI non disponibile, riprova');
+      }
+    } catch {
+      toast.error('AI non raggiungibile');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   useEffect(() => {
     if (template) {
@@ -521,11 +573,11 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
-      <div className="relative w-full max-w-5xl max-h-[95vh] bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-sm">
-        <div className="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm'}>
+      <div className={`relative w-full bg-zinc-950 flex flex-col text-sm ${embedded ? 'rounded-xl border border-zinc-800 overflow-hidden' : 'max-w-5xl max-h-[95vh] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden'}`}>
+        <div className="px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ImageIcon className="w-5 h-5 text-amber-400" />
+            <ImageIcon className="w-4 h-4 text-[#00ff66]" />
             <h3 className="font-black text-white text-sm uppercase tracking-wider">Creative Studio</h3>
           </div>
           <div className="flex items-center gap-2">
@@ -540,30 +592,38 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
 
         <div className="flex-1 overflow-hidden flex">
           <div className="w-80 border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
-                <input
-                  value={projectName}
-                  onChange={(e) => setProjectName(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-amber-400 focus:outline-none"
+                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Cosa vuoi comunicare</label>
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={3}
+                  placeholder="Es. Sconto 20% sull'officina questa settimana"
+                  className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs resize-none focus:border-[#00ff66] focus:outline-none"
                 />
+                <button
+                  onClick={handleAiGenerate}
+                  disabled={isGenerating}
+                  className="mt-1.5 w-full py-2 rounded-lg bg-[#00ff66] text-black text-xs font-black disabled:opacity-50 cursor-pointer"
+                >
+                  {isGenerating ? 'Genero...' : '✨ Genera con AI'}
+                </button>
               </div>
 
               <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Template</label>
-                <div className="flex gap-2">
+                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Grafiche pronte</label>
+                <div className="grid grid-cols-2 gap-2">
                   {TEMPLATES.map((t) => (
                     <button
                       key={t.id}
                       onClick={() => setTemplate(t.id)}
-                      className={`w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer transition-all ${template === t.id ? 'ring-2 ring-amber-400' : 'bg-zinc-950 border-zinc-800 hover:border-zinc-600'}`}
-                      style={{ backgroundColor: t.bg, color: t.color }}
-                      title={t.label}
+                      className={`relative h-16 rounded-lg border overflow-hidden cursor-pointer transition-all ${template === t.id ? 'ring-2 ring-[#00ff66] border-transparent' : 'border-zinc-800 hover:border-zinc-600'}`}
+                      style={{ backgroundColor: t.bg }}
                     >
-                      <div className="w-4 h-4 rounded bg-black/40 flex items-center justify-center">
-                        <span className="text-[10px] font-black">{t.label.charAt(0)}</span>
-                      </div>
+                      <span className="absolute left-2 top-2 w-10 h-1.5 rounded-full" style={{ backgroundColor: t.accent }} />
+                      <span className="absolute right-2 top-2 w-6 h-6 rounded-full" style={{ backgroundColor: t.accent, opacity: 0.35 }} />
+                      <span className="absolute left-2 bottom-2 text-[9px] font-black" style={{ color: t.color }}>{t.label}</span>
                     </button>
                   ))}
                 </div>
@@ -576,14 +636,14 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
                     <button
                       key={f}
                       onClick={() => setFormat(f as CreativeFormat)}
-                      className={`px-2 py-1.5 rounded text-[10px] font-bold transition-all ${format === f ? 'bg-amber-500/20 text-amber-400 border border-amber-500/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
+                      className={`px-2 py-1.5 rounded text-[10px] font-bold transition-all ${format === f ? 'bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
                     >
                       {f}
                     </button>
                   ))}
                   <button
                     onClick={() => setFormat('custom')}
-                    className={`px-2 py-1.5 rounded text-[10px] font-bold transition-all ${format === 'custom' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
+                    className={`px-2 py-1.5 rounded text-[10px] font-bold transition-all ${format === 'custom' ? 'bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
                   >
                     Custom
                   </button>
@@ -594,14 +654,14 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
                       type="number"
                       value={customWidth}
                       onChange={(e) => setCustomWidth(Math.max(50, Number(e.target.value) || 50))}
-                      className="px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-amber-400 focus:outline-none"
+                      className="px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-[#00ff66] focus:outline-none"
                       placeholder="Larghezza"
                     />
                     <input
                       type="number"
                       value={customHeight}
                       onChange={(e) => setCustomHeight(Math.max(50, Number(e.target.value) || 50))}
-                      className="px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-amber-400 focus:outline-none"
+                      className="px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-[#00ff66] focus:outline-none"
                       placeholder="Altezza"
                     />
                   </div>
@@ -609,158 +669,190 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Testo / Titolo / CTA</label>
+                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Titolo</label>
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-amber-400 focus:outline-none"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-[#00ff66] focus:outline-none"
                   placeholder="Titolo"
                 />
-                <input
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs mt-1.5 focus:border-amber-400 focus:outline-none"
-                  placeholder="Sottotitolo"
-                />
+              </div>
+
+              <div>
+                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Call to action</label>
                 <input
                   value={cta}
                   onChange={(e) => setCta(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs mt-1.5 focus:border-amber-400 focus:outline-none"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-[#00ff66] focus:outline-none"
                   placeholder="Call to action"
                 />
               </div>
 
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Colori</label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  <div>
-                    <label className="text-[9px] text-zinc-500 block mb-1">Sfondo</label>
-                    <input
-                      type="color"
-                      value={bgColor}
-                      onChange={(e) => setBgColor(e.target.value)}
-                      className="w-full h-7 cursor-pointer border-0 bg-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[9px] text-zinc-500 block mb-1">Testo</label>
-                    <input
-                      type="color"
-                      value={textColor}
-                      onChange={(e) => setTextColor(e.target.value)}
-                      className="w-full h-7 cursor-pointer border-0 bg-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[9px] text-zinc-500 block mb-1">Accento</label>
-                    <input
-                      type="color"
-                      value={accentColor}
-                      onChange={(e) => setAccentColor(e.target.value)}
-                      className="w-full h-7 cursor-pointer border-0 bg-transparent"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Immagine sfondo</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleBgImageChange}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-400 cursor-pointer focus:border-amber-400 focus:outline-none"
-                />
-                {bgImage && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <img src={bgImage} alt="preview" className="w-12 h-12 rounded object-cover border border-zinc-700" />
-                    <button
-                      onClick={() => { setBgImage(null); imgRef.current = null; draw(); }}
-                      className="p-1 rounded text-zinc-500 hover:text-rose-400"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                )}
+              <div className="rounded-xl border border-zinc-800">
                 <button
-                  onClick={() => setMediaOpen(true)}
-                  className="mt-2 w-full py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-[10px] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 cursor-pointer transition-colors"
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="w-full flex items-center justify-between px-3 py-2 text-zinc-300 text-[10px] font-bold uppercase tracking-wider cursor-pointer"
                 >
-                  📁 Libreria media
+                  <span>Avanzate</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
                 </button>
-              </div>
-
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Filtro immagine</label>
-                <div className="flex gap-1">
-                  {['none', 'grayscale', 'sepia', 'invert', 'blur', 'brightness', 'contrast'].map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setFilterType(f as any)}
-                      className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${filterType === f ? 'bg-amber-500/20 text-amber-400 border border-amber-500/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
-                    >
-                      {f}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Strumenti AI</label>
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    onClick={handleRemoveBackground}
-                    disabled={isBgRemoving || !bgImage}
-                    className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${
-                      isBgRemoving ? 'bg-zinc-800 text-zinc-500' : 'bg-purple-500/10 text-purple-300 border border-purple-500/30 hover:bg-purple-500/20'
-                    }`}
-                  >
-                    {isBgRemoving ? 'Rimuovi...' : '🪄 Rimuovi Sfondo'}
-                  </button>
-                  <button
-                    onClick={handleUpscale}
-                    disabled={isUpscaling}
-                    className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${
-                      isUpscaling ? 'bg-zinc-800 text-zinc-500' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20'
-                    }`}
-                  >
-                    {isUpscaling ? 'Upscale...' : '🔍 Upscale 4x'}
-                  </button>
-                  <button
-                    onClick={handleOcr}
-                    disabled={isOcrRunning}
-                    className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${
-                      isOcrRunning ? 'bg-zinc-800 text-zinc-500' : 'bg-blue-500/10 text-blue-300 border border-blue-500/30 hover:bg-blue-500/20'
-                    }`}
-                  >
-                    {isOcrRunning ? 'OCR...' : '📝 OCR Testo'}
-                  </button>
-                  <button
-                    onClick={() => {
-                      const source = bgRemovedBlob || (canvasRef.current?.toDataURL('image/png') ? null : null);
-                      if (!source) { toast.error('Nessuna immagine da caricare'); return; }
-                      // Converte dataURL in blob se necessario
-                      if (typeof source === 'string') {
-                        fetch(source).then(r => r.blob()).then(b => handleUploadToCloud(b, `creative_${Date.now()}.png`));
-                      } else {
-                        handleUploadToCloud(source, `creative_${Date.now()}.png`);
-                      }
-                    }}
-                    disabled={isUploading || (!bgRemovedUrl && !bgImage && !canvasRef.current)}
-                    className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${
-                      isUploading ? 'bg-zinc-800 text-zinc-500' : 'bg-blue-500/10 text-blue-300 border border-blue-500/30 hover:bg-blue-500/20'
-                    }`}
-                  >
-                    {isUploading ? 'Carica...' : '☁️ Upload Cloud (R2)'}
-                  </button>
-                </div>
-                {ocrText && (
-                  <div className="mt-2 p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-[10px] text-zinc-200 max-h-32 overflow-y-auto">
-                    <div className="flex items-center gap-1 mb-1">
-                      <span className="text-blue-400">📝</span>
-                      <span className="font-bold uppercase tracking-wider">OCR estratto:</span>
+                {showAdvanced && (
+                  <div className="space-y-3 px-3 pb-3">
+                    <div>
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
+                      <input
+                        value={projectName}
+                        onChange={(e) => setProjectName(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-[#00ff66] focus:outline-none"
+                      />
                     </div>
-                    <div className="whitespace-pre-wrap break-words text-xs">{ocrText}</div>
+
+                    <div>
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Sottotitolo</label>
+                      <input
+                        value={subtitle}
+                        onChange={(e) => setSubtitle(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-[#00ff66] focus:outline-none"
+                        placeholder="Sottotitolo"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Colori</label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <div>
+                          <label className="text-[9px] text-zinc-500 block mb-1">Sfondo</label>
+                          <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="w-full h-7 cursor-pointer border-0 bg-transparent" />
+                        </div>
+                        <div>
+                          <label className="text-[9px] text-zinc-500 block mb-1">Testo</label>
+                          <input type="color" value={textColor} onChange={(e) => setTextColor(e.target.value)} className="w-full h-7 cursor-pointer border-0 bg-transparent" />
+                        </div>
+                        <div>
+                          <label className="text-[9px] text-zinc-500 block mb-1">Accento</label>
+                          <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="w-full h-7 cursor-pointer border-0 bg-transparent" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div>
+                        <label className="text-[9px] text-zinc-500 block mb-1">Font titolo</label>
+                        <input
+                          type="range"
+                          min={12}
+                          max={72}
+                          value={fontSizeTitle}
+                          onChange={(e) => setFontSizeTitle(Number(e.target.value))}
+                          className="w-full accent-[#00ff66]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-zinc-500 block mb-1">Font sottotitolo</label>
+                        <input
+                          type="range"
+                          min={10}
+                          max={40}
+                          value={fontSizeSubtitle}
+                          onChange={(e) => setFontSizeSubtitle(Number(e.target.value))}
+                          className="w-full accent-[#00ff66]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Immagine sfondo</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBgImageChange}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-400 cursor-pointer focus:border-[#00ff66] focus:outline-none"
+                      />
+                      {bgImage && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <img src={bgImage} alt="preview" className="w-12 h-12 rounded object-cover border border-zinc-700" />
+                          <button
+                            onClick={() => { setBgImage(null); imgRef.current = null; draw(); }}
+                            className="p-1 rounded text-zinc-500 hover:text-rose-400 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        onClick={() => setMediaOpen(true)}
+                        className="mt-2 w-full py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-[10px] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 cursor-pointer transition-colors"
+                      >
+                        📁 Libreria media
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Filtro immagine</label>
+                      <div className="flex flex-wrap gap-1">
+                        {['none', 'grayscale', 'sepia', 'invert', 'blur', 'brightness', 'contrast'].map((f) => (
+                          <button
+                            key={f}
+                            onClick={() => setFilterType(f as any)}
+                            className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${filterType === f ? 'bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
+                          >
+                            {f}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Strumenti manuali</label>
+                      <div className="grid grid-cols-2 gap-1">
+                        <button
+                          onClick={handleRemoveBackground}
+                          disabled={isBgRemoving || !bgImage}
+                          className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${isBgRemoving ? 'bg-zinc-800 text-zinc-500' : 'bg-purple-500/10 text-purple-300 border border-purple-500/30 hover:bg-purple-500/20'}`}
+                        >
+                          {isBgRemoving ? 'Rimuovi...' : '🪄 Rimuovi Sfondo'}
+                        </button>
+                        <button
+                          onClick={handleUpscale}
+                          disabled={isUpscaling}
+                          className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${isUpscaling ? 'bg-zinc-800 text-zinc-500' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20'}`}
+                        >
+                          {isUpscaling ? 'Upscale...' : '🔍 Upscale 4x'}
+                        </button>
+                        <button
+                          onClick={handleOcr}
+                          disabled={isOcrRunning}
+                          className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${isOcrRunning ? 'bg-zinc-800 text-zinc-500' : 'bg-blue-500/10 text-blue-300 border border-blue-500/30 hover:bg-blue-500/20'}`}
+                        >
+                          {isOcrRunning ? 'OCR...' : '📝 OCR Testo'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            const source = bgRemovedBlob || (canvasRef.current?.toDataURL('image/png') ? null : null);
+                            if (!source) { toast.error('Nessuna immagine da caricare'); return; }
+                            if (typeof source === 'string') {
+                              fetch(source).then(r => r.blob()).then(b => handleUploadToCloud(b, `creative_${Date.now()}.png`));
+                            } else {
+                              handleUploadToCloud(source, `creative_${Date.now()}.png`);
+                            }
+                          }}
+                          disabled={isUploading || (!bgRemovedUrl && !bgImage && !canvasRef.current)}
+                          className={`px-2 py-1.5 rounded text-[9px] font-bold transition-all disabled:opacity-50 ${isUploading ? 'bg-zinc-800 text-zinc-500' : 'bg-blue-500/10 text-blue-300 border border-blue-500/30 hover:bg-blue-500/20'}`}
+                        >
+                          {isUploading ? 'Carica...' : '☁️ Upload Cloud (R2)'}
+                        </button>
+                      </div>
+                      {ocrText && (
+                        <div className="mt-2 p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-[10px] text-zinc-200 max-h-32 overflow-y-auto">
+                          <div className="flex items-center gap-1 mb-1">
+                            <span className="text-blue-400">📝</span>
+                            <span className="font-bold uppercase tracking-wider">OCR estratto:</span>
+                          </div>
+                          <div className="whitespace-pre-wrap break-words text-xs">{ocrText}</div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

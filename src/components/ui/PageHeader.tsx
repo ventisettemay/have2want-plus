@@ -26,26 +26,14 @@ const COLOR_MAP: Record<string, { bg: string; text: string; sub: string }> = {
 export const PageHeader: React.FC<PageHeaderProps> = ({
   icon: Icon,
   title,
-  subtitle,
   color = 'sky',
-  onBack,
-  onHome,
 }) => {
   const c = COLOR_MAP[color] || COLOR_MAP.sky;
   return (
-    <div className="relative shrink-0 px-4 py-4 sm:px-6 sm:py-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className={`p-3 rounded-2xl ${c.bg} ${c.text} shrink-0`}>
-              <Icon className="w-7 h-7" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white truncate">{title}</h1>
-              {subtitle && <p className={`text-sm ${c.sub} truncate`}>{subtitle}</p>}
-            </div>
-          </div>
-        </div>
+    <div className="relative shrink-0 px-4 pt-16 pb-3">
+      <div className="max-w-5xl mx-auto flex items-center gap-2 min-w-0">
+        <Icon className={`w-5 h-5 shrink-0 ${c.text}`} />
+        <h1 className="text-base font-black text-gray-900 dark:text-white truncate">{title}</h1>
       </div>
     </div>
   );

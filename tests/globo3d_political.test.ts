@@ -179,10 +179,10 @@ describe('Globo 3D & Politico - Matematica, Tocco Raycast & Dissolvenza a Sfogli
 
     // Null Island (0,0) e paese inesistente devono sollevare errore senza dirottare su Roma
     expect(() => handleCountrySelection('NullIsland', atlasMock)).toThrow(
-      /Impossibile applicare fallback su Roma/
+      /Coordinate Null Island \(0,0\) non valide/
     );
     expect(() => handleCountrySelection('Atlantide_Inesistente', atlasMock)).toThrow(
-      /Impossibile applicare fallback su Roma/
+      /non trovato nell'atlante globale/
     );
 
     // Verifica resolveCountryData su regione italiana, Congo e territorio sconosciuto
