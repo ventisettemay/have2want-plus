@@ -53,15 +53,15 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     expect(distZero).toBe(0);
   });
 
-  it('Dovrebbe calcolare la ripartizione del prelievo rispettando soglie e commissioni', () => {
+  it('Dovrebbe calcolare la ripartizione del prelievo rispettando la fee di rete', () => {
     // Prelievo valido (1.0 π)
     const validBreakdown = calculateWithdrawalBreakdown(1.0);
     expect(validBreakdown.isValidAmount).toBe(true);
     expect(validBreakdown.feePi).toBe(0.01);
     expect(validBreakdown.netReceivedPi).toBe(0.99);
 
-    // Prelievo non valido sotto soglia (0.2 π)
-    const invalidBreakdown = calculateWithdrawalBreakdown(0.2);
+    // Prelievo non valido: non supera la fee di rete (0.01 π)
+    const invalidBreakdown = calculateWithdrawalBreakdown(0.01);
     expect(invalidBreakdown.isValidAmount).toBe(false);
     expect(invalidBreakdown.netReceivedPi).toBe(0);
   });
@@ -75,10 +75,10 @@ describe('Ricompense Comunitarie Pi & Logica Geospaziale Annunci', () => {
     state.pointsBalance = 5000; // Abbastanza per 0.5 π (500 punti minimo)
     savePioneerRewardsState(state);
 
-    // 1. Errore importo sotto soglia minima
-    const failMin = await executePiWithdrawal(0.2, 'pi_wallet_address_xyz');
+    // 1. Errore importo che non supera la fee di rete
+    const failMin = await executePiWithdrawal(0.005, 'pi_wallet_address_xyz');
     expect(failMin.success).toBe(false);
-    expect(failMin.error).toContain('soglia minima');
+    expect(failMin.error).toContain('fee di rete');
 
     // 2. Errore wallet mancante (ora ha punti sufficienti, deve fallire su wallet)
     const failWallet = await executePiWithdrawal(0.5, '');

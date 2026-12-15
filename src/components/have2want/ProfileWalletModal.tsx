@@ -269,7 +269,6 @@ export default function ProfileWalletModal({
                       <Award className="w-5 h-5" />
                       <span>{(user?.trust_rating ?? 4.9).toFixed(1)}</span>
                     </div>
-                    <div className="text-[11px] text-zinc-500">Soglia prelievo: {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π</div>
                   </div>
                 </div>
               </div>
@@ -290,7 +289,7 @@ export default function ProfileWalletModal({
                       </span>
                     </div>
                     <div className="text-xs text-zinc-400 mt-1">
-                      Prelievo non-custodial su Pi Wallet (minimo {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π) e regolamento USDT Polygon/TRC20 per gli acquisti.
+                      Prelievo non-custodial su Pi Wallet (fee di rete {REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI} π) e regolamento USDT Polygon/TRC20 per gli acquisti.
                     </div>
                   </div>
 

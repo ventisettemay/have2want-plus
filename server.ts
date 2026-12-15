@@ -945,10 +945,10 @@ async function startServer() {
   app.post('/api/pi/withdraw', async (req, res) => {
     const { requestedPi, walletAddress, pioneerUsername, uid } = req.body || {};
     const amountNum = Number(requestedPi);
-    if (!Number.isFinite(amountNum) || amountNum < 0.5 || amountNum > 100) {
+    if (!Number.isFinite(amountNum) || amountNum <= 0.01 || amountNum > 100) {
       return res.status(400).json({
         success: false,
-        error: 'Importo non valido: consentito tra 0.50 π e 100.00 π per operazione.',
+        error: 'Importo non valido: deve superare la fee di rete (0.01 π) e non superare 100.00 π per operazione.',
       });
     }
     if (!walletAddress || typeof walletAddress !== 'string' || walletAddress.trim().length < 6 || walletAddress.trim().length > 128) {

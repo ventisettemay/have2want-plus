@@ -65,11 +65,6 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
   if (!isOpen) return null;
 
   const currentPiValue = pointsToPi(rewardsState.pointsBalance);
-  const progressToMinWithdrawal = Math.min(
-    100,
-    Math.round((rewardsState.pointsBalance / REWARDS_CONFIG.MIN_WITHDRAWAL_POINTS) * 100)
-  );
-
   const breakdown = calculateWithdrawalBreakdown(withdrawAmountPi);
   const canWithdraw =
     rewardsState.pointsBalance >= breakdown.requiredPoints &&
@@ -198,36 +193,6 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
               </div>
             </div>
 
-            {/* Pillola Stato Soglia */}
-            <div className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-right">
-              <div className="text-[10px] uppercase font-bold text-zinc-400">Soglia Minima Prelievo</div>
-              <div className="text-sm font-black text-amber-400 font-mono">
-                {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π ({REWARDS_CONFIG.MIN_WITHDRAWAL_POINTS} Punti)
-              </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5">
-                Fee rete blockchain: -{REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI} π
-              </div>
-            </div>
-          </div>
-
-          {/* Barra di avanzamento verso 0.50 Pi */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-zinc-400">Progresso verso il prelievo minimo (0.50 π)</span>
-              <span className={progressToMinWithdrawal >= 100 ? 'text-emerald-400 font-mono' : 'text-amber-300 font-mono'}>
-                {progressToMinWithdrawal >= 100 ? '✅ SOGLIA RAGGIUNTA!' : `${progressToMinWithdrawal}%`}
-              </span>
-            </div>
-            <div className="w-full h-2.5 rounded-full bg-zinc-950 overflow-hidden border border-zinc-800">
-              <div
-                className={`h-full transition-all duration-500 rounded-full ${
-                  progressToMinWithdrawal >= 100
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                    : 'bg-gradient-to-r from-amber-500 to-yellow-400'
-                }`}
-                style={{ width: `${progressToMinWithdrawal}%` }}
-              />
-            </div>
           </div>
         </div>
 
@@ -329,14 +294,14 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
               <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3">
                 <div className="flex items-center justify-between font-bold">
                   <label className="text-zinc-300">Importo da Prelevare (in π)</label>
-                  <span className="text-amber-400 font-mono">Minimo: {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π</span>
+                  <span className="text-amber-400 font-mono">Fee rete: {REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI} π</span>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
-                    step="0.05"
-                    min={REWARDS_CONFIG.MIN_WITHDRAWAL_PI}
+                    step="0.01"
+                    min={REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI + 0.01}
                     value={withdrawAmountPi}
                     onChange={(e) => setWithdrawAmountPi(Math.max(0, parseFloat(e.target.value) || 0))}
                     className="w-full px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-base font-bold focus:outline-none focus:border-amber-400"

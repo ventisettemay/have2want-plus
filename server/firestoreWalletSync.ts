@@ -546,8 +546,8 @@ export async function reserveAndDebitWithdrawalPoints(
     return { ok: false, status: 400, reason: 'walletId non valido.' };
   }
   const requestedPi = Number(params.requestedPi);
-  if (!Number.isFinite(requestedPi) || requestedPi < MIN_WITHDRAWAL_PI) {
-    return { ok: false, status: 400, reason: `Soglia minima prelievo: ${MIN_WITHDRAWAL_PI} π.` };
+  if (!Number.isFinite(requestedPi) || requestedPi <= 0.01) {
+    return { ok: false, status: 400, reason: 'Importo non valido: deve superare la fee di rete (0.01 π).' };
   }
 
   const requiredPoints = Math.round(requestedPi * POINTS_PER_PI);

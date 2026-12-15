@@ -423,7 +423,7 @@ export function calculateWithdrawalBreakdown(requestedPi: number) {
   const minPi = REWARDS_CONFIG.MIN_WITHDRAWAL_PI;
   const feePi = REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI;
 
-  const isValidAmount = requestedPi >= minPi;
+  const isValidAmount = requestedPi > feePi;
   const netReceivedPi = isValidAmount ? Number((requestedPi - feePi).toFixed(4)) : 0;
   const requiredPoints = piToPoints(requestedPi);
 
@@ -459,7 +459,7 @@ export async function executePiWithdrawal(
   if (!breakdown.isValidAmount) {
     return {
       success: false,
-      error: `La soglia minima di prelievo è di ${REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π.`,
+      error: `Importo non valido: deve superare la fee di rete di ${REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI} π.`,
     };
   }
 
