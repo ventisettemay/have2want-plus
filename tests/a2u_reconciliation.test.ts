@@ -320,6 +320,44 @@ describe('A2U: endpoint /api/pi/a2u/reconcile (worker)', () => {
     expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith('/v2/payments'))).toBe(false);
   });
 
+  it('rifiuta il prelievo se la rete Pi non è dichiarata', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: any) => {
+        const url = String(input);
+        if (url.endsWith('/v2/me')) {
+          return new Response(JSON.stringify({ uid: 'uid_1' }), { status: 200 });
+        }
+        if (url.includes('incomplete_server_payments')) {
+          return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+        }
+        throw new Error(`Chiamata inattesa: ${url}`);
+      })
+    );
+
+    const res = await handleWorkerRequest(
+      new Request('https://app.example/api/pi/withdraw', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer tok',
+          'Idempotency-Key': 'wth_senza_rete_1',
+        },
+        body: JSON.stringify({
+          requestedPi: 1,
+          walletAddress: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
+          uid: 'uid_1',
+          pioneerUsername: '@p',
+        }),
+      }),
+      { PI_API_KEY: 'pi_test_key' } as any
+    );
+    const body: any = await res.json();
+
+    expect(res.status).toBe(503);
+    expect(body.code).toBe('PI_NETWORK_UNCONFIGURED');
+  });
+
   it('rifiuta la riconciliazione di un prelievo di un altro utente', async () => {
     await saveA2uRecord(makeRecord({ paymentId: 'a2u_pay_route', uid: 'uid_altro' }), env);
     vi.stubGlobal(

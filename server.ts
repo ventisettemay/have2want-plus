@@ -1076,6 +1076,19 @@ async function startServer() {
           await releaseIdempotencyLock(lockKey, env, localFileHooks);
         };
 
+        // Rete esplicita obbligatoria prima di qualsiasi movimento reale
+        const declaredNetwork = resolveServerPiNetwork();
+        if (!declaredNetwork) {
+          await releaseLock();
+          return res.status(503).json({
+            success: false,
+            mode: 'live_pi_api',
+            code: 'PI_NETWORK_UNCONFIGURED',
+            error:
+              'Rete Pi non dichiarata: imposta PI_NETWORK ("testnet" o "mainnet") prima di eseguire prelievi reali.',
+          });
+        }
+
         // Senza ledger Firestore il saldo non è verificabile: nessun accredito reale.
         if (!hasFirebaseServiceAccount(env)) {
           await releaseLock();
@@ -1116,18 +1129,6 @@ async function startServer() {
           await reconcilePendingA2uForUid({ apiKey, uid, env });
         } catch (err) {
           console.warn('[A2U] riconciliazione preventiva fallita', err);
-        }
-
-        const declaredNetwork = resolveServerPiNetwork();
-        if (!declaredNetwork) {
-          await releaseLock();
-          return res.status(503).json({
-            success: false,
-            mode: 'live_pi_api',
-            code: 'PI_NETWORK_UNCONFIGURED',
-            error:
-              'Rete Pi non dichiarata: imposta PI_NETWORK ("testnet" o "mainnet") prima di eseguire prelievi reali.',
-          });
         }
 
         const payoutStartedAt = Date.now();

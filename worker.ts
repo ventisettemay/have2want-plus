@@ -1744,23 +1744,6 @@ export async function handleWorkerRequest(
           await releaseIdempotencyLock(lockKey, env);
         };
 
-        // Senza ledger Firestore il saldo non è verificabile: nessun accredito reale.
-        if (!hasFirebaseServiceAccount(env)) {
-          await releaseLock();
-          return jsonResponse(
-            {
-              success: false,
-              mode: 'live_pi_api',
-              code: 'BALANCE_LEDGER_UNAVAILABLE',
-              error:
-                'Verifica saldo lato server non disponibile (Firebase Service Account assente): prelievo non eseguito.',
-            },
-            503,
-            {},
-            piCors.headers
-          );
-        }
-
         // Rete esplicita obbligatoria prima di qualsiasi movimento reale
         const declaredNetwork = resolvePiNetwork(env);
         if (!declaredNetwork) {
@@ -1772,6 +1755,23 @@ export async function handleWorkerRequest(
               code: 'PI_NETWORK_UNCONFIGURED',
               error:
                 'Rete Pi non dichiarata: imposta PI_NETWORK ("testnet" o "mainnet") prima di eseguire prelievi reali.',
+            },
+            503,
+            {},
+            piCors.headers
+          );
+        }
+
+        // Senza ledger Firestore il saldo non è verificabile: nessun accredito reale.
+        if (!hasFirebaseServiceAccount(env)) {
+          await releaseLock();
+          return jsonResponse(
+            {
+              success: false,
+              mode: 'live_pi_api',
+              code: 'BALANCE_LEDGER_UNAVAILABLE',
+              error:
+                'Verifica saldo lato server non disponibile (Firebase Service Account assente): prelievo non eseguito.',
             },
             503,
             {},

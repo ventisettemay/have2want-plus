@@ -411,7 +411,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
           uid: 'uid_abc',
         }),
       }),
-      env
+      { ...env, PI_NETWORK: 'testnet' }
     );
     const unseededJson: any = await unseededWithdraw.json();
     // Senza ledger Firestore il saldo non è verificabile: nessun payout e nessun hash inventato
