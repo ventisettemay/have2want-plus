@@ -20,7 +20,6 @@ import {
   getPioneerRewardsState,
   subscribeRewardsState,
   pointsToPi,
-  REWARDS_CONFIG,
   PioneerRewardsState,
 } from '@/lib/communityRewardsService';
 import AdRewardHub from './AdRewardHub';
@@ -269,7 +268,6 @@ export default function ProfileWalletModal({
                       <Award className="w-5 h-5" />
                       <span>{(user?.trust_rating ?? 4.9).toFixed(1)}</span>
                     </div>
-                    <div className="text-[11px] text-zinc-500">Soglia prelievo: {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π</div>
                   </div>
                 </div>
               </div>
@@ -290,7 +288,7 @@ export default function ProfileWalletModal({
                       </span>
                     </div>
                     <div className="text-xs text-zinc-400 mt-1">
-                      Prelievo non-custodial su Pi Wallet (minimo {REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π) e regolamento USDT Polygon/TRC20 per gli acquisti.
+                      Punti convertibili in credito esercente e servizi; regolamento USDT Polygon/TRC20 per gli acquisti.
                     </div>
                   </div>
 
@@ -300,14 +298,14 @@ export default function ProfileWalletModal({
                     className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-2 cursor-pointer shrink-0"
                   >
                     <ArrowDownToLine className="w-4 h-4" />
-                    <span>Preleva π / Gestisci Wallet</span>
+                    <span>Gestisci Wallet</span>
                   </button>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2 text-xs text-zinc-300">
                   <div className="font-black text-white">Wallet Esterno collegato</div>
                   <div className="font-mono text-amber-200 break-all">
-                    {rewardsState.pioneerWalletAddress || 'Nessun indirizzo Pi Wallet salvato — impostalo nella finestra Prelievo.'}
+                    {rewardsState.pioneerWalletAddress || 'Nessun indirizzo Pi Wallet salvato.'}
                   </div>
                 </div>
 
