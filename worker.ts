@@ -949,6 +949,21 @@ export async function handleWorkerRequest(
       );
     }
 
+    // SEC_12 — il runtime edge non ha ancora il registro ordini (SEC_10): fail-closed.
+    console.error(`[AUDIT] Worker /api/pi/approve FAIL-CLOSED: registro ordini non disponibile su edge`);
+    return jsonResponse(
+      {
+        approved: false,
+        paymentId,
+        mode: 'integrity_unavailable',
+        code: 'PAYMENT_INTEGRITY_UNAVAILABLE',
+        error: 'Verifica ordine lato server non disponibile su runtime edge: pagamento non approvato.',
+      },
+      503,
+      {},
+      piCors.headers
+    );
+
     try {
       const upstream = await safeFetch(
         `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`,
@@ -1116,6 +1131,24 @@ export async function handleWorkerRequest(
         piCors.headers
       );
     }
+
+    // SEC_12 — il runtime edge non ha ancora il registro ordini (SEC_10): fail-closed.
+    await releaseIdempotencyLock(payLockKey, env);
+    await releaseIdempotencyLock(txLockKey, env);
+    console.error(`[AUDIT] Worker /api/pi/complete FAIL-CLOSED: registro ordini non disponibile su edge`);
+    return jsonResponse(
+      {
+        completed: false,
+        paymentId,
+        txid,
+        mode: 'integrity_unavailable',
+        code: 'PAYMENT_INTEGRITY_UNAVAILABLE',
+        error: 'Verifica ordine lato server non disponibile su runtime edge: pagamento non completato.',
+      },
+      503,
+      {},
+      piCors.headers
+    );
 
     try {
       const upstream = await safeFetch(

@@ -102,6 +102,16 @@ import {
   type AdRole,
 } from './server/adSecurity';
 import {
+  createPiOrder,
+  getPiOrder,
+  findPiOrderByPaymentId,
+  attachPaymentToOrder,
+  transitionOrder,
+  verifyPaymentAgainstOrder,
+  extractPiPaymentMetadata,
+  type PiPaymentSnapshot,
+} from './server/piOrders';
+import {
   adProviderRegistry,
   type AdProviderAdapter,
   type ModerationInput,
@@ -621,6 +631,30 @@ async function startServer() {
     });
   });
 
+  // SEC_12 — Creazione ordine lato server: l'importo viene congelato qui
+  app.post('/api/pi/orders', adsAuthMiddleware, async (req, res) => {
+    try {
+      const auth = (req as any).adAuth as { userId?: string } | undefined;
+      if (!auth?.userId) {
+        return res.status(401).json({ success: false, error: 'Identità Pi non verificata', code: 'UNAUTHENTICATED' });
+      }
+      const { amountPi, metadata, idempotencyKey } = (req.body ?? {}) as {
+        amountPi?: number | string;
+        metadata?: Record<string, unknown>;
+        idempotencyKey?: string;
+      };
+      const { order, duplicate } = createPiOrder({
+        userId: auth.userId,
+        amountPi: amountPi as number,
+        metadata,
+        idempotencyKey: String(idempotencyKey || ''),
+      });
+      return res.status(duplicate ? 200 : 201).json({ success: true, order, duplicate });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err?.message || 'Ordine non creato' });
+    }
+  });
+
   // Pi Network Payment Server-Side Approval (/api/pi/approve)
   app.post('/api/pi/approve', async (req, res) => {
     const rawPaymentId = req.body?.paymentId;
@@ -655,6 +689,38 @@ async function startServer() {
     }
 
     try {
+      // SEC_12 — il chiamante deve essere l'utente Pi verificato
+      const caller = await authenticateRequest(req);
+      if (!caller.authenticated || !caller.userId) {
+        return res.status(401).json({ approved: false, paymentId, error: 'Identità Pi non verificata' });
+      }
+
+      // SEC_12 — recupera il pagamento da Pi: nessun dato del client è prova
+      const paymentRes = await httpRequest(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}`, {
+        method: 'GET',
+        headers: { Authorization: `Key ${apiKey}` },
+        redirect: 'error',
+      });
+      if (!paymentRes.ok) {
+        return res.status(404).json({ approved: false, paymentId, error: 'Pagamento non trovato su Pi Network' });
+      }
+      const paymentBody = await paymentRes.json().catch(() => ({}));
+      const paymentSnapshot = (paymentBody?.payment ?? paymentBody) as PiPaymentSnapshot;
+      const paymentMeta = extractPiPaymentMetadata(paymentSnapshot?.metadata);
+      const orderId = String(paymentMeta?.orderId || '');
+      const order = orderId ? getPiOrder(orderId) : null;
+      if (!order) {
+        return res.status(409).json({ approved: false, paymentId, error: 'Pagamento non associato a un ordine valido' });
+      }
+      if (order.userId !== caller.userId) {
+        return res.status(403).json({ approved: false, paymentId, error: 'Ordine appartenente a un altro utente' });
+      }
+      const integrity = verifyPaymentAgainstOrder(order, paymentSnapshot);
+      if (!integrity.ok) {
+        return res.status(409).json({ approved: false, paymentId, error: integrity.error });
+      }
+      attachPaymentToOrder(order.orderId, paymentId);
+
       const upstream = await httpRequest(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {
         method: 'POST',
         headers: {
@@ -684,6 +750,8 @@ async function startServer() {
         });
       }
       console.info(`[AUDIT] /api/pi/approve SUCCESS`, { paymentId, data });
+
+      transitionOrder(order.orderId, 'approved');
 
       // Registra in pi_payments (server-only)
       const paymentAmount = Number(data?.payment?.amount ?? data?.amount ?? 0);
@@ -776,6 +844,35 @@ async function startServer() {
       });
     }
 
+    // SEC_12 — identità verificata e ordine in stato approvato
+    const completeCaller = await authenticateRequest(req);
+    if (!completeCaller.authenticated || !completeCaller.userId) {
+      await releaseIdempotencyLock(payLockKey, env, localFileHooks);
+      await releaseIdempotencyLock(txLockKey, env, localFileHooks);
+      return res.status(401).json({ completed: false, paymentId, txid, error: 'Identità Pi non verificata' });
+    }
+    const completeOrder = findPiOrderByPaymentId(paymentId);
+    if (!completeOrder) {
+      await releaseIdempotencyLock(payLockKey, env, localFileHooks);
+      await releaseIdempotencyLock(txLockKey, env, localFileHooks);
+      return res.status(409).json({ completed: false, paymentId, txid, error: 'Pagamento non associato a un ordine valido' });
+    }
+    if (completeOrder.userId !== completeCaller.userId) {
+      await releaseIdempotencyLock(payLockKey, env, localFileHooks);
+      await releaseIdempotencyLock(txLockKey, env, localFileHooks);
+      return res.status(403).json({ completed: false, paymentId, txid, error: 'Ordine appartenente a un altro utente' });
+    }
+    if (completeOrder.status !== 'approved') {
+      await releaseIdempotencyLock(payLockKey, env, localFileHooks);
+      await releaseIdempotencyLock(txLockKey, env, localFileHooks);
+      return res.status(409).json({
+        completed: false,
+        paymentId,
+        txid,
+        error: `Ordine non approvato (${completeOrder.status})`,
+      });
+    }
+
     try {
       const upstream = await httpRequest(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`, {
         method: 'POST',
@@ -813,6 +910,8 @@ async function startServer() {
         });
       }
       console.info(`[AUDIT] /api/pi/complete SUCCESS`, { paymentId, txid, data });
+
+      transitionOrder(completeOrder.orderId, 'completed', { txid });
 
       // Registra in pi_payments (server-only) - status completed con txid
       await recordPiPayment({

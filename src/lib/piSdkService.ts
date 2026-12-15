@@ -158,9 +158,13 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
 async function notifyServerApproval(paymentId: string): Promise<boolean> {
   if (typeof fetch !== 'function') return false;
   try {
+    const token = getCurrentPiAccessToken();
     const response = await fetch('/api/pi/approve', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({ paymentId }),
     });
     return Boolean(response.ok);
@@ -172,9 +176,13 @@ async function notifyServerApproval(paymentId: string): Promise<boolean> {
 async function notifyServerCompletion(paymentId: string, txid: string): Promise<boolean> {
   if (typeof fetch !== 'function') return false;
   try {
+    const token = getCurrentPiAccessToken();
     const response = await fetch('/api/pi/complete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({ paymentId, txid }),
     });
     return Boolean(response.ok);
@@ -269,13 +277,46 @@ export async function executePiSdkPayment(options: {
   try {
     initPiSdk(isSandbox);
 
+    // SEC_12 — l'ordine è creato dal server: l'importo viene congelato qui
+    const piToken = getCurrentPiAccessToken();
+    if (!piToken) {
+      return {
+        success: false,
+        isSimulated: false,
+        sandbox: isSandbox,
+        error: 'Sessione Pi non disponibile: impossibile creare l\'ordine di pagamento.',
+      };
+    }
+    const orderResponse = await fetch('/api/pi/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${piToken}`,
+      },
+      body: JSON.stringify({
+        amountPi: options.amount,
+        metadata: options.metadata || {},
+        idempotencyKey: `pay_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+      }),
+    });
+    const orderData = await orderResponse.json().catch(() => ({}));
+    const orderId = orderData?.order?.orderId as string | undefined;
+    if (!orderResponse.ok || !orderId) {
+      return {
+        success: false,
+        isSimulated: false,
+        sandbox: isSandbox,
+        error: orderData?.error || 'Ordine di pagamento non creato dal server.',
+      };
+    }
+
     if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.createPayment === 'function') {
       return new Promise((resolve) => {
         window.Pi!.createPayment(
           {
             amount: options.amount,
             memo: options.memo,
-            metadata: options.metadata || {},
+            metadata: { ...(options.metadata || {}), orderId },
           },
           {
             onReadyForServerApproval: (paymentId: string) => {
