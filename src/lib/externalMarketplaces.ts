@@ -17,6 +17,26 @@ export interface ExternalListing {
   marketplace: string;
   country: string;
   flag: string;
+  /** DEC_19 — dati di comparazione (sola lettura, nessun pagamento interno). */
+  merchantCountry?: string;
+  destinationMarket?: MarketplaceRegion;
+  indicativePrice?: string;
+  originalCurrency?: string;
+  availability?: 'unknown' | 'available' | 'unavailable';
+  source?: string;
+}
+
+export type MarketplaceRegion = 'ITALIA' | 'EUROPA' | 'INTERNAZIONALE';
+
+/** Offerta comparabile: l'acquisto avviene sempre sul sito del commerciante. */
+export interface ComparableOffer {
+  merchantCountry: string;
+  destinationMarket: MarketplaceRegion;
+  indicativePrice?: string;
+  originalCurrency?: string;
+  availability: 'unknown' | 'available' | 'unavailable';
+  source: string;
+  url: string;
 }
 
 // Associazione dinamica Paese -> Marketplace leader mondiali
@@ -188,6 +208,45 @@ export function getMarketplaces(countryCode?: string): ExternalMarketplace[] {
   ];
 }
 
+
+const EUROPE_COUNTRIES = new Set([
+  'GB', 'DE', 'FR', 'ES', 'NL', 'PL', 'CH', 'SE', 'IE', 'AT', 'BE', 'PT',
+  'DK', 'FI', 'NO', 'GR', 'CZ', 'RO', 'HU', 'SK', 'SI', 'HR', 'BG', 'LT',
+  'LV', 'EE', 'LU', 'MT', 'CY',
+]);
+
+/**
+ * DEC_19 — separazione geografica: Italia, Europa, Internazionale.
+ */
+export function getRegionForCountry(country: string): MarketplaceRegion {
+  const code = (country || '').toUpperCase();
+  if (code === 'IT') return 'ITALIA';
+  if (EUROPE_COUNTRIES.has(code)) return 'EUROPA';
+  return 'INTERNAZIONALE';
+}
+
+export function getMarketplacesByRegion(region: MarketplaceRegion): ExternalMarketplace[] {
+  const out: ExternalMarketplace[] = [];
+  for (const [country, list] of Object.entries(COUNTRY_MARKETPLACES)) {
+    if (country === 'GLOBAL') continue;
+    if (getRegionForCountry(country) === region) out.push(...list);
+  }
+  if (region === 'INTERNAZIONALE') out.push(...COUNTRY_MARKETPLACES.GLOBAL);
+  return out;
+}
+
+export function toComparableOffer(listing: ExternalListing): ComparableOffer {
+  return {
+    merchantCountry: listing.merchantCountry || listing.country,
+    destinationMarket: listing.destinationMarket || getRegionForCountry(listing.country),
+    indicativePrice: listing.indicativePrice ?? listing.price,
+    originalCurrency: listing.originalCurrency,
+    availability: listing.availability ?? 'unknown',
+    source: listing.source || listing.marketplace,
+    url: listing.url,
+  };
+}
+
 export function buildExternalListing(marketplace: ExternalMarketplace, query: string): ExternalListing {
   const safeQuery = query?.trim() || 'offerte';
   return {
@@ -198,6 +257,10 @@ export function buildExternalListing(marketplace: ExternalMarketplace, query: st
     marketplace: marketplace.name,
     country: marketplace.country,
     flag: marketplace.flag || '🌐',
+    merchantCountry: marketplace.country,
+    destinationMarket: getRegionForCountry(marketplace.country),
+    availability: 'unknown',
+    source: marketplace.id,
   };
 }
 
