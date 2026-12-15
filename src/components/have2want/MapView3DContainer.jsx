@@ -459,7 +459,6 @@ export default function MapView3DContainer({
           budgetTotal: newBiz.paidPricePi ?? 10,
           budgetRemaining: newBiz.paidPricePi ?? 10,
           costPerImpression: 0.5,
-          rewardPercentToUser: 10,
           status: 'draft',
           targeting: { countryCode: newBiz.countryCode, city: newBiz.city, category: [newBiz.category] },
           pricing: { countryCode: newBiz.countryCode, listPricePi: newBiz.listPricePi, currentPricePi: newBiz.paidPricePi, coefficient: 1, trafficTierLabel: newBiz.city ? 'locale' : 'nazionale', durationDays: 7 },

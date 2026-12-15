@@ -13,9 +13,7 @@ import {
 } from './idempotencyStore';
 import {
   debitCampaignBudget,
-  creditUserReward,
   creditPlatformCommission,
-  computeRewardPoints,
   canAfford,
   checkDailyCaps,
   reconcileCampaign,
@@ -182,7 +180,8 @@ export async function createCampaign(input: CreateCampaignInput): Promise<{
       budgetTotal: input.budgetTotal,
       budgetRemaining: input.budgetTotal,
       costPerImpression: input.costPerImpression,
-      rewardPercentToUser: input.rewardPercentToUser,
+      // DEC_19 — nessuna quota del budget pubblicitario destinata agli utenti.
+      rewardPercentToUser: 0,
       dailyBudget: input.dailyBudget,
       maxImpressionsPerUserPerDay: input.maxImpressionsPerUserPerDay,
       minVisibilityDurationMs: input.minVisibilityDurationMs,
@@ -570,8 +569,10 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
       };
     }
 
-    // 10. Calcolo e accredito reward utente
-    const rewardPoints = computeRewardPoints(campaign);
+    // 10. DEC_19 — l'utente standard non percepisce ricompense pubblicitarie.
+    // Il ricavo dell'impressione è interamente della piattaforma.
+    const rewardPoints = 0;
+    const rewardMeta = { duplicate: false, capped: false };
     const caps = getDailyCaps(input.userId, date) ?? {
       userId: input.userId,
       date,
@@ -581,25 +582,14 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
       maxPoints: 500,
     };
 
-    const rewardResult = creditUserReward({
-      userId: input.userId,
-      campaignId: input.campaignId,
-      impressionId: '',
-      points: rewardPoints,
-      type: 'promo_points',
-      idempotencyKey: `${input.idempotencyKey}:reward`,
-      walletId: input.userId,
-      dailyCaps: caps,
-    });
-
-    // 11. Commissione piattaforma (resto del costo)
-    const commission = campaign.costPerImpression - rewardPoints;
+    // 11. Ricavo piattaforma: 100% del costo impressione (nessuna quota utente)
+    const commission = campaign.costPerImpression;
     if (commission > 0) {
       creditPlatformCommission({
         amount: commission,
         referenceId: input.campaignId,
         idempotencyKey: `${input.idempotencyKey}:commission`,
-        description: `Commissione piattaforma impressione campagna ${input.campaignId}`,
+        description: `Ricavo piattaforma impressione campagna ${input.campaignId}`,
       });
     }
 
@@ -632,7 +622,7 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
     // Aggiorna daily caps
     incrementDailyCaps(input.userId, date, {
       impressions: 1,
-      points: rewardResult.capped ? 0 : rewardPoints,
+      points: 0,
     });
 
     // Aggiorna stats campagna
@@ -648,8 +638,8 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
       reward: {
         points: rewardPoints,
         type: 'promo_points',
-        duplicate: rewardResult.duplicate,
-        capped: rewardResult.capped,
+        duplicate: rewardMeta.duplicate,
+        capped: rewardMeta.capped,
       },
       duplicate: false,
     };

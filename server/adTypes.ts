@@ -9,12 +9,24 @@ export type AdCreativeType = 'banner' | 'video';
 export type AdCreativeStatus = 'pending' | 'approved' | 'rejected';
 export type AdImpressionStatus = 'pending' | 'certified' | 'rejected' | 'duplicate' | 'rate_limited';
 export type AdLedgerType = 'debit' | 'credit';
+
+/**
+ * DEC_19 — registri economici separati. Nessuna contaminazione tra circuiti.
+ */
+export type AdLedgerRegister =
+  | 'PI_INTERNAL_LEDGER'
+  | 'EXTERNAL_CRYPTO_SETTLEMENT'
+  | 'AFFILIATE_COMMISSION_LEDGER'
+  | 'PLATFORM_AD_REVENUE';
+
 export type AdLedgerAccount =
   | 'campaign_budget'
   | 'user_promo_points'
   | 'user_monetary_balance'
   | 'user_pi_balance'
   | 'platform_commission'
+  | 'affiliate_payable'
+  | 'partner_payable'
   | 'refund';
 export type AdRewardType = 'promo_points' | 'monetary' | 'pi';
 
@@ -148,6 +160,8 @@ export interface AdLedgerEntry {
   id: string;
   type: AdLedgerType;
   account: AdLedgerAccount;
+  /** DEC_19 — registro di appartenenza (assente nelle voci legacy, derivato dal conto). */
+  register?: AdLedgerRegister;
   amount: number;
   referenceId: string;
   description: string;

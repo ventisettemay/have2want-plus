@@ -220,25 +220,12 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   const rewarded = useRewardedAd({ placement: 'listing_publish' });
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      rewarded.show().catch(() => {});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
-
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDescription.trim()) {
       toast.error("Compila titolo e descrizione per pubblicare");
-      return;
-    }
-
-    const rewardedOk = await rewarded.show();
-    if (!rewardedOk) {
-      toast.error('Guarda il video per pubblicare l\'annuncio');
       return;
     }
 

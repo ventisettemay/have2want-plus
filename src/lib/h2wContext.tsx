@@ -70,10 +70,9 @@ export const MERCHANT_SUBSCRIPTION_PI = {
   MONTHLY_SCONTO: 237.5,
 } as const;
 
-// REGOLA FONDAMENTALE: 0.25 π = 1 punto H2W  →  1 π = 4 punti H2W
 export const TEST_MODE = true;
-export const AD_REWARD_POINTS = 1;        // 1 punto H2W per vista ads
-export const AD_REWARD_PI = 0.25;         // 0.25 π per vista ads
+// DEC_19 — nessuna ricompensa (punti o Pi) per la visualizzazione di annunci.
+// I ricavi pubblicitari appartengono alla piattaforma e ai beneficiari contrattuali.
 
 /**
  * Verifica se è passato un nuovo giorno (mezzanotte locale)

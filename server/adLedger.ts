@@ -39,6 +39,7 @@ import {
 import type {
   AdCampaign,
   AdLedgerAccount,
+  AdLedgerRegister,
   AdLedgerType,
   AdReward,
   AdRewardType,
@@ -48,6 +49,28 @@ import type {
 
 function genId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/**
+ * DEC_19 — mappa il conto sul registro economico di appartenenza.
+ * Le voci legacy prive di `register` vengono ricondotte al registro corretto.
+ */
+export function resolveLedgerRegister(account: AdLedgerAccount): AdLedgerRegister {
+  switch (account) {
+    case 'affiliate_payable':
+      return 'AFFILIATE_COMMISSION_LEDGER';
+    case 'partner_payable':
+      return 'EXTERNAL_CRYPTO_SETTLEMENT';
+    case 'user_promo_points':
+    case 'user_monetary_balance':
+    case 'user_pi_balance':
+      return 'PI_INTERNAL_LEDGER';
+    case 'campaign_budget':
+    case 'platform_commission':
+    case 'refund':
+    default:
+      return 'PLATFORM_AD_REVENUE';
+  }
 }
 
 function nowMs(): number {
@@ -120,6 +143,7 @@ export function recordLedgerEntry({
     id: genId(),
     type,
     account,
+    register: resolveLedgerRegister(account),
     amount,
     referenceId,
     description,
@@ -228,7 +252,25 @@ export function creditUserReward({
   entry?: import('./adTypes').AdLedgerEntry;
   capped: boolean;
 } {
-  const existing = findRewardByIdempotencyKey(idempotencyKey);
+    // DEC_19 — nessuna ricompensa monetaria o in punti agli utenti standard.
+  // La funzione resta per compatibilità API ma non accredita nulla.
+  return {
+    reward: {
+      id: genId(),
+      userId,
+      campaignId,
+      impressionId,
+      points: 0,
+      type,
+      status: 'rejected',
+      createdAt: nowMs(),
+      idempotencyKey,
+    },
+    duplicate: false,
+    capped: false,
+  };
+
+const existing = findRewardByIdempotencyKey(idempotencyKey);
   if (existing) {
     return { reward: existing, duplicate: true, capped: false };
   }
@@ -397,10 +439,10 @@ export function reverseReward({
 /**
  * Calcola i punti reward da accreditare in base alla campagna.
  */
-export function computeRewardPoints(campaign: AdCampaign): number {
-  const cost = campaign.costPerImpression;
-  const pct = campaign.rewardPercentToUser / 100;
-  return Math.max(0, Math.floor(cost * pct));
+export function computeRewardPoints(_campaign: AdCampaign): number {
+  // DEC_19 — l'utente standard non percepisce ricompense pubblicitarie.
+  // Il ricavo dell'impressione è interamente della piattaforma.
+  return 0;
 }
 
 /**
