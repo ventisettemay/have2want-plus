@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Plus,
@@ -29,10 +29,10 @@ import {
 } from "../types";
 import { REAL_CATEGORIES_MATRIX } from "../categories";
 import { toast } from "sonner";
+import { useRewardedAd } from "@/components/ads/AdBannerSlot";
 import { DEFAULT_LISTING_EXPIRY_DAYS } from "@/lib/listingExpiryConfig";
 import { ListingExpiryManager } from "./ListingExpiryManager";
 import { publishProductApi } from "../lib/testnetEngine";
-import { useRewardedAd } from "@/components/ads/AdBannerSlot";
 import { publishListingToCloud } from "@/lib/firestoreService";
 import { spendPoints, awardPoints } from "../lib/communityRewardsService";
 import {
@@ -217,8 +217,8 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     }
   };
 
-  const rewarded = useRewardedAd({ placement: 'listing_publish' });
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const rewarded = useRewardedAd({ placement: 'listing_publish' });
 
   if (!isOpen) return null;
 

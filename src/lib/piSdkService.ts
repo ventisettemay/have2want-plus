@@ -110,23 +110,25 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
     initPiSdk(isSandbox);
 
     if (typeof window !== 'undefined' && window.Pi && typeof window.Pi.authenticate === 'function') {
+      const pendingApprovals: string[] = [];
       const authResult = await window.Pi.authenticate(
         ['username', 'payments'],
         (incompletePayment) => {
-          console.log('Pagamento incompleto da completare:', incompletePayment);
-          if (incompletePayment?.identifier && typeof fetch === 'function') {
-            fetch('/api/pi/approve', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ paymentId: incompletePayment.identifier }),
-            }).catch(() => {});
-          }
+          const identifier = String(incompletePayment?.identifier || '');
+          if (identifier) pendingApprovals.push(identifier);
         }
       );
 
+      // Il token Pi serve a Firebase e alle chiamate server autenticate: va persistito.
+      setPiAccessToken(authResult.accessToken);
+      for (const paymentId of pendingApprovals) {
+        void notifyServerApproval(paymentId);
+      }
+
       return {
         success: true,
-        user: authResult.user,
+        user: { ...authResult.user, accessToken: authResult.accessToken },
+        accessToken: authResult.accessToken,
         isSimulated: false,
         sandbox: isSandbox,
       };
@@ -189,6 +191,14 @@ async function notifyServerCompletion(paymentId: string, txid: string): Promise<
   } catch {
     return false;
   }
+}
+
+export function setPiAccessToken(token: string | null | undefined): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) localStorage.setItem('have2want_pi_access_token', token);
+    else localStorage.removeItem('have2want_pi_access_token');
+  } catch {}
 }
 
 export function getCurrentPiAccessToken(): string | null {
@@ -324,12 +334,22 @@ export async function executePiSdkPayment(options: {
               void notifyServerApproval(paymentId);
             },
             onReadyForServerCompletion: (paymentId: string, txid: string) => {
-              void notifyServerCompletion(paymentId, txid);
-              resolve({
-                success: true,
-                txId: txid,
-                isSimulated: false,
-                sandbox: isSandbox,
+              void notifyServerCompletion(paymentId, txid).then((confirmed) => {
+                if (confirmed) {
+                  resolve({
+                    success: true,
+                    txId: txid,
+                    isSimulated: false,
+                    sandbox: isSandbox,
+                  });
+                  return;
+                }
+                resolve({
+                  success: false,
+                  isSimulated: false,
+                  sandbox: isSandbox,
+                  error: 'Pagamento inviato su Pi ma non confermato dal server: verificare lo storico pagamenti.',
+                });
               });
             },
             onCancel: () => {

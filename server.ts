@@ -71,8 +71,6 @@ import {
 import {
   createOrder as adCreateOrder,
   listAllOrders as adListAllOrders,
-  listOrdersByAdvertiser as adListOrdersByAdvertiser,
-  listOrdersByCreator as adListOrdersByCreator,
   getOrder as adGetOrder,
   updateOrderStatus as adUpdateOrderStatus,
   assignCreator as adAssignCreator,
@@ -82,8 +80,6 @@ import {
   reviewOrder as adReviewOrder,
   deleteOrder as adDeleteOrder,
   linkOrderToCreative as adLinkOrderToCreative,
-  flushStore as adOrdersFlushStore,
-  resetForTests as adOrdersResetForTests,
   type CreateCreativeOrderInput,
   type SubmitDraftInput,
   type ReviewOrderInput,
@@ -99,7 +95,6 @@ import {
   authorizeRole,
   validateFileUpload,
   validateUrlNoSsrf,
-  type AdRole,
 } from './server/adSecurity';
 import {
   createPiOrder,
@@ -113,11 +108,9 @@ import {
 } from './server/piOrders';
 import {
   adProviderRegistry,
-  type AdProviderAdapter,
   type ModerationInput,
   type AnalyzeInput,
   type GenerateAssetInput,
-  type ProviderHealth,
 } from './server/adProviderRegistry';
 import {
   getProject as adGetProject,
@@ -126,7 +119,6 @@ import {
   updateProject as adUpdateProject,
   deleteProject as adDeleteProject,
   exportProject as adExportProject,
-  resetCreativeStoreForTests as adCreativeStoreResetForTests,
   getMedia as adGetMedia,
   listMediaByAdvertiser as adListMediaByAdvertiser,
   addMedia as adAddMedia,
@@ -719,7 +711,6 @@ async function startServer() {
       if (!integrity.ok) {
         return res.status(409).json({ approved: false, paymentId, error: integrity.error });
       }
-      attachPaymentToOrder(order.orderId, paymentId);
 
       const upstream = await httpRequest(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {
         method: 'POST',
@@ -751,6 +742,9 @@ async function startServer() {
       }
       console.info(`[AUDIT] /api/pi/approve SUCCESS`, { paymentId, data });
 
+      // L'associazione avviene solo dopo l'approvazione Pi: un tentativo fallito
+      // non blocca l'ordine su un paymentId mai approvato.
+      attachPaymentToOrder(order.orderId, paymentId);
       transitionOrder(order.orderId, 'approved');
 
       // Registra in pi_payments (server-only)
@@ -2026,10 +2020,16 @@ async function startServer() {
   app.post('/api/campaigns', adsAuthMiddleware, async (req, res) => {
     try {
       const body = req.body as CreateCampaignInput;
-      if (!body || !body.advertiserId || !body.title || !body.budgetTotal || !body.costPerImpression) {
-        return res.status(400).json({ success: false, error: 'Campi obbligatori mancanti: advertiserId, title, budgetTotal, costPerImpression' });
+      const auth = (req as any).adAuth as { userId?: string; role?: string } | undefined;
+      if (!auth?.userId) {
+        return res.status(401).json({ success: false, error: 'Identità non verificata' });
       }
-      const { campaign, duplicate, pricing } = await adCreateCampaign(body);
+      if (!body || !body.title || !body.budgetTotal || !body.costPerImpression) {
+        return res.status(400).json({ success: false, error: 'Campi obbligatori mancanti: title, budgetTotal, costPerImpression' });
+      }
+      // L'inserzionista è l'identità verificata; solo la piattaforma può agire per conto terzi.
+      const advertiserId = auth.role === 'platform' && body.advertiserId ? body.advertiserId : auth.userId;
+      const { campaign, duplicate, pricing } = await adCreateCampaign({ ...body, advertiserId });
       return res.status(duplicate ? 200 : 201).json({
         success: true,
         duplicate,
@@ -2179,6 +2179,11 @@ async function startServer() {
   app.post('/api/ads/creatives/:id/review', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
+      const auth = (req as any).adAuth;
+      const roleCheck = authorizeRole(auth, ['platform']);
+      if (!roleCheck.allowed) {
+        return res.status(403).json({ success: false, error: roleCheck.error });
+      }
       const { approved, rejectionReason } = req.body as { approved?: boolean; rejectionReason?: string };
       if (typeof approved !== 'boolean') {
         return res.status(400).json({ success: false, error: 'Parametro "approved" obbligatorio (boolean)' });
@@ -2197,6 +2202,10 @@ async function startServer() {
   app.post('/api/ads/campaigns/:id/refund', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
+      const roleCheck = authorizeRole((req as any).adAuth, ['platform']);
+      if (!roleCheck.allowed) {
+        return res.status(403).json({ success: false, error: roleCheck.error });
+      }
       const { amount, idempotencyKey } = req.body as { amount?: number; idempotencyKey?: string };
       if (!amount || !idempotencyKey) {
         return res.status(400).json({ success: false, error: 'Campi obbligatori: amount, idempotencyKey' });
@@ -2215,6 +2224,10 @@ async function startServer() {
   app.post('/api/ads/rewards/:id/reverse', adsAuthMiddleware, async (req, res) => {
     try {
       const { id } = req.params;
+      const roleCheck = authorizeRole((req as any).adAuth, ['platform']);
+      if (!roleCheck.allowed) {
+        return res.status(403).json({ success: false, error: roleCheck.error });
+      }
       const { idempotencyKey } = req.body as { idempotencyKey?: string };
       if (!idempotencyKey) {
         return res.status(400).json({ success: false, error: 'Campo obbligatorio: idempotencyKey' });
@@ -2234,6 +2247,13 @@ async function startServer() {
     try {
       const { campaignId } = req.params;
       const stats = adGetCampaignStats(campaignId);
+      if (!stats.campaign) {
+        return res.status(404).json({ success: false, error: 'Campagna non trovata' });
+      }
+      const auth = (req as any).adAuth as { userId?: string; role?: string } | undefined;
+      if (auth?.role !== 'platform' && stats.campaign.advertiserId !== auth?.userId) {
+        return res.status(403).json({ success: false, error: 'Campagna di un altro inserzionista' });
+      }
       return res.json({ success: true, stats });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || 'Errore statistiche campagna' });
@@ -2244,6 +2264,10 @@ async function startServer() {
   app.get('/api/ads/history/:userId', adsAuthMiddleware, async (req, res) => {
     try {
       const { userId } = req.params;
+      const auth = (req as any).adAuth as { userId?: string; role?: string } | undefined;
+      if (auth?.role !== 'platform' && String(userId).trim().toLowerCase() !== String(auth?.userId || '').toLowerCase()) {
+        return res.status(403).json({ success: false, error: 'Storico di un altro utente' });
+      }
       const history = adGetUserAdHistory(userId);
       return res.json({ success: true, history });
     } catch (err: any) {
@@ -2252,8 +2276,12 @@ async function startServer() {
   });
 
   // GET /api/ads/reconciliation — report riconciliazione contabile globale
-  app.get('/api/ads/reconciliation', adsAuthMiddleware, async (_req, res) => {
+  app.get('/api/ads/reconciliation', adsAuthMiddleware, async (req, res) => {
     try {
+      const roleCheck = authorizeRole((req as any).adAuth, ['platform']);
+      if (!roleCheck.allowed) {
+        return res.status(403).json({ success: false, error: roleCheck.error });
+      }
       const report = adGetGlobalReconciliation();
       return res.json({ success: true, report });
     } catch (err: any) {

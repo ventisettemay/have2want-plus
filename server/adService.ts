@@ -19,7 +19,6 @@ import {
   reconcileCampaign,
   reconcileAll,
   getUserHistory,
-  getCertifiedImpressionsToday,
   reverseReward,
   refundCampaign as refundCampaignFn,
 } from './adLedger';
@@ -43,7 +42,6 @@ import {
   listImpressionsByUser,
 } from './adStore';
 import { getWeeklyAdvertisingPrice } from '../src/lib/countryAdvertisingPricing';
-import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 import type {
   AdCampaign,
   AdCreative,
@@ -617,14 +615,6 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
     // Il ricavo dell'impressione è interamente della piattaforma.
     const rewardPoints = 0;
     const rewardMeta = { duplicate: false, capped: false };
-    const caps = getDailyCaps(input.userId, date) ?? {
-      userId: input.userId,
-      date,
-      impressionsCount: 0,
-      pointsEarned: 0,
-      maxImpressions: maxPerUser,
-      maxPoints: 500,
-    };
 
     // 11. Ricavo piattaforma: 100% del costo impressione (nessuna quota utente)
     const commission = campaign.costPerImpression;

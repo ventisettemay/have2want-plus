@@ -11,7 +11,7 @@ import {
   exchangePiTokenForFirebaseSession,
   getCurrentPiAccessToken,
 } from './piSdkService';
-import { signInWithFirebaseCustomToken } from './firebase';
+import { signInWithFirebaseCustomToken, signOutFirebase } from './firebase';
 
 const DEFAULT_USER_BASE = {
   id: 'user_pioneer_001',
@@ -90,7 +90,8 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     setUser(null);
-    clearPiSession().catch(() => {});
+    clearPiSession();
+    signOutFirebase().catch(() => {});
   };
 
   const updateUser = (updates) => {

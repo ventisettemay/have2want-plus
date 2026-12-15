@@ -126,25 +126,6 @@ function getTursoConfig(env: WorkerEnv): { url: string; token: string } | null {
   return { url, token };
 }
 
-async function tursoExecute(env: WorkerEnv, sql: string, args: any[] = []): Promise<any | null> {
-  const cfg = getTursoConfig(env);
-  if (!cfg) return null; // fallback automatico
-  try {
-    const res = await globalThis.fetch(cfg.url + '/v2/pipeline', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(cfg.token ? { Authorization: 'Bearer ' + cfg.token } : {}),
-      },
-      body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql, args } }, { type: 'close' }] }),
-    });
-    if (!res.ok) return null;
-    return await res.json().catch(() => null);
-  } catch {
-    return null; // fallback automatico
-  }
-}
-
 function getUpstashConfig(env: WorkerEnv): { url: string; token: string } | null {
   const url = typeof env?.UPSTASH_REDIS_REST_URL === 'string' ? env.UPSTASH_REDIS_REST_URL.trim().replace(/\/$/, '') : '';
   const token = typeof env?.UPSTASH_REDIS_REST_TOKEN === 'string' ? env.UPSTASH_REDIS_REST_TOKEN.trim() : '';
@@ -152,36 +133,11 @@ function getUpstashConfig(env: WorkerEnv): { url: string; token: string } | null
   return { url, token };
 }
 
-async function upstashCommand(env: WorkerEnv, ...command: any[]): Promise<any | null> {
-  const cfg = getUpstashConfig(env);
-  if (!cfg) return null; // fallback automatico
-  try {
-    const res = await globalThis.fetch(cfg.url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(cfg.token ? { Authorization: 'Bearer ' + cfg.token } : {}),
-      },
-      body: JSON.stringify(command),
-    });
-    if (!res.ok) return null;
-    return await res.json().catch(() => null);
-  } catch {
-    return null; // fallback automatico
-  }
-}
-
 function getCloudinaryConfig(env: WorkerEnv): { cloudName: string; uploadPreset: string } | null {
   const cloudName = typeof env?.CLOUDINARY_CLOUD_NAME === 'string' ? env.CLOUDINARY_CLOUD_NAME.trim() : '';
   const uploadPreset = typeof env?.CLOUDINARY_UPLOAD_PRESET === 'string' ? env.CLOUDINARY_UPLOAD_PRESET.trim() : '';
   if (!cloudName) return null;
   return { cloudName, uploadPreset };
-}
-
-function cloudinaryUploadUrl(env: WorkerEnv): string | null {
-  const cfg = getCloudinaryConfig(env);
-  if (!cfg) return null; // fallback automatico
-  return 'https://api.cloudinary.com/v1_1/' + cfg.cloudName + '/image/upload';
 }
 
 export interface WorkerExecutionContext {
@@ -898,7 +854,22 @@ export async function handleWorkerRequest(
     );
   }
 
-  // 5. POST /api/pi/approve
+  // 5. POST /api/pi/orders — il registro ordini vive solo sul runtime Node.
+  if (method === 'POST' && pathname === '/api/pi/orders') {
+    return jsonResponse(
+      {
+        success: false,
+        mode: 'integrity_unavailable',
+        code: 'PAYMENT_INTEGRITY_UNAVAILABLE',
+        error: 'Registro ordini Pi non disponibile su runtime edge: nessun ordine creato.',
+      },
+      503,
+      {},
+      piCors.headers
+    );
+  }
+
+  // 6. POST /api/pi/approve
   if (method === 'POST' && pathname === '/api/pi/approve') {
     const body = await parseJsonBody(request);
     if (!body) {
@@ -963,95 +934,9 @@ export async function handleWorkerRequest(
       {},
       piCors.headers
     );
-
-    try {
-      const upstream = await safeFetch(
-        `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Key ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          redirect: 'error',
-        }
-      );
-      const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        console.error(`[AUDIT] Worker /api/pi/approve upstream error`, { paymentId, status: upstream.status, data });
-        return jsonResponse(
-          {
-            approved: false,
-            paymentId,
-            mode: 'live_pi_api',
-            error: (data as any)?.message || `Pi API HTTP ${upstream.status}`,
-            details: data,
-          },
-          upstream.status,
-          {},
-          piCors.headers
-        );
-      }
-      if ((data as any)?.status?.cancelled || (data as any)?.status?.user_cancelled) {
-        console.warn(`[AUDIT] Worker /api/pi/approve payment cancelled on Pi`, { paymentId });
-        return jsonResponse(
-          {
-            approved: false,
-            paymentId,
-            mode: 'live_pi_api',
-            error: 'Pagamento annullato su Pi Network.',
-          },
-          409,
-          {},
-          piCors.headers
-        );
-      }
-      console.info(`[AUDIT] Worker /api/pi/approve SUCCESS`, { paymentId, data });
-
-      // Registra in pi_payments (server-only)
-      const paymentAmount = Number(data?.payment?.amount ?? data?.amount ?? 0);
-      const paymentUid = data?.payment?.uid ?? data?.uid ?? '';
-      const paymentWalletAddress = data?.payment?.to_address ?? data?.to_address ?? '';
-      const paymentMetadata = data?.payment?.metadata ?? data?.metadata ?? {};
-
-      await recordPiPayment({
-        paymentId,
-        amountPi: paymentAmount,
-        status: 'approved',
-        uid: paymentUid,
-        walletAddress: paymentWalletAddress,
-        metadata: paymentMetadata,
-      }, env);
-
-      return jsonResponse(
-        {
-          approved: true,
-          paymentId,
-          mode: 'live_pi_api',
-          payment: data,
-          timestamp: new Date().toISOString(),
-        },
-        200,
-        {},
-        piCors.headers
-      );
-    } catch (err: any) {
-      console.error(`[AUDIT] Worker /api/pi/approve exception`, { paymentId, error: err?.message });
-      return jsonResponse(
-        {
-          approved: false,
-          paymentId,
-          mode: 'live_pi_api',
-          error: err?.message || 'Errore connessione server Pi Network',
-        },
-        502,
-        {},
-        piCors.headers
-      );
-    }
   }
 
-  // 6. POST /api/pi/complete
+  // 7. POST /api/pi/complete
   if (method === 'POST' && pathname === '/api/pi/complete') {
     const body = await parseJsonBody(request);
     if (!body) {
@@ -1149,103 +1034,9 @@ export async function handleWorkerRequest(
       {},
       piCors.headers
     );
-
-    try {
-      const upstream = await safeFetch(
-        `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Key ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ txid }),
-          redirect: 'error',
-        }
-      );
-      const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        await releaseIdempotencyLock(payLockKey, env);
-        await releaseIdempotencyLock(txLockKey, env);
-        console.error(`[AUDIT] Worker /api/pi/complete upstream error`, { paymentId, txid, status: upstream.status, data });
-        return jsonResponse(
-          {
-            completed: false,
-            paymentId,
-            txid,
-            mode: 'live_pi_api',
-            error: (data as any)?.message || `Pi API HTTP ${upstream.status}`,
-            details: data,
-          },
-          upstream.status,
-          {},
-          piCors.headers
-        );
-      }
-      if ((data as any)?.status?.cancelled || (data as any)?.status?.user_cancelled) {
-        await releaseIdempotencyLock(payLockKey, env);
-        await releaseIdempotencyLock(txLockKey, env);
-        console.warn(`[AUDIT] Worker /api/pi/complete payment cancelled on Pi`, { paymentId, txid });
-        return jsonResponse(
-          {
-            completed: false,
-            paymentId,
-            txid,
-            mode: 'live_pi_api',
-            error: 'Pagamento annullato su Pi Network.',
-          },
-          409,
-          {},
-          piCors.headers
-        );
-      }
-      console.info(`[AUDIT] Worker /api/pi/complete SUCCESS`, { paymentId, txid, data });
-
-      // Registra in pi_payments (server-only) - status completed con txid
-      await recordPiPayment({
-        paymentId,
-        txid,
-        amountPi: Number(data?.payment?.amount ?? data?.amount ?? 0),
-        status: 'completed',
-        uid: data?.payment?.uid ?? data?.uid ?? '',
-        walletAddress: data?.payment?.to_address ?? data?.to_address ?? '',
-        metadata: { ...(data?.payment?.metadata ?? data?.metadata ?? {}), completedAt: new Date().toISOString() },
-      }, env);
-
-      return jsonResponse(
-        {
-          completed: true,
-          paymentId,
-          txid,
-          mode: 'live_pi_api',
-          idempotencyScope: payClaim.scope,
-          payment: data,
-          timestamp: new Date().toISOString(),
-        },
-        200,
-        {},
-        piCors.headers
-      );
-    } catch (err: any) {
-      await releaseIdempotencyLock(payLockKey, env);
-      await releaseIdempotencyLock(txLockKey, env);
-      console.error(`[AUDIT] Worker /api/pi/complete exception`, { paymentId, txid, error: err?.message });
-      return jsonResponse(
-        {
-          completed: false,
-          paymentId,
-          txid,
-          mode: 'live_pi_api',
-          error: err?.message || 'Errore completamento pagamento Pi Network',
-        },
-        502,
-        {},
-        piCors.headers
-      );
-    }
   }
 
-  // 7. POST /api/pi/withdraw
+  // 8. POST /api/pi/withdraw
   if (method === 'POST' && pathname === '/api/pi/withdraw') {
     const body = await parseJsonBody(request);
     if (!body) {
@@ -1511,7 +1302,7 @@ export async function handleWorkerRequest(
     );
   }
 
-  // 8. POST /api/wallet/points (Sincronizzazione punti autenticata su Cloud Firestore)
+  // 9. POST /api/wallet/points (Sincronizzazione punti autenticata su Cloud Firestore)
   if (method === 'POST' && pathname === '/api/wallet/points') {
     const body = await parseJsonBody(request);
     if (!body) {
@@ -1560,12 +1351,12 @@ export async function handleWorkerRequest(
     }
   }
 
-  // 9. GET / POST /api/testnet/query (parità edge senza FS locale)
+  // 10. GET / POST /api/testnet/query (parità edge senza FS locale)
   if ((method === 'GET' || method === 'POST') && pathname === '/api/testnet/query') {
     return jsonResponse({ success: true, data: [], runtime: 'cloudflare-worker' }, 200, NO_CACHE_HEADERS);
   }
 
-  // 10. POST /api/testnet/publish (parità edge con server.ts, senza FS locale)
+  // 11. POST /api/testnet/publish (parità edge con server.ts, senza FS locale)
   if (method === 'POST' && pathname === '/api/testnet/publish') {
     const contentType = request.headers.get('content-type') || '';
     try {
@@ -1622,7 +1413,7 @@ export async function handleWorkerRequest(
     }
   }
 
-  // 11. POST /api/osm/overpass (proxy con validazione query e cache)
+  // 12. POST /api/osm/overpass (proxy con validazione query e cache)
   if (method === 'POST' && pathname === '/api/osm/overpass') {
     const cache = getDefaultCache();
     const cacheKey = new Request('https://osm.internal/overpass', { method: 'POST' });
@@ -2167,11 +1958,6 @@ export async function handleWorkerRequest(
     } catch (err: any) {
       return jsonResponse({ success: false, error: err?.message || 'Errore upvote' }, 502, {}, piCors.headers);
     }
-  }
-
-  // 9. GET / POST /api/testnet/query (parità edge senza FS locale)
-  if ((method === 'GET' || method === 'POST') && pathname === '/api/testnet/query') {
-    return jsonResponse({ success: true, data: [], runtime: 'cloudflare-worker' }, 200, NO_CACHE_HEADERS);
   }
 
   // ==================== ADS / FEED / CAMPAIGNS (Worker edge parity) ====================

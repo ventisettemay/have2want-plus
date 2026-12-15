@@ -5,11 +5,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import type {
-  AdCreative,
-  AdCreativeStatus,
-} from './adTypes';
-import { getCreative, approveCreative } from './adStore';
+import type { AdCreative } from './adTypes';
+import { getCreative } from './adStore';
 import { validateFileUpload } from './adSecurity';
 
 const STORE_PATH = path.resolve(process.cwd(), '.runtime-ads-orders.json');
