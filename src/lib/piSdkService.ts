@@ -181,12 +181,20 @@ export async function authenticateWithPiPortal(sandboxOverride?: boolean): Promi
     }
 
     const pendingPayments: any[] = [];
-    const authResult = await window.Pi.authenticate(
-      ['username', 'payments', 'wallet_address'],
-      (incompletePayment) => {
-        if (incompletePayment?.identifier) pendingPayments.push(incompletePayment);
-      }
-    );
+    const onIncomplete = (incompletePayment: any) => {
+      if (incompletePayment?.identifier) pendingPayments.push(incompletePayment);
+    };
+    let authResult: any;
+    try {
+      authResult = await window.Pi.authenticate(
+        ['username', 'payments', 'wallet_address'],
+        onIncomplete
+      );
+    } catch (scopeError) {
+      // Lo scope wallet_address può non essere concesso: si prosegue senza, mai inventando il wallet.
+      console.warn('Pi.authenticate senza scope wallet_address:', scopeError);
+      authResult = await window.Pi.authenticate(['username', 'payments'], onIncomplete);
+    }
 
     if (!authResult?.user?.uid || !authResult?.accessToken) {
       return {
@@ -354,6 +362,33 @@ export async function exchangePiTokenForFirebaseSession(piToken: string): Promis
   }
 }
 
+// Verifica che frontend e backend stiano usando la stessa rete Pi.
+let backendNetworkChecked: { ok: boolean; error?: string } | null = null;
+
+export async function assertBackendNetworkMatches(): Promise<{ ok: boolean; error?: string }> {
+  if (backendNetworkChecked) return backendNetworkChecked;
+  if (typeof fetch !== 'function') return { ok: true };
+  try {
+    const res = await fetch('/api/pi/config', { headers: { Accept: 'application/json' } });
+    if (!res.ok) return { ok: true };
+    const data: any = await res.json().catch(() => null);
+    const backendNetwork = String(data?.network || '').toLowerCase();
+    if (!backendNetwork) return { ok: true };
+    const local = resolvePiNetworkConfig();
+    if (backendNetwork !== local.network) {
+      backendNetworkChecked = {
+        ok: false,
+        error: `Rete incoerente: frontend ${local.network}, backend ${backendNetwork}. Nessuna transazione eseguita.`,
+      };
+      return backendNetworkChecked;
+    }
+    backendNetworkChecked = { ok: true };
+    return backendNetworkChecked;
+  } catch {
+    return { ok: true };
+  }
+}
+
 // Esegue un pagamento tramite funzione Pi SDK con approvazione/completamento su backend Express
 export async function executePiSdkPayment(options: {
   amount: number;
@@ -370,6 +405,11 @@ export async function executePiSdkPayment(options: {
   const isSandbox = resolvePiSandboxMode(options.sandbox);
   try {
     initPiSdk(isSandbox);
+
+    const networkCheck = await assertBackendNetworkMatches();
+    if (!networkCheck.ok) {
+      return { success: false, isSimulated: false, sandbox: isSandbox, error: networkCheck.error };
+    }
 
     // SEC_12 — l'ordine è creato dal server: l'importo viene congelato qui
     const piToken = getCurrentPiAccessToken();

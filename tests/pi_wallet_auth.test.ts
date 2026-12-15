@@ -13,6 +13,8 @@ import {
   verifyPiOrderToken,
   handleWorkerRequest,
 } from '../worker';
+import { executeServerA2uPayout, encodeStellarStrKey } from '../server/piA2uService';
+import { executePiWithdrawal } from '../src/lib/communityRewardsService';
 
 const WALLET = PI_APP_WALLET_ADDRESS;
 
@@ -217,5 +219,136 @@ describe('Rotte worker: ordini e approvazione pagamenti', () => {
     expect(res.status).toBe(409);
     const body: any = await res.json();
     expect(body.code).toBe('AMOUNT_MISMATCH');
+  });
+});
+
+const TEST_SEED = encodeStellarStrKey('seed', new Uint8Array(32).fill(7));
+
+describe('A2U: destinazione e ledger', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('non firma se Pi non restituisce il wallet destinatario', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: any) => {
+        const url = String(input);
+        if (url.endsWith('/payments/incomplete_server_payments')) {
+          return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+        }
+        if (url.endsWith('/v2/payments')) {
+          return new Response(JSON.stringify({ identifier: 'a2u_1' }), { status: 200 });
+        }
+        throw new Error(`unexpected fetch ${url}`);
+      })
+    );
+    const signer = vi.fn();
+
+    const result = await executeServerA2uPayout({
+      apiKey: 'k',
+      uid: 'uid-1',
+      walletAddress: WALLET,
+      netPiSent: 0.99,
+      requestedPi: 1,
+      feeDeducted: 0.01,
+      sandbox: true,
+      env: { PI_WALLET_SEED: TEST_SEED },
+      horizonSigner: signer,
+    });
+
+    expect(result.status).toBe(409);
+    expect((result.body as any).stage).toBe('missing_pi_destination_address');
+    expect(signer).not.toHaveBeenCalled();
+  });
+
+  it('paga il wallet indicato da Pi, non quello digitato dal client', async () => {
+    const piWallet = WALLET;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: any) => {
+        const url = String(input);
+        if (url.endsWith('/payments/incomplete_server_payments')) {
+          return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+        }
+        if (url.endsWith('/v2/payments')) {
+          return new Response(
+            JSON.stringify({ identifier: 'a2u_2', to_address: piWallet }),
+            { status: 200 }
+          );
+        }
+        if (url.includes('/complete')) {
+          return new Response(JSON.stringify({ identifier: 'a2u_2' }), { status: 200 });
+        }
+        throw new Error(`unexpected fetch ${url}`);
+      })
+    );
+    const signer = vi.fn(async (params: any) => {
+      expect(params.destinationAddress).toBe(piWallet);
+      expect(params.networkPassphrase).toBe('Pi Testnet');
+      return { txid: 'tx_ok' };
+    });
+
+    const result = await executeServerA2uPayout({
+      apiKey: 'k',
+      uid: 'uid-1',
+      walletAddress: 'GINDIRIZZOINSERITODALLUTENTE',
+      netPiSent: 0.99,
+      requestedPi: 1,
+      feeDeducted: 0.01,
+      sandbox: true,
+      env: { PI_WALLET_SEED: TEST_SEED },
+      horizonSigner: signer,
+    });
+
+    expect(result.status).toBe(200);
+    expect((result.body as any).destinationMatchesRequest).toBe(false);
+    expect(signer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Prelievo: idempotenza e rete', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('invia Idempotency-Key e usa il wallet verificato', async () => {
+    setVerifiedPiWallet('uid-1', WALLET);
+    const fetchMock = vi.fn(async (_input: any, init: any) => {
+      const headers = init?.headers || {};
+      expect(headers['Idempotency-Key']).toMatch(/^wth_/);
+      const payload = JSON.parse(String(init?.body || '{}'));
+      expect(payload.walletAddress).toBe(WALLET);
+      expect(payload.walletVerified).toBe(true);
+      return new Response(JSON.stringify({ txHash: 'tx_1', netPiSent: 0.99, feeDeducted: 0.01 }), {
+        status: 200,
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await executePiWithdrawal(0.1, 'indirizzo-digitato-a-mano', '@pioneer', 'uid-1');
+    expect(res.success).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocca il pagamento se frontend e backend sono su reti diverse', async () => {
+    const { assertBackendNetworkMatches } = await import('../src/lib/piSdkService');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ network: 'testnet' }), { status: 200 })
+      )
+    );
+    // il modulo cachea l'esito: si forza una configurazione locale mainnet
+    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
+    const check = await assertBackendNetworkMatches();
+    expect(check.ok).toBe(false);
+    expect(check.error).toContain('incoerente');
   });
 });

@@ -45,7 +45,46 @@ const firebaseFetchMock = vi.hoisted(() => {
 
 const withdrawFetchMock = vi.hoisted(() => {
   return vi.fn(async (input: any, init: any) => {
-    const url = typeof input === 'string' ? input : input.url;
+    const url = typeof input === 'string' ? input : String(input?.url || input?.href || input);
+    if (url === 'https://oauth2.googleapis.com/token') {
+      return new Response(JSON.stringify({ access_token: 'goog_sa_access', expires_in: 3600 }), {
+        status: 200,
+      });
+    }
+    if (url.includes('/documents/wallets/uid_abc')) {
+      if ((init?.method || 'GET') === 'GET') {
+        return new Response(
+          JSON.stringify({
+            updateTime: '2026-12-01T10:00:00Z',
+            fields: {
+              walletId: { stringValue: 'uid_abc' },
+              pointsBalance: { integerValue: '5000' },
+              totalPointsEarned: { integerValue: '5000' },
+              merchantPiBalance: { integerValue: '0' },
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ fields: {} }), { status: 200 });
+    }
+    if (url.includes('firestore.googleapis.com')) {
+      if (url.includes('/documents/wallets/') && (init?.method || 'GET') === 'GET') {
+        return new Response(
+          JSON.stringify({
+            updateTime: '2026-12-01T10:00:00Z',
+            fields: {
+              walletId: { stringValue: 'uid_abc' },
+              pointsBalance: { integerValue: '5000' },
+              totalPointsEarned: { integerValue: '5000' },
+              merchantPiBalance: { integerValue: '0' },
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ fields: {} }), { status: 200 });
+    }
     if (url.endsWith('/v2/me')) {
       expect(init?.headers?.Authorization).toBe('Bearer valid_pioneer_token');
       return new Response(JSON.stringify({ uid: 'uid_abc', username: 'pioniere' }), {
@@ -375,9 +414,10 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
       env
     );
     const unseededJson: any = await unseededWithdraw.json();
-    expect(unseededWithdraw.status).toBe(501);
-    expect(unseededJson.txHash).toBeNull();
-    expect(unseededJson.stage).toBe('horizon_signing_unconfigured');
+    // Senza ledger Firestore il saldo non è verificabile: nessun payout e nessun hash inventato
+    expect(unseededWithdraw.status).toBe(503);
+    expect(unseededJson.code).toBe('BALANCE_LEDGER_UNAVAILABLE');
+    expect(unseededJson.txHash).toBeUndefined();
 
     const liveApprove = await handleWorkerRequestFresh(
       new Request('https://urbano3d.example/api/pi/approve', {
@@ -434,10 +474,30 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     };
 
     const validA2uSeed = encodeStellarStrKey('seed', crypto.getRandomValues(new Uint8Array(32)));
+    const rsaKeyPair = await crypto.subtle.generateKey(
+      {
+        name: 'RSASSA-PKCS1-v1_5',
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256',
+      },
+      true,
+      ['sign', 'verify']
+    );
+    const pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', rsaKeyPair.privateKey));
+    let pkcs8Bin = '';
+    for (let i = 0; i < pkcs8.length; i++) pkcs8Bin += String.fromCharCode(pkcs8[i]);
+    const serviceAccountJson = JSON.stringify({
+      project_id: 'demo-proj',
+      client_email: 'sa@demo-proj.iam.gserviceaccount.com',
+      private_key: `-----BEGIN PRIVATE KEY-----\n${btoa(pkcs8Bin)}\n-----END PRIVATE KEY-----`,
+    });
+
     const fullA2uEnv = {
       ...env,
       PI_WALLET_PUBLIC_KEY: await derivePublicKeyFromSeed(validA2uSeed),
       PI_WALLET_SEED: validA2uSeed,
+      FIREBASE_SERVICE_ACCOUNT_JSON: serviceAccountJson,
       DB: sharedD1,
     };
 
@@ -496,7 +556,8 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(crossIsolateReplay.status).toBe(409);
 
     // 7 = chiamate dei flussi di prelievo; approve/complete non raggiungono Pi (fail-closed SEC_12)
-    expect(withdrawFetchMock).toHaveBeenCalledTimes(7);
+    const piCalls = withdrawFetchMock.mock.calls.filter((call) => String(call[0]).includes('api.minepi.com'));
+    expect(piCalls.length).toBe(7);
   });
 
   it('POST /api/auth/firebase-token autentica token Pi e firma Custom Token RS256 valido', async () => {

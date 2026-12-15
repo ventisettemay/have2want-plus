@@ -1726,6 +1726,23 @@ export async function handleWorkerRequest(
           await releaseIdempotencyLock(lockKey, env);
         };
 
+        // Senza ledger Firestore il saldo non è verificabile: nessun accredito reale.
+        if (!hasFirebaseServiceAccount(env)) {
+          await releaseLock();
+          return jsonResponse(
+            {
+              success: false,
+              mode: 'live_pi_api',
+              code: 'BALANCE_LEDGER_UNAVAILABLE',
+              error:
+                'Verifica saldo lato server non disponibile (Firebase Service Account assente): prelievo non eseguito.',
+            },
+            503,
+            {},
+            piCors.headers
+          );
+        }
+
         let debitedPoints = 0;
         if (hasFirebaseServiceAccount(env)) {
           const reserve = await reserveAndDebitWithdrawalPoints(

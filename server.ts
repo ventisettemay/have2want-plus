@@ -609,14 +609,20 @@ async function startServer() {
     return res.status(result.status).json(result.body);
   });
 
+  // Rete Pi del backend: PI_NETWORK prevale su VITE_PI_SANDBOX (mai mescolare gli ambienti)
+  const resolveServerPiSandbox = (): boolean => {
+    const network = String(process.env.PI_NETWORK || '').toLowerCase();
+    if (network === 'testnet') return true;
+    if (network === 'mainnet') return false;
+    return process.env.VITE_PI_SANDBOX === 'true';
+  };
+
   // Pi Network SDK Backend Config
   app.get('/api/pi/config', (_req, res) => {
     const apiKey = getConfiguredPiApiKey();
     const env = getServerEnv();
     const a2uReadiness = getA2uSigningReadiness(env);
-    const sandbox = process.env.PI_NETWORK
-      ? String(process.env.PI_NETWORK).toLowerCase() === 'testnet'
-      : process.env.VITE_PI_SANDBOX === 'true';
+    const sandbox = resolveServerPiSandbox();
     res.json({
       sandbox,
       network: sandbox ? 'testnet' : 'mainnet',
@@ -1053,6 +1059,18 @@ async function startServer() {
           await releaseIdempotencyLock(lockKey, env, localFileHooks);
         };
 
+        // Senza ledger Firestore il saldo non è verificabile: nessun accredito reale.
+        if (!hasFirebaseServiceAccount(env)) {
+          await releaseLock();
+          return res.status(503).json({
+            success: false,
+            mode: 'live_pi_api',
+            code: 'BALANCE_LEDGER_UNAVAILABLE',
+            error:
+              'Verifica saldo lato server non disponibile (Firebase Service Account assente): prelievo non eseguito.',
+          });
+        }
+
         let debitedPoints = 0;
         if (hasFirebaseServiceAccount(env)) {
           const reserve = await reserveAndDebitWithdrawalPoints(
@@ -1084,7 +1102,7 @@ async function startServer() {
           requestedPi: amountNum,
           feeDeducted,
           pioneerUsername,
-          sandbox: process.env.VITE_PI_SANDBOX === 'true',
+          sandbox: resolveServerPiSandbox(),
           env,
         });
 

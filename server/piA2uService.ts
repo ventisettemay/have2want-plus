@@ -613,7 +613,25 @@ export async function executeServerA2uPayout(params: {
   }
 
   const paymentId = String(createData.identifier);
-  const destination = String(createData.to_address || params.walletAddress);
+  // La destinazione autorevole è quella restituita da Pi per l'utente:
+  // l'indirizzo inviato dal client non è mai prova di proprietà del wallet.
+  const piDestination = String(createData.to_address || '').trim();
+  if (!piDestination) {
+    return {
+      status: 409,
+      createdRemotePayment: true,
+      body: {
+        success: false,
+        mode: 'live_pi_api',
+        stage: 'missing_pi_destination_address',
+        paymentId,
+        error:
+          'Pi non ha restituito il wallet dell\'utente per questo pagamento A2U: firma annullata per non inviare fondi a un indirizzo non verificato.',
+      },
+    };
+  }
+  const destination = piDestination;
+  const destinationMatchesRequest = destination === String(params.walletAddress || '').trim();
 
   // 3. Firma Ed25519 XDR e trasmissione sulla blockchain Pi (Horizon) con memo = paymentId
   const horizonUrl = getPiHorizonUrl(params.sandbox);
@@ -685,6 +703,7 @@ export async function executeServerA2uPayout(params: {
       netPiSent: params.netPiSent,
       feeDeducted: params.feeDeducted,
       walletAddress: destination,
+      destinationMatchesRequest,
       timestamp: new Date().toISOString(),
     },
   };

@@ -462,11 +462,21 @@ export function resolveWithdrawalDestination(manualAddress?: string): {
   return { address: (manualAddress || '').trim(), verified: false, uid: null };
 }
 
+function createWithdrawalIdempotencyKey(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `wth_${crypto.randomUUID()}`;
+    }
+  } catch {}
+  return `wth_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export async function executePiWithdrawal(
   requestedPi: number,
   walletAddress: string,
   pioneerUsername?: string,
-  uid?: string
+  uid?: string,
+  idempotencyKey?: string
 ): Promise<{
   success: boolean;
   netPiSent?: number;
@@ -520,6 +530,7 @@ export async function executePiWithdrawal(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey || createWithdrawalIdempotencyKey(),
           ...(piToken ? { Authorization: `Bearer ${piToken}` } : {}),
         },
         body: JSON.stringify({
