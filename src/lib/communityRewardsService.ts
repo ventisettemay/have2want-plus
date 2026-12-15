@@ -13,7 +13,7 @@ import {
   saveWalletToCloud,
   subscribeToWalletCloud,
 } from './firestoreService';
-import { getVerifiedPiWallet, getCurrentPiAccessToken } from './piSdkService';
+import { getVerifiedPiWallet, getCurrentPiAccessToken, assertBackendNetworkMatches } from './piSdkService';
 import { isValidPiWalletAddress } from './piWalletAddress';
 
 export interface RewardTransaction {
@@ -525,6 +525,11 @@ export async function executePiWithdrawal(
 
   if (typeof fetch === 'function') {
     try {
+      const networkCheck = await assertBackendNetworkMatches();
+      if (!networkCheck.ok) {
+        return { success: false, error: networkCheck.error };
+      }
+
       const piToken = getCurrentPiAccessToken();
       const response = await fetch('/api/pi/withdraw', {
         method: 'POST',

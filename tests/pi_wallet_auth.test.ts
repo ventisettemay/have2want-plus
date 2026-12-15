@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { isValidPiWalletAddress, normalizePiWalletAddress } from '../src/lib/piWalletAddress';
 import { resolvePiNetworkConfig, assertNetworkCoherence } from '../src/lib/piNetworkConfig';
 import {
+  resetBackendNetworkCheckForTests,
   authenticateWithPiPortal,
   getVerifiedPiWallet,
   setVerifiedPiWallet,
@@ -311,6 +312,7 @@ describe('A2U: destinazione e ledger', () => {
 describe('Prelievo: idempotenza e rete', () => {
   beforeEach(() => {
     localStorage.clear();
+    resetBackendNetworkCheckForTests();
   });
 
   afterEach(() => {
@@ -320,7 +322,10 @@ describe('Prelievo: idempotenza e rete', () => {
 
   it('invia Idempotency-Key e usa il wallet verificato', async () => {
     setVerifiedPiWallet('uid-1', WALLET);
-    const fetchMock = vi.fn(async (_input: any, init: any) => {
+    const fetchMock = vi.fn(async (input: any, init: any) => {
+      if (String(input).includes('/api/pi/config')) {
+        return new Response(JSON.stringify({ network: 'mainnet' }), { status: 200 });
+      }
       const headers = init?.headers || {};
       expect(headers['Idempotency-Key']).toMatch(/^wth_/);
       const payload = JSON.parse(String(init?.body || '{}'));
@@ -334,11 +339,13 @@ describe('Prelievo: idempotenza e rete', () => {
 
     const res = await executePiWithdrawal(0.1, 'indirizzo-digitato-a-mano', '@pioneer', 'uid-1');
     expect(res.success).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const withdrawCalls = fetchMock.mock.calls.filter((call) => String(call[0]).includes('/api/pi/withdraw'));
+    expect(withdrawCalls.length).toBe(1);
   });
 
   it('blocca il pagamento se frontend e backend sono su reti diverse', async () => {
     const { assertBackendNetworkMatches } = await import('../src/lib/piSdkService');
+    resetBackendNetworkCheckForTests();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>

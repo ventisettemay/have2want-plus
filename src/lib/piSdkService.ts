@@ -365,6 +365,10 @@ export async function exchangePiTokenForFirebaseSession(piToken: string): Promis
 // Verifica che frontend e backend stiano usando la stessa rete Pi.
 let backendNetworkChecked: { ok: boolean; error?: string } | null = null;
 
+export function resetBackendNetworkCheckForTests(): void {
+  backendNetworkChecked = null;
+}
+
 export async function assertBackendNetworkMatches(): Promise<{ ok: boolean; error?: string }> {
   if (backendNetworkChecked) return backendNetworkChecked;
   if (typeof fetch !== 'function') return { ok: true };
