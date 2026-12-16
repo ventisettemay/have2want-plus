@@ -34,6 +34,12 @@ import {
 import { runAiAssist, type AiAssistEnv } from './server/aiAssist';
 import { reconcileA2uWithdrawal } from './server/a2uReconciliation';
 import { loadAdsSnapshot, saveAdsRow, deleteAdsRow } from './server/adsStore';
+import { putMedia, getMedia, MAX_MEDIA_BYTES } from './server/mediaStore';
+import {
+  createHandshake,
+  confirmHandshake,
+  resolveUserIdFromHeaders,
+} from './server/handshakeService';
 
 export interface WorkerEnv
   extends FirebaseTokenEnv,
@@ -46,6 +52,8 @@ export interface WorkerEnv
   ALLOWED_ORIGINS?: string;
   WINDY_WEBCAMS_API_KEY?: string;
   AD_SESSION_SECRET?: string;
+  UPSTASH_REDIS_REST_URL?: string;
+  UPSTASH_REDIS_REST_TOKEN?: string;
   DB?: D1DatabaseLike;
 }
 
@@ -1269,6 +1277,178 @@ export async function handleWorkerRequest(
       env,
     });
     return jsonResponse(result.body, result.status, NO_CACHE_HEADERS);
+  }
+
+  // ==================== Punto d'Incontro: proposta e conferma ====================
+  const isHandshakePropose =
+    pathname === '/api/punto-incontro/propose' || pathname === '/api/handshakes/propose';
+  const isHandshakeConfirm =
+    pathname === '/api/punto-incontro/confirm' || pathname === '/api/handshakes/confirm';
+
+  if (method === 'POST' && isHandshakePropose) {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    const authUserId = resolveUserIdFromHeaders(request.headers);
+    if (!authUserId) {
+      return jsonResponse(
+        { success: false, error: 'Autenticazione richiesta per proporre un punto d\'incontro.' },
+        401,
+        NO_CACHE_HEADERS
+      );
+    }
+    const result = await createHandshake(
+      {
+        UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+      },
+      {
+        listingId: body.listingId,
+        fromUserId: authUserId,
+        toUserId: body.toUserId,
+        message: body.message,
+      }
+    );
+    if (result.error) {
+      return jsonResponse({ success: false, error: result.error }, result.status, NO_CACHE_HEADERS);
+    }
+    return jsonResponse(
+      { success: true, duplicate: Boolean(result.duplicate), handshake: result.record },
+      result.status,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (method === 'POST' && isHandshakeConfirm) {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    // La conferma usa solo l'identità autenticata: un userId nel body non è una prova.
+    const authUserId = resolveUserIdFromHeaders(request.headers);
+    if (!authUserId) {
+      return jsonResponse(
+        { success: false, error: 'Autenticazione richiesta per confermare un punto d\'incontro.' },
+        401,
+        NO_CACHE_HEADERS
+      );
+    }
+    const result = await confirmHandshake(
+      {
+        UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+      },
+      { handshakeId: body.handshakeId || body.id, userId: authUserId }
+    );
+    if (result.error) {
+      return jsonResponse({ success: false, error: result.error }, result.status, NO_CACHE_HEADERS);
+    }
+    return jsonResponse({ success: true, handshake: result.record }, result.status, NO_CACHE_HEADERS);
+  }
+
+  // ==================== Media: upload e lettura reali su D1 ====================
+  if (method === 'POST' && pathname === '/api/uploads') {
+    if (!env.DB) {
+      return jsonResponse(
+        {
+          success: false,
+          configured: false,
+          error: 'Binding DB (D1) non configurato: upload media non disponibile.',
+        },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const body = await parseJsonBody(request);
+    const base64 = typeof body?.data === 'string' ? body.data : '';
+    const contentType = typeof body?.contentType === 'string' ? body.contentType.trim() : '';
+    if (!base64 || !contentType) {
+      return jsonResponse(
+        { success: false, error: 'Campi obbligatori: data (base64), contentType' },
+        400,
+        NO_CACHE_HEADERS
+      );
+    }
+    let bytes: Uint8Array;
+    try {
+      const binary = atob(base64.includes(',') ? base64.split(',').pop() || '' : base64);
+      bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    } catch {
+      return jsonResponse({ success: false, error: 'Payload base64 non valido.' }, 400, NO_CACHE_HEADERS);
+    }
+    if (bytes.byteLength > MAX_MEDIA_BYTES) {
+      return jsonResponse(
+        { success: false, error: `File troppo grande (massimo ${MAX_MEDIA_BYTES} byte).` },
+        413,
+        NO_CACHE_HEADERS
+      );
+    }
+    const id = `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const ownerId = resolveUserIdFromHeaders(request.headers) || undefined;
+    const stored = await putMedia(env, { id, contentType, bytes, ownerId });
+    if (!stored.ok) {
+      return jsonResponse(
+        { success: false, error: `Salvataggio media non riuscito (${stored.error}).` },
+        502,
+        NO_CACHE_HEADERS
+      );
+    }
+    return jsonResponse(
+      {
+        success: true,
+        media: { id, contentType, size: bytes.byteLength, publicUrl: `/api/media/${id}` },
+      },
+      201,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (method === 'GET' && pathname.startsWith('/api/media/')) {
+    const id = pathname.slice('/api/media/'.length);
+    if (!id) {
+      return jsonResponse({ success: false, error: 'id media mancante' }, 400, NO_CACHE_HEADERS);
+    }
+    const media = await getMedia(env, id);
+    if (!media) {
+      return jsonResponse({ success: false, error: 'Media non trovato' }, 404, NO_CACHE_HEADERS);
+    }
+    return new Response(media.bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': media.contentType,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      },
+    });
+  }
+
+  // Il vecchio presign restituiva un URL che non esisteva: ora dichiara il vero endpoint.
+  if (method === 'POST' && pathname === '/api/uploads/presign') {
+    if (!env.DB) {
+      return jsonResponse(
+        {
+          success: false,
+          configured: false,
+          error: 'Binding DB (D1) non configurato: nessun upload disponibile.',
+        },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const body = await parseJsonBody(request);
+    return jsonResponse(
+      {
+        success: true,
+        uploadUrl: '/api/uploads',
+        method: 'POST',
+        encoding: 'base64-json',
+        maxSizeBytes: MAX_MEDIA_BYTES,
+        contentTypeHint: typeof body?.contentType === 'string' ? body.contentType : null,
+      },
+      200,
+      NO_CACHE_HEADERS
+    );
   }
 
   // 1. GET /api/health
