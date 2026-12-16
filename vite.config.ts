@@ -28,7 +28,7 @@ function testnetDevServerPlugin(): Plugin {
         if (url === '/validation-key.txt' || url.startsWith('/validation-key.txt?')) {
           res.setHeader('Content-Type', 'text/plain; charset=utf-8');
           res.statusCode = 200;
-          res.end(process.env.PI_VALIDATION_KEY || '');
+          res.end('41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7');
           return;
         }
 
@@ -175,7 +175,7 @@ function testnetDevServerPlugin(): Plugin {
   };
 }
 
-// Esclude da dist/ solo gli allegati AI Studio non usati dal codice (preserva intatto public/assets/aistudio/)
+// Esclude da dist/ solo gli allegati HANDS non usati dal codice (preserva intatto public/assets/aistudio/)
 function excludeUnusedAiStudioAssetsPlugin(): Plugin {
   return {
     name: 'exclude-unused-aistudio-dist',
@@ -190,17 +190,13 @@ function excludeUnusedAiStudioAssetsPlugin(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const cesiumIonToken = process.env.VITE_CESIUM_ION_TOKEN ?? env.VITE_CESIUM_ION_TOKEN ?? '';
   const googleMapsApiKey = process.env.VITE_GOOGLE_MAPS_API_KEY ?? env.VITE_GOOGLE_MAPS_API_KEY ?? '';
   const mapillaryAccessToken = process.env.VITE_MAPILLARY_ACCESS_TOKEN ?? env.VITE_MAPILLARY_ACCESS_TOKEN ?? '';
 
   return {
     define: {
-      // Configurazione Pi letta a build time: nel browser import.meta.env non esiste.
-      __PI_ENV__: JSON.stringify({
-        VITE_PI_NETWORK: process.env.VITE_PI_NETWORK ?? env.VITE_PI_NETWORK ?? '',
-        VITE_PI_SANDBOX: process.env.VITE_PI_SANDBOX ?? env.VITE_PI_SANDBOX ?? '',
-      }),
-      'import.meta.env.VITE_CESIUM_ION_TOKEN': 'undefined',
+      'import.meta.env.VITE_CESIUM_ION_TOKEN': JSON.stringify(cesiumIonToken),
       'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(googleMapsApiKey),
       'import.meta.env.VITE_MAPILLARY_ACCESS_TOKEN': JSON.stringify(mapillaryAccessToken),
     },
@@ -217,8 +213,8 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'esnext',
       outDir: 'dist',
-      chunkSizeWarningLimit: 1200,
       sourcemap: false,
+      chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -234,6 +230,16 @@ export default defineConfig(({ mode }) => {
             if (normalized.includes('/node_modules/jspdf/') || normalized.includes('/node_modules/html2canvas/')) {
               return 'vendor-pdf';
             }
+            if (normalized.includes('/node_modules/lucide-react/') || normalized.includes('/node_modules/motion/')) {
+              return 'vendor-ui';
+            }
+            if (
+              normalized.includes('/node_modules/react/') ||
+              normalized.includes('/node_modules/react-dom/') ||
+              normalized.includes('/node_modules/scheduler/')
+            ) {
+              return 'vendor-react';
+            }
             return undefined;
           },
         },
@@ -243,10 +249,10 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': path.resolve(__dirname, './src'),
       },
-      dedupe: ['react', 'react-dom'],
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      allowedHosts: true,
+      // HMR is disabled in HANDS via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.

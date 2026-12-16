@@ -1,12 +1,3 @@
-async function safeFetch(input: any, init?: any) {
-  try {
-    return await (globalThis as any).fetch(input, init);
-  } catch (err) {
-    console.error("fetch error:", err);
-    throw err;
-  }
-}
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Sincronizzazione atomica e sicura del saldo Punti / Wallet su Firestore via Google Service Account REST API
 // Usata sia dal server Express (server.ts) che dal Cloudflare Worker (worker.ts)
 // Garantisce che nessun client possa falsificare i propri punti e nessuna doppia transazione venga accreditata/addebitata.
@@ -182,7 +173,7 @@ export async function getGoogleAccessToken(sa: FirestoreServiceAccount): Promise
   );
   const jwt = `${signingInput}.${base64UrlEncode(new Uint8Array(sigBuffer))}`;
 
-  const tokenRes = await safeFetch('https://oauth2.googleapis.com/token', {
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(jwt)}`,
@@ -315,7 +306,7 @@ async function resolveAuthoritativePointsDelta(
         return { ok: false, reason: 'Accredito merchantPiDelta rifiutato: manca piPaymentId verificato.' };
       }
       const idempDocId = await sha256Hex(`complete_pay:${piPaymentId}`);
-      const checkRes = await safeFetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
+      const checkRes = await fetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -391,7 +382,7 @@ export async function syncWalletPointsAtomically(
   const docUrl = `${baseUrl}/wallets/${encodeURIComponent(walletId)}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const getRes = await safeFetch(docUrl, {
+    const getRes = await fetch(docUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -479,7 +470,7 @@ export async function syncWalletPointsAtomically(
       ? `currentDocument.updateTime=${encodeURIComponent(updateTime)}`
       : `currentDocument.exists=false`;
 
-    const patchRes = await safeFetch(`${docUrl}?${conditionParam}`, {
+    const patchRes = await fetch(`${docUrl}?${conditionParam}`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -545,8 +536,8 @@ export async function reserveAndDebitWithdrawalPoints(
     return { ok: false, status: 400, reason: 'walletId non valido.' };
   }
   const requestedPi = Number(params.requestedPi);
-  if (!Number.isFinite(requestedPi) || requestedPi <= 0.01) {
-    return { ok: false, status: 400, reason: 'Importo non valido: deve superare la fee di rete (0.01 π).' };
+  if (!Number.isFinite(requestedPi) || requestedPi < MIN_WITHDRAWAL_PI) {
+    return { ok: false, status: 400, reason: `Soglia minima prelievo: ${MIN_WITHDRAWAL_PI} π.` };
   }
 
   const requiredPoints = Math.round(requestedPi * POINTS_PER_PI);
@@ -555,7 +546,7 @@ export async function reserveAndDebitWithdrawalPoints(
   const docUrl = `${baseUrl}/wallets/${encodeURIComponent(walletId)}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const getRes = await safeFetch(docUrl, {
+    const getRes = await fetch(docUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -619,7 +610,7 @@ export async function reserveAndDebitWithdrawalPoints(
       updatedAt: toFirestoreValue(Date.now()),
     };
 
-    const patchRes = await safeFetch(
+    const patchRes = await fetch(
       `${docUrl}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`,
       {
         method: 'PATCH',
@@ -666,7 +657,7 @@ export async function refundWithdrawalPoints(
   const docUrl = `${baseUrl}/wallets/${encodeURIComponent(walletId)}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const getRes = await safeFetch(docUrl, {
+    const getRes = await fetch(docUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -708,7 +699,7 @@ export async function refundWithdrawalPoints(
       updatedAt: toFirestoreValue(Date.now()),
     };
 
-    const patchRes = await safeFetch(
+    const patchRes = await fetch(
       `${docUrl}?currentDocument.updateTime=${encodeURIComponent(updateTime)}`,
       {
         method: 'PATCH',
@@ -748,7 +739,7 @@ export async function executeServerWalletPointsSync(params: {
   let verifiedUsername = typeof payload.pioneerUsername === 'string' ? payload.pioneerUsername : '@pioniere';
 
   if (piAccessToken) {
-    const meRes = await safeFetch('https://api.minepi.com/v2/me', {
+    const meRes = await fetch('https://api.minepi.com/v2/me', {
       method: 'GET',
       headers: { Authorization: `Bearer ${piAccessToken}` },
       redirect: 'error',
@@ -788,7 +779,7 @@ export async function executeServerWalletPointsSync(params: {
         },
       };
     }
-    const lookupRes = await safeFetch(
+    const lookupRes = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(webApiKey)}`,
       {
         method: 'POST',
@@ -887,7 +878,7 @@ export async function executeServerWalletPointsSync(params: {
 
 /**
  * Registra un pagamento Pi Network nella collezione server-only pi_payments.
- * Chiamato da /api/pi/approve e /api/pi/complete dopo operazioni riuscite.
+ * Chiamato da /api/pi/approve, /api/pi/complete e /api/pi/withdraw dopo operazioni riuscite.
  */
 export async function recordPiPayment(
   paymentData: {
@@ -910,20 +901,17 @@ export async function recordPiPayment(
   const baseUrl = getDocBaseUrl(sa.project_id, env);
   const docUrl = `${baseUrl}/pi_payments/${encodeURIComponent(paymentData.paymentId)}`;
 
-  // Controlla se esiste già (idempotenza)
-  const existingRes = await safeFetch(docUrl, {
+  const existingRes = await fetch(docUrl, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
   if (existingRes.ok) {
-    const existing = await existingRes.json().catch(() => null);
+    const existing: any = await existingRes.json().catch(() => null);
     const existingStatus = existing?.fields?.status?.stringValue;
-    // Se già completato, non sovrascrivere
     if (existingStatus === 'completed' && paymentData.status !== 'completed') {
       return { success: true };
     }
-    // Se stesso status, ok (idempotente)
     if (existingStatus === paymentData.status) {
       return { success: true };
     }
@@ -948,11 +936,13 @@ export async function recordPiPayment(
     fieldsPayload.metadata = toFirestoreValue(paymentData.metadata);
   }
 
-  // Usa PATCH con merge per aggiornamenti parziali, o create se non esiste
   const method = existingRes.ok ? 'PATCH' : 'POST';
-  const url = method === 'PATCH' ? docUrl : `${baseUrl}/pi_payments?documentId=${encodeURIComponent(paymentData.paymentId)}`;
+  const url =
+    method === 'PATCH'
+      ? docUrl
+      : `${baseUrl}/pi_payments?documentId=${encodeURIComponent(paymentData.paymentId)}`;
 
-  const res = await safeFetch(url, {
+  const res = await fetch(url, {
     method,
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -970,23 +960,17 @@ export async function recordPiPayment(
   return { success: true };
 }
 
-// Funzioni economiche per Quota X, tariffari, Ecoquota, conversioni USDT
-
 export const ECONOMIC_CONSTANTS = {
   POINTS_PER_PI: 1000,
-  PI_PER_USDT: 1.0, // 1 π = 1 USDT (peg teorico, aggiornabile via oracle)
-  QUOTA_X_PERCENT: 0.25, // 25% = 0.25 π (250 punti) - Valore ufficiale Quota X
-  ECOQUOTA_PERCENT: 0.02, // 2% Ecoquota su transazioni
-  MERCHANT_FEE_PERCENT: 0.025, // 2.5% fee esercenti
+  PI_PER_USDT: 1.0,
+  QUOTA_X_PERCENT: 0.25,
+  ECOQUOTA_PERCENT: 0.02,
+  MERCHANT_FEE_PERCENT: 0.025,
   MIN_WITHDRAWAL_PI: 0.5,
   MAX_WITHDRAWAL_PI: 100,
   WELCOME_BONUS_POINTS: 120,
 } as const;
 
-/**
- * Calcola la ripartizione economica di una transazione commerciale.
- * Restituisce gli importi per: Quota X, Ecoquota, Fee Esercente, Netto Merchant.
- */
 export function calculateCommercialSplit(amountPi: number): {
   quotaX: number;
   ecoquota: number;
@@ -1003,24 +987,14 @@ export function calculateCommercialSplit(amountPi: number): {
   return { quotaX, ecoquota, merchantFee, netMerchant, totalFees };
 }
 
-/**
- * Converte π in USDT (usando peg 1:1 o oracle se disponibile).
- */
 export function convertPiToUsdt(amountPi: number): number {
   return Number((amountPi * ECONOMIC_CONSTANTS.PI_PER_USDT).toFixed(4));
 }
 
-/**
- * Converte USDT in π.
- */
 export function convertUsdtToPi(amountUsdt: number): number {
   return Number((amountUsdt / ECONOMIC_CONSTANTS.PI_PER_USDT).toFixed(4));
 }
 
-/**
- * Accredita crediti esercenti (merchantPiBalance) con verifica idempotenza.
- * Usata per pagamenti ricevuti da commercianti.
- */
 export async function creditMerchantPi(
   walletId: string,
   amountPi: number,
@@ -1028,7 +1002,6 @@ export async function creditMerchantPi(
   description: string,
   env: Record<string, any>
 ): Promise<{ success: boolean; merchantPiBalance?: number; error?: string }> {
-  // Verifica che il paymentId sia completato in pi_idempotency
   const sa = parseServiceAccount(env);
   if (!sa) {
     return { success: false, error: 'Service Account non configurato.' };
@@ -1037,7 +1010,7 @@ export async function creditMerchantPi(
   const accessToken = await getGoogleAccessToken(sa);
   const baseUrl = getDocBaseUrl(sa.project_id, env);
   const idempDocId = await sha256Hex(`complete_pay:${piPaymentId}`);
-  const checkRes = await safeFetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
+  const checkRes = await fetch(`${baseUrl}/pi_idempotency/${encodeURIComponent(idempDocId)}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -1052,10 +1025,9 @@ export async function creditMerchantPi(
     return { success: false, error: 'Importo eccede pagamento verificato.' };
   }
 
-  // Usa syncWalletPointsAtomically con MERCHANT_REWARD_DEPOSIT
   const result = await syncWalletPointsAtomically({
     walletId,
-    pioneerUsername: '', // verrà letto da wallet esistente
+    pioneerUsername: '',
     pointsDelta: 0,
     merchantPiDelta: amountPi,
     actionType: 'MERCHANT_REWARD_DEPOSIT',
@@ -1071,9 +1043,6 @@ export async function creditMerchantPi(
   return { success: true, merchantPiBalance: result.merchantPiBalance };
 }
 
-/**
- * Addebita crediti esercenti per fee, prelievi, ecc.
- */
 export async function debitMerchantPi(
   walletId: string,
   amountPi: number,
@@ -1098,10 +1067,6 @@ export async function debitMerchantPi(
   return { success: true, merchantPiBalance: result.merchantPiBalance };
 }
 
-/**
- * Gestione donazioni / Pasto Sospeso / Pro-Tools.
- * Queste operazioni usano punti comunitari, non Pi.
- */
 export async function processCommunityDonation(
   fromWalletId: string,
   toWalletId: string,
@@ -1112,7 +1077,6 @@ export async function processCommunityDonation(
 ): Promise<{ success: boolean; error?: string }> {
   if (pointsAmount <= 0) return { success: false, error: 'Importo punti non valido.' };
 
-  // Addebita donatore
   const debitResult = await syncWalletPointsAtomically({
     walletId: fromWalletId,
     pioneerUsername: '',
@@ -1127,7 +1091,6 @@ export async function processCommunityDonation(
     return { success: false, error: `Addebito donatore fallito: ${debitResult.reason}` };
   }
 
-  // Accredita beneficiario (se toWalletId diverso)
   if (toWalletId !== fromWalletId) {
     const creditResult = await syncWalletPointsAtomically({
       walletId: toWalletId,
@@ -1140,7 +1103,6 @@ export async function processCommunityDonation(
     }, env);
 
     if (!creditResult.synced) {
-      // Rollback donatore se accredito fallisce (in produzione usare transazione)
       await syncWalletPointsAtomically({
         walletId: fromWalletId,
         pioneerUsername: '',
@@ -1157,9 +1119,6 @@ export async function processCommunityDonation(
   return { success: true };
 }
 
-/**
- * Assegnazione distintivi (badge) - solo punti, nessun valore monetario.
- */
 export async function awardBadge(
   walletId: string,
   badgeId: string,

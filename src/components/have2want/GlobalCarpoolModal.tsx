@@ -275,8 +275,8 @@ export default function GlobalCarpoolModal({
                 </div>
 
                 {/* Dettagli data / orario / autista */}
-                <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/80">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5 text-sky-400" /> {trip.departureDate}
                     </span>
@@ -291,7 +291,7 @@ export default function GlobalCarpoolModal({
                       if (onContactDriver) onContactDriver(trip);
                       toast.success(`Avvio chat con ${trip.driverName} per la tratta ${trip.originCity} - ${trip.destinationCity}`);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition-colors border border-slate-700"
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5 text-teal-400" />
                     <span>Contatta in Chat</span>
@@ -299,8 +299,8 @@ export default function GlobalCarpoolModal({
                 </div>
 
                 {trip.notes && (
-                  <p className="text-[11px] text-slate-400 italic bg-slate-900/50 p-2 rounded-xl">
-                    "{trip.notes}"
+                  <p className="text-[11px] text-slate-400 italic">
+                    “{trip.notes}”
                   </p>
                 )}
               </div>

@@ -37,14 +37,8 @@ if (typeof (global.window as any).addEventListener === 'undefined') {
 
 (global as any).localStorage = mockLocalStorage;
 (global.window as any).localStorage = mockLocalStorage;
-
-// Mock btoa/atob for vaultStorage XOR encoding
-if (typeof global.btoa === 'undefined') {
-  global.btoa = (str: string) => Buffer.from(str, 'binary').toString('base64');
-}
-if (typeof global.atob === 'undefined') {
-  global.atob = (str: string) => Buffer.from(str, 'base64').toString('binary');
-}
+(global as any).sessionStorage = mockLocalStorage;
+(global.window as any).sessionStorage = mockLocalStorage;
 
 if (typeof global.navigator === 'undefined') {
   (global as any).navigator = {
@@ -91,14 +85,9 @@ if (typeof global.document === 'undefined') {
     setAttribute: () => {},
     getAttribute: () => null,
     style: {},
-    getElementsByTagName: () => [],
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    getElementsByClassName: () => [],
   };
 
   (global as any).document = {
-    location: { href: 'http://localhost:3000', origin: 'http://localhost:3000' },
     head: mockElement,
     body: mockElement,
     documentElement: mockElement,
@@ -118,6 +107,5 @@ if (typeof global.document === 'undefined') {
     querySelectorAll: () => [mockElement],
     getElementById: () => mockElement,
     createTextNode: (text: string) => ({ textContent: text }),
-    createComment: (text: string) => ({ textContent: text, nodeType: 8 }),
   };
 }

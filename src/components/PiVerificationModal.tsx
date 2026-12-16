@@ -73,11 +73,11 @@ export const PiVerificationModal: React.FC<PiVerificationModalProps> = ({ isOpen
           accessToken: res.accessToken,
           verified_pioneer: !res.isSimulated,
         });
-        toast.success(`Autenticazione Pi verificata: ${res.user.username}`, {
-          description: res.walletVerified
-            ? `Wallet Pi certificato: ${String(res.walletAddress).slice(0, 10)}...`
-            : 'Scope wallet_address non concesso: il wallet resta da confermare manualmente.',
-        });
+        toast.success(
+          res.isSimulated
+            ? `Sessione Web Preview avviata: ${res.user.username}`
+            : `Autenticazione Pi SDK verificata: ${res.user.username}`
+        );
       } else {
         toast.error(res.error || 'Autenticazione fallita');
       }

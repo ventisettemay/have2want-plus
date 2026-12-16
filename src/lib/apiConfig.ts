@@ -1,162 +1,247 @@
 /**
- * Risolve l'URL base dell'API per le chiamate cross-blocco (Blocco 1 Express e Blocco 2 Worker).
- * In sviluppo punta allo stesso origin; in produzione può essere sovrascritto via env.
+ * Helper centrale per la risoluzione degli endpoint backend API (/api/*),
+ * connettori multi-nodo (Turso, Upstash Redis, Cloudinary + fallback Firebase)
+ * e cache browser locale TTL (localStorage + IndexedDB).
  */
-export const API_BASE_URL = (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_URL)
-  ? (import.meta as any).env.VITE_API_URL
-  : '';
 
-export function resolveApiUrl(path: string, baseUrl?: string): string {
-  const base = baseUrl || API_BASE_URL;
-  if (!base) return path;
-  return `${base.replace(/\/$/, '')}${path.startsWith('/') ? '' : '/'}${path}`;
+export const MULTI_NODE_ENV_CONTRACT = {
+  turso: ['TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN'] as const,
+  upstashRedis: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'] as const,
+  cloudinary: ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_UPLOAD_PRESET'] as const,
+};
+
+export const MULTI_NODE_ENDPOINTS = {
+  listings: '/api/listings',
+  shops: '/api/shops',
+  expiry: '/api/expiry',
+  skuCompare: '/api/sku-compare',
+  feedCache: '/api/cache/feed',
+  adCounters: '/api/ads/counter',
+  mediaUpload: '/api/media/upload',
+} as const;
+
+export const DEFAULT_BROWSER_CACHE_TTL_MS = 5 * 60 * 1000;
+const TTL_LS_PREFIX = 'h2w_ttl_cache_';
+const TTL_IDB_NAME = 'h2w_multi_node_cache';
+const TTL_IDB_STORE = 'kv_ttl';
+
+interface TtlEnvelope<T> {
+  value: T;
+  expiresAt: number;
+  updatedAt: number;
 }
 
-export function getApiBaseUrl(url?: string): string {
-  if (url !== undefined && url !== null) return url.replace(/\/$/, '');
-  return API_BASE_URL;
-}
+export function getApiBaseUrl(overrideBase?: string): string {
+  const candidate =
+    typeof overrideBase === 'string'
+      ? overrideBase
+      : (() => {
+          try {
+            return (import.meta as any)?.env?.VITE_API_BASE_URL;
+          } catch {
+            return '';
+          }
+        })();
 
-export function buildApiUrl(path: string, baseUrl?: string): string {
-  return resolveApiUrl(path, baseUrl);
-}
-
-// ==================== PONTE MULTI-NODO ESTERNO (ZERO DEPS) ====================
-// Connettori HTTP standard (fetch) con fallback automatico.
-// Le credenziali restano lato server (worker.ts); il browser usa solo cache locale.
-
-export interface MultiNodeConnectorConfig {
-  tursoUrl: string;
-  tursoToken: string;
-  upstashUrl: string;
-  upstashToken: string;
-  cloudinaryCloudName: string;
-  cloudinaryUploadPreset: string;
-}
-
-export function getMultiNodeConnectorConfig(): MultiNodeConnectorConfig {
-  const env = (typeof import.meta !== 'undefined' ? (import.meta as any).env : {}) || {};
-  const g = (typeof globalThis !== 'undefined' ? (globalThis as any) : {}) || {};
-  return {
-    tursoUrl: String(env?.VITE_TURSO_DATABASE_URL || env?.TURSO_DATABASE_URL || g?.TURSO_DATABASE_URL || ''),
-    tursoToken: String(env?.VITE_TURSO_AUTH_TOKEN || env?.TURSO_AUTH_TOKEN || g?.TURSO_AUTH_TOKEN || ''),
-    upstashUrl: String(env?.VITE_UPSTASH_REDIS_REST_URL || env?.UPSTASH_REDIS_REST_URL || g?.UPSTASH_REDIS_REST_URL || ''),
-    upstashToken: String(env?.VITE_UPSTASH_REDIS_REST_TOKEN || env?.UPSTASH_REDIS_REST_TOKEN || g?.UPSTASH_REDIS_REST_TOKEN || ''),
-    cloudinaryCloudName: String(env?.VITE_CLOUDINARY_CLOUD_NAME || env?.CLOUDINARY_CLOUD_NAME || g?.CLOUDINARY_CLOUD_NAME || ''),
-    cloudinaryUploadPreset: String(env?.VITE_CLOUDINARY_UPLOAD_PRESET || env?.CLOUDINARY_UPLOAD_PRESET || g?.CLOUDINARY_UPLOAD_PRESET || ''),
-  };
-}
-
-export function isMultiNodeConfigured(): { turso: boolean; upstash: boolean; cloudinary: boolean } {
-  const cfg = getMultiNodeConnectorConfig();
-  return {
-    turso: Boolean(cfg.tursoUrl),
-    upstash: Boolean(cfg.upstashUrl),
-    cloudinary: Boolean(cfg.cloudinaryCloudName),
-  };
-}
-
-// Cache locale leggera su browser (localStorage + IndexedDB con TTL)
-const H2W_CACHE_PREFIX = 'h2w_cache_';
-
-export function setCachedValue(key: string, value: unknown, ttlMs: number = 5 * 60 * 1000): void {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(H2W_CACHE_PREFIX + key, JSON.stringify({ value, expires: Date.now() + ttlMs }));
-  } catch {
-    // fallback silenzioso
-  }
-}
-
-export function getCachedValue<T = any>(key: string): T | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(H2W_CACHE_PREFIX + key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.expires !== 'number' || Date.now() > parsed.expires) {
-      localStorage.removeItem(H2W_CACHE_PREFIX + key);
-      return null;
+  if (typeof candidate === 'string') {
+    const trimmed = candidate.trim().replace(/\/+$/, '');
+    if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+      return trimmed;
     }
-    return parsed.value as T;
-  } catch {
-    return null;
   }
+  return '';
 }
 
-export function clearCachedValue(key: string): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(H2W_CACHE_PREFIX + key);
-  } catch {
-    // noop
-  }
+export function resolveApiUrl(path: string, overrideBase?: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const base = getApiBaseUrl(overrideBase);
+  return base ? `${base}${normalizedPath}` : normalizedPath;
 }
 
-// IndexedDB (best-effort, nessuna elaborazione pesante sulla CPU)
-export async function setCachedValueIDB(key: string, value: unknown, ttlMs: number = 5 * 60 * 1000): Promise<void> {
-  if (typeof indexedDB === 'undefined') return setCachedValue(key, value, ttlMs);
-  try {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('h2w_cache', 1);
-      req.onupgradeneeded = () => {
-        const d = req.result;
-        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv', { keyPath: 'key' });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const tx = db.transaction('kv', 'readwrite');
-    tx.objectStore('kv').put({ key: H2W_CACHE_PREFIX + key, value, expires: Date.now() + ttlMs });
-    await new Promise<void>((resolve) => { tx.oncomplete = () => resolve(); tx.onerror = () => resolve(); });
-    db.close();
-  } catch {
-    setCachedValue(key, value, ttlMs);
-  }
+export function buildApiUrl(path: string, overrideBase?: string): string {
+  return resolveApiUrl(path, overrideBase);
 }
 
-export async function getCachedValueIDB<T = any>(key: string): Promise<T | null> {
-  if (typeof indexedDB === 'undefined') return getCachedValue<T>(key);
-  try {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('h2w_cache', 1);
-      req.onupgradeneeded = () => {
-        const d = req.result;
-        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv', { keyPath: 'key' });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const tx = db.transaction('kv', 'readonly');
-    const rec = await new Promise<any>((resolve) => {
-      const r = tx.objectStore('kv').get(H2W_CACHE_PREFIX + key);
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => resolve(null);
-    });
-    db.close();
-    if (!rec || Date.now() > rec.expires) return null;
-    return rec.value as T;
-  } catch {
-    return getCachedValue<T>(key);
-  }
-}
-
-// Fetch standard con fallback automatico
-export async function fetchWithFallback(primaryUrl: string, fallbackUrl?: string, init?: RequestInit): Promise<Response | null> {
-  try {
-    const res = await fetch(primaryUrl, init);
-    if (res && res.ok) return res;
-  } catch {
-    // fallback
-  }
-  if (fallbackUrl) {
+function openTtlDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
     try {
-      return await fetch(fallbackUrl, init);
+      const req = indexedDB.open(TTL_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(TTL_IDB_STORE)) {
+          db.createObjectStore(TTL_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
     } catch {
-      return null;
+      resolve(null);
     }
+  });
+}
+
+async function idbGet<T>(key: string): Promise<TtlEnvelope<T> | null> {
+  const db = await openTtlDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(TTL_IDB_STORE, 'readonly');
+      const store = tx.objectStore(TTL_IDB_STORE);
+      const req = store.get(key);
+      req.onsuccess = () => resolve((req.result as TtlEnvelope<T>) || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbSet<T>(key: string, envelope: TtlEnvelope<T>): Promise<void> {
+  const db = await openTtlDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(TTL_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(TTL_IDB_STORE);
+      store.put(envelope, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function idbDelete(key: string): Promise<void> {
+  const db = await openTtlDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(TTL_IDB_STORE, 'readwrite');
+      tx.objectStore(TTL_IDB_STORE).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function setBrowserCacheTtl<T>(
+  key: string,
+  value: T,
+  ttlMs: number = DEFAULT_BROWSER_CACHE_TTL_MS
+): Promise<void> {
+  const now = Date.now();
+  const envelope: TtlEnvelope<T> = {
+    value,
+    updatedAt: now,
+    expiresAt: now + Math.max(1000, ttlMs),
+  };
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(`${TTL_LS_PREFIX}${key}`, JSON.stringify(envelope));
+    } catch {
+      // ignore quota limits in localStorage, IndexedDB stores larger payloads
+    }
+  }
+
+  await idbSet(key, envelope);
+}
+
+export async function getBrowserCacheTtl<T>(key: string): Promise<T | null> {
+  const now = Date.now();
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(`${TTL_LS_PREFIX}${key}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as TtlEnvelope<T>;
+        if (parsed && typeof parsed.expiresAt === 'number' && parsed.expiresAt > now) {
+          return parsed.value;
+        }
+        localStorage.removeItem(`${TTL_LS_PREFIX}${key}`);
+      }
+    } catch {
+      // fallback to IndexedDB
+    }
+  }
+
+  const idbRecord = await idbGet<T>(key);
+  if (idbRecord && idbRecord.expiresAt > now) {
+    return idbRecord.value;
+  }
+  if (idbRecord) {
+    await idbDelete(key);
   }
   return null;
 }
 
-// Durata predefinita annunci (giorni) - centralizzata
-export const DEFAULT_LISTING_EXPIRY_DAYS = 30;
+export async function clearBrowserCacheKey(key: string): Promise<void> {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(`${TTL_LS_PREFIX}${key}`);
+    } catch {
+      // ignore
+    }
+  }
+  await idbDelete(key);
+}
+
+export interface MultiNodeRequestOptions<T> {
+  cacheKey?: string;
+  ttlMs?: number;
+  fetchOptions?: RequestInit;
+  firebaseFallback?: () => Promise<T>;
+}
+
+/**
+ * Esegue una chiamata al ponte /api/* (Turso / Upstash Redis / Cloudinary)
+ * usando cache browser TTL (localStorage + IndexedDB) e fallback automatico su Firebase.
+ */
+export async function fetchMultiNodeJson<T>(
+  path: string,
+  options: MultiNodeRequestOptions<T> = {}
+): Promise<{ data: T; source: 'cache' | 'worker_api' | 'firebase_fallback' }> {
+  const { cacheKey, ttlMs = DEFAULT_BROWSER_CACHE_TTL_MS, fetchOptions, firebaseFallback } = options;
+
+  if (cacheKey) {
+    const cached = await getBrowserCacheTtl<T>(cacheKey);
+    if (cached !== null) {
+      return { data: cached, source: 'cache' };
+    }
+  }
+
+  if (typeof fetch === 'function') {
+    try {
+      const response = await fetch(buildApiUrl(path), {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(fetchOptions?.headers || {}),
+        },
+        ...fetchOptions,
+      });
+      if (response.ok) {
+        const data = (await response.json()) as T;
+        if (cacheKey) {
+          await setBrowserCacheTtl(cacheKey, data, ttlMs);
+        }
+        return { data, source: 'worker_api' };
+      }
+    } catch {
+      // fallback su Firebase sotto
+    }
+  }
+
+  if (firebaseFallback) {
+    const data = await firebaseFallback();
+    if (cacheKey) {
+      await setBrowserCacheTtl(cacheKey, data, ttlMs);
+    }
+    return { data, source: 'firebase_fallback' };
+  }
+
+  throw new Error(`Endpoint multi-nodo non disponibile: ${path}`);
+}

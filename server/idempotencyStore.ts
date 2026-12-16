@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Persistenza condivisa e atomica per chiavi di idempotenza, pagamenti completati e txid usati.
 // Compatibile con l'architettura a costo zero:
 //  1) Cloudflare D1 free-tier SQLite (`env.DB`) -> atomico su tutto il network Cloudflare
@@ -12,7 +11,6 @@ import {
   type FirebaseTokenEnv,
 } from './firebaseAuthToken';
 
-import { httpRequest } from './httpClient';
 export type IdempotencyScope =
   | 'd1_global'
   | 'firestore_global'
@@ -133,7 +131,7 @@ export async function hasIdempotencyLock(
       const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
         serviceAccount.project_id
       )}/databases/${encodeURIComponent(databaseId)}/documents/pi_idempotency/${docId}`;
-      const res = await httpRequest(url, {
+      const res = await fetch(url, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
         redirect: 'error',
@@ -198,7 +196,7 @@ export async function acquireIdempotencyLock(
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
       serviceAccount.project_id
     )}/databases/${encodeURIComponent(databaseId)}/documents/pi_idempotency?documentId=${docId}`;
-    const res = await httpRequest(url, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -288,7 +286,7 @@ export async function releaseIdempotencyLock(
       const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
         serviceAccount.project_id
       )}/databases/${encodeURIComponent(databaseId)}/documents/pi_idempotency/${docId}`;
-      await httpRequest(url, {
+      await fetch(url, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${accessToken}` },
         redirect: 'error',

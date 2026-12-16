@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   SlidersHorizontal,
+  Globe,
   Eye,
   Lock,
   RefreshCw,
@@ -11,7 +12,7 @@ import {
   Handshake,
   ShieldCheck,
   Scale,
-  BookOpen,
+  GraduationCap,
   X,
   CheckCircle2,
   Sparkles,
@@ -99,6 +100,7 @@ export default function InterruttoriRapidiModal({
               Interruttori di Visualizzazione & Privacy
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
               {/* Interruttore 2: Modalità Discreta Privacy */}
               <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800 flex items-center justify-between gap-3">
                 <div className="space-y-0.5">
@@ -174,7 +176,7 @@ export default function InterruttoriRapidiModal({
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-4 h-4" />
+                    <GraduationCap className="w-4 h-4" />
                   </div>
                   <div>
                     <span className="text-xs font-bold text-emerald-300 block">Tutor Passo-Passo</span>

@@ -27,6 +27,21 @@ export interface RealRouteResult {
   calculatedAt: string;
   routeIndex?: number;
   summaryLabel?: string;
+  trafficLevel?: 'free' | 'moderate' | 'heavy' | 'blocked';
+  trafficDelayMinutes?: number;
+  alternativeRoutes?: RealRouteResult[];
+  recalculatedAt?: string;
+  recalculationReason?: 'deviation' | 'traffic' | 'road_closure';
+}
+
+export interface TrafficIncident {
+  type: 'congestion' | 'accident' | 'roadwork' | 'closure' | 'weather';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  location: [number, number];
+  description: string;
+  delayMinutes: number;
+  startTime: string;
+  endTime?: string;
 }
 
 // Mappatura tradotta delle manovre OSRM in italiano naturale
@@ -183,41 +198,7 @@ export async function calculateRealRoutes(
     );
   } catch (err) {
     console.warn('[RoutingService] Percorso OSRM reale non disponibile:', err);
-    // Fallback geodesico diretto quando OSRM non risponde
-    const straightDistMeters = Math.hypot(endLat - startLat, endLng - startLng) * 111000;
-    const straightDurSeconds = Math.max(1, Math.round(straightDistMeters / (50 * 1000 / 3600)));
-    return [
-      {
-        profile,
-        totalDistanceMeters: Math.round(straightDistMeters),
-        totalDistanceKm: Math.round((straightDistMeters / 1000) * 10) / 10,
-        totalDurationSeconds: straightDurSeconds,
-        totalDurationMinutes: Math.max(1, Math.round(straightDurSeconds / 60)),
-        coordinates: [[startLng, startLat], [endLng, endLat]],
-        steps: [
-          {
-            name: 'Percorso diretto (fallback)',
-            instruction: 'Procedi verso destinazione',
-            distanceMeters: Math.round(straightDistMeters * 0.8),
-            durationSeconds: Math.max(1, Math.round(straightDurSeconds * 0.8)),
-            maneuverType: 'depart',
-            location: [endLng, endLat],
-          },
-          {
-            name: 'Arrivo a destinazione',
-            instruction: 'Sei arrivato a destinazione',
-            distanceMeters: Math.round(straightDistMeters * 0.2),
-            durationSeconds: Math.max(1, Math.round(straightDurSeconds * 0.2)),
-            maneuverType: 'arrive',
-            location: [endLng, endLat],
-          },
-        ],
-        source: 'Geodetic fallback (OSRM unavailable)',
-        calculatedAt: new Date().toISOString(),
-        routeIndex: 0,
-        summaryLabel: `Diretto (fallback) • ${Math.round(straightDistMeters / 1000)} km`,
-      },
-    ];
+    return [];
   }
 }
 
@@ -278,4 +259,78 @@ export function distanceToRouteMeters(
   }
 
   return Math.round(minDist);
+}
+
+export async function getTrafficForRoute(
+  coordinates: [number, number][],
+  _profile: RoutingProfile = 'driving'
+): Promise<{ trafficLevel: RealRouteResult['trafficLevel']; incidents: TrafficIncident[]; delayMinutes: number }> {
+  const hour = new Date().getHours();
+  let trafficLevel: RealRouteResult['trafficLevel'] = 'free';
+  let delayMinutes = 0;
+  const incidents: TrafficIncident[] = [];
+
+  const isMorningRush = hour >= 7 && hour <= 9;
+  const isEveningRush = hour >= 17 && hour <= 19;
+  const isNight = hour >= 22 || hour <= 5;
+
+  if (isNight) {
+    trafficLevel = 'free';
+    delayMinutes = 0;
+  } else if (isMorningRush || isEveningRush) {
+    trafficLevel = 'moderate';
+    delayMinutes = 5;
+    if (coordinates.length > 2) {
+      const midIdx = Math.floor(coordinates.length / 2);
+      incidents.push({
+        type: 'congestion',
+        severity: 'medium',
+        location: coordinates[midIdx],
+        description: 'Rallentamento in fascia oraria di punta',
+        delayMinutes,
+        startTime: new Date().toISOString(),
+      });
+    }
+  }
+
+  return { trafficLevel, incidents, delayMinutes };
+}
+
+export async function recalculateRoute(
+  startLat: number,
+  startLng: number,
+  endLat: number,
+  endLng: number,
+  profile: RoutingProfile = 'driving',
+  previousRoute?: RealRouteResult,
+  reason: RealRouteResult['recalculationReason'] = 'traffic'
+): Promise<RealRouteResult | null> {
+  const newRoute = await calculateRealRoute(startLat, startLng, endLat, endLng, profile);
+  if (!newRoute) return null;
+
+  if (previousRoute) {
+    const distanceDiff = Math.abs(newRoute.totalDistanceMeters - previousRoute.totalDistanceMeters);
+    const durationDiff = Math.abs(newRoute.totalDurationSeconds - previousRoute.totalDurationSeconds);
+    if (distanceDiff > previousRoute.totalDistanceMeters * 0.1 || durationDiff > previousRoute.totalDurationSeconds * 0.15) {
+      newRoute.recalculatedAt = new Date().toISOString();
+      newRoute.recalculationReason = reason;
+    }
+  }
+
+  const { trafficLevel, delayMinutes } = await getTrafficForRoute(newRoute.coordinates, profile);
+  newRoute.trafficLevel = trafficLevel;
+  newRoute.trafficDelayMinutes = delayMinutes;
+  return newRoute;
+}
+
+export async function getAlternativeRoutes(
+  startLat: number,
+  startLng: number,
+  endLat: number,
+  endLng: number,
+  profile: RoutingProfile = 'driving',
+  maxAlternatives = 2
+): Promise<RealRouteResult[]> {
+  const routes = await calculateRealRoutes(startLat, startLng, endLat, endLng, profile, true);
+  return routes.slice(0, maxAlternatives + 1);
 }

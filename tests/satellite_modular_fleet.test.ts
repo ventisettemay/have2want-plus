@@ -11,7 +11,7 @@ import {
   createSharedAerospaceMaterials,
 } from '../src/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
 
-describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS (11 Satelliti Definitivi)', () => {
+describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS', () => {
   beforeEach(() => {
     // Reset to all satellites ON
     satelliteEngine.applyPreset('RIPRISTINA_TUTTI');
@@ -130,7 +130,7 @@ describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS (11 Satelliti Defini
     expect(satelliteEngine.getActiveCount()).toBe(2);
 
     expect(satelliteEngine.isSatelliteActive('METEO_SAT')).toBe(false);
-    expect(satelliteEngine.isSatelliteActive('DEFIANCE_PULSE_SAT')).toBe(false);
+    expect(satelliteEngine.isSatelliteActive('SOCCORSO_SAT')).toBe(false);
   });
 
   it('Dovrebbe applicare il preset SOLO_TERRITORIO (4 satelliti di territorio e navigazione)', () => {

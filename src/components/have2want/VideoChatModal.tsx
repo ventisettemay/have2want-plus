@@ -15,6 +15,7 @@ interface VideoChatModalProps {
   otherUserAvatar?: string;
   currentUserId?: string;
   iceServersOverride?: IceServerEntry[];
+  embedded?: boolean;
 }
 
 export function VideoChatModal({
@@ -23,6 +24,7 @@ export function VideoChatModal({
   listingId = "h2w_call",
   otherUserName = "Fornitore Partner",
   iceServersOverride,
+  embedded = false,
 }: VideoChatModalProps) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
@@ -259,7 +261,7 @@ export function VideoChatModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen && !embedded) return null;
 
   if (isMinimized) {
     return (
@@ -268,7 +270,7 @@ export function VideoChatModal({
           <Video className="w-4 h-4 text-sky-400" />
         </div>
         <div className="min-w-0">
-          <div className="text-xs font-black truncate max-w-[140px]">{otherUserName}</div>
+          <div className="text-xs font-black break-words">{otherUserName}</div>
           <div className="text-[10px] text-amber-300">Video ridotto a icona</div>
         </div>
         <button
@@ -297,9 +299,19 @@ export function VideoChatModal({
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4"
+        className={
+          embedded
+            ? 'w-full flex-1 flex items-center justify-center bg-transparent p-2 sm:p-4'
+            : 'fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4'
+        }
       >
-        <div className="w-full max-w-4xl h-[90vh] max-h-[90vh] bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+        <div
+          className={
+            embedded
+              ? 'w-full max-w-4xl min-h-[520px] bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex flex-col'
+              : 'w-full max-w-4xl h-[90vh] max-h-[90vh] bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex flex-col'
+          }
+        >
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950/95 backdrop-blur-sm">
             <div className="flex items-center gap-3">

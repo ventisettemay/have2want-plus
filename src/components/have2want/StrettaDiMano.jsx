@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { submitHandshakeProposalToCloud, updateListingInCloud } from '@/lib/firestoreService';
-import { awardPoints } from '@/lib/communityRewardsService';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { CheckCircle2, Lock, Sparkles, MapPin, Handshake, ChevronDown, ChevronUp, UserCheck, Check } from 'lucide-react';
 import { getListingOriginBadge } from '@/lib/listingOrigin';
-import { resolveApiUrl } from '@/lib/apiConfig';
 
 /**
  * Consegna & Ritiro a Mano
@@ -45,37 +43,6 @@ export default function StrettaDiMano({
     setIsSubmitting(true);
     try {
       if (listing?.id) {
-        // Registra la stretta di mano anche sul backend condiviso (audit durevole).
-        try {
-          if (!isOwner && currentUid && listing.ownerUid) {
-            const proposalRes = await fetch(resolveApiUrl('/api/handshakes/propose'), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                listingId: listing.id,
-                fromUserId: currentUid,
-                toUserId: listing.ownerUid,
-                message: 'Proposta stretta di mano inviata dal ritirante',
-              }),
-            });
-            const proposalData = await proposalRes.json().catch(() => ({}));
-            const handshakeId = proposalData?.handshake?.id;
-            if (handshakeId) {
-              await updateListingInCloud(listing.id, {
-                handshakeId,
-                handshakeStatus: 'pending',
-              });
-            }
-          } else if ((isOwner || isMatchedBuyer) && listing.handshakeId) {
-            await fetch(resolveApiUrl('/api/handshakes/confirm'), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ handshakeId: listing.handshakeId, userId: currentUid }),
-            });
-          }
-        } catch {
-          // Il backend condiviso è un audit aggiuntivo: Firestore resta la fonte primaria.
-        }
         if (isOwner || isMatchedBuyer) {
           const updated = await updateListingInCloud(listing.id, {
             handshake_confirmed: true,
@@ -114,17 +81,10 @@ export default function StrettaDiMano({
         }
       }
 
-      const rewardRes = awardPoints(
-        'REAL_EXCHANGE_CONCLUDED',
-        `Stretta di mano conclusa: "${listing?.title || 'Scambio locale'}"`
-      );
-
       setIsConfirmed(true);
 
       toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Stretta di Mano registrata!', {
-        description: rewardRes.success
-          ? `Grazie! +${rewardRes.pointsEarned} punti comunitari accreditati sul saldo unificato.`
-          : 'Operazione registrata su Have2Want.',
+        description: 'Accordo diretto registrato in sicurezza su HAVE2WANT.',
         duration: 4000,
       });
 
@@ -166,7 +126,7 @@ export default function StrettaDiMano({
         <div className="w-full bg-zinc-900 border border-zinc-800 p-4 rounded-2xl flex flex-col gap-2.5 text-left text-xs">
           <div className="flex justify-between items-center pb-2 border-b border-zinc-800">
             <span className="text-zinc-400">Oggetto o Servizio:</span>
-            <span className="font-bold text-white truncate max-w-[200px]">{listing?.title || 'Scambio a mano'}</span>
+            <span className="font-bold text-white break-words">{listing?.title || 'Scambio a mano'}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-zinc-400">Comunità & Fiducia:</span>
@@ -219,7 +179,7 @@ export default function StrettaDiMano({
       <div className="bg-zinc-900 p-3.5 rounded-2xl border border-zinc-800 flex flex-col gap-2.5 text-xs">
         <div className="text-[11px] text-zinc-400 flex items-center justify-between">
           <span>Oggetto / Accordo:</span>
-          <span className="font-bold text-white truncate max-w-[220px]">
+          <span className="font-bold text-white break-words">
             {listing?.title || 'Scambio tra persone'}
           </span>
         </div>
@@ -228,13 +188,13 @@ export default function StrettaDiMano({
         <div className="grid grid-cols-2 gap-2 pt-1 border-t border-zinc-800">
           <div className="bg-zinc-950 p-2.5 rounded-xl border border-zinc-800">
             <span className="text-[10px] text-[#00ff66] font-bold block uppercase">Chi Consegna:</span>
-            <span className="text-xs text-white font-semibold truncate block">
+            <span className="text-xs text-white font-semibold break-words block">
               {offererName}
             </span>
           </div>
           <div className="bg-zinc-950 p-2.5 rounded-xl border border-zinc-800">
             <span className="text-[10px] text-sky-400 font-bold block uppercase">Chi Ritira:</span>
-            <span className="text-xs text-white font-semibold truncate block">
+            <span className="text-xs text-white font-semibold break-words block">
               {requesterName}
             </span>
           </div>

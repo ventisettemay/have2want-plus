@@ -8,7 +8,6 @@ interface LiveWebcamsModalProps {
   lat: number | null;
   lng: number | null;
   cityName: string;
-  radiusKm?: number;
 }
 
 export default function LiveWebcamsModal({
@@ -17,7 +16,6 @@ export default function LiveWebcamsModal({
   lat,
   lng,
   cityName,
-  radiusKm = 40,
 }: LiveWebcamsModalProps) {
   const [loading, setLoading] = useState(false);
   const [configured, setConfigured] = useState(false);
@@ -27,12 +25,12 @@ export default function LiveWebcamsModal({
   const loadWebcams = useCallback(async () => {
     if (typeof lat !== 'number' || typeof lng !== 'number') return;
     setLoading(true);
-    const res = await fetchNearbyLiveWebcams(lat, lng, radiusKm);
+    const res = await fetchNearbyLiveWebcams(lat, lng, 40);
     setConfigured(res.configured);
     setWebcams(res.webcams);
     setMessage(res.message || '');
     setLoading(false);
-  }, [lat, lng, radiusKm]);
+  }, [lat, lng]);
 
   useEffect(() => {
     if (isOpen) {
@@ -87,22 +85,18 @@ export default function LiveWebcamsModal({
               Ricerca webcam reali attive nei dintorni di {cityName}...
             </div>
           ) : !configured ? (
-            <div className="p-5 rounded-2xl bg-amber-950/20 border border-amber-500/40 space-y-2.5 text-xs">
-              <div className="flex items-center gap-2 font-black text-amber-300">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>Servizio Webcam Live predisposto — Credenziale Server non configurata</span>
+            <div className="p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2 text-xs text-center">
+              <div className="flex items-center justify-center gap-2 font-bold text-zinc-300">
+                <AlertCircle className="w-4 h-4 shrink-0 text-sky-400" />
+                <span>Webcam Live in tempo reale</span>
               </div>
-              <p className="text-zinc-300 leading-relaxed">
-                {message ||
-                  'Il proxy backend /api/webcams/nearby è pronto ma la chiave server WINDY_WEBCAMS_API_KEY non è impostata. Nessun costo attivo e nessuna immagine simulata viene mostrata.'}
-              </p>
-              <p className="text-[11px] text-zinc-400 font-mono">
-                Imposta WINDY_WEBCAMS_API_KEY lato server per abilitare le webcam live verificate nell’area.
+              <p className="text-zinc-400 leading-relaxed">
+                Nessuna webcam live pubblica attiva al momento nei dintorni di {cityName}. Nessuna immagine simulata o fittizia viene mostrata.
               </p>
             </div>
           ) : webcams.length === 0 ? (
             <div className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-center text-xs text-zinc-300">
-              {message || `Nessuna webcam live attiva rilevata entro ${radiusKm} km da ${cityName}.`}
+              {message || `Nessuna webcam live attiva rilevata entro 40 km da ${cityName}.`}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

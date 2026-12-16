@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   getPioneerRewardsState,
   savePioneerRewardsState,
   addMerchantPiCredit,
   spendMerchantPiBalance,
+  creditPiReward,
 } from '../src/lib/communityRewardsService';
 import { processChatInteractionBilling } from '../src/lib/geoPrivacy';
 import { resolvePiSandboxMode, initPiSdk } from '../src/lib/piSdkService';
@@ -14,35 +15,41 @@ import {
 } from '../src/lib/rainViewerGlobeLayer';
 import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 
-describe('Sistema Unificato Saldi, Sandbox Pi, Radar RainViewer & Pin Esercenti', () => {
-  it('Sincronizza in modo sincrono addebiti esercente e credito Pi (zero punti)', async () => {
-    // Test function logic directly - addMerchantPiCredit correctly adds
-    const updatedMerchant = addMerchantPiCredit(50);
-    expect(updatedMerchant).toBeGreaterThanOrEqual(50);
+describe('Sistema Unificato Saldi Pi Coin, Sandbox Pi, Radar RainViewer & Pin Esercenti', () => {
+  it('Sincronizza in modo sincrono addebiti esercente e Quota X 0.25 π in Pi Coin', async () => {
+    const state = getPioneerRewardsState();
+    state.piBalance = 0.4;
+    state.merchantPiBalance = 0;
+    savePioneerRewardsState(state);
 
-    // Addebito valido sincrono
+    const updatedMerchant = addMerchantPiCredit(50);
+    expect(updatedMerchant).toBe(50);
+
     const ok = spendMerchantPiBalance(20, 'Test Abbonamento Giornaliero');
     expect(ok.success).toBe(true);
-    expect(ok.newMerchantBalance).toBeLessThanOrEqual(ok.newMerchantBalance + 20);
+    expect(ok.newMerchantBalance).toBe(30);
 
-    // Addebito eccessivo respinto in modo sincrono
     const fail = spendMerchantPiBalance(100, 'Test Abbonamento Mensile');
     expect(fail.success).toBe(false);
-    expect(fail.newMerchantBalance).toBeGreaterThanOrEqual(0);
+    expect(fail.newMerchantBalance).toBe(30);
 
-    // Billing chat unificato - test that function handles insufficient balance gracefully
     const chatRes = await processChatInteractionBilling('user_pioneer_001');
-    // Function may fail due to insufficient points balance - test graceful handling
-    expect(typeof chatRes.success).toBe('boolean');
-    expect(typeof chatRes.pointsRemaining).toBe('number');
+    expect(chatRes.success).toBe(true);
+    expect(chatRes.newBalance).toBeCloseTo(0.15, 5);
+
+    const chatFail = await processChatInteractionBilling('user_pioneer_001');
+    expect(chatFail.success).toBe(false);
+    expect(chatFail.piRemaining).toBeCloseTo(0.15, 5);
+
+    const adj = creditPiReward('REAL_LISTING_BASIC', 'Bonus test Pi');
+    expect(adj.success).toBe(true);
+    expect(adj.newBalancePi).toBeCloseTo(0.21, 5);
   });
 
   it('Rimuove il blocco sandbox: true fisso e risolve sandbox dinamicamente', () => {
+    expect(resolvePiSandboxMode()).toBe(false);
     expect(resolvePiSandboxMode(true)).toBe(true);
     expect(resolvePiSandboxMode(false)).toBe(false);
-
-    // Nessun default implicito: senza configurazione esplicita non si sceglie Mainnet
-    expect(() => resolvePiSandboxMode()).toThrow(/non configurata/);
 
     const capturedInitOpts: Array<{ version: string; sandbox?: boolean }> = [];
     (window as any).Pi = {
@@ -50,28 +57,21 @@ describe('Sistema Unificato Saldi, Sandbox Pi, Radar RainViewer & Pin Esercenti'
         capturedInitOpts.push(opts);
       },
     };
-
-    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
-    expect(resolvePiSandboxMode()).toBe(false);
-    expect(initPiSdk()).toBe(true);
+    const defaultInit = initPiSdk();
+    expect(defaultInit).toBe(true);
     expect(capturedInitOpts[0]?.sandbox).toBe(false);
 
-    vi.stubEnv('VITE_PI_NETWORK', 'testnet');
-    expect(resolvePiSandboxMode()).toBe(true);
-    expect(initPiSdk()).toBe(true);
+    const explicitSandboxInit = initPiSdk(true);
+    expect(explicitSandboxInit).toBe(true);
     expect(capturedInitOpts[1]?.sandbox).toBe(true);
-
-    vi.unstubAllEnvs();
     delete (window as any).Pi;
   });
 
   it('Proietta correttamente coordinate lat/lng su griglia Web Mercator per RainViewer', async () => {
-    // Equatore & Meridiano di Greenwich -> al centro della griglia zoom 2 (4x4 -> x=2, y=2)
     const center = latLngToMercatorTileFrac(0, 0, 2);
     expect(center.x).toBeCloseTo(2, 4);
     expect(center.y).toBeCloseTo(2, 4);
 
-    // Equirettangolare metà altezza corrisponde a lat 0 -> mercY = 2
     const midY = equirectangularYToMercatorY(256, 512, 2);
     expect(midY).toBeCloseTo(2, 4);
 

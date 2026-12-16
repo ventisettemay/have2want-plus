@@ -112,12 +112,12 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
             </div>
 
             {/* Continent Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+            <div className="flex flex-wrap items-center gap-1.5">
               {CONTINENTS.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setActiveContinent(c.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     activeContinent === c.id
                       ? 'bg-[#00ff66] text-black font-black'
                       : 'bg-zinc-900 text-zinc-400 hover:text-white'
@@ -173,7 +173,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                       id: 'africa',
                       name: 'Africa',
                       flag: '🌍',
-                      currency: 'Valute Locali (Pi Network)',
+                      currency: 'Pi Coin (π)',
                       lang: 'Lingue Africane (Swahili, Arabo, Inglese, Francese)',
                       lat: 2.0,
                       lng: 21.0,
@@ -184,7 +184,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                       id: 'europa',
                       name: 'Europa',
                       flag: '🇪🇺',
-                      currency: 'EUR (€)',
+                      currency: 'Pi Coin (π)',
                       lang: 'Lingue Europee',
                       lat: 50.0,
                       lng: 10.0,
@@ -195,7 +195,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                       id: 'asia',
                       name: 'Asia',
                       flag: '🌏',
-                      currency: 'Valute Asiatiche (Pi Network)',
+                      currency: 'Pi Coin (π)',
                       lang: 'Lingue Asiatiche',
                       lat: 34.0,
                       lng: 100.0,
@@ -206,7 +206,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                       id: 'nord-america',
                       name: 'Nord America',
                       flag: '🌎',
-                      currency: 'USD / CAD',
+                      currency: 'Pi Coin (π)',
                       lang: 'Inglese / Francese / Spagnolo',
                       lat: 40.0,
                       lng: -100.0,
@@ -217,7 +217,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                       id: 'sud-america',
                       name: 'Sud America',
                       flag: '🌎',
-                      currency: 'Valute Sudamericane',
+                      currency: 'Pi Coin (π)',
                       lang: 'Spagnolo / Portoghese',
                       lat: -15.0,
                       lng: -60.0,
@@ -228,7 +228,7 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                       id: 'oceania',
                       name: 'Oceania',
                       flag: '🌏',
-                      currency: 'AUD / NZD',
+                      currency: 'Pi Coin (π)',
                       lang: 'Inglese',
                       lat: -25.0,
                       lng: 135.0,
@@ -304,13 +304,13 @@ export const CountrySelectorModal: React.FC<CountrySelectorModalProps> = ({
                         {country.flag}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-black text-white truncate flex items-center gap-1.5">
+                        <div className="text-xs sm:text-sm font-black text-white flex items-center flex-wrap gap-1.5">
                           <span className={isSelected ? 'text-[#00ff66]' : ''}>{country.name}</span>
                           <span className="text-[10px] font-mono text-zinc-400 uppercase">
                             ({country.id})
                           </span>
                         </div>
-                        <div className="text-[11px] text-zinc-400 truncate flex items-center gap-2">
+                        <div className="text-[11px] text-zinc-400 flex items-center flex-wrap gap-2">
                           <span>{country.capital}</span>
                           <span>•</span>
                           <span className="text-zinc-400">{country.continent}</span>

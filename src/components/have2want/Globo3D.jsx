@@ -3,16 +3,24 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { COUNTRIES, getCountryForListing } from '@/data/countries';
 import { ITALIAN_REGIONS, SPONSORED_BUSINESSES } from '@/data/regions';
-import { WORLD_COUNTRIES, findNearestCountry, findCountryByNameOrCode } from '@/lib/worldAtlas';
+import { WORLD_COUNTRIES, findNearestCountry, findCountryByNameOrCode, isValidCoord } from '@/lib/worldAtlas';
 import { createPoliticalGlobeTexture } from '@/lib/politicalGlobeTexture';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
-import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun } from 'lucide-react';
+import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun, Satellite, AlertTriangle, Radio, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { INITIAL_SATELLITES_CATALOG, satelliteEngine } from '@/lib/satelliteModularEngine';
 import { buildEngineeredSpacecraft, createSharedAerospaceMaterials } from '@/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
-import { composeRainViewerGlobeCanvas } from '@/lib/rainViewerGlobeLayer';
+import { collectRainViewerTimelineFrames, composeRainViewerFrameCanvas } from '@/lib/rainViewerGlobeLayer';
+import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weatherService';
+import {
+  satelliteTelemetryStore,
+  computeInstantaneousOrbitTrack,
+  altitudeKmToGlobeRadius,
+  formatCoordLat,
+  formatCoordLng,
+} from '@/lib/satelliteTrackingService';
 
 // Database unificato ad altissima copertura per il raycasting su qualsiasi territorio del pianeta
 const ALL_COUNTRIES_DATA = (() => {
@@ -29,7 +37,7 @@ const ALL_COUNTRIES_DATA = (() => {
       flag: wc.flag,
       lat: wc.lat,
       lng: wc.lng,
-      currency: `${wc.currency?.code || 'EUR'} (${wc.currency?.symbol || '€'})`,
+      currency: `${wc.currency?.code || 'PI'} (${wc.currency?.symbol || 'π'})`,
       currencyData: wc.currency,
       lang: wc.language?.name || 'Locale',
       language: wc.language,
@@ -62,7 +70,96 @@ const ALL_COUNTRIES_DATA = (() => {
   return Array.from(map.values());
 })();
 
-function Globo3D({
+export function resolveGlobeCountryById(countryId) {
+  if (!countryId) return null;
+  const idNorm = String(countryId).trim().toLowerCase();
+  if (!idNorm || idNorm === 'all' || idNorm === 'globo') return null;
+
+  const fromUnified = ALL_COUNTRIES_DATA.find(
+    (c) =>
+      (c.id || '').toLowerCase() === idNorm ||
+      (c.code || '').toLowerCase() === idNorm ||
+      (c.name || '').toLowerCase() === idNorm
+  );
+  if (fromUnified) return fromUnified;
+
+  const fromRegion = ITALIAN_REGIONS.find(
+    (r) => (r.id || '').toLowerCase() === idNorm || (r.name || '').toLowerCase() === idNorm
+  );
+  if (fromRegion) {
+    return {
+      ...fromRegion,
+      countryName: 'Italia',
+      flag: '🇮🇹',
+    };
+  }
+
+  const fromAtlas = findCountryByNameOrCode(countryId);
+  if (fromAtlas) {
+    return {
+      id: fromAtlas.code.toLowerCase(),
+      code: fromAtlas.code,
+      name: fromAtlas.name,
+      countryName: fromAtlas.name,
+      capital: fromAtlas.capital,
+      flag: fromAtlas.flag,
+      lat: fromAtlas.lat,
+      lng: fromAtlas.lng,
+      currency: `${fromAtlas.currency?.code || 'EUR'} (${fromAtlas.currency?.symbol || '€'})`,
+      currencyData: fromAtlas.currency,
+      lang: fromAtlas.language?.name || 'Locale',
+      language: fromAtlas.language,
+      timezone: fromAtlas.timezone,
+      regions: fromAtlas.regions || [],
+    };
+  }
+
+  return null;
+}
+
+export function resolveGlobeUrbanTarget({ activeZone, selectedCountryId, fallbackCoords = null }) {
+  if (
+    activeZone &&
+    typeof activeZone.lat === 'number' &&
+    !Number.isNaN(activeZone.lat) &&
+    typeof activeZone.lng === 'number' &&
+    !Number.isNaN(activeZone.lng) &&
+    !(activeZone.lat === 0 && activeZone.lng === 0)
+  ) {
+    return activeZone;
+  }
+
+  const byId = resolveGlobeCountryById(selectedCountryId);
+  if (byId && !(byId.lat === 0 && byId.lng === 0)) {
+    return byId;
+  }
+
+  if (
+    fallbackCoords &&
+    typeof fallbackCoords.lat === 'number' &&
+    !Number.isNaN(fallbackCoords.lat) &&
+    typeof fallbackCoords.lng === 'number' &&
+    !Number.isNaN(fallbackCoords.lng)
+  ) {
+    const nearest = findNearestCountry(fallbackCoords.lat, fallbackCoords.lng);
+    if (nearest && !(nearest.lat === 0 && nearest.lng === 0)) {
+      return {
+        id: nearest.code.toLowerCase(),
+        code: nearest.code,
+        name: nearest.name,
+        countryName: nearest.name,
+        capital: nearest.capital,
+        flag: nearest.flag,
+        lat: nearest.lat,
+        lng: nearest.lng,
+      };
+    }
+  }
+
+  return null;
+}
+
+export default function Globo3D({
   listings = [],
   allListings = [],
   onSelectListing,
@@ -72,40 +169,33 @@ function Globo3D({
   selectedCountryId,
   resetWorldTrigger = 0,
   focusItalyTrigger = 0,
-  focusedSatelliteId = null,
-  focusSatelliteTrigger = 0,
   onZoomModeChange,
   onEnterUrban3D,
   isGeoMode = false,
   isFullscreen = false,
   onToggleFullscreen = null,
   onOpenSatellite = null,
+  onInspectSatellite = null,
+  onSelectSatellite = null,
+  focusedSatelliteId = null,
+  focusSatelliteTrigger = 0,
   sponsoredBusinesses = SPONSORED_BUSINESSES,
   onSelectSponsor = null,
   activeChannel = null,
-  showPins = true,
-  onSatelliteTap = null,
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
-  userPosition = null,
+  isPaused = false,
 }) {
   const containerRef = useRef(null);
-  const globeGroupRef = useRef(null);
-  const userMarkerRef = useRef(null);
-  const nationalMarkersGroupRef = useRef(null);
+  const isPausedRef = useRef(isPaused);
+  isPausedRef.current = isPaused;
+  const resumeLoopRef = useRef(null);
   const onSelectSponsorRef = useRef(onSelectSponsor);
   onSelectSponsorRef.current = onSelectSponsor;
   const onSelectChatUserRef = useRef(onSelectChatUser);
   onSelectChatUserRef.current = onSelectChatUser;
   const activeChannelRef = useRef(activeChannel);
   activeChannelRef.current = activeChannel;
-
-  useEffect(() => {
-    const group = nationalMarkersGroupRef.current;
-    if (group) {
-      group.visible = Boolean(showPins) && !activeChannel;
-    }
-  }, [activeChannel, showPins]);
   const sponsoredBusinessesRef = useRef(sponsoredBusinesses);
   sponsoredBusinessesRef.current = sponsoredBusinesses;
   const activeChatUsersRef = useRef(activeChatUsers);
@@ -115,72 +205,27 @@ function Globo3D({
   const isRotatingRef = useRef(true);
   isRotatingRef.current = isRotating;
 
-  // Fly-to satellitare triggerato da props esterne (focusedSatelliteId / focusSatelliteTrigger)
+  // Controlli secondari globo nascosti di default dietro pulsante compatto
+  const [isGlobeToolsOpen, setIsGlobeToolsOpen] = useState(false);
+
+  // Modalità filtro territori nella barra: 'ITALIA' o 'MONDO'
+  const [territoryTab, setTerritoryTab] = useState('ITALIA');
   const flyToSatelliteRef = useRef(null);
-  useEffect(() => {
-    if (focusedSatelliteId && flyToSatelliteRef.current) {
-      flyToSatelliteRef.current(focusedSatelliteId, false);
-    }
-  }, [focusedSatelliteId, focusSatelliteTrigger]);
-
-  // Segnalatore posizione GPS utente sul globo
-  useEffect(() => {
-    const group = globeGroupRef.current;
-    if (!group || !userPosition || !userPosition.lat || !userPosition.lng) return;
-    // Rimuovi marker precedente
-    if (userMarkerRef.current) {
-      group.remove(userMarkerRef.current);
-      userMarkerRef.current = null;
-    }
-    // Crea marker luminoso (punto blu pulsante)
-    const markerGeo = new THREE.SphereGeometry(0.012, 16, 16);
-    const markerMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.9 });
-    const marker = new THREE.Mesh(markerGeo, markerMat);
-    // Posizione sul globo (radius ~1.0)
-    const R = 1.0;
-    const lat = (userPosition.lat * Math.PI) / 180;
-    const lng = (userPosition.lng * Math.PI) / 180;
-    marker.position.set(
-      R * Math.cos(lat) * Math.cos(lng),
-      R * Math.sin(lat),
-      R * Math.cos(lat) * Math.sin(lng)
-    );
-    // Alone pulsante
-    const haloGeo = new THREE.SphereGeometry(0.025, 16, 16);
-    const haloMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.3 });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
-    halo.position.copy(marker.position);
-    const container = new THREE.Group();
-    container.add(marker, halo);
-    userMarkerRef.current = container;
-    group.add(container);
-    return () => {
-      if (userMarkerRef.current && group) {
-        group.remove(userMarkerRef.current);
-        userMarkerRef.current = null;
-      }
-    };
-  }, [userPosition]);
-
-  // Nascondi PIN quando un satellite è attivo (tap satellite = fly-to, nasconde PIN)
-  useEffect(() => {
-    const group = nationalMarkersGroupRef.current;
-    if (group) {
-      group.visible = !activeChannel;
-    }
-  }, [activeChannel]);
 
   // Zoom status state: true = Macro (national markers visible), false = Urban/close (national markers hidden)
   const [isMacroZoom, setIsMacroZoom] = useState(true);
   const isMacroRef = useRef(true);
 
-  // Globo tools apertura/chiusura (controllo visibilità pannelli strumenti globo)
-  const [isGlobeToolsOpen, setIsGlobeToolsOpen] = useState(false);
-
-  // Active identified zone state for floating UI
+  // Active identified zone state for floating UI (con ref sincronizzato contro stale closures in Three.js)
   const [activeZone, setActiveZone] = useState(null);
   const activeZoneRef = useRef(null);
   activeZoneRef.current = activeZone;
+  const selectedCountryIdRef = useRef(selectedCountryId);
+  selectedCountryIdRef.current = selectedCountryId;
+  const setActiveZoneSynced = (zone) => {
+    activeZoneRef.current = zone;
+    setActiveZone(zone);
+  };
   const [isZoomingIn, setIsZoomingIn] = useState(false);
 
   // Callback refs to always access latest callbacks inside Three.js loop without re-running useEffect
@@ -200,6 +245,25 @@ function Globo3D({
   onEnterUrban3DRef.current = onEnterUrban3D;
   const onOpenSatelliteRef = useRef(onOpenSatellite);
   onOpenSatelliteRef.current = onOpenSatellite;
+  const onInspectSatelliteRef = useRef(onInspectSatellite);
+  onInspectSatelliteRef.current = onInspectSatellite;
+  const onSelectSatelliteRef = useRef(onSelectSatellite);
+  onSelectSatelliteRef.current = onSelectSatellite;
+
+  // Stato selezione e telemetria reale dei satelliti CelesTrak GP/OMM
+  const [selectedSatelliteId, setSelectedSatelliteId] = useState(null);
+  const selectedSatelliteIdRef = useRef(null);
+  const setSelectedSatelliteSynced = (satId) => {
+    selectedSatelliteIdRef.current = satId;
+    setSelectedSatelliteId(satId);
+    if (onSelectSatelliteRef.current) {
+      onSelectSatelliteRef.current(satId);
+    }
+  };
+  const [satelliteTelemetryMap, setSatelliteTelemetryMap] = useState(() =>
+    satelliteTelemetryStore.getSnapshot(new Date())
+  );
+  const [isRefreshingSatellites, setIsRefreshingSatellites] = useState(false);
 
   // Ref to hold the fly-to reset function to be called from triggers or buttons
   const flyToResetRef = useRef(null);
@@ -211,6 +275,19 @@ function Globo3D({
   const toggleWeatherRef = useRef(null);
   const [isPoliticalRevealed, setIsPoliticalRevealed] = useState(false);
   const [isWeatherActive, setIsWeatherActive] = useState(true);
+  const [radarMeta, setRadarMeta] = useState({
+    status: 'loading',
+    source: 'RainViewer • Open-Meteo',
+    updatedAt: null,
+    frames: [],
+    frameIdx: 0,
+    isPlaying: false,
+  });
+  const radarStepRef = useRef(null);
+  const globeListingEntriesRef = useRef([]);
+  const globeMerchantGroupsRef = useRef([]);
+  const globeChatGroupsRef = useRef([]);
+  const nationalMarkersGroupRef = useRef(null);
 
   // Helper per creare badge compatto per la bandiera e il nome nazione (con indicatore annunci presenti)
   const createCountrySprite = (country, isSelected, listingsCount = 0) => {
@@ -219,7 +296,7 @@ function Globo3D({
     canvas.height = 56;
     const ctx = canvas.getContext('2d');
 
-    // Sfondo del badge con angoli arrotondati (Nero Puro #000000, Bordo Neon #00ff66)
+    // Sfondo del badge con angoli arrotondati (Nero Puro #000000, Bordo Neon #00ff66 solo se selezionato)
     ctx.fillStyle = '#000000';
     ctx.strokeStyle = isSelected ? '#00ff66' : '#ffffff';
     ctx.lineWidth = 2.5;
@@ -278,7 +355,7 @@ function Globo3D({
     });
     const sprite = new THREE.Sprite(spriteMat);
     // Scala compatta ed elegante (non copre interi continenti)
-    sprite.scale.set(4.1, 1.15, 1);
+    sprite.scale.set(2.8, 0.78, 1);
     sprite.userData = { ...country, isNationalMarker: true, listingsCount, baseOpacity: 0.95 };
     return { sprite, texture, material: spriteMat };
   };
@@ -345,7 +422,7 @@ function Globo3D({
       opacity: 0.95,
     });
     const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(3.4, 0.92, 1);
+    sprite.scale.set(2.7, 0.72, 1);
     sprite.userData = { isListingMarker: true, listing, baseOpacity: 0.95 };
     return { sprite, texture, material: spriteMat };
   };
@@ -411,7 +488,7 @@ function Globo3D({
       opacity: 0.98,
     });
     const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(4.4, 1.15, 1);
+    sprite.scale.set(3.1, 0.82, 1);
     sprite.userData = { isMerchantPin: true, biz, pinVisual, name: biz.name, lat: biz.lat, lng: biz.lng };
     return { sprite, texture, material: spriteMat };
   };
@@ -465,14 +542,94 @@ function Globo3D({
       opacity: 0.95,
     });
     const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(3.8, 1.05, 1);
+    sprite.scale.set(2.9, 0.80, 1);
     sprite.userData = { isChatUserPin: true, user, name: user.displayName, lat: user.lat, lng: user.lng };
+    return { sprite, texture, material: spriteMat };
+  };
+
+  // Helper per creare badge meteo live leggibile sul globo (Sole, Nubi, Pioggia, Neve, Temporale)
+  const createWeatherHubSprite = (snap) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 72;
+    const ctx = canvas.getContext('2d');
+
+    const borderColor =
+      snap.badgeType === 'storm'
+        ? '#a855f7'
+        : snap.badgeType === 'snow'
+          ? '#e0f2fe'
+          : snap.badgeType === 'rain'
+            ? '#38bdf8'
+            : snap.badgeType === 'cloudy'
+              ? '#94a3b8'
+              : '#f59e0b';
+
+    ctx.fillStyle = 'rgba(6, 11, 20, 0.94)';
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 3.2;
+
+    const x = 4, y = 4, w = 312, h = 64, r = 14;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '30px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(snap.icon || '🌤️', 14, 36);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    const cityName = (snap.name || '').length > 11 ? snap.name.slice(0, 10) + '…' : (snap.name || '');
+    ctx.fillText(cityName, 58, 25);
+
+    ctx.fillStyle = borderColor;
+    ctx.font = '900 20px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    const tempDisplay = typeof snap.temp === 'number' && !Number.isNaN(snap.temp) ? `${snap.temp}°` : '--°';
+    ctx.fillText(tempDisplay, 302, 25);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = borderColor;
+    ctx.font = 'bold 15px system-ui, -apple-system, sans-serif';
+    ctx.fillText(snap.shortLabel || 'Meteo', 58, 50);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    const spriteMat = new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      opacity: 0.96,
+    });
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.scale.set(6.4, 1.6, 1);
+    sprite.userData = {
+      isWeatherMarker: true,
+      weather: snap,
+      name: snap.name,
+      lat: snap.lat,
+      lng: snap.lng,
+    };
     return { sprite, texture, material: spriteMat };
   };
 
   useEffect(() => {
     if (!containerRef.current) return;
 
+    let isAlive = true;
     const container = containerRef.current;
     let width = container.clientWidth || window.innerWidth;
     let height = container.clientHeight || window.innerHeight;
@@ -481,23 +638,49 @@ function Globo3D({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
 
-    // 2. TELECAMERA ORBITALE (Centratura elevata: il globo è sollevato verticalmente per liberare la parte inferiore)
+    // 2. TELECAMERA ORBITALE (Inquadratura completa Globo + Satelliti su mobile e desktop)
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
+    const isMobileViewport = (typeof window !== 'undefined' && window.innerWidth < 768) || width < 768;
     const isInitialPortrait = width < height;
-    const initialMobileRatio = isInitialPortrait ? Math.max(1.55, (height / width) * 0.75) : 1.0;
-    // Vista macro centrata: distanza maggiore per tenere l'intero globo dentro il viewport
-    const defaultCameraPos = new THREE.Vector3(20, 36, 230 * initialMobileRatio);
-    const defaultCameraTarget = new THREE.Vector3(0, 0, 0);
+    const initialMobileRatio = isMobileViewport
+      ? Math.max(1.48, (height / Math.max(width, 1)) * 0.76)
+      : isInitialPortrait
+      ? Math.max(1.2, (height / Math.max(width, 1)) * 0.62)
+      : 1.0;
+    const defaultCameraPos = new THREE.Vector3(0, 14, 155 * initialMobileRatio);
+    const defaultCameraTarget = new THREE.Vector3(0, -2, 0);
     camera.position.copy(defaultCameraPos);
 
-    // 3. RENDERER WEBGL
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    // 3. RENDERER WEBGL (con fallback sicuro anti-schermo nero)
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch {
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'default' });
+      } catch (err) {
+        console.error('WebGLRenderer unavailable for Globo3D:', err);
+        return () => {
+          isAlive = false;
+        };
+      }
+    }
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 1.32;
     renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
+
+    const onWebGlContextLost = (e) => {
+      e.preventDefault();
+      toast.warning('Contesto WebGL Globo 3D sospeso temporaneamente.');
+    };
+    const onWebGlContextRestored = () => {
+      toast.success('Contesto WebGL Globo 3D ripristinato.');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onWebGlContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', onWebGlContextRestored, false);
 
     // 4. CONTROLLI ORBITALI TOUCH E MOUSE STABILI E FLUIDI (NON BALLERINI)
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -506,8 +689,8 @@ function Globo3D({
     controls.enableDamping = true;
     controls.dampingFactor = 0.05; // Frena dolcemente, previene scivolamenti o oscillazioni eccessive
     controls.rotateSpeed = 0.35; // Risposta controllata, fluida e precisa senza scatti repentini
-    controls.minDistance = 61; // Permette zoom super ravvicinato sul territorio senza bloccarsi
-    controls.maxDistance = 340; // Vista panoramica macro con globo interamente visibile
+    controls.minDistance = 82; // Mantiene sempre la Terra nitida evitando texture sfocate su zoom ravvicinato
+    controls.maxDistance = 360; // Vista panoramica macro con orbite satelliti su mobile portrait
     controls.zoomSpeed = 1.25; // Zoom touch/pinch e rotella reattivo ed immediato
     controls.enablePan = false;
     controls.update();
@@ -575,7 +758,6 @@ function Globo3D({
 
     // 7. GLOBO 3D INTERATTIVO CON INCLINAZIONE REALE ASSE TERRESTRE (23.44° astronomici)
     const globeGroup = new THREE.Group();
-    globeGroupRef.current = globeGroup;
     // Obliquità dell'eclittica: inclinazione esatta di 23.44° rispetto alla perpendicolare
     const EARTH_AXIAL_TILT = (23.44 * Math.PI) / 180;
     globeGroup.rotation.z = EARTH_AXIAL_TILT;
@@ -586,16 +768,21 @@ function Globo3D({
 
     // Sfera base con texture terrestre ad alta definizione
     const globoGeo = new THREE.SphereGeometry(raggioGlobo, 64, 64);
+    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
     const earthTexture = textureLoader.load('/textures/earth_atmos_2048.jpg');
     earthTexture.colorSpace = THREE.SRGBColorSpace;
+    earthTexture.anisotropy = maxAnisotropy;
     const earthNight = textureLoader.load('/textures/earth_night.jpg');
     earthNight.colorSpace = THREE.SRGBColorSpace;
+    earthNight.anisotropy = maxAnisotropy;
     const earthNormal = textureLoader.load('/textures/earth_normal_2048.jpg');
+    earthNormal.anisotropy = maxAnisotropy;
     const earthSpecular = textureLoader.load('/textures/earth_specular_2048.jpg');
+    earthSpecular.anisotropy = maxAnisotropy;
 
     const sunNormalizedDir = sunLight.position.clone().normalize();
 
-    // Shader PBR fotorealistico Terra Giorno/Notte con coordinate mondiali, bump map normale e illuminazione solare astronomica
+    // Shader PBR fotorealistico Terra Giorno/Notte con riflettanza oceanica orbitale naturale (zero griglie sintetiche)
     const initialGeo = Boolean(isGeoMode);
     const earthShaderDef = {
       uniforms: {
@@ -606,14 +793,18 @@ function Globo3D({
         uSunDirection: { value: sunNormalizedDir },
         uCameraWorldPos: { value: camera.position.clone() },
         uOpacity: { value: initialGeo ? 0.0 : 1.0 },
+        uTime: { value: 0.0 },
+        uWeatherActive: { value: initialGeo ? 0.0 : 1.0 },
       },
       vertexShader: `
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         varying vec3 vWorldPosition;
+        varying vec3 vLocalPos;
 
         void main() {
           vUv = uv;
+          vLocalPos = normalize(position);
           vec4 worldPos = modelMatrix * vec4(position, 1.0);
           vWorldPosition = worldPos.xyz;
           vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
@@ -630,56 +821,80 @@ function Globo3D({
         uniform vec3 uSunDirection;
         uniform vec3 uCameraWorldPos;
         uniform float uOpacity;
+        uniform float uTime;
+        uniform float uWeatherActive;
 
         varying vec2 vUv;
         varying vec3 vWorldNormal;
         varying vec3 vWorldPosition;
+        varying vec3 vLocalPos;
 
         void main() {
           vec3 worldNormal = normalize(vWorldNormal);
           vec3 viewDir = normalize(uCameraWorldPos - vWorldPosition);
 
-          // Calcolo perturbazione normale orografica sicura (anti-NaN)
+          // Calcolo perturbazione normale orografica sicura (solo rilievi terrestri, mari lisci)
           vec3 bump = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;
-          vec3 perturbedNormal = normalize(worldNormal + bump * 0.20);
+          float specMask = texture2D(uSpecularMap, vUv).r;
+          float oceanMask = smoothstep(0.22, 0.65, specMask);
+          float landBumpScale = mix(0.20, 0.02, oceanMask);
+          vec3 perturbedNormal = normalize(worldNormal + bump * landBumpScale);
           if (length(perturbedNormal) < 0.05) {
             perturbedNormal = worldNormal;
           }
 
-          // Orientamento solare
-          float sunDot = dot(perturbedNormal, uSunDirection);
-
           // Campionamento texture giorno e notte con fallback base anti-schermo nero
           vec4 daySample = texture2D(uDayTexture, vUv);
           vec3 dayColor = daySample.rgb;
-          // Se la texture sta ancora caricando, applica base colore oceanico/continentale immediata
           if (length(dayColor) < 0.04) {
-            dayColor = vec3(0.06, 0.22, 0.42);
+            dayColor = vec3(0.04, 0.16, 0.34);
           }
 
           vec4 nightSample = texture2D(uNightTexture, vUv);
-          // Luci cittadine dorate NASA Black Marble
-          vec3 cityLights = nightSample.rgb * vec3(1.6, 1.35, 0.90) * 3.2;
+          vec3 cityLights = nightSample.rgb * vec3(1.6, 1.35, 0.90) * 3.2 * (1.0 - oceanMask * 0.85);
 
-          // Riflesso speculare marino naturale e riposante (luccichio oceanico elegante, mai disco bianco bruciato)
-          float specMask = texture2D(uSpecularMap, vUv).r;
+          // Moto ondoso e correnti marine sugli oceani (onde e creste animate visibili su uWeatherActive)
+          vec3 p = normalize(vLocalPos);
+          float s1 = sin(dot(p, vec3(73.1, 41.7, -59.3)) + uTime * 1.35);
+          float s2 = sin(dot(p, vec3(-53.4, 89.2, 37.6)) - uTime * 1.12);
+          float s3 = cos(dot(p, vec3(31.9, -67.8, 94.1)) + uTime * 0.92);
+          float s4 = cos(dot(p, vec3(112.7, 29.3, 64.9)) - uTime * 1.65);
+          float organicSwell = (s1 + s2 + s3 + s4) * 0.25;
+          float waveCrests = smoothstep(0.28, 0.72, organicSwell) * oceanMask * uWeatherActive;
+          float roughSeaZone = smoothstep(0.15, 0.65, sin(dot(p, vec3(5.2, -3.7, 4.4)) + uTime * 0.15)) * oceanMask * uWeatherActive;
+
+          vec3 oceanTilt = normalize(
+            perturbedNormal +
+            vec3(organicSwell * 0.045, -organicSwell * 0.038, organicSwell * 0.032) * oceanMask * uWeatherActive
+          );
+          vec3 surfaceNormal = mix(perturbedNormal, oceanTilt, oceanMask);
+
+          float sunDot = dot(surfaceNormal, uSunDirection);
+          float fresnelOcean = pow(1.0 - max(dot(viewDir, surfaceNormal), 0.0), 3.4);
+
+          // Riflesso solare realistico sugli oceani (Orbital Sunglint + Fresnel marino naturale)
           vec3 halfDir = normalize(uSunDirection + viewDir);
-          float specAngle = max(dot(perturbedNormal, halfDir), 0.0);
-          float spec = pow(specAngle, 72.0) * specMask * 0.40;
-          vec3 specularColor = vec3(0.82, 0.92, 1.0) * spec * smoothstep(0.05, 0.35, sunDot);
+          float specAngle = max(dot(surfaceNormal, halfDir), 0.0);
+          float glintMod = mix(1.0, 0.80 + 0.22 * organicSwell, uWeatherActive);
+          float broadSheen = pow(specAngle, 26.0) * 0.14;
+          float sharpGlint = pow(specAngle, 128.0) * 0.42;
+          float totalSpec = (broadSheen + sharpGlint) * oceanMask * glintMod * smoothstep(0.02, 0.35, sunDot);
+          vec3 specularColor = vec3(0.95, 0.97, 1.0) * totalSpec;
+          vec3 oceanFresnelScatter = vec3(0.04, 0.18, 0.38) * fresnelOcean * oceanMask * smoothstep(-0.15, 0.48, sunDot) * 0.42;
+          vec3 marineSwellColor = vec3(0.22, 0.56, 0.88) * waveCrests * (0.14 + 0.16 * roughSeaZone);
 
           // Transizione fluida giorno/notte
           float dayFactor = smoothstep(-0.20, 0.22, sunDot);
 
-          // Bagliore dorato atmosferico lungo il terminatore (Alba e Tramonto)
-          float twilight = clamp(1.0 - abs(sunDot) / 0.28, 0.0, 1.0);
-          vec3 sunsetGlow = vec3(1.0, 0.52, 0.18) * pow(twilight, 2.5) * 0.60;
+          // Bagliore dorato atmosferico discreto lungo il terminatore (Alba e Tramonto)
+          float twilight = clamp(1.0 - abs(sunDot) / 0.22, 0.0, 1.0);
+          vec3 sunsetGlow = vec3(1.0, 0.56, 0.22) * pow(twilight, 3.0) * 0.18;
 
-          // Fondo oceanico notturno visibile (chiaro contrasto contro lo spazio profondo, mai buco nero invisibile)
-          vec3 deepNight = dayColor * vec3(0.24, 0.30, 0.45) + vec3(0.02, 0.04, 0.08);
+          // Fondo oceanico notturno naturale ad alto contrasto + creste marine deboli
+          vec3 deepNight = dayColor * vec3(0.38, 0.50, 0.74) + vec3(0.02, 0.05, 0.11) + marineSwellColor * 0.45;
 
-          // Superficie diurna illuminata dal sole con ambient
-          vec3 sunlitDay = dayColor * (0.85 + 0.35 * max(sunDot, 0.0));
+          // Superficie diurna fotorealistica con moto ondoso oceanico visibile
+          vec3 sunlitDay = dayColor * (1.03 + 0.30 * max(sunDot, 0.0)) + oceanFresnelScatter + marineSwellColor;
 
           vec3 finalColor = mix(deepNight + cityLights, sunlitDay + specularColor + sunsetGlow, dayFactor);
 
@@ -758,7 +973,7 @@ function Globo3D({
     }
     globeGroup.add(atmosMesh);
 
-    // 9. RADAR METEOROLOGICO REALE RAINVIEWER (Doppler Precipitazioni + Infrarosso Satellitare)
+    // 9. RADAR METEOROLOGICO REALE RAINVIEWER (DOPPLER + SATELLITE IR, ZERO NUVOLE STATICHE FITTIZIE)
     const radarCanvas = document.createElement('canvas');
     radarCanvas.width = 1024;
     radarCanvas.height = 512;
@@ -767,33 +982,174 @@ function Globo3D({
     radarTexture.minFilter = THREE.LinearFilter;
     radarTexture.magFilter = THREE.LinearFilter;
 
-    const cloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.58, 64, 48);
+    let hasRadarTiles = false;
+    let latestRadarPayload = null;
+    let latestSatelliteFrame = null;
+    let timelineFramesCache = [];
+
+    // Strato nuvoloso atmosferico morbido e privo di artefatti/quadratini (5-tap blur + soglia smoothstep)
+    const staticCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png');
+    staticCloudsTexture.colorSpace = THREE.SRGBColorSpace;
+    staticCloudsTexture.minFilter = THREE.LinearFilter;
+    staticCloudsTexture.magFilter = THREE.LinearFilter;
+    staticCloudsTexture.anisotropy = maxAnisotropy;
+    const staticCloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.48, 64, 48);
+    const staticCloudsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uCloudTexture: { value: staticCloudsTexture },
+        uSunDirection: { value: sunNormalizedDir },
+        uOpacity: { value: initialGeo ? 0.0 : 0.46 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        uniform sampler2D uCloudTexture;
+        uniform vec3 uSunDirection;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+
+        void main() {
+          vec2 texel = vec2(1.0 / 1024.0, 1.0 / 512.0) * 2.4;
+          float c0 = texture2D(uCloudTexture, vUv).r;
+          float c1 = texture2D(uCloudTexture, vUv + vec2(texel.x, 0.0)).r;
+          float c2 = texture2D(uCloudTexture, vUv - vec2(texel.x, 0.0)).r;
+          float c3 = texture2D(uCloudTexture, vUv + vec2(0.0, texel.y)).r;
+          float c4 = texture2D(uCloudTexture, vUv - vec2(0.0, texel.y)).r;
+          float c5 = texture2D(uCloudTexture, vUv + vec2(texel.x, texel.y)).r;
+          float c6 = texture2D(uCloudTexture, vUv + vec2(-texel.x, texel.y)).r;
+          float c7 = texture2D(uCloudTexture, vUv + vec2(texel.x, -texel.y)).r;
+          float c8 = texture2D(uCloudTexture, vUv + vec2(-texel.x, -texel.y)).r;
+          float avgCloud = (c0 * 4.0 + (c1 + c2 + c3 + c4) * 2.0 + (c5 + c6 + c7 + c8)) / 16.0;
+
+          // Elimina al 100% ogni quadratino/artefatto di compressione della texture (< 0.42 -> trasparente)
+          float cloudAlpha = smoothstep(0.42, 0.92, avgCloud);
+          if (cloudAlpha < 0.01) discard;
+
+          float sunDot = dot(normalize(vWorldNormal), uSunDirection);
+          float dayLight = mix(0.30, 1.0, smoothstep(-0.22, 0.30, sunDot));
+          vec3 cloudColor = mix(vec3(0.55, 0.68, 0.88), vec3(0.97, 0.99, 1.0), dayLight);
+
+          gl_FragColor = vec4(cloudColor, cloudAlpha * uOpacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+    });
+    const staticCloudsMesh = new THREE.Mesh(staticCloudsGeo, staticCloudsMat);
+    staticCloudsMesh.visible = !initialGeo;
+    globeGroup.add(staticCloudsMesh);
+
+    const cloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.65, 64, 48);
     const cloudsMat = new THREE.MeshStandardMaterial({
       map: radarTexture,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.72,
       blending: THREE.NormalBlending,
       depthWrite: false,
     });
     const cloudsMesh = new THREE.Mesh(cloudsGeo, cloudsMat);
-    if (initialGeo) {
-      cloudsMesh.visible = false;
-    }
+    cloudsMesh.visible = false;
     globeGroup.add(cloudsMesh);
+
+    const renderRadarFrameAtIndex = async (idx, payloadOverride = null) => {
+      const payload = payloadOverride || latestRadarPayload;
+      if (!payload || !isAlive) return;
+      const frames = collectRainViewerTimelineFrames(payload).slice(-6);
+      timelineFramesCache = frames;
+      if (frames.length === 0) {
+        hasRadarTiles = false;
+        cloudsMesh.visible = false;
+        setRadarMeta((prev) => ({
+          ...prev,
+          status: 'unavailable',
+          frames: [],
+          isPlaying: false,
+        }));
+        return;
+      }
+      const safeIdx = ((idx % frames.length) + frames.length) % frames.length;
+      const frame = frames[safeIdx];
+      try {
+        const result = await composeRainViewerFrameCanvas(radarCanvas, payload, frame, latestSatelliteFrame);
+        if (!isAlive) return;
+        if (result && result.tilesLoaded > 0) {
+          hasRadarTiles = true;
+          cloudsMat.map = radarTexture;
+          cloudsMat.opacity = 0.72;
+          cloudsMesh.visible = weatherEnabled && !isPoliticalActiveRef.current;
+          radarTexture.needsUpdate = true;
+          cloudsMat.needsUpdate = true;
+          setRadarMeta((prev) => ({
+            ...prev,
+            status: 'live',
+            source: result.source || 'RainViewer Doppler Radar + Open-Meteo',
+            updatedAt: result.radarTimestamp || result.satelliteTimestamp || frame.time || null,
+            frames,
+            frameIdx: safeIdx,
+          }));
+        } else {
+          hasRadarTiles = false;
+          cloudsMesh.visible = false;
+          setRadarMeta((prev) => ({ ...prev, status: 'unavailable', isPlaying: false }));
+        }
+      } catch {
+        hasRadarTiles = false;
+        cloudsMesh.visible = false;
+        setRadarMeta((prev) => ({ ...prev, status: 'unavailable', isPlaying: false }));
+      }
+    };
+
+    radarStepRef.current = renderRadarFrameAtIndex;
 
     const refreshRealRadarOverlay = async () => {
       try {
-        const result = await composeRainViewerGlobeCanvas(radarCanvas);
-        if (isAlive && result.tilesLoaded > 0) {
-          radarTexture.needsUpdate = true;
-          cloudsMat.needsUpdate = true;
+        const payload = await getRainViewerRadarData();
+        if (!isAlive) return;
+        if (!payload) {
+          hasRadarTiles = false;
+          cloudsMesh.visible = false;
+          setRadarMeta((prev) => ({ ...prev, status: 'unavailable', frames: [], isPlaying: false }));
+          return;
         }
+        latestRadarPayload = payload;
+        latestSatelliteFrame =
+          payload.satelliteFrames && payload.satelliteFrames.length > 0
+            ? payload.satelliteFrames[payload.satelliteFrames.length - 1]
+            : null;
+        const frames = collectRainViewerTimelineFrames(payload).slice(-6);
+        timelineFramesCache = frames;
+        await renderRadarFrameAtIndex(Math.max(0, frames.length - 1), payload);
       } catch {
-        // Fallback silenzioso in assenza rete
+        if (!isAlive) return;
+        hasRadarTiles = false;
+        cloudsMesh.visible = false;
+        setRadarMeta((prev) => ({ ...prev, status: 'unavailable', frames: [], isPlaying: false }));
       }
     };
-    refreshRealRadarOverlay();
+    const radarInitTimeout = setTimeout(refreshRealRadarOverlay, 600);
     const radarRefreshInterval = setInterval(refreshRealRadarOverlay, 5 * 60 * 1000);
+
+    // Gruppo badge meteo live (☀️ Sole, ☁️ Nubi, 🌧️ Pioggia, ❄️ Neve, ⛈️ Temporale) + flussi vento e particelle 3D
+    const weatherMarkersGroup = new THREE.Group();
+    const windStreamGroup = new THREE.Group();
+    const precipParticlesGroup = new THREE.Group();
+    if (initialGeo) {
+      weatherMarkersGroup.visible = false;
+      windStreamGroup.visible = false;
+      precipParticlesGroup.visible = false;
+    }
+    globeGroup.add(weatherMarkersGroup);
+    globeGroup.add(windStreamGroup);
+    globeGroup.add(precipParticlesGroup);
 
     // Weather state reference inside Three.js
     let weatherEnabled = true;
@@ -802,7 +1158,14 @@ function Globo3D({
       weatherEnabled = next;
       setIsWeatherActive(next);
       if (!isPoliticalActiveRef.current) {
-        cloudsMesh.visible = next;
+        staticCloudsMesh.visible = next;
+        cloudsMesh.visible = next && hasRadarTiles;
+        weatherMarkersGroup.visible = next;
+        windStreamGroup.visible = next;
+        precipParticlesGroup.visible = next;
+        if (globoMat.uniforms?.uWeatherActive) {
+          globoMat.uniforms.uWeatherActive.value = next ? 1.0 : 0.0;
+        }
       }
       return next;
     };
@@ -825,7 +1188,11 @@ function Globo3D({
     globeGroup.add(globoPoliticoMesh);
 
     if (initialGeo) {
+      staticCloudsMesh.visible = false;
       cloudsMesh.visible = false;
+      weatherMarkersGroup.visible = false;
+      windStreamGroup.visible = false;
+      precipParticlesGroup.visible = false;
       atmosMesh.visible = false;
       sunLight.intensity = 0.95;
       spaceAmbient.intensity = 0.85;
@@ -889,13 +1256,23 @@ function Globo3D({
           globoMesh.visible = !nextActive;
           atmosMesh.visible = !nextActive;
           if (nextActive) {
+            staticCloudsMesh.visible = false;
             cloudsMesh.visible = false;
+            weatherMarkersGroup.visible = false;
+            windStreamGroup.visible = false;
+            precipParticlesGroup.visible = false;
+            if (globoMat.uniforms?.uWeatherActive) globoMat.uniforms.uWeatherActive.value = 0.0;
             atmosMesh.visible = false;
             sunLight.intensity = 0.95;
             spaceAmbient.intensity = 0.85;
             cyanRimLight.intensity = 0.15;
           } else {
-            cloudsMesh.visible = weatherEnabled;
+            staticCloudsMesh.visible = weatherEnabled;
+            cloudsMesh.visible = weatherEnabled && hasRadarTiles;
+            weatherMarkersGroup.visible = weatherEnabled;
+            windStreamGroup.visible = weatherEnabled;
+            precipParticlesGroup.visible = weatherEnabled;
+            if (globoMat.uniforms?.uWeatherActive) globoMat.uniforms.uWeatherActive.value = weatherEnabled ? 1.0 : 0.0;
             atmosMesh.visible = true;
             sunLight.intensity = 1.25;
             spaceAmbient.intensity = 0.75;
@@ -931,84 +1308,203 @@ function Globo3D({
     const clickableNodes = [];
     const pulsingRings = [];
     const piBlinkingMaterials = [];
+    const adPulsePins = [];
+    const windStreamEntries = [];
+    const precipParticleEntries = [];
     const createdResources = [];
-    // 🛰️ COSTRUZIONE DELLA FLOTTA SPAZIALE INGEGNERISTICA (8 SATELLITI AUTONOMI 3D)
+    // 🛰️ COSTRUZIONE DELLA FLOTTA SPAZIALE INGEGNERISTICA (10 SATELLITI AUTONOMI 3D)
     // Ciascun veicolo spaziale possiede geometrie PBR dedicate (MLI oro/argento, celle solari blu, pannelli radar SAR, specchi Cassegrain, antenne a tromba)
     const sharedAerospaceMaterials = createSharedAerospaceMaterials();
     Object.values(sharedAerospaceMaterials).forEach((mat) => {
       createdResources.push({ mat });
     });
 
+    const computeRelayOrbitPos = (satEntry, angle) => {
+      const r = satEntry.orbitRadius || raggioGlobo * (satEntry.orbitMultiplier || 1.24);
+      const inc = satEntry.inclination || 0.4;
+      const yaw = satEntry.startAngle || 0;
+      const p = new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+      p.applyAxisAngle(new THREE.Vector3(1, 0, 0), inc);
+      p.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      return p;
+    };
+
+    const ensureCircularRelayOrbitGeometry = (satEntry) => {
+      if (!satEntry || !satEntry.orbitLine || satEntry.orbitMode === 'circular') return;
+      const pts = [];
+      const segments = 96;
+      for (let i = 0; i < segments; i++) {
+        pts.push(computeRelayOrbitPos(satEntry, (i / segments) * Math.PI * 2));
+      }
+      if (satEntry.orbitLine.geometry) satEntry.orbitLine.geometry.dispose();
+      satEntry.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+      satEntry.orbitMode = 'circular';
+    };
+
     const activeSatellites = [];
-    const satellitesData = INITIAL_SATELLITES_CATALOG.map((sat) => ({
+    const satellitesData = INITIAL_SATELLITES_CATALOG.map((sat, satIdx) => ({
       ...sat,
       orbitRadius: raggioGlobo * sat.orbitMultiplier,
+      angle: typeof sat.startAngle === 'number' ? sat.startAngle : satIdx * ((Math.PI * 2) / INITIAL_SATELLITES_CATALOG.length),
     }));
 
-    satellitesData.forEach((sat) => {
-      // 1. Linea orbitale 3D visibile nello spazio intorno alla Terra
-      const orbitPoints = [];
-      const orbitSegments = 128;
-      for (let i = 0; i <= orbitSegments; i++) {
-        const theta = (i / orbitSegments) * Math.PI * 2;
-        orbitPoints.push(new THREE.Vector3(
-          sat.orbitRadius * Math.cos(theta),
-          sat.orbitRadius * Math.sin(theta) * Math.sin(sat.inclination),
-          sat.orbitRadius * Math.sin(theta) * Math.cos(sat.inclination)
-        ));
+    const rebuildSatelliteOrbitGeometry = (satEntry, nowDate) => {
+      if (!satEntry || !satEntry.orbitLine) return;
+      const omm = satelliteTelemetryStore.getOmmRecord(satEntry.id);
+      if (!omm) {
+        return;
       }
-      const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+      const trackPoints = computeInstantaneousOrbitTrack(omm, nowDate, 96);
+      if (!trackPoints || trackPoints.length < 3) {
+        return;
+      }
+      const vectors = trackPoints.map((pt) =>
+        convertiCoordinate(pt.lat, pt.lng, altitudeKmToGlobeRadius(pt.altitudeKm, raggioGlobo))
+      );
+      if (satEntry.orbitLine.geometry) {
+        satEntry.orbitLine.geometry.dispose();
+      }
+      satEntry.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(vectors);
+      satEntry.orbitMode = 'live';
+      satEntry.lastOrbitSyncMs = nowDate.getTime();
+    };
+
+    satellitesData.forEach((sat) => {
+      // 1. Traiettoria orbitale (reale da CelesTrak OMM per NORAD live o orbita relay calibrata per nodi logici)
+      const orbitGeo = new THREE.BufferGeometry();
       const orbitMat = new THREE.LineBasicMaterial({
         color: new THREE.Color(sat.color),
         transparent: true,
-        opacity: 0.30,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       });
       const orbitLine = new THREE.LineLoop(orbitGeo, orbitMat);
+      orbitLine.visible = true;
       globeGroup.add(orbitLine);
-      createdResources.push({ geo: orbitGeo, mat: orbitMat });
+      createdResources.push({ mat: orbitMat });
 
-      // 2. Modello ingegneristico 3D del veicolo spaziale
-      const { craftGroup, clickables, strobeBeacons, radarPulse } = buildEngineeredSpacecraft(
+      // 2. Collegamento visivo Nadir (raggio verticale dal satellite alla sua proiezione sulla Terra)
+      const nadirGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 1, 0),
+      ]);
+      const nadirMat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(sat.color),
+        transparent: true,
+        opacity: 0.45,
+      });
+      const nadirLine = new THREE.Line(nadirGeo, nadirMat);
+      nadirLine.visible = false;
+      globeGroup.add(nadirLine);
+      createdResources.push({ geo: nadirGeo, mat: nadirMat });
+
+      const footprintGeo = new THREE.RingGeometry(0.9, 1.8, 28);
+      const footprintMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(sat.color),
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const nadirFootprint = new THREE.Mesh(footprintGeo, footprintMat);
+      nadirFootprint.visible = false;
+      globeGroup.add(nadirFootprint);
+      createdResources.push({ geo: footprintGeo, mat: footprintMat });
+
+      // 3. Modello ingegneristico 3D del veicolo spaziale
+      const { craftGroup, clickables, strobeBeacons, radarPulse, badgeSprite, wingSolarMat, lightMode } = buildEngineeredSpacecraft(
         sat,
         sharedAerospaceMaterials,
         textureLoader
       );
+      craftGroup.visible = true;
       globeGroup.add(craftGroup);
-
-      // Sincronizzazione immediata visibilità iniziale dallo stato dell engine (Zero sprechi GPU)
-      const isActiveInitial = satelliteEngine.isSatelliteActive(sat.id);
-      craftGroup.visible = isActiveInitial;
-      orbitLine.visible = isActiveInitial;
 
       clickables.forEach((mesh) => {
         clickableNodes.push(mesh);
       });
 
-      activeSatellites.push({
+      const satEntry = {
         ...sat,
         craftGroup,
         orbitLine,
+        nadirLine,
+        nadirFootprint,
         strobeBeacons: strobeBeacons || [],
         radarPulse,
-        angle: sat.startAngle ?? sat.angle ?? 0,
-        orbitRadius: sat.orbitRadius,
-        inclination: sat.inclination,
-        speed: sat.speed,
-      });
+        badgeSprite,
+        wingSolarMat,
+        lightMode,
+        orbitMode: 'none',
+        lastOrbitSyncMs: 0,
+      };
+
+      // Costruisce subito la geometria circolare dell'orbita per renderla visibile istantaneamente
+      ensureCircularRelayOrbitGeometry(satEntry);
+      satEntry.craftGroup.position.copy(computeRelayOrbitPos(satEntry, satEntry.angle || 0));
+
+      activeSatellites.push(satEntry);
     });
 
-    // Sottoscrizione reattiva al satelliteModularEngine: toggle ON/OFF istantaneo senza MAI distruggere o ricreare le mesh Three.js
-    const unsubscribeEngine = satelliteEngine.subscribe((states) => {
+    const syncSatellitesRealState = () => {
+      const nowDate = new Date();
+      const snap = satelliteTelemetryStore.getSnapshot(nowDate);
+      setSatelliteTelemetryMap(snap);
+
       activeSatellites.forEach((sat) => {
-        const active = states[sat.id] !== false;
-        if (sat.craftGroup) {
-          sat.craftGroup.visible = active;
+        const engineActive = satelliteEngine.isSatelliteActive(sat.id);
+        const telemetry = snap[sat.id];
+        if (!engineActive) {
+          sat.craftGroup.visible = false;
+          sat.orbitLine.visible = false;
+          sat.nadirLine.visible = false;
+          sat.nadirFootprint.visible = false;
+          return;
         }
-        if (sat.orbitLine) {
-          sat.orbitLine.visible = active;
+
+        const hasRealTrack =
+          telemetry &&
+          telemetry.status === 'live' &&
+          typeof telemetry.lat === 'number' &&
+          typeof telemetry.lng === 'number' &&
+          typeof telemetry.altitudeKm === 'number';
+
+        if (hasRealTrack) {
+          rebuildSatelliteOrbitGeometry(sat, nowDate);
+          const orbitR = altitudeKmToGlobeRadius(telemetry.altitudeKm, raggioGlobo);
+          const pos = convertiCoordinate(telemetry.lat, telemetry.lng, orbitR);
+          sat.craftGroup.position.copy(pos);
+        } else {
+          ensureCircularRelayOrbitGeometry(sat);
+          const pos = computeRelayOrbitPos(sat, sat.angle || 0);
+          sat.craftGroup.position.copy(pos);
         }
+
+        sat.craftGroup.visible = true;
+        sat.orbitLine.visible = true;
+        const isSelected = selectedSatelliteIdRef.current === sat.id;
+        sat.orbitLine.material.opacity = isSelected ? 0.95 : 0.52;
       });
+    };
+
+    const unsubscribeEngine = satelliteEngine.subscribe(() => {
+      syncSatellitesRealState();
     });
+    const unsubscribeTelemetry = satelliteTelemetryStore.subscribe((snap) => {
+      if (!isAlive) return;
+      setSatelliteTelemetryMap(snap);
+      syncSatellitesRealState();
+    });
+    satelliteTelemetryStore.refreshAll().catch(() => {});
+    const telemetryOmmRefreshInterval = setInterval(() => {
+      satelliteTelemetryStore.refreshAll(true).catch(() => {});
+    }, 15 * 60 * 1000);
+    const telemetryHudTicker = setInterval(() => {
+      if (isAlive) {
+        setSatelliteTelemetryMap(satelliteTelemetryStore.getSnapshot(new Date()));
+      }
+    }, 1000);
 
     // A) BANDIERE E INDICATORI DEI PAESI (Sempre visibili sul globo per capire dove si trovano gli annunci)
     const sourceListings = (allListings && allListings.length > 0) ? allListings : (listings || []);
@@ -1024,19 +1520,20 @@ function Globo3D({
     });
 
     COUNTRIES.forEach((country) => {
+      if (!isValidCoord(country.lat, country.lng)) return;
       const countryItems = countryListingsMap.get(country.id) || [];
       const listingsCount = countryItems.length;
 
       // Mostriamo la bandiera se ci sono annunci nel paese, oppure per i paesi pioniere principali
-      const isKeyHub = ['it', 'fr', 'es', 'de', 'gb', 'ch', 'us', 'jp', 'eg', 'za', 'ng', 'ke', 'ma', 'gh', 'ci', 'sn', 'dz', 'tn'].includes(country.id);
+      const isKeyHub = ['it', 'fr', 'es', 'de', 'gb', 'ch', 'us', 'jp', 'eg', 'za', 'ng', 'ke', 'ma', 'gh', 'ci', 'sn', 'dz', 'tn', 'cg', 'cd'].includes(country.id);
       if (listingsCount === 0 && !isKeyHub) return;
 
       const pos = convertiCoordinate(country.lat, country.lng, raggioGlobo);
       const normal = pos.clone().normalize();
 
       const isSelected = selectedCountryId === country.id;
-      // Bianco e Verde Neon ad alto contrasto (#00ff66)
-      const pinColor = isSelected ? 0x00ff66 : (country.id === 'it' ? 0x00ff66 : 0xffffff);
+      // Bianco e Verde Neon ad alto contrasto (#00ff66 quando selezionato)
+      const pinColor = isSelected ? 0x00ff66 : 0xffffff;
 
       // 1. Perno verticale 3D ancorato alla superficie terrestre
       const stemHeight = 2.8;
@@ -1087,22 +1584,26 @@ function Globo3D({
       }
     });
 
-    // B) MARKER PUNTUALI PER GLI ANNUNCI FILTRATI
-    const activeListingsList = (listings && Array.isArray(listings)) ? listings : [];
+    // B) MARKER PUNTUALI PER GLI ANNUNCI (con tracciamento per filtro dinamico)
+    const activeListingsList = (allListings && allListings.length > 0)
+      ? allListings
+      : (listings && Array.isArray(listings) ? listings : []);
+    globeListingEntriesRef.current = [];
+    globeMerchantGroupsRef.current = [];
+    globeChatGroupsRef.current = [];
 
-    activeListingsList.forEach((listing) => {
-      if (typeof listing.lat !== 'number' || typeof listing.lng !== 'number') return;
+    activeListingsList.forEach((listing, lIdx) => {
+      if (!isValidCoord(listing.lat, listing.lng)) return;
 
       const pos = convertiCoordinate(listing.lat, listing.lng, raggioGlobo);
       const normal = pos.clone().normalize();
+      const listingGroup = new THREE.Group();
+      nationalMarkersGroup.add(listingGroup);
 
       const isCarpool = listing.subcategory === 'trasferte_passaggi_carpool' || 
         (listing.tags && listing.tags.some(t => /trasfert|carpool|passagg/i.test(t))) ||
         /trasfert|carpool|passagg/i.test(listing.title || '');
       const isSell = (listing.intent === 'VENDO' || listing.action_type === 'vendo') && !isCarpool;
-      const isCerco = (listing.intent === 'ACQUISTO_CERCO' || listing.intent === 'CERCO' || listing.action_type === 'acquisto_cerco') && !isCarpool;
-      const isSwap = (listing.intent === 'BARATTO_SCAMBIO' || listing.action_type === 'baratto' || listing.action_type === 'baratto_scambio') && !isCarpool;
-      const isBook = listing.category === 'libri_scuola_cultura' && !isCarpool;
       const isService = (listing.intent === 'OFFRO_SERVIZIO' || listing.category === 'servizi_lavoro_buoni') && !isCarpool;
 
       // Palette rigorosa Bianco e Verde Neon (#00ff66) per gli annunci
@@ -1118,7 +1619,7 @@ function Globo3D({
       stemMesh.position.copy(stemPos);
       stemMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       stemMesh.userData = { isListingMarker: true, listing, name: listing.title, lat: listing.lat, lng: listing.lng };
-      nationalMarkersGroup.add(stemMesh);
+      listingGroup.add(stemMesh);
       clickableNodes.push(stemMesh);
       createdResources.push({ geo: stemGeo, mat: stemMat });
 
@@ -1128,7 +1629,7 @@ function Globo3D({
       const pinHeadMesh = new THREE.Mesh(pinHeadGeo, pinHeadMat);
       pinHeadMesh.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight)));
       pinHeadMesh.userData = { isListingMarker: true, listing, name: listing.title, lat: listing.lat, lng: listing.lng };
-      nationalMarkersGroup.add(pinHeadMesh);
+      listingGroup.add(pinHeadMesh);
       clickableNodes.push(pinHeadMesh);
       createdResources.push({ geo: pinHeadGeo, mat: pinHeadMat });
 
@@ -1144,16 +1645,22 @@ function Globo3D({
       const baseRing = new THREE.Mesh(baseRingGeo, baseRingMat);
       baseRing.position.copy(pos.clone().add(normal.clone().multiplyScalar(0.2)));
       baseRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-      nationalMarkersGroup.add(baseRing);
+      listingGroup.add(baseRing);
       pulsingRings.push({ ring: baseRing, baseScale: 1.0 });
       createdResources.push({ geo: baseRingGeo, mat: baseRingMat });
 
       // 4. Badge compatto descrittivo dell'annuncio (Billboard 3D)
       const { sprite, texture, material } = createListingSprite(listing);
       sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight + 1.6)));
-      nationalMarkersGroup.add(sprite);
+      listingGroup.add(sprite);
       clickableNodes.push(sprite);
       createdResources.push({ texture, mat: material });
+
+      globeListingEntriesRef.current.push({
+        id: listing.id ?? `listing_${lIdx}`,
+        group: listingGroup,
+        sprite,
+      });
     });
 
     // C) SISTEMA PIN COMMERCIANTI & PUBBLICITÀ (STANDARD UFFICIALE A 3 CATEGORIE)
@@ -1162,8 +1669,11 @@ function Globo3D({
     // 3. DOPPIO ANELLO: Attività che utilizzano Pi E pubblicizzano
     const currentBizList = sponsoredBusinessesRef.current || SPONSORED_BUSINESSES;
     currentBizList.forEach((biz) => {
-      if (typeof biz.lat !== 'number' || typeof biz.lng !== 'number') return;
+      if (!isValidCoord(biz.lat, biz.lng)) return;
       const pinVisual = classifyMerchantPin(biz);
+
+      const merchantGroup = new THREE.Group();
+      nationalMarkersGroup.add(merchantGroup);
 
       const pos = convertiCoordinate(biz.lat, biz.lng, raggioGlobo);
       const normal = pos.clone().normalize();
@@ -1185,7 +1695,7 @@ function Globo3D({
       stemMesh.position.copy(stemPos);
       stemMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       stemMesh.userData = { isMerchantPin: true, biz, pinVisual, name: biz.name, lat: biz.lat, lng: biz.lng };
-      nationalMarkersGroup.add(stemMesh);
+      merchantGroup.add(stemMesh);
       clickableNodes.push(stemMesh);
       createdResources.push({ geo: stemGeo, mat: stemMat });
 
@@ -1195,7 +1705,7 @@ function Globo3D({
       const pinHeadMesh = new THREE.Mesh(pinHeadGeo, pinHeadMat);
       pinHeadMesh.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight)));
       pinHeadMesh.userData = { isMerchantPin: true, biz, pinVisual, name: biz.name, lat: biz.lat, lng: biz.lng };
-      nationalMarkersGroup.add(pinHeadMesh);
+      merchantGroup.add(pinHeadMesh);
       clickableNodes.push(pinHeadMesh);
       createdResources.push({ geo: pinHeadGeo, mat: pinHeadMat });
 
@@ -1213,7 +1723,7 @@ function Globo3D({
         const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
         outerRing.position.copy(pos.clone().add(normal.clone().multiplyScalar(0.25)));
         outerRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-        nationalMarkersGroup.add(outerRing);
+        merchantGroup.add(outerRing);
         pulsingRings.push({ ring: outerRing, baseScale: 1.1 });
         createdResources.push({ geo: outerRingGeo, mat: outerRingMat });
 
@@ -1228,7 +1738,7 @@ function Globo3D({
         const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
         innerRing.position.copy(pos.clone().add(normal.clone().multiplyScalar(0.28)));
         innerRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-        nationalMarkersGroup.add(innerRing);
+        merchantGroup.add(innerRing);
         pulsingRings.push({ ring: innerRing, baseScale: 0.9 });
         createdResources.push({ geo: innerRingGeo, mat: innerRingMat });
       } else {
@@ -1244,7 +1754,7 @@ function Globo3D({
         const baseRing = new THREE.Mesh(baseRingGeo, baseRingMat);
         baseRing.position.copy(pos.clone().add(normal.clone().multiplyScalar(0.22)));
         baseRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-        nationalMarkersGroup.add(baseRing);
+        merchantGroup.add(baseRing);
         pulsingRings.push({ ring: baseRing, baseScale: 1.0 });
         createdResources.push({ geo: baseRingGeo, mat: baseRingMat });
         if (isPiOnly) {
@@ -1252,18 +1762,39 @@ function Globo3D({
         }
       }
 
-      // 4. Cartello 3D descrittivo dell'attività (Billboard Sprite)
+      // 4. Cartello 3D descrittivo dell'attività (Billboard Sprite) - nascosto nella vista neutra per evitare mucchi
       const { sprite, texture, material } = createMerchantSprite(biz, pinVisual);
       sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight + 1.8)));
-      nationalMarkersGroup.add(sprite);
+      sprite.visible =
+        activeChannelRef.current === 'PUBLISH_STORE' ||
+        activeChannelRef.current === 'CREATOR_ADS' ||
+        activeChannelRef.current === 'BUSINESS_ADS';
+      merchantGroup.add(sprite);
       clickableNodes.push(sprite);
       createdResources.push({ texture, mat: material });
+      globeMerchantGroupsRef.current.push({ group: merchantGroup, sprite });
+
+      // Animazione periodica di ingrandimento temporaneo e ritorno normale per inserzionisti paganti
+      if (pinVisual.hasAd) {
+        adPulsePins.push({
+          stemMesh,
+          pinHeadMesh,
+          sprite,
+          basePos: pos.clone(),
+          normal: normal.clone(),
+          stemHeight,
+          phase: adPulsePins.length * 0.9,
+        });
+      }
     });
 
     // D) CANALE CHAT: UTENTI ATTIVI PIONEER CON SIMBOLI 👨 E 👩
     const chatUsersList = activeChatUsersRef.current || ACTIVE_CHAT_USERS;
     chatUsersList.forEach((user) => {
-      if (typeof user.lat !== 'number' || typeof user.lng !== 'number') return;
+      if (!isValidCoord(user.lat, user.lng)) return;
+
+      const chatGroup = new THREE.Group();
+      nationalMarkersGroup.add(chatGroup);
 
       const pos = convertiCoordinate(user.lat, user.lng, raggioGlobo);
       const normal = pos.clone().normalize();
@@ -1278,7 +1809,7 @@ function Globo3D({
       stemMesh.position.copy(stemPos);
       stemMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       stemMesh.userData = { isChatUserPin: true, user, name: user.displayName, lat: user.lat, lng: user.lng };
-      nationalMarkersGroup.add(stemMesh);
+      chatGroup.add(stemMesh);
       clickableNodes.push(stemMesh);
       createdResources.push({ geo: stemGeo, mat: stemMat });
 
@@ -1294,17 +1825,114 @@ function Globo3D({
       const userRing = new THREE.Mesh(userRingGeo, userRingMat);
       userRing.position.copy(pos.clone().add(normal.clone().multiplyScalar(0.2)));
       userRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-      nationalMarkersGroup.add(userRing);
+      chatGroup.add(userRing);
       pulsingRings.push({ ring: userRing, baseScale: 1.0 });
       createdResources.push({ geo: userRingGeo, mat: userRingMat });
 
-      // Badge con simbolo 👨 Uomo o 👩 Donna
+      // Badge con simbolo 👨 Uomo o 👩 Donna - nascosto nella vista neutra per tenere il globo pulito
       const { sprite, texture, material } = createChatUserSprite(user);
       sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(stemHeight + 1.6)));
-      nationalMarkersGroup.add(sprite);
+      sprite.visible = activeChannelRef.current === 'CHAT';
+      chatGroup.add(sprite);
       clickableNodes.push(sprite);
       createdResources.push({ texture, mat: material });
+      globeChatGroupsRef.current.push({ group: chatGroup, sprite });
     });
+
+    // E) BADGE METEO LIVE + FLUSSI VENTI & PRECIPITAZIONI 3D (☀️, ☁️, 🌧️, ❄️, ⛈️)
+    getGlobalHubWeatherSnapshots().then((snapshots) => {
+      if (!isAlive || !Array.isArray(snapshots)) return;
+      snapshots.forEach((snap, sIdx) => {
+        if (!isValidCoord(snap.lat, snap.lng)) return;
+        const pos = convertiCoordinate(snap.lat, snap.lng, raggioGlobo);
+        const normal = pos.clone().normalize();
+        const { sprite, texture, material } = createWeatherHubSprite(snap);
+        sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(2.4)));
+        weatherMarkersGroup.add(sprite);
+        clickableNodes.push(sprite);
+        createdResources.push({ texture, mat: material });
+
+        // Flusso vento 3D direzionale lungo l'arco locale
+        const windDirRad = ((snap.windDirectionDeg ?? (sIdx * 45)) * Math.PI) / 180;
+        const eastVec = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
+        const northVec = normal.clone().cross(eastVec).normalize();
+        const flowDir = eastVec
+          .clone()
+          .multiplyScalar(Math.sin(windDirRad))
+          .add(northVec.clone().multiplyScalar(Math.cos(windDirRad)))
+          .normalize();
+        const windArcPts = [];
+        for (let step = 0; step <= 8; step++) {
+          const t = (step / 8 - 0.5) * 6.5;
+          const arcPt = pos
+            .clone()
+            .add(flowDir.clone().multiplyScalar(t))
+            .normalize()
+            .multiplyScalar(raggioGlobo + 1.35 + Math.sin((step / 8) * Math.PI) * 0.45);
+          windArcPts.push(arcPt);
+        }
+        const windGeo = new THREE.BufferGeometry().setFromPoints(windArcPts);
+        const windSpeedNorm = Math.min(1, Math.max(0.25, (snap.windSpeed || 14) / 45));
+        const windMat = new THREE.LineBasicMaterial({
+          color: snap.isStorm ? 0xa855f7 : 0x38bdf8,
+          transparent: true,
+          opacity: 0.42 + windSpeedNorm * 0.35,
+        });
+        const windLine = new THREE.Line(windGeo, windMat);
+        windStreamGroup.add(windLine);
+        windStreamEntries.push({
+          mat: windMat,
+          phase: sIdx * 0.7,
+          speed: 1.5 + windSpeedNorm * 2.5,
+          baseOpacity: 0.35 + windSpeedNorm * 0.35,
+        });
+        createdResources.push({ geo: windGeo, mat: windMat });
+
+        // Particelle 3D di pioggia / temporale / neve sopra gli hub perturbati
+        if (snap.isRain || snap.isStorm || snap.isSnow) {
+          const particleCount = 18;
+          const pPositions = new Float32Array(particleCount * 3);
+          const pOffsets = [];
+          for (let p = 0; p < particleCount; p++) {
+            const offE = ((p % 5) - 2) * 0.7;
+            const offN = (Math.floor(p / 5) - 1.5) * 0.7;
+            const alt = 0.9 + ((p * 0.37) % 2.8);
+            pOffsets.push({ offE, offN, alt });
+            const worldPt = pos
+              .clone()
+              .add(eastVec.clone().multiplyScalar(offE))
+              .add(northVec.clone().multiplyScalar(offN))
+              .normalize()
+              .multiplyScalar(raggioGlobo + alt);
+            pPositions[p * 3] = worldPt.x;
+            pPositions[p * 3 + 1] = worldPt.y;
+            pPositions[p * 3 + 2] = worldPt.z;
+          }
+          const pGeo = new THREE.BufferGeometry();
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+          const pMat = new THREE.PointsMaterial({
+            color: snap.isSnow ? 0xe0f2fe : snap.isStorm ? 0xc084fc : 0x38bdf8,
+            size: snap.isSnow ? 0.55 : 0.45,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+          });
+          const pPoints = new THREE.Points(pGeo, pMat);
+          precipParticlesGroup.add(pPoints);
+          precipParticleEntries.push({
+            geo: pGeo,
+            mat: pMat,
+            basePos: pos.clone(),
+            eastVec: eastVec.clone(),
+            northVec: northVec.clone(),
+            offsets: pOffsets,
+            fallSpeed: snap.isSnow ? 0.015 : 0.045,
+            isStorm: Boolean(snap.isStorm),
+          });
+          createdResources.push({ geo: pGeo, mat: pMat });
+        }
+      });
+    }).catch(() => {});
 
     // 11B. RETICOLO VISIVO 3D DI INDIVIDUAZIONE ZONA (Target Reticle)
     const zoneReticleGroup = new THREE.Group();
@@ -1348,7 +1976,7 @@ function Globo3D({
     );
 
     const positionZoneReticle = (country) => {
-      if (!country) {
+      if (!country || !isValidCoord(country.lat, country.lng)) {
         zoneReticleGroup.visible = false;
         return;
       }
@@ -1400,12 +2028,12 @@ function Globo3D({
     // Funzione Reset "Mondo": riporta la telecamera alla vista macro globale intera
     const flyToGlobalView = (showToast = true) => {
       zoneReticleGroup.visible = false;
-      setActiveZone(null);
+      setActiveZoneSynced(null);
       setIsZoomingIn(false);
 
       flyTo(defaultCameraPos, defaultCameraTarget, 950, () => {
-        // Garantisce che il gruppo marker torni visibile in macro view
-        nationalMarkersGroup.visible = true;
+        // Ripristina i PIN solo se nessun canale satellitare è attivo
+        nationalMarkersGroup.visible = !activeChannelRef.current;
         setIsMacroZoom(true);
         isMacroRef.current = true;
         if (onZoomModeChange) onZoomModeChange('MACRO');
@@ -1421,9 +2049,9 @@ function Globo3D({
 
     // Funzione Fly-To su un paese o annuncio specifico con ingrandimento concreto
     const flyToCountry = (country, onArrivedCallback = null, triggerZoneArrival = true) => {
-      if (!country) return;
+      if (!country || !isValidCoord(country.lat, country.lng)) return;
       positionZoneReticle(country);
-      setActiveZone(country);
+      setActiveZoneSynced(country);
       setIsZoomingIn(true);
 
       const countryPos = convertiCoordinate(country.lat, country.lng, raggioGlobo);
@@ -1432,8 +2060,8 @@ function Globo3D({
       const worldPos = globeGroup.localToWorld(countryPos.clone());
       const direction = worldPos.clone().normalize();
 
-      // INGRANDIMENTO CONCRETO: telecamera scende a quota ravvicinata (~74 vs raggio 60) per visualizzare grandi e chiari nazioni e territori
-      const targetPos = direction.multiplyScalar(74);
+      // INGRANDIMENTO NITIDO: distanza 86 (vs raggio 60) per vedere chiaramente continente/nazione senza sgranare la texture
+      const targetPos = direction.multiplyScalar(86);
       const targetLookAt = new THREE.Vector3(0, 0, 0);
 
       flyTo(targetPos, targetLookAt, 1050, () => {
@@ -1448,52 +2076,82 @@ function Globo3D({
     };
     flyToCountryRef.current = flyToCountry;
 
-    // Funzione Fly-To su un satellite specifico nello spazio con inquadratura ravvicinata
-    // Pattern di attivazione diretto al tocco: flyToSatellite(satId, true)
-    const flyToSatellite = (satIdOrType) => {
+    // Funzione Fly-To su un satellite specifico nello spazio (live CelesTrak o nodo orbitale logico)
+    const flyToSatellite = (satIdOrType, launchChannelOnArrive = false) => {
       const sat = activeSatellites.find((s) => s.id === satIdOrType || s.type === satIdOrType || s.legacyType === satIdOrType);
       if (!sat || !sat.craftGroup) return;
 
-      // Se il satellite era spento, accendilo per permettere all utente di vederlo
-      if (!sat.craftGroup.visible) {
+      setSelectedSatelliteSynced(sat.id);
+      if (!satelliteEngine.isSatelliteActive(sat.id)) {
         satelliteEngine.setSatelliteActive(sat.id, true);
       }
+      syncSatellitesRealState();
 
+      const telemetry = satelliteTelemetryStore.getSatelliteTelemetry(sat.id, new Date());
       zoneReticleGroup.visible = false;
-      setActiveZone(null);
+      setActiveZoneSynced(null);
 
-      // Calcola posizione orbitale reale del satellite
       globeGroup.updateMatrixWorld(true);
-      const satWorldPos = new THREE.Vector3();
-      sat.craftGroup.getWorldPosition(satWorldPos);
-
+      let localSatPos;
+      if (telemetry.status === 'live' && typeof telemetry.lat === 'number' && typeof telemetry.lng === 'number') {
+        const orbitR = altitudeKmToGlobeRadius(telemetry.altitudeKm, raggioGlobo);
+        localSatPos = convertiCoordinate(telemetry.lat, telemetry.lng, orbitR);
+      } else {
+        localSatPos = computeRelayOrbitPos(sat, sat.angle || 0);
+      }
+      sat.craftGroup.position.copy(localSatPos);
+      const satWorldPos = globeGroup.localToWorld(localSatPos.clone());
       const dir = satWorldPos.clone().normalize();
-      // Quota di inquadratura: distanza ideale per ammirare il veicolo spaziale ingegneristico
-      const camPos = satWorldPos.clone().add(dir.clone().multiplyScalar(24)).add(new THREE.Vector3(0, 8, 12));
+      const camPos = satWorldPos.clone().add(dir.clone().multiplyScalar(28)).add(new THREE.Vector3(0, 8, 12));
 
-      flyTo(camPos, satWorldPos, 950, () => {
-        toast.info(`🛰️ ${sat.name}`, {
-          description: `${sat.codeName} • ${sat.h2wRole}`,
-          duration: 3500,
-        });
-        if (onOpenSatelliteRef.current) {
-          onOpenSatelliteRef.current(sat.id || sat.type);
+      // Al tap diretto (<10px): nascondi i PIN, avvia fly-to e apri subito la sezione collegata
+      if (launchChannelOnArrive) {
+        nationalMarkersGroup.visible = false;
+      }
+
+      flyTo(camPos, satWorldPos, 380, () => {
+        if (telemetry.status === 'live') {
+          toast.info(`🛰️ ${sat.codeName} • ${formatCoordLat(telemetry.lat)}, ${formatCoordLng(telemetry.lng)}`, {
+            description: `Quota reale ${telemetry.altitudeKm?.toFixed(1)} km • ${telemetry.source}`,
+            duration: 3000,
+          });
+        } else {
+          toast.info(`🛰️ ${sat.name} (${sat.codeName})`, {
+            description: telemetry.unavailableReason || 'Canale logico HAVE2WANT in orbita sul Globo 3D.',
+            duration: 3000,
+          });
         }
       });
+
+      if (launchChannelOnArrive && onOpenSatelliteRef.current) {
+        onOpenSatelliteRef.current(sat.id || sat.type);
+      }
     };
     flyToSatelliteRef.current = flyToSatellite;
 
-    // Zoom manuale incrementale controllato (avvicina/allontana senza MAI resettare)
+    // Zoom manuale incrementale controllato (avvicina/allontana senza MAI resettare o applicare fallback su Roma)
     const zoomInManual = () => {
       if (!camera || !controls) return;
       const dir = camera.position.clone().sub(controls.target).normalize();
       const currentDist = camera.position.distanceTo(controls.target);
 
-      // Se siamo già vicini al globo, ingrandisci passando alla cartina con edifici 3D
-      const currentZone = activeZoneRef.current;
-      if (currentDist <= 76 && currentZone && onEnterUrban3DRef.current) {
-        toast.info(`🏙️ Ingrandimento Edifici 3D: Apertura vista urbana su ${currentZone.name}...`);
-        onEnterUrban3DRef.current(currentZone);
+      // Se siamo già vicini al globo, ingrandisci passando alla cartina con edifici 3D sul territorio attivo o centrato
+      if (currentDist <= 88 && onEnterUrban3DRef.current) {
+        globeGroup.updateMatrixWorld(true);
+        const camLocal = globeGroup.worldToLocal(camera.position.clone()).normalize();
+        const centerLat = 90 - Math.acos(Math.max(-1, Math.min(1, camLocal.y))) * (180 / Math.PI);
+        const centerLng = ((Math.atan2(camLocal.z, -camLocal.x) * (180 / Math.PI)) - 180 + 540) % 360 - 180;
+        const target = resolveGlobeUrbanTarget({
+          activeZone: activeZoneRef.current,
+          selectedCountryId: selectedCountryIdRef.current,
+          fallbackCoords: { lat: centerLat, lng: centerLng },
+        });
+        if (!target) {
+          toast.info('🌍 Seleziona prima un Paese o tocca un punto sul globo per aprire gli edifici 3D');
+          return;
+        }
+        toast.info(`🏙️ Ingrandimento Edifici 3D: Apertura vista urbana su ${target.name}...`);
+        onEnterUrban3DRef.current(target);
         return;
       }
 
@@ -1536,7 +2194,7 @@ function Globo3D({
 
     const handlePointerMove = (clientX, clientY) => {
       const moveDist = Math.hypot(clientX - pointerDownX, clientY - pointerDownY);
-      if (moveDist > 10) {
+      if (moveDist >= 10) {
         isDragging = true;
       }
     };
@@ -1551,9 +2209,8 @@ function Globo3D({
       const elapsed = performance.now() - pointerDownTime;
       const moveDist = Math.hypot(clientX - pointerDownX, clientY - pointerDownY);
 
-      // FILTRO ANTI-TOCCHI ACCIDENTALI:
-      // Tolleranza naturale per smartphone e dita: fino a 700ms e 14px di spostamento
-      if (isDragging || elapsed > 700 || moveDist > 10) return;
+      // FILTRO ANTI-TOCCHI ACCIDENTALI: soglia rigorosa < 10px sul tap
+      if (isDragging || elapsed > 700 || moveDist >= 10) return;
 
       // Riconoscimento Double-Tap / Doppio tocco rapido per ingrandire
       const now = performance.now();
@@ -1563,7 +2220,10 @@ function Globo3D({
       lastTapY = clientY;
 
       if (isDoubleTap) {
-        const currentZone = activeZoneRef.current;
+        const currentZone = resolveGlobeUrbanTarget({
+          activeZone: activeZoneRef.current,
+          selectedCountryId: selectedCountryIdRef.current,
+        });
         if (currentZone && onEnterUrban3DRef.current) {
           toast.info(`🏙️ Ingrandimento su ${currentZone.name}: Apertura mappa dettagliata...`);
           onEnterUrban3DRef.current(currentZone);
@@ -1586,31 +2246,26 @@ function Globo3D({
 
       let targetCountryData = null;
 
-      // 1. Priorità: se l'utente ha toccato direttamente un marker annuncio o un badge nazione
+      // 1. Priorità assoluta: se l'utente ha toccato direttamente uno dei 10 satelliti (o il suo badge/hitbox), apri subito il canale
       if (nodeHits.length > 0) {
+        const satHit = nodeHits.find(
+          (h) =>
+            h.object?.userData?.isSatellite &&
+            !(earthHits.length > 0 && earthHits[0].distance < h.distance - 0.5)
+        );
+        if (satHit) {
+          const satMeta = satHit.object.userData;
+          const satId = satMeta.satelliteId || satMeta.satelliteType;
+          flyToSatellite(satId, true);
+          return;
+        }
+
         const hit = nodeHits[0];
 
         // Se la superficie terrestre è intersecata a distanza inferiore rispetto al marker,
         // significa che il marker si trova sul retro o dietro la curva del globo: scarta l'interazione!
         if (!(earthHits.length > 0 && earthHits[0].distance < hit.distance - 0.5)) {
           const markerObj = hit.object;
-
-          // Se è un satellite orbitante (uno degli 8 satelliti dello spazio H2W)
-          if (markerObj.userData && markerObj.userData.isSatellite) {
-            const sat = markerObj.userData;
-            toast.info(`🛰️ ${sat.name}`, {
-              description: sat.description || `${sat.scientificModel || ''} • ${sat.satData?.role || ''}`,
-            });
-            if (onSatelliteTap) onSatelliteTap();
-            if (nationalMarkersGroupRef.current) nationalMarkersGroupRef.current.visible = false;
-            const satId = sat.id || sat.satelliteType;
-            if (flyToSatelliteRef.current) {
-              flyToSatelliteRef.current(satId);
-            } else if (onOpenSatelliteRef.current) {
-              onOpenSatelliteRef.current(satId);
-            }
-            return;
-          }
 
           // Se è un marker di un annuncio reale (Listing)
           if (markerObj.userData && markerObj.userData.isListingMarker && markerObj.userData.listing) {
@@ -1631,22 +2286,28 @@ function Globo3D({
             return;
           }
 
-          // Se è un marker di un'attività commerciale / sponsor (3 categorie: Doppio Anello, Viola Pi, Oro Puro)
+          // Se è un marker di un'attività commerciale / sponsor (Filtro: apre scheda interna SOLO per inserzionisti paganti)
           if (markerObj.userData && markerObj.userData.isMerchantPin && markerObj.userData.biz) {
             const biz = markerObj.userData.biz;
             const pinVisual = markerObj.userData.pinVisual;
-            toast.success(`${pinVisual.icon} ${biz.name}`, {
-              description: `${pinVisual.badgeLabel} • ${biz.city}`,
-            });
-            if (onSelectSponsorRef.current) {
-              onSelectSponsorRef.current(biz);
+            if (pinVisual.hasAd) {
+              toast.success(`${pinVisual.icon} ${biz.name}`, {
+                description: `${pinVisual.badgeLabel} • ${biz.city}`,
+              });
+              if (onSelectSponsorRef.current) {
+                onSelectSponsorRef.current(biz);
+              }
+            } else {
+              toast.info(`📍 ${biz.name}`, {
+                description: `Posizione geografica: ${biz.city} (${biz.lat.toFixed(2)}, ${biz.lng.toFixed(2)}) • Accetta Pi`,
+              });
             }
             flyToCountry({
               lat: biz.lat,
               lng: biz.lng,
               name: biz.name,
               flag: pinVisual.icon,
-              description: `${biz.city} • ${pinVisual.badgeLabel}`,
+              description: `${biz.city} • ${pinVisual.hasAd ? pinVisual.badgeLabel : 'Solo posizione geografica'}`,
             });
             return;
           }
@@ -1667,6 +2328,22 @@ function Globo3D({
               flag: user.avatarSymbol,
               description: `${user.city} • Utente Attivo`,
             });
+            return;
+          }
+
+          // Se è un badge meteo live sul globo
+          if (markerObj.userData && markerObj.userData.isWeatherMarker && markerObj.userData.weather) {
+            const snap = markerObj.userData.weather;
+            toast.info(`${snap.icon} ${snap.name}: ${snap.shortLabel} (${snap.temp}°C)`, {
+              description: 'Condizioni meteo reali rilevate in diretta da Open-Meteo',
+            });
+            flyToCountry({
+              lat: snap.lat,
+              lng: snap.lng,
+              name: snap.name,
+              flag: snap.icon,
+              description: `Meteo Live: ${snap.shortLabel} • ${snap.temp}°C`,
+            }, null, false);
             return;
           }
 
@@ -1758,7 +2435,7 @@ function Globo3D({
           togglePoliticalRevealRef.current(true);
         }
         positionZoneReticle(resolvedCountry);
-        setActiveZone(resolvedCountry);
+        setActiveZoneSynced(resolvedCountry);
         flyToCountry(resolvedCountry, (c) => {
           if (onCountrySelectRef.current) {
             onCountrySelectRef.current(c);
@@ -1776,7 +2453,7 @@ function Globo3D({
           togglePoliticalRevealRef.current(true);
         }
         positionZoneReticle(targetCountryData);
-        setActiveZone(targetCountryData);
+        setActiveZoneSynced(targetCountryData);
         flyToCountry(targetCountryData, (c) => {
           if (onCountrySelectRef.current) {
             onCountrySelectRef.current(c);
@@ -1832,19 +2509,25 @@ function Globo3D({
     domEl.addEventListener('touchend', onTouchEnd, { passive: true });
 
     // 14. ANIMATION LOOP & ROTAZIONE FLUIDA
-    let animationId;
-    let isAlive = true;
+    let animationId = 0;
+    let isLoopSuspended = false;
     const MACRO_ZOOM_THRESHOLD = 118; // Soglia tra vista macro globale e ingrandimento
 
     const animate = () => {
       if (!isAlive) return;
+      if (isPausedRef.current) {
+        isLoopSuspended = true;
+        animationId = 0;
+        return;
+      }
+      isLoopSuspended = false;
       animationId = requestAnimationFrame(animate);
 
       const currentCameraDist = camera.position.distanceTo(controls.target);
       const isMacro = currentCameraDist > MACRO_ZOOM_THRESHOLD;
 
-      // I MARKER E LE REGIONI RESTANO SEMPRE VISIBILI: MAI NASCONDERLI QUANDO SI INGRANDISCE!
-      nationalMarkersGroup.visible = true;
+      // Nascondi i PIN quando un canale satellitare è attivo
+      nationalMarkersGroup.visible = !activeChannelRef.current;
 
       if (isMacro !== isMacroRef.current) {
         isMacroRef.current = isMacro;
@@ -1888,6 +2571,21 @@ function Globo3D({
         globeGroup.rotation.y += 0.0007; // Rotazione cinematografica lenta e morbida
       }
 
+      // Dissolvenza morbida del radar allo zoom ravvicinato per evitare blocchi pixelati giganti
+      const radarZoomFade = THREE.MathUtils.clamp((currentCameraDist - 85) / 35, 0.14, 1.0);
+      if (weatherEnabled && !isPoliticalActiveRef.current) {
+        staticCloudsMesh.rotation.y += 0.00018;
+        if (staticCloudsMat.uniforms?.uSunDirection) {
+          staticCloudsMat.uniforms.uSunDirection.value.copy(liveSunDir);
+        }
+        if (staticCloudsMat.uniforms?.uOpacity) {
+          staticCloudsMat.uniforms.uOpacity.value = 0.48 * (0.45 + 0.55 * radarZoomFade);
+        }
+        if (hasRadarTiles) {
+          cloudsMat.opacity = 0.72 * radarZoomFade;
+        }
+      }
+
       // Lo strato radar reale RainViewer resta ancorato alle coordinate geografiche di globeGroup
 
       // Animazione pulsazione del reticolo di individuazione zona
@@ -1924,50 +2622,230 @@ function Globo3D({
         }
       }
 
-      // Movimento continuo orbitale 3D degli 8 veicoli spaziali ingegnerizzati
+      // Aggiorna shader marino e layer meteo 3D in tempo reale
+      const elapsedSec = Date.now() * 0.001;
+      if (globoMat.uniforms.uTime) {
+        globoMat.uniforms.uTime.value = elapsedSec % 1000.0;
+      }
+
+      if (weatherEnabled && !isPoliticalActiveRef.current) {
+        for (let wIdx = 0; wIdx < windStreamEntries.length; wIdx++) {
+          const w = windStreamEntries[wIdx];
+          w.mat.opacity = Math.max(0.18, w.baseOpacity + Math.sin(elapsedSec * w.speed + w.phase) * 0.25);
+        }
+        for (let pIdx = 0; pIdx < precipParticleEntries.length; pIdx++) {
+          const pe = precipParticleEntries[pIdx];
+          const posAttr = pe.geo.getAttribute('position');
+          if (posAttr) {
+            for (let j = 0; j < pe.offsets.length; j++) {
+              const off = pe.offsets[j];
+              off.alt -= pe.fallSpeed;
+              if (off.alt < 0.7) off.alt = 3.6;
+              const worldPt = pe.basePos
+                .clone()
+                .add(pe.eastVec.clone().multiplyScalar(off.offE))
+                .add(pe.northVec.clone().multiplyScalar(off.offN))
+                .normalize()
+                .multiplyScalar(raggioGlobo + off.alt);
+              posAttr.setXYZ(j, worldPt.x, worldPt.y, worldPt.z);
+            }
+            posAttr.needsUpdate = true;
+          }
+          if (pe.isStorm) {
+            pe.mat.opacity = Math.sin(elapsedSec * 9.0) > 0.85 ? 1.0 : 0.72;
+          }
+        }
+      }
+
+      // Animazione periodica di ingrandimento temporaneo e ritorno normale per pin inserzionisti paganti
+      if (adPulsePins.length > 0) {
+        for (let i = 0; i < adPulsePins.length; i++) {
+          const item = adPulsePins[i];
+          const wave = Math.pow(Math.max(0, Math.sin(elapsedSec * 1.45 + item.phase)), 8);
+          const s = 1.0 + 0.42 * wave;
+          item.pinHeadMesh.scale.setScalar(s);
+          item.pinHeadMesh.position.copy(
+            item.basePos.clone().add(item.normal.clone().multiplyScalar(item.stemHeight * s))
+          );
+          item.stemMesh.scale.set(1.0 + 0.2 * wave, s, 1.0 + 0.2 * wave);
+          item.stemMesh.position.copy(
+            item.basePos.clone().add(item.normal.clone().multiplyScalar(item.stemHeight * 0.5 * s))
+          );
+        }
+      }
+
+      // Movimento orbitale dei 10 satelliti (telemetria reale CelesTrak + orbite calibrate per canali logici)
       const strobeTime = Date.now() * 0.007;
       const strobeOn = Math.sin(strobeTime) > 0;
+      const nowDate = new Date();
+      const lookAheadDate = new Date(nowDate.getTime() + 10000);
+      const zUpVec = new THREE.Vector3(0, 0, 1);
 
-      activeSatellites.forEach((sat) => {
-        // Se il satellite è disattivato dall utente (OFF), salta completamente i calcoli fisici e di rendering (0 CPU/GPU)
-        if (!sat.craftGroup || !sat.craftGroup.visible) return;
+      activeSatellites.forEach((sat, satIdx) => {
+        const engineActive = satelliteEngine.isSatelliteActive(sat.id);
+        if (!sat.craftGroup) return;
 
-        sat.angle += sat.speed;
-        const r = sat.orbitRadius;
-        const inc = sat.inclination;
-        // Orbita circolare inclinata 3D nello spazio
-        const x = r * Math.cos(sat.angle);
-        const y = r * Math.sin(sat.angle) * Math.sin(inc);
-        const z = r * Math.sin(sat.angle) * Math.cos(inc);
+        if (!engineActive) {
+          sat.craftGroup.visible = false;
+          if (sat.orbitLine) sat.orbitLine.visible = false;
+          if (sat.nadirLine) sat.nadirLine.visible = false;
+          if (sat.nadirFootprint) sat.nadirFootprint.visible = false;
+          return;
+        }
 
-        sat.craftGroup.position.set(x, y, z);
+        const telemetry = satelliteTelemetryStore.getSatelliteTelemetry(sat.id, nowDate);
+        const isLive =
+          telemetry.status === 'live' &&
+          typeof telemetry.lat === 'number' &&
+          typeof telemetry.lng === 'number' &&
+          typeof telemetry.altitudeKm === 'number';
 
-        // Orientamento cinematico lungo la traiettoria orbitale con asse nadir orientato al centro della Terra
-        const vx = -r * Math.sin(sat.angle);
-        const vy = r * Math.cos(sat.angle) * Math.sin(inc);
-        const vz = r * Math.cos(sat.angle) * Math.cos(inc);
-        const forward = new THREE.Vector3(vx, vy, vz).normalize();
-        const up = new THREE.Vector3(x, y, z).normalize();
+        sat.craftGroup.visible = true;
+        if (sat.orbitLine) {
+          sat.orbitLine.visible = true;
+          sat.orbitLine.material.opacity = selectedSatelliteIdRef.current === sat.id ? 0.95 : 0.52;
+          if (isLive && nowDate.getTime() - (sat.lastOrbitSyncMs || 0) > 60000) {
+            rebuildSatelliteOrbitGeometry(sat, nowDate);
+          } else if (!isLive) {
+            ensureCircularRelayOrbitGeometry(sat);
+          }
+        }
+
+        let pos;
+        let nextPosForVelocity = null;
+        if (isLive) {
+          const orbitR = altitudeKmToGlobeRadius(telemetry.altitudeKm, raggioGlobo);
+          pos = convertiCoordinate(telemetry.lat, telemetry.lng, orbitR);
+          const nextTelemetry = satelliteTelemetryStore.getSatelliteTelemetry(sat.id, lookAheadDate);
+          if (
+            nextTelemetry.status === 'live' &&
+            typeof nextTelemetry.lat === 'number' &&
+            typeof nextTelemetry.lng === 'number' &&
+            typeof nextTelemetry.altitudeKm === 'number'
+          ) {
+            nextPosForVelocity = convertiCoordinate(
+              nextTelemetry.lat,
+              nextTelemetry.lng,
+              altitudeKmToGlobeRadius(nextTelemetry.altitudeKm, raggioGlobo)
+            );
+          }
+        } else {
+          sat.angle = (sat.angle || sat.startAngle || 0) + (sat.speed || 0.0022);
+          pos = computeRelayOrbitPos(sat, sat.angle);
+          nextPosForVelocity = computeRelayOrbitPos(sat, sat.angle + 0.05);
+        }
+
+        sat.craftGroup.position.copy(pos);
+
+        // Collegamento visivo Nadir al suolo per il satellite selezionato
+        const isSelectedSat = selectedSatelliteIdRef.current === sat.id;
+        if (sat.nadirLine && sat.nadirFootprint) {
+          if (isSelectedSat) {
+            const groundPos = isLive
+              ? convertiCoordinate(telemetry.lat, telemetry.lng, raggioGlobo + 0.35)
+              : pos.clone().normalize().multiplyScalar(raggioGlobo + 0.35);
+            const groundNormal = groundPos.clone().normalize();
+            const posAttr = sat.nadirLine.geometry.getAttribute('position');
+            if (posAttr) {
+              posAttr.setXYZ(0, groundPos.x, groundPos.y, groundPos.z);
+              posAttr.setXYZ(1, pos.x, pos.y, pos.z);
+              posAttr.needsUpdate = true;
+            }
+            sat.nadirLine.visible = true;
+            sat.nadirFootprint.position.copy(groundPos);
+            sat.nadirFootprint.quaternion.setFromUnitVectors(zUpVec, groundNormal);
+            const pulseFp = 1.0 + Math.sin(strobeTime * 0.8) * 0.18;
+            sat.nadirFootprint.scale.set(pulseFp, pulseFp, 1);
+            sat.nadirFootprint.visible = true;
+          } else {
+            sat.nadirLine.visible = false;
+            sat.nadirFootprint.visible = false;
+          }
+        }
+
+        const up = pos.clone().normalize();
+        let forward;
+        if (nextPosForVelocity) {
+          const diff = nextPosForVelocity.sub(pos);
+          forward = diff.lengthSq() > 1e-6 ? diff.normalize() : new THREE.Vector3(0, 1, 0).cross(up).normalize();
+        } else {
+          forward = new THREE.Vector3(0, 1, 0).cross(up).normalize();
+        }
+        if (forward.lengthSq() < 1e-6) {
+          forward = new THREE.Vector3(1, 0, 0);
+        }
         const matrix = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), forward, up);
         sat.craftGroup.quaternion.setFromRotationMatrix(matrix);
 
         if (sat.radarPulse) {
-          sat.pulsePhase = (sat.pulsePhase || 0) + 0.035;
-          const s = 1.0 + (Math.sin(sat.pulsePhase) + 1) * 0.14;
+          sat.pulsePhase = (sat.pulsePhase || 0) + (sat.lightMode === 'BRIGHT' ? 0.045 : 0.035);
+          const s = 1.0 + (Math.sin(sat.pulsePhase) + 1) * (sat.lightMode === 'BRIGHT' ? 0.2 : 0.14);
           sat.radarPulse.scale.set(s, s, s);
           if (sat.radarPulse.material) {
-            sat.radarPulse.material.opacity = Math.max(0.08, 0.5 - (s - 1.0) * 1.5);
+            sat.radarPulse.material.opacity =
+              sat.lightMode === 'NORMAL'
+                ? 0.08
+                : Math.max(0.08, (sat.lightMode === 'BRIGHT' ? 0.62 : 0.45) - (s - 1.0) * 1.3);
           }
         }
         if (sat.strobeBeacons && sat.strobeBeacons.length > 0) {
+          const shouldBlink = sat.lightMode === 'BLINKING';
           sat.strobeBeacons.forEach((b) => {
-            b.visible = strobeOn;
+            b.visible = shouldBlink ? strobeOn : true;
           });
         }
+        if (sat.wingSolarMat) {
+          if (sat.lightMode === 'BLINKING') {
+            sat.wingSolarMat.emissiveIntensity = strobeOn ? 1.55 : 0.14;
+          } else {
+            const ledWave = (Math.sin(strobeTime * 0.85 + satIdx * 0.72) + 1) * 0.5;
+            sat.wingSolarMat.emissiveIntensity = 0.22 + ledWave * 1.25;
+          }
+        }
+      });
+
+      // Separazione dinamica delle targhette satellitari sullo schermo (zero sovrapposizione badge)
+      const projectedBadges = [];
+      const tmpSatWorld = new THREE.Vector3();
+      activeSatellites.forEach((sat) => {
+        if (!sat.craftGroup?.visible || !sat.badgeSprite) return;
+        sat.craftGroup.getWorldPosition(tmpSatWorld);
+        const ndc = tmpSatWorld.clone().project(camera);
+        if (ndc.z < 1) {
+          projectedBadges.push({ sat, nx: ndc.x, ny: ndc.y });
+        }
+      });
+      projectedBadges.sort((a, b) => a.ny - b.ny);
+      const placedBadgeCoords = [];
+      projectedBadges.forEach((item) => {
+        let tier = 0;
+        let xShift = 0;
+        let candX = item.nx;
+        let candY = item.ny;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const collides = placedBadgeCoords.some(
+            (p) => Math.abs(p.x - candX) < 0.28 && Math.abs(p.y - candY) < 0.15
+          );
+          if (!collides) break;
+          tier += 1;
+          xShift = tier % 2 === 1 ? 6.6 : -6.6;
+          candX = item.nx + xShift * 0.016;
+          candY = item.ny + tier * 0.13;
+        }
+        placedBadgeCoords.push({ x: candX, y: candY });
+        const baseY = item.sat.badgeSprite.userData?.baseLocalY ?? 13.8;
+        item.sat.badgeSprite.position.set(xShift, baseY + tier * 5.6, 0);
       });
 
       controls.update();
       renderer.render(scene, camera);
+    };
+    resumeLoopRef.current = () => {
+      if (!isAlive || isPausedRef.current) return;
+      if (isLoopSuspended || animationId === 0) {
+        isLoopSuspended = false;
+        animationId = requestAnimationFrame(animate);
+      }
     };
     animate();
 
@@ -1982,11 +2860,27 @@ function Globo3D({
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-      // Aggiorna la vista globale proporzionale su orientamento o ridimensionamento
+      // Aggiorna la vista globale proporzionale su smartphone (<768px), orientamento o ridimensionamento
+      const isMobile = (typeof window !== 'undefined' && window.innerWidth < 768) || width < 768;
       const port = width < height;
-      const ratio = port ? Math.max(1.55, (height / width) * 0.75) : 1.0;
-      defaultCameraPos.set(20, 36, 230 * ratio);
-      defaultCameraTarget.set(0, 0, 0);
+      const ratio = isMobile
+        ? Math.max(1.48, (height / Math.max(width, 1)) * 0.76)
+        : port
+        ? Math.max(1.2, (height / Math.max(width, 1)) * 0.62)
+        : 1.0;
+      defaultCameraPos.set(0, 14, 155 * ratio);
+      defaultCameraTarget.set(0, -2, 0);
+      if (
+        !isUserInteracting &&
+        !isFlying &&
+        !activeZoneRef.current &&
+        !selectedCountryIdRef.current &&
+        !selectedSatelliteIdRef.current
+      ) {
+        camera.position.copy(defaultCameraPos);
+        controls.target.copy(defaultCameraTarget);
+        controls.update();
+      }
     };
 
     window.addEventListener('resize', handleResize);
@@ -1999,12 +2893,16 @@ function Globo3D({
     // 16. CLEANUP UNMOUNT
     return () => {
       isAlive = false;
+      clearTimeout(radarInitTimeout);
       clearInterval(radarRefreshInterval);
+      clearInterval(telemetryOmmRefreshInterval);
+      clearInterval(telemetryHudTicker);
       cancelAnimationFrame(animationId);
       if (flyAnimationId) cancelAnimationFrame(flyAnimationId);
       if (crossfadeAnimationId) cancelAnimationFrame(crossfadeAnimationId);
 
       unsubscribeEngine();
+      unsubscribeTelemetry();
       resizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', onMouseMove);
@@ -2014,6 +2912,8 @@ function Globo3D({
       domEl.removeEventListener('touchstart', onTouchStart);
       domEl.removeEventListener('touchmove', onTouchMove);
       domEl.removeEventListener('touchend', onTouchEnd);
+      domEl.removeEventListener('webglcontextlost', onWebGlContextLost, false);
+      domEl.removeEventListener('webglcontextrestored', onWebGlContextRestored, false);
 
       controls.dispose();
       renderer.dispose();
@@ -2024,11 +2924,22 @@ function Globo3D({
       globoPoliticoGeo.dispose();
       globoPoliticoMat.dispose();
       politicalTexture.dispose();
+      staticCloudsGeo.dispose();
+      staticCloudsMat.dispose();
+      staticCloudsTexture.dispose();
       cloudsGeo.dispose();
       cloudsMat.dispose();
       radarTexture.dispose();
       starsGeo.dispose();
       starsMat.dispose();
+
+      activeSatellites.forEach((sat) => {
+        if (sat.orbitLine?.geometry) sat.orbitLine.geometry.dispose();
+        if (sat.badgeSprite?.material) {
+          sat.badgeSprite.material.map?.dispose();
+          sat.badgeSprite.material.dispose();
+        }
+      });
 
       createdResources.forEach((res) => {
         if (res.geo) res.geo.dispose();
@@ -2039,8 +2950,44 @@ function Globo3D({
       if (container && domEl && container.contains(domEl)) {
         container.removeChild(domEl);
       }
+      nationalMarkersGroupRef.current = null;
     };
   }, []); // Dipendenze vuote: la scena Three.js e OrbitControls restano stabili senza MAI resettare la vista durante lo zoom
+
+  // Sincronizzazione reattiva dei marker e dei cartellini flottanti sul globo 3D
+  // I PIN di nationalMarkersGroup (paesi, annunci, esercenti e utenti) restano SEMPRE visibili anche con satellite attivo.
+  useEffect(() => {
+    const allowedIds = new Set((listings || []).map((item) => item.id));
+    const isChatOnly = activeChannel === 'CHAT';
+    const isBusinessOnly =
+      activeChannel === 'PUBLISH_STORE' ||
+      activeChannel === 'CREATOR_ADS' ||
+      activeChannel === 'BUSINESS_ADS';
+
+    if (nationalMarkersGroupRef.current) {
+      nationalMarkersGroupRef.current.visible = !activeChannel;
+    }
+
+    globeListingEntriesRef.current.forEach(({ id, group, sprite }) => {
+      if (!group) return;
+      group.visible = allowedIds.has(id);
+      if (sprite) {
+        sprite.visible = Boolean(activeChannel) || allowedIds.size <= 6;
+      }
+    });
+
+    globeMerchantGroupsRef.current.forEach(({ group, sprite }) => {
+      if (!group) return;
+      group.visible = true;
+      if (sprite) sprite.visible = isBusinessOnly;
+    });
+
+    globeChatGroupsRef.current.forEach(({ group, sprite }) => {
+      if (!group) return;
+      group.visible = true;
+      if (sprite) sprite.visible = isChatOnly;
+    });
+  }, [listings, activeChannel]);
 
   // Ascolta trigger esterno di reset al Mondo
   useEffect(() => {
@@ -2066,17 +3013,42 @@ function Globo3D({
     }
   }, [isGeoMode]);
 
-  // Se il paese o regione selezionata cambia e flyToCountryRef è pronto, orienta la sfera
+  // Riprende istantaneamente il loop Three.js quando il Globo torna visibile nella T rovesciata
+  useEffect(() => {
+    if (!isPaused && resumeLoopRef.current) {
+      resumeLoopRef.current();
+    }
+  }, [isPaused]);
+
+  // Se il paese o regione selezionata cambia e flyToCountryRef è pronto, orienta la sfera (supporta TUTTI i 190+ Paesi inclusi Congo CG/CD)
   useEffect(() => {
     if (selectedCountryId && flyToCountryRef.current) {
-      const match =
-        COUNTRIES.find((c) => c.id === selectedCountryId) ||
-        ITALIAN_REGIONS.find((r) => r.id === selectedCountryId);
+      const match = resolveGlobeCountryById(selectedCountryId);
       if (match) {
         flyToCountryRef.current(match);
       }
     }
   }, [selectedCountryId]);
+
+  // Collegamento esterno da SpacecraftInspectorModal -> Globo 3D su satellite selezionato
+  useEffect(() => {
+    if (focusedSatelliteId && flyToSatelliteRef.current) {
+      flyToSatelliteRef.current(focusedSatelliteId, false);
+    }
+  }, [focusedSatelliteId, focusSatelliteTrigger]);
+
+  // Animazione temporale dei frame reali RainViewer sul globo 3D
+  useEffect(() => {
+    if (!radarMeta.isPlaying || !isWeatherActive || isPoliticalRevealed || radarMeta.frames.length <= 1) {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (radarStepRef.current) {
+        radarStepRef.current(radarMeta.frameIdx + 1);
+      }
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [radarMeta.isPlaying, radarMeta.frameIdx, radarMeta.frames.length, isWeatherActive, isPoliticalRevealed]);
 
   return (
     <div className="w-full h-full relative overflow-hidden bg-black select-none">
@@ -2096,73 +3068,64 @@ function Globo3D({
 
 
 
-      {/* BARRA STRUMENTI LATERALE - chiusa di default per lasciare il globo completamente libero */}
-      <div className="absolute top-4 right-3 sm:right-4 z-20 pointer-events-auto flex flex-col items-center gap-1.5">
-        {/* Singola icona per aprire/chiudere gli strumenti laterali */}
+      {/* DOCK VERTICALE ESSENZIALE (SOTTO LA MINI-BARRA TRASPARENTE, NERO/BIANCO/NEON) */}
+      <div className="absolute top-14 right-3 sm:right-4 z-20 pointer-events-auto flex flex-col items-center gap-1.5 bg-black/90 p-1.5 rounded-xl border border-zinc-900 shadow-xl">
+        {/* Toggle Espandi Schermo Intero / Allarga Cartina */}
+        {onToggleFullscreen && (
+          <button
+            id="btn-globe-toggle-fullscreen"
+            onClick={onToggleFullscreen}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
+              isFullscreen
+                ? 'bg-[#00ff66] text-black font-black border-[#00ff66]'
+                : 'bg-zinc-950 text-[#00ff66] hover:bg-zinc-900 border-zinc-800'
+            }`}
+            title={isFullscreen ? 'Riduci cartina alla vista standard' : 'Allarga cartina a schermo intero (100% display)'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        )}
+
+        {/* Vista Urbana 3D Edifici & Verifica Sponsor sul Posto */}
+        <button
+          id="btn-globe-to-urban-3d"
+          onClick={() => {
+            if (onEnterUrban3DRef.current) {
+              const target = resolveGlobeUrbanTarget({
+                activeZone: activeZone || activeZoneRef.current,
+                selectedCountryId: selectedCountryId || selectedCountryIdRef.current,
+              });
+              if (!target) {
+                toast.info('🌍 Seleziona prima un Paese o tocca un punto sul globo per aprire gli edifici 3D');
+                return;
+              }
+              toast.info(`🏙️ Apertura Vista Edifici 3D su ${target.name}...`);
+              onEnterUrban3DRef.current(target);
+            }
+          }}
+          className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-amber-400/20 text-amber-400 hover:text-amber-300 border border-zinc-800 hover:border-amber-400 flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95 shadow-md shadow-amber-500/10"
+          title="Vista Edifici 3D: guarda i palazzi volumetrici a livello strada e verifica gli sponsor sul luogo"
+        >
+          <span>🏙️</span>
+        </button>
+
+        {/* Pulsante compatto Strumenti (espande/nasconde i controlli extra del globo) */}
         <button
           id="btn-globe-toggle-tools"
+          type="button"
           onClick={() => setIsGlobeToolsOpen((prev) => !prev)}
-          className="w-8 h-8 rounded-lg bg-black/90 backdrop-blur-md flex items-center justify-center text-[#00ff66] border border-zinc-800 hover:bg-zinc-800 hover:border-[#00ff66]/50 transition-colors cursor-pointer active:scale-95 shadow-lg"
-          title={isGlobeToolsOpen ? 'Chiudi strumenti laterali' : 'Apri strumenti laterali'}
+          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
+            isGlobeToolsOpen
+              ? 'bg-[#00ff66] text-black border-[#00ff66]'
+              : 'bg-zinc-950 text-zinc-300 hover:text-white border-zinc-800'
+          }`}
+          title={isGlobeToolsOpen ? 'Chiudi strumenti secondari' : 'Apri strumenti mappa (Italia, Mondo, Geopolitica, Meteo, Rotazione)'}
         >
-          {isGlobeToolsOpen ? <X className="w-4 h-4" /> : <Disc className="w-4 h-4" />}
+          <SlidersHorizontal className="w-3.5 h-3.5" />
         </button>
 
         {isGlobeToolsOpen && (
-          <div className="flex flex-col items-center gap-1.5 bg-black/90 p-1.5 rounded-xl border border-zinc-900 shadow-xl">
-            {/* Toggle Espandi Schermo Intero / Allarga Cartina */}
-            {onToggleFullscreen && (
-              <button
-                id="btn-globe-toggle-fullscreen"
-                onClick={onToggleFullscreen}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
-                  isFullscreen
-                    ? 'bg-[#00ff66] text-black font-black border-[#00ff66]'
-                    : 'bg-zinc-950 text-[#00ff66] hover:bg-zinc-900 border-zinc-800'
-                }`}
-                title={isFullscreen ? 'Riduci cartina alla vista standard' : 'Allarga cartina a schermo intero (100% display)'}
-              >
-                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
-            )}
-
-            {/* Controllo Flotta 8 Satelliti Spaziali & Preset */}
-            <button
-              id="btn-globe-satellites-fleet"
-              onClick={() => {
-                if (onOpenSatelliteRef.current) {
-                  onOpenSatelliteRef.current("FLEET_CONTROLS");
-                }
-              }}
-              className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-zinc-800 hover:border-emerald-500 flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95 shadow-md shadow-emerald-500/10"
-              title="Centro Controllo Flotta Spaziale: Interruttori ON/OFF degli 8 Satelliti, 8 Preset & Dati di Volo"
-            >
-              <span>🛰️</span>
-            </button>
-
-            {/* Vista Urbana 3D Edifici & Verifica Sponsor sul Posto */}
-            <button
-              id="btn-globe-to-urban-3d"
-              onClick={() => {
-                if (!onEnterUrban3DRef.current) return;
-                const target = activeZone || (
-                  userPosition && typeof userPosition.lat === 'number' && typeof userPosition.lng === 'number'
-                    ? { lat: userPosition.lat, lng: userPosition.lng, name: 'La tua posizione', countryName: '', flag: '📍' }
-                    : null
-                );
-                if (!target) {
-                  toast.info('Tocca un territorio sul globo per aprire la vista Edifici 3D');
-                  return;
-                }
-                toast.info(`🏙️ Apertura Vista Edifici 3D su ${target.name}...`);
-                onEnterUrban3DRef.current(target);
-              }}
-              className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-amber-400/20 text-amber-400 hover:text-amber-300 border border-zinc-800 hover:border-amber-400 flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95 shadow-md shadow-amber-500/10"
-              title="Vista Edifici 3D: guarda i palazzi volumetrici a livello strada e verifica gli sponsor sul luogo"
-            >
-              <span>🏙️</span>
-            </button>
-
+          <>
             {/* Centra Italia */}
             <button
               id="btn-globe-flyto-italy"
@@ -2277,25 +3240,152 @@ function Globo3D({
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRotating ? 'animate-spin' : ''}`} style={{ animationDuration: '8s' }} />
             </button>
-          </div>
+          </>
         )}
       </div>
 
-      {/* Pulsante compatto controlli in basso - apre/chiude gli strumenti */}
-      <button
-        id="btn-globe-bottom-tools"
-        onClick={() => setIsGlobeToolsOpen((prev) => !prev)}
-        className="absolute bottom-4 left-4 z-30 bg-black/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-zinc-800 text-[#00ff66] text-[10px] font-black flex items-center gap-1 hover:bg-zinc-800 hover:border-[#00ff66]/50 transition-colors cursor-pointer active:scale-95 shadow-lg"
-        title={isGlobeToolsOpen ? 'Chiudi controlli in basso' : 'Apri controlli in basso'}
-      >
-        <span>•</span>
-        <span>Strumenti</span>
-        <span>{isGlobeToolsOpen ? 'v' : '^'}</span>
-      </button>
+      {/* Scheda Telemetria Orbitale Reale del Satellite Selezionato */}
+      {selectedSatelliteId && (() => {
+        const satCfg = INITIAL_SATELLITES_CATALOG.find((s) => s.id === selectedSatelliteId);
+        const telemetry = satelliteTelemetryMap[selectedSatelliteId];
+        if (!satCfg || !telemetry) return null;
+        return (
+          <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-30 pointer-events-auto animate-in fade-in slide-in-from-bottom-3 duration-200">
+            <div
+              className="rounded-2xl bg-black/92 backdrop-blur-md border p-3.5 text-white shadow-2xl space-y-2.5"
+              style={{ borderColor: `${satCfg.color}65` }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-xl shrink-0">{satCfg.icon}</span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-black text-white truncate">{satCfg.name}</span>
+                      <span
+                        className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800"
+                        style={{ color: satCfg.color }}
+                      >
+                        {satCfg.codeName}
+                      </span>
+                      {telemetry.noradId && (
+                        <span className="text-[9px] font-mono text-zinc-400">NORAD {telemetry.noradId}</span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-zinc-400 truncate">
+                      {telemetry.objectName || satCfg.officialDesignation}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSatelliteSynced(null)}
+                  className="p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer shrink-0"
+                  title="Chiudi telemetria satellite"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
 
-      {/* Scheda Territoriale Fluttuante con Ingresso Diretto (Spostata in alto per liberare totalmente il fondo) */}
+              {telemetry.status === 'live' ? (
+                <div className="grid grid-cols-3 gap-2 text-[10px] font-mono bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5">
+                  <div>
+                    <div className="text-zinc-500 uppercase">Lat / Lng Reali</div>
+                    <div className="text-[#00ff66] font-black mt-0.5">
+                      {formatCoordLat(telemetry.lat)}
+                    </div>
+                    <div className="text-[#00ff66] font-black">
+                      {formatCoordLng(telemetry.lng)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-zinc-500 uppercase">Quota & Vel.</div>
+                    <div className="text-sky-300 font-black mt-0.5">
+                      {telemetry.altitudeKm !== null ? `${telemetry.altitudeKm.toFixed(1)} km` : 'N/D'}
+                    </div>
+                    <div className="text-white font-bold">
+                      {telemetry.velocityKms !== null ? `${telemetry.velocityKms.toFixed(2)} km/s` : 'N/D'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-zinc-500 uppercase">Fonte & Propagatore</div>
+                    <div className="text-emerald-300 font-bold mt-0.5 truncate">
+                      {telemetry.propagationModel || 'SGP4/SDP4'}
+                    </div>
+                    <div className="text-zinc-400">
+                      CelesTrak GP •{' '}
+                      {telemetry.computedAtIso
+                        ? new Date(telemetry.computedAtIso).toLocaleTimeString('it-IT')
+                        : 'Live'}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-start gap-2 text-[11px] text-zinc-300">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-white">
+                      {telemetry.status === 'logical_channel'
+                        ? 'Canale Logico (Nessun Satellite Fisico)'
+                        : telemetry.status === 'loading'
+                          ? 'Caricamento CelesTrak GP/OMM...'
+                          : 'Dati orbitali reali non disponibili'}
+                    </div>
+                    <p className="text-[10px] text-zinc-400 mt-0.5">{telemetry.unavailableReason}</p>
+                    {telemetry.status === 'unavailable' && (
+                      <button
+                        type="button"
+                        disabled={isRefreshingSatellites}
+                        onClick={async () => {
+                          setIsRefreshingSatellites(true);
+                          try {
+                            await satelliteTelemetryStore.refreshAll(true);
+                          } finally {
+                            setIsRefreshingSatellites(false);
+                          }
+                        }}
+                        className="mt-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${isRefreshingSatellites ? 'animate-spin' : ''}`} />
+                        <span>Riprova CelesTrak</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2">
+                {telemetry.status === 'live' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (flyToSatelliteRef.current) flyToSatelliteRef.current(satCfg.id, false);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#00ff66]" />
+                    <span>Centra</span>
+                  </button>
+                )}
+                {onOpenSatelliteRef.current && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenSatelliteRef.current(satCfg.id)}
+                    className="flex-1 px-3 py-1.5 rounded-xl text-[11px] font-black text-black flex items-center justify-center gap-1 cursor-pointer"
+                    style={{ backgroundColor: satCfg.color }}
+                  >
+                    <span>Apri Canale</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Scheda Territoriale Fluttuante con Ingresso Diretto (Spostata sotto la mini-barra superiore) */}
       {activeZone && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-in fade-in slide-in-from-top-3 duration-300">
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-in fade-in slide-in-from-top-3 duration-300">
           <div className="px-4 py-2.5 rounded-xl bg-black border border-zinc-800 shadow-2xl flex flex-col sm:flex-row items-center gap-3 text-white">
             <div className="flex items-center gap-2.5">
               <span className="text-xl">{activeZone.flag || '🌍'}</span>
@@ -2331,7 +3421,7 @@ function Globo3D({
 
               <button
                 onClick={() => {
-                  setActiveZone(null);
+                  setActiveZoneSynced(null);
                   if (positionReticleRef.current) {
                     positionReticleRef.current(null);
                   }
@@ -2347,37 +3437,4 @@ function Globo3D({
       )}
     </div>
   );
-}
-
-export function resolveGlobeCountryById(id) {
-  if (!id) return null;
-  const country = findCountryByNameOrCode(String(id));
-  if (!country) {
-    const lower = String(id).toLowerCase();
-    if (lower === 'cg' || lower === 'congo') {
-      return { lat: -4.2634, lng: 15.2429, code: 'CG', name: 'Repubblica del Congo' };
-    }
-    if (lower === 'cd' || lower === 'rd congo') {
-      return { lat: -4.4419, lng: 15.2663, code: 'CD', name: 'Repubblica Democratica del Congo' };
-    }
-    return null;
-  }
-  return { lat: country.lat, lng: country.lng, code: country.code, name: country.name };
-}
-
-const Globo3DForwardRef = React.forwardRef((props, ref) => Globo3D(props));
-Globo3DForwardRef.displayName = 'Globo3D';
-export default Globo3DForwardRef;
-
-export function resolveGlobeUrbanTarget({ activeZone, selectedCountryId, fallbackCoords } = {}) {
-  if (fallbackCoords && typeof fallbackCoords.lat === 'number' && typeof fallbackCoords.lng === 'number') {
-    const nearest = findNearestCountry(fallbackCoords.lat, fallbackCoords.lng);
-    return {
-      lat: fallbackCoords.lat,
-      lng: fallbackCoords.lng,
-      name: nearest ? nearest.name : (fallbackCoords.name || 'Territorio'),
-      countryName: nearest ? nearest.name : 'Mondo',
-    };
-  }
-  return null;
 }

@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 import React, { useState } from 'react';
 import { Sparkles, Globe, ShieldCheck, Zap, Megaphone, Mic, Store, ExternalLink, X, Copy, Check, Coins, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -54,13 +53,13 @@ export default function PiNetworkHub({
         </div>
 
         {/* Corpo informativo */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 text-slate-200 text-xs leading-relaxed">
-          {/* Box 1: Come configurare su Pi App Studio */}
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3">
-            <div className="flex items-center justify-between">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-slate-200 text-xs">
+          {/* Box 1: URL per Pi App Studio */}
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-black text-sm text-amber-300 flex items-center gap-2">
                 <Zap className="w-4 h-4 text-amber-400" />
-                URL Esterno per Pi App Studio (External Pi)
+                URL External Hosting (Pi App Studio)
               </span>
               <button
                 onClick={handleCopyUrl}
@@ -70,26 +69,23 @@ export default function PiNetworkHub({
                 <span>{copiedUrl ? 'Copiato!' : 'Copia URL'}</span>
               </button>
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-950/80 font-mono text-[11px] text-amber-200 break-all select-all border border-slate-800">
+            <div className="p-2.5 rounded-xl bg-slate-950/80 font-mono text-[11px] text-amber-200 break-all select-all">
               {currentAppUrl}
             </div>
-            <p className="text-slate-400">
-              Inserendo questo URL in Pi App Studio come <strong>External Hosting App</strong>, l'app funzionerà nativamente sia nel <strong>Pi Browser</strong> per tutti i Pioneer, sia su qualsiasi browser moderno con accelerazione hardware 3D!
-            </p>
           </div>
 
           {/* BOX PUNTI COMUNITARI & PRELIEVO PI NETWORK */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-zinc-900 to-amber-500/10 border border-amber-500/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="p-4 rounded-2xl bg-zinc-900 border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Coins className="w-4 h-4 text-amber-400" />
-                <h3 className="font-black text-white text-sm">Punti Comunitari & Prelievo Pi su Wallet</h3>
+                <h3 className="font-black text-white text-sm">Punti Comunitari &amp; Prelievo Pi</h3>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
                   Soglia: 0.50 π
                 </span>
               </div>
-              <p className="text-slate-400 text-xs leading-relaxed">
-                Nessun wallet interno. Converti i punti accumulati con annunci reali ed interazioni sponsor e preleva direttamente sul tuo Pi Wallet esterno (Fee rete: -0.01 π).
+              <p className="text-slate-400 text-xs">
+                Preleva sul tuo Pi Wallet esterno senza custodia (fee rete: -0.01 π).
               </p>
             </div>
             <button
@@ -97,58 +93,55 @@ export default function PiNetworkHub({
                 onClose();
                 onOpenRewardsHub();
               }}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-slate-950 font-black text-xs shrink-0 shadow-lg shadow-amber-500/20 cursor-pointer active:scale-95 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-slate-950 font-black text-xs shrink-0 cursor-pointer active:scale-95 transition-all flex items-center gap-1.5"
             >
-              <span>Gestisci Punti & Preleva π</span>
+              <span>Gestisci Punti &amp; Preleva π</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* 3 Pilastri di risposta alla domanda dell'utente */}
+          {/* 3 Pilastri Compatti */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* Pilastro 1 */}
-            <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 space-y-2">
-              <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
-                <Globe className="w-4 h-4" />
+            <div className="p-3.5 rounded-2xl bg-slate-800/60 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-cyan-400" />
+                <h4 className="font-black text-slate-100 text-xs">Mappe &amp; Città 3D</h4>
               </div>
-              <h4 className="font-black text-slate-100 text-xs">Mappe & Grafica Reale Città</h4>
               <p className="text-[11px] text-slate-400">
-                La mappa vettoriale HD con palazzi 3D estrusi, toponimi e rilievo DEM è renderizzata via WebGL. Non richiede plugin esterni ed è pienamente compatibile con Pi Browser!
+                Edifici 3D e rilievo DEM nativi WebGL per Pi Browser.
               </p>
             </div>
 
-            {/* Pilastro 2 */}
-            <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 space-y-2">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-                <Store className="w-4 h-4" />
+            <div className="p-3.5 rounded-2xl bg-slate-800/60 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Store className="w-4 h-4 text-amber-400" />
+                <h4 className="font-black text-slate-100 text-xs">Negozi in Risalto</h4>
               </div>
-              <h4 className="font-black text-slate-100 text-xs">Negozi & Aziende in Risalto</h4>
               <p className="text-[11px] text-slate-400">
-                Marker dorati esclusivi 3D per le attività sponsorizzate con vetrina, sconti Pi, orari di apertura e reindirizzamento sul posto.
+                Pin dorati 3D con vetrina, sconti Pi e orari reali.
               </p>
             </div>
 
-            {/* Pilastro 3 */}
-            <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 space-y-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                <Mic className="w-4 h-4" />
+            <div className="p-3.5 rounded-2xl bg-slate-800/60 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Mic className="w-4 h-4 text-emerald-400" />
+                <h4 className="font-black text-slate-100 text-xs">Chat &amp; Note Vocali</h4>
               </div>
-              <h4 className="font-black text-slate-100 text-xs">Chat & Note Vocali</h4>
               <p className="text-[11px] text-slate-400">
-                Predisposizione chat vocale istantanea tra acquirente e negoziante/inserzionista per contrattare, chiedere informazioni o concordare lo scambio.
+                Contatto rapido tra acquirente e negoziante sul posto.
               </p>
             </div>
           </div>
 
           {/* Sezione Pubblicizza Attività */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-teal-950/40 to-slate-900 border border-emerald-500/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="space-y-1">
+          <div className="p-4 rounded-2xl bg-emerald-950/35 border border-emerald-500/35 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="space-y-0.5">
               <h3 className="font-black text-white text-sm flex items-center gap-1.5">
                 <Megaphone className="w-4 h-4 text-emerald-400" />
-                Vuoi mettere in risalto il tuo negozio o la tua azienda sulla mappa 3D?
+                Metti in risalto il tuo negozio sulla mappa 3D
               </h3>
               <p className="text-slate-400 text-xs">
-                Crea una scheda inserzionista dorata, attiva i pagamenti in Pi e ricevi clienti geolocalizzati.
+                Scheda vetrina dorata e pagamenti diretti in Pi.
               </p>
             </div>
             <button
@@ -156,10 +149,10 @@ export default function PiNetworkHub({
                 onClose();
                 onOpenAdModal();
               }}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-slate-950 font-black text-xs shrink-0 shadow-lg shadow-amber-500/20 cursor-pointer active:scale-95 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-slate-950 font-black text-xs shrink-0 cursor-pointer active:scale-95 transition-all flex items-center gap-1.5"
             >
               <Store className="w-4 h-4" />
-              <span>Pubblicizza la tua attività</span>
+              <span>Pubblicizza Attività</span>
             </button>
           </div>
         </div>

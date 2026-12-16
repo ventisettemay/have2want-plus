@@ -39,15 +39,23 @@ describe('App Render Integrity', () => {
 
   it('Globo3D component is defined and can be instantiated without reference errors', async () => {
     const Globo3DModule = await import('../src/components/have2want/Globo3D');
-    const Globo3D = Globo3DModule.default;
+    const Globo3D = Globo3DModule.default as React.ComponentType<any>;
     expect(Globo3D).toBeDefined();
-    // forwardRef components are objects with $$typeof Symbol(react.forward_ref), not functions
-    expect(Globo3D).toHaveProperty('$$typeof');
-    expect((Globo3D as any).$$typeof).toBe(Symbol.for('react.forward_ref'));
-    // forwardRef components have a render function internally (not directly accessible as property)
-    // but they are valid React components
-    expect(Globo3D).toHaveProperty('displayName');
-    const element = React.createElement(Globo3D as React.ComponentType<any>, { listings: [] });
+    expect(typeof Globo3D).toBe('function');
+    const element = React.createElement(Globo3D, { listings: [] });
     expect(element).toBeDefined();
+  });
+
+  it('AutoTutorPill renders cleanly without stale isClassicMode ReferenceError', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const { renderToString } = await import('react-dom/server');
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/components/have2want/AutoTutorPill.jsx'), 'utf8');
+    expect(src).not.toContain('isClassicMode');
+
+    const AutoTutorPillModule = await import('../src/components/have2want/AutoTutorPill');
+    const AutoTutorPill = AutoTutorPillModule.default as React.ComponentType<any>;
+    const html = renderToString(React.createElement(AutoTutorPill, { currentView: 'URBANO_3D' }));
+    expect(typeof html).toBe('string');
   });
 });

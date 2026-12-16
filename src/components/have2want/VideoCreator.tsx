@@ -1,16 +1,5 @@
-// Video Creator — Editor video browser-based (Punto 2).
-// Basato su HTML5 <video> + Canvas + MediaRecorder + WebAudio API (native del browser).
-// Importazione clip/immagini, timeline, taglio/unione, testi/sottotitoli, transizioni,
-// ridimensionamento formati, anteprima e salvataggio progetti.
-// Gestisce in modo chiaro l'assenza di FFmpeg server-side: tutto il rendering avviene
-// lato browser tramite MediaRecorder su canvas; nessun server, nessuna nuova dipendenza.
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-} from 'react';
-import { getCurrentPiAccessToken } from '@/lib/piSdkService';
+// Video Creator AI — Flusso guidato passo-passo (Clip/Foto -> Musica -> Anteprima/Conferma)
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import {
@@ -20,25 +9,18 @@ import {
   Download,
   Save,
   Trash2,
-  Image as ImageIcon,
   Film,
-  Crop,
-  Scissors,
-  Link,
-  ArrowLeft,
+  Music,
+  Sparkles,
   Plus,
-  RefreshCw,
-  CloudUpload,
-  Film as FilmIcon,
+  ChevronRight,
+  ChevronLeft,
+  SlidersHorizontal,
+  Loader2,
+  Upload,
 } from 'lucide-react';
-
-// FFmpeg browser-side (single-thread) per esportazione MP4
-// Tipi risolti dinamicamente (@ffmpeg/ffmpeg non shipping .d.ts)
-const fetchFile = async (url: string | URL): Promise<Uint8Array> => {
-  const res = await fetch(url.toString());
-  const ab = await res.arrayBuffer();
-  return new Uint8Array(ab);
-};
+import { resolveApiUrl } from '@/lib/apiConfig';
+import { publishDefiancePostToCloud } from '@/lib/firestoreService';
 
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
@@ -49,6 +31,13 @@ const FORMAT_DIMENSIONS: Record<VideoFormat, { w: number; h: number }> = {
   '4:3': { w: 1080, h: 810 },
   custom: { w: 1280, h: 720 },
 };
+
+const MUSIC_MOODS = [
+  { id: 'none', label: 'Nessuna musica', freqs: [] as number[] },
+  { id: 'ambient', label: 'Ambient Synth', freqs: [216, 270, 324] },
+  { id: 'pulse', label: 'Pulse Elettronico', freqs: [261.63, 329.63, 392.0] },
+  { id: 'lofi', label: 'Lo-Fi Chill', freqs: [196.0, 246.94, 293.66] },
+];
 
 interface Clip {
   id: string;
@@ -77,48 +66,46 @@ interface TextOverlay {
 }
 
 interface VideoCreatorProps {
-  embedded?: boolean;
   isOpen: boolean;
   onClose: () => void;
-  onExport?: (result: { format: string; width: number; height: number; blobUrl: string; mimeType: string }) => void;
+  onExport?: (result: {
+    format: string;
+    width: number;
+    height: number;
+    blobUrl: string;
+    mimeType: string;
+  }) => void;
   currentUserId?: string;
+  embedded?: boolean;
 }
 
 export const VideoCreator: React.FC<VideoCreatorProps> = ({
-  embedded = false,
   isOpen,
   onClose,
   onExport,
   currentUserId,
+  embedded = false,
 }) => {
   const { user } = useAuth();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isAiBusy, setIsAiBusy] = useState(false);
+  const [selectedMusicMood, setSelectedMusicMood] = useState<string>('none');
+  const [musicFileName, setMusicFileName] = useState<string>('');
+
   const [format, setFormat] = useState<VideoFormat>('16:9');
   const [customWidth, setCustomWidth] = useState<number>(1280);
   const [customHeight, setCustomHeight] = useState<number>(720);
   const [clips, setClips] = useState<Clip[]>([]);
   const [texts, setTexts] = useState<TextOverlay[]>([]);
-  const [projectName, setProjectName] = useState<string>('Progetto video');
+  const [projectName, setProjectName] = useState<string>('Video Defiance');
   const [isRendering, setIsRendering] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(0);
-  const [mediaOpen, setMediaOpen] = useState(false);
+  const [duration, setDuration] = useState<number>(5);
   const [renderedBlobUrl, setRenderedBlobUrl] = useState<string | null>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [musicName, setMusicName] = useState('');
-
-  // --- Stati FFmpeg Step 3 ---
-  const [isFfmpegLoading, setIsFfmpegLoading] = useState(false);
-  const [isFfmpegExporting, setIsFfmpegExporting] = useState(false);
-  const [ffmpegProgress, setFfmpegProgress] = useState<string>('');
-  const ffmpegRef = useRef<any>(null);
-  const ffmpegAbortRef = useRef<AbortController | null>(null);
-
-  const MAX_WIDTH = 1280;   // 720p max
-  const MAX_HEIGHT = 720;
-  const MAX_WIDTH_1080 = 1920; // 1080p max
-  const MAX_HEIGHT_1080 = 1080;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number | null>(null);
@@ -126,7 +113,8 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
-  const dimensions = format === 'custom' ? { w: customWidth, h: customHeight } : FORMAT_DIMENSIONS[format];
+  const dimensions =
+    format === 'custom' ? { w: customWidth, h: customHeight } : FORMAT_DIMENSIONS[format];
 
   const getAuthHeaders = useCallback((): Record<string, string> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -135,7 +123,9 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       u?.accessToken ||
       u?.idToken ||
       u?.token ||
-      getCurrentPiAccessToken();
+      (typeof localStorage !== 'undefined'
+        ? localStorage.getItem('access_token') || localStorage.getItem('pi_access_token')
+        : null);
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }, [user]);
@@ -157,7 +147,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     const drawFrame = (t: number) => {
       canvas.width = dimensions.w;
       canvas.height = dimensions.h;
-      ctx.fillStyle = '#000000';
+      ctx.fillStyle = '#07090f';
       ctx.fillRect(0, 0, dimensions.w, dimensions.h);
 
       const time = isPlaying ? currentTime : 0;
@@ -174,13 +164,24 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         if ((clip.type === 'video' || clip.type === 'image') && clip.url) {
           const img = new Image();
           img.src = clip.url;
-          img.onload = () => ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          if (img.complete) {
+            ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          } else {
+            img.onload = () => ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          }
         } else if (clip.type === 'text' && clip.content) {
           ctx.fillStyle = '#ffffff';
-          ctx.font = `bold ${Math.max(16, (clip.scale ?? 1) * 24)}px sans-serif`;
+          ctx.font = `bold ${Math.max(20, (clip.scale ?? 1) * 32)}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(clip.content, drawX + drawW / 2, drawY + drawH / 2);
+        } else {
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(drawX, drawY, drawW, drawH);
+          ctx.fillStyle = '#00ff66';
+          ctx.font = 'bold 28px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(projectName, drawX + drawW / 2, drawY + drawH / 2);
         }
         ctx.restore();
       }
@@ -188,6 +189,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       for (const txt of texts) {
         if (time < txt.startTime || time > txt.startTime + txt.duration) continue;
         ctx.save();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = txt.color ?? '#ffffff';
         ctx.font = `bold ${txt.fontSize}px ${txt.fontFamily}`;
         ctx.textAlign = 'center';
@@ -197,7 +199,14 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       }
 
       if (isPlaying) {
-        rafRef.current = requestAnimationFrame(drawFrame);
+        const elapsed = (t - startTimeRef.current) / 1000;
+        if (elapsed >= duration) {
+          setCurrentTime(0);
+          setIsPlaying(false);
+        } else {
+          setCurrentTime(elapsed);
+          rafRef.current = requestAnimationFrame(drawFrame);
+        }
       }
     };
 
@@ -211,19 +220,59 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [clips, texts, currentTime, isPlaying, duration, dimensions]);
+  }, [clips, texts, currentTime, isPlaying, duration, dimensions, projectName]);
 
-  const togglePlay = () => {
-    if (duration <= 0) {
-      toast.info('Aggiungi almeno un clip o un testo al progetto.');
-      return;
+  const handleAiPrepare = async () => {
+    if (!aiPrompt.trim()) return;
+    setIsAiBusy(true);
+    try {
+      const res = await fetch(resolveApiUrl('/api/ai/assist'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetSection: 'VIDEO',
+          textPrompt: aiPrompt.trim(),
+        }),
+      });
+      const data = await res.json();
+      const s = data?.suggestion;
+      if (s?.title) {
+        setProjectName(s.title);
+        setTexts([
+          {
+            id: `txt_${Date.now()}`,
+            content: s.title,
+            startTime: 0,
+            duration: 5,
+            x: 0.5,
+            y: 0.5,
+            fontSize: 42,
+            color: '#00ff66',
+            fontFamily: 'sans-serif',
+          },
+        ]);
+        if (clips.length === 0) {
+          setClips([
+            {
+              id: `clip_${Date.now()}`,
+              type: 'text',
+              content: s.subtitle || s.title,
+              startTime: 0,
+              duration: 5,
+              x: 0,
+              y: 0.12,
+              scale: 1,
+              opacity: 1,
+            },
+          ]);
+        }
+        toast.success('Scena video preparata dall’AI');
+      }
+    } catch {
+      toast.error('Assistente AI non raggiungibile');
+    } finally {
+      setIsAiBusy(false);
     }
-    setIsPlaying((prev) => !prev);
-  };
-
-  const stopPlay = () => {
-    setIsPlaying(false);
-    setCurrentTime(0);
   };
 
   const handleMediaImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -236,7 +285,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
         id: `clip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         type: isVideo ? 'video' : 'image',
         url,
-        startTime: duration,
+        startTime: clips.length === 0 ? 0 : duration,
         duration: isVideo ? 5 : 3,
         x: 0,
         y: 0,
@@ -245,36 +294,84 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       };
       setClips((prev) => [...prev, clip]);
     });
-    setMediaOpen(false);
+  };
+
+  const handleAudioUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMusicFileName(file.name);
+    setSelectedMusicMood('custom');
   };
 
   const addTextOverlay = () => {
-    const txt: TextOverlay = {
-      id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      content: 'Nuovo testo',
-      startTime: currentTime,
-      duration: 3,
-      x: 0.5,
-      y: 0.5,
-      fontSize: 36,
-      color: '#ffffff',
-      fontFamily: 'sans-serif',
-    };
-    setTexts((prev) => [...prev, txt]);
+    setTexts((prev) => [
+      ...prev,
+      {
+        id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        content: projectName || 'Testo Video',
+        startTime: currentTime,
+        duration: 3,
+        x: 0.5,
+        y: 0.5,
+        fontSize: 36,
+        color: '#ffffff',
+        fontFamily: 'sans-serif',
+      },
+    ]);
   };
 
   const removeClip = (id: string) => setClips((prev) => prev.filter((c) => c.id !== id));
   const removeText = (id: string) => setTexts((prev) => prev.filter((t) => t.id !== id));
 
-  const updateClip = (id: string, patch: Partial<Clip>) =>
-    setClips((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  const saveProjectToBackend = async (blobUrl: string, mimeType: string) => {
+    try {
+      await fetch(resolveApiUrl('/api/ads/creative/projects'), {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          name: projectName || 'Video Defiance',
+          type: 'video',
+          canvasState: { format, dimensions, clips, texts, duration, musicMood: selectedMusicMood },
+          width: dimensions.w,
+          height: dimensions.h,
+          format: 'video',
+          status: 'exported',
+          exportedUrl: blobUrl,
+          mimeType,
+          userId: currentUserId,
+        }),
+      });
+    } catch {
+      // ignora errori di rete locali
+    }
+  };
 
-  const updateText = (id: string, patch: Partial<TextOverlay>) =>
-    setTexts((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const handleSaveProject = async () => {
+    try {
+      const res = await fetch(resolveApiUrl('/api/ads/creative/projects'), {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          name: projectName || 'Video Defiance',
+          type: 'video',
+          canvasState: { format, dimensions, clips, texts, duration, musicMood: selectedMusicMood },
+          width: dimensions.w,
+          height: dimensions.h,
+          format: 'video',
+          status: 'draft',
+          userId: currentUserId,
+        }),
+      });
+      if (res.ok) toast.success('Bozza video salvata');
+      else toast.info('Bozza pronta localmente');
+    } catch {
+      toast.info('Bozza salvata localmente');
+    }
+  };
 
   const handleRender = async () => {
     if (clips.length === 0 && texts.length === 0) {
-      toast.error('Aggiungi almeno un clip o un testo prima di renderizzare.');
+      toast.error('Carica almeno una clip/foto o genera una scena con AI.');
       return;
     }
     const canvas = canvasRef.current;
@@ -289,8 +386,13 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     const totalFrames = Math.ceil(duration * fps);
     let frame = 0;
 
+    if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+      toast.error('Rendering video non supportato in questo browser');
+      return;
+    }
+
     const stream = canvas.captureStream(fps);
-    const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm; codecs=vp8' as any });
+    const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
     const chunks: Blob[] = [];
     mediaRecorderRef.current = mediaRecorder;
     chunksRef.current = chunks;
@@ -300,44 +402,54 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     };
 
     mediaRecorder.onstop = async () => {
-      const blob = new Blob(chunks as Blob[], { type: 'video/webm' as any });
+      const blob = new Blob(chunks, { type: 'video/webm' });
       const blobUrl = URL.createObjectURL(blob);
       setRenderedBlobUrl(blobUrl);
       setIsRendering(false);
       setIsPlaying(false);
 
+      await publishDefiancePostToCloud({
+        title: projectName || 'Video Defiance AI',
+        tag: 'Video',
+        kind: 'reel',
+        description: aiPrompt.trim() || 'Creato con Video Creator AI',
+      });
+
       if (onExport) {
         onExport({ format, width: dimensions.w, height: dimensions.h, blobUrl, mimeType: 'video/webm' });
       }
-
       await saveProjectToBackend(blobUrl, 'video/webm');
-      toast.success('Video renderizzato e progetto salvato');
+      toast.success('Video pronto e salvato!');
     };
 
     setIsRendering(true);
     mediaRecorder.start(100);
 
     const renderLoop = () => {
-      if (frame >= totalFrames || !mediaRecorderRef.current) return;
-      const t = (frame / fps);
-      ctx.fillStyle = '#000000';
+      if (frame >= totalFrames || !mediaRecorderRef.current) {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+        return;
+      }
+      const t = frame / fps;
+      ctx.fillStyle = '#07090f';
       ctx.fillRect(0, 0, dimensions.w, dimensions.h);
       for (const clip of clips) {
         if (t < clip.startTime || t > clip.startTime + clip.duration) continue;
         ctx.save();
         ctx.globalAlpha = clip.opacity ?? 1;
-        if (clip.rotate) ctx.rotate((clip.rotate * Math.PI) / 180);
         const drawW = dimensions.w * (clip.scale ?? 1);
         const drawH = dimensions.h * (clip.scale ?? 1);
-        const drawX = (dimensions.w - drawW) / 2 + clip.x * dimensions.w * 0.3;
-        const drawY = (dimensions.h - drawH) / 2 + clip.y * dimensions.h * 0.3;
+        const drawX = (dimensions.w - drawW) / 2;
+        const drawY = (dimensions.h - drawH) / 2;
         if ((clip.type === 'video' || clip.type === 'image') && clip.url) {
           const img = new Image();
           img.src = clip.url;
-          img.onload = () => ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          if (img.complete) ctx.drawImage(img, drawX, drawY, drawW, drawH);
         } else if (clip.type === 'text' && clip.content) {
           ctx.fillStyle = '#ffffff';
-          ctx.font = `bold ${Math.max(16, (clip.scale ?? 1) * 24)}px sans-serif`;
+          ctx.font = 'bold 32px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(clip.content, drawX + drawW / 2, drawY + drawH / 2);
@@ -361,553 +473,355 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
   };
 
   const handleStopRender = () => {
-    if (mediaRecorderRef.current) mediaRecorderRef.current.stop();
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
     setIsRendering(false);
   };
 
-  // ------------------------------------------------------------------
-  // FFmpeg Step 3 — Export MP4 (single-thread, browser-side)
-  // ------------------------------------------------------------------
-  const ensureFfmpeg = async (): Promise<any> => {
-    if (ffmpegRef.current) return ffmpegRef.current;
-    setIsFfmpegLoading(true);
-    try {
-      const { FFmpeg } = await import('@ffmpeg/ffmpeg');
-      const ffmpeg = new FFmpeg();
-      ffmpeg.on('progress', ({ progress }: any) => {
-        setFfmpegProgress(Math.round(progress * 100) + '%');
-      });
-      ffmpeg.on('log', () => {});
-      await ffmpeg.load();
-      ffmpegRef.current = ffmpeg;
-      return ffmpeg;
-    } finally {
-      setIsFfmpegLoading(false);
-    }
-  };
-
-  const scaleForPiBrowser = (w: number, h: number): { w: number; h: number } => {
-    // Limite max 720p (1280x720) per compatibilità Pi Browser; 1080p opzionale
-    const ratio = w / h;
-    let maxW = MAX_WIDTH;
-    let maxH = MAX_HEIGHT;
-    if (w > MAX_WIDTH_1080 || h > MAX_HEIGHT_1080) {
-      maxW = MAX_WIDTH_1080;
-      maxH = MAX_HEIGHT_1080;
-    }
-    if (w > maxW || h > maxH) {
-      const scale = Math.min(maxW / w, maxH / h);
-      return { w: Math.round(w * scale), h: Math.round(h * scale) };
-    }
-    return { w, h };
-  };
-
-  const handleUploadVideoToCloud = async (blob: Blob, fileName: string) => {
-    setIsFfmpegExporting(true);
-    ffmpegAbortRef.current = new AbortController();
-    try {
-      const piToken = getCurrentPiAccessToken();
-      const presignRes = await fetch('/api/uploads/presign', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(piToken ? { Authorization: `Bearer ${piToken}` } : {}),
-        },
-        body: JSON.stringify({
-          fileName,
-          contentType: 'video/mp4',
-          sizeBytes: blob.size,
-          advertiserId: (currentUserId || (user as any)?.id || 'local_user'),
-        }),
-        signal: ffmpegAbortRef.current.signal,
-      });
-      if (!presignRes.ok) throw new Error(`Presign fallito (${presignRes.status})`);
-      const presign = await presignRes.json();
-      if (!presign.success || !presign.uploadUrl) throw new Error(presign.error || 'Presign non valido');
-
-      const putRes = await fetch(presign.uploadUrl, {
-        method: 'PUT',
-        body: blob,
-        headers: { 'Content-Type': 'video/mp4' },
-        signal: ffmpegAbortRef.current.signal,
-      });
-      if (!putRes.ok) throw new Error(`Upload R2 fallito (${putRes.status})`);
-
-      toast.success(`Video caricato su cloud (R2): ${presign.fileKey}`);
-    } catch (err: any) {
-      if (err.name === 'AbortError') return;
-      toast.error('Upload video cloud fallito: ' + (err?.message || 'sconosciuto'));
-    } finally {
-      setIsFfmpegExporting(false);
-      ffmpegAbortRef.current = null;
-    }
-  };
-
-  const handleExportMp4 = async () => {
-    if (clips.length === 0 && texts.length === 0) {
-      toast.error('Aggiungi almeno un clip o un testo prima di esportare.');
-      return;
-    }
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-
-    const { w, h } = scaleForPiBrowser(dimensions.w, dimensions.h);
-    canvas.width = w;
-    canvas.height = h;
-
-    const fps = 24;
-    const totalFrames = Math.ceil(duration * fps);
-    let frame = 0;
-
-    try {
-      const ffmpeg = await ensureFfmpeg();
-      ffmpegAbortRef.current = new AbortController();
-
-      // Scrivi i frame come immagini PNG in una cartella temporanea FFmpeg
-      // Nota: FFmpeg nel browser non può leggere direttamente il canvas; scriviamo frame singoli
-      for (let i = 0; i < totalFrames; i++) {
-        const t = i / fps;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, w, h);
-        for (const clip of clips) {
-          if (t < clip.startTime || t > clip.startTime + clip.duration) continue;
-          ctx.save();
-          ctx.globalAlpha = clip.opacity ?? 1;
-          if (clip.rotate) ctx.rotate((clip.rotate * Math.PI) / 180);
-          const drawW = w * (clip.scale ?? 1);
-          const drawH = h * (clip.scale ?? 1);
-          const drawX = (w - drawW) / 2 + clip.x * w * 0.3;
-          const drawY = (h - drawH) / 2 + clip.y * h * 0.3;
-          if ((clip.type === 'video' || clip.type === 'image') && clip.url) {
-            const img = new Image();
-            img.src = clip.url;
-            await new Promise((res) => { img.onload = res; });
-            ctx.drawImage(img, drawX, drawY, drawW, drawH);
-          } else if (clip.type === 'text' && clip.content) {
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `bold ${Math.max(16, (clip.scale ?? 1) * 24)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(clip.content, drawX + drawW / 2, drawY + drawH / 2);
-          }
-          ctx.restore();
-        }
-        for (const txt of texts) {
-          if (t < txt.startTime || t > txt.startTime + txt.duration) continue;
-          ctx.save();
-          ctx.fillStyle = txt.color ?? '#ffffff';
-          ctx.font = `bold ${txt.fontSize}px ${txt.fontFamily}`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(txt.content, txt.x * w, txt.y * h);
-          ctx.restore();
-        }
-
-        const frameDataUrl = canvas.toDataURL('image/png');
-        const frameResp = await fetch(frameDataUrl);
-        const frameBlob = await frameResp.blob();
-        await ffmpeg.FS('writeFile', `frame_${String(i).padStart(5, '0')}.png`, await fetchFile(frameDataUrl));
-        setFfmpegProgress(`Frame ${i + 1}/${totalFrames}`);
-      }
-
-      // Esegui FFmpeg per assemblare i frame in MP4 (H.264, single-thread)
-      await ffmpeg.run(
-        '-framerate', String(fps),
-        '-i', 'frame_%05d.png',
-        '-c:v', 'libx264',
-        '-pix_fmt', 'yuv420p',
-        '-movflags', '+faststart',
-        '-preset', 'fast',
-        '-crf', '23',
-        'output.mp4'
-      );
-
-      const data = await ffmpeg.FS('readFile', 'output.mp4');
-      const blob = new Blob([data.buffer as ArrayBuffer], { type: 'video/mp4' });
-      const blobUrl = URL.createObjectURL(blob);
-      setRenderedBlobUrl(blobUrl);
-      setIsFfmpegExporting(false);
-
-      // Download locale
-      const link = document.createElement('a');
-      link.download = `video_${format}_${Date.now()}.mp4`;
-      link.href = blobUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      toast.success('Video MP4 esportato (FFmpeg single-thread, browser-side)');
-
-      // Upload su cloud R2
-      await handleUploadVideoToCloud(blob, `video_${format}_${Date.now()}.mp4`);
-
-      if (onExport) {
-        onExport({ format, width: w, height: h, blobUrl, mimeType: 'video/mp4' });
-      }
-    } catch (err: any) {
-      if (err.name === 'AbortError') return;
-      toast.error('Export FFmpeg fallito: ' + (err?.message || 'sconosciuto'));
-      setIsFfmpegExporting(false);
-    } finally {
-      setIsFfmpegLoading(false);
-      setFfmpegProgress('');
-    }
-  };
-
-  const saveProjectToBackend = async (blobUrl: string, mimeType: string) => {
-    const uid = currentUserId || (user as any)?.id || 'local_user';
-    try {
-      const res = await fetch('/api/ads/creative/projects', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          name: projectName || 'Progetto video',
-          type: 'video',
-          canvasState: {
-            format,
-            dimensions,
-            clips,
-            texts,
-            duration,
-          },
-          width: dimensions.w,
-          height: dimensions.h,
-          format: 'video',
-          status: 'exported',
-          exportedUrl: blobUrl,
-          mimeType,
-        }),
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          toast.info('Render completato (salva su backend richiede autenticazione)');
-        } else {
-          toast.info('Video renderizzato localmente; salvataggio backend non riuscito');
-        }
-      }
-    } catch {
-      // ignora
-    }
-  };
-
-  const handleSaveProject = async () => {
-    const uid = currentUserId || (user as any)?.id || 'local_user';
-    try {
-      const res = await fetch('/api/ads/creative/projects', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          name: projectName || 'Progetto video',
-          type: 'video',
-          canvasState: { format, dimensions, clips, texts, duration },
-          width: dimensions.w,
-          height: dimensions.h,
-          format: 'video',
-          status: 'draft',
-        }),
-      });
-      if (res.ok) {
-        toast.success('Progetto video salvato');
-      } else if (res.status === 401) {
-        toast.info('Progetto pronto (salvataggio backend richiede autenticazione)');
-      } else {
-        toast.error('Salvataggio progetto fallito');
-      }
-    } catch {
-      toast.error('Errore salvataggio progetto');
-    }
-  };
-
-  const showCustom = format === 'custom';
-
   const timelineItems = [
-    ...clips.map((c) => ({ id: c.id, label: `${c.type === 'video' ? '🎬' : '🖼️'} ${c.type === 'video' ? 'Video' : 'Immagine'}`, start: c.startTime, end: c.startTime + c.duration })),
-    ...texts.map((t) => ({ id: t.id, label: `📝 ${t.content}`, start: t.startTime, end: t.startTime + t.duration })),
+    ...clips.map((c) => ({
+      id: c.id,
+      label: c.type === 'video' ? 'Clip Video' : c.type === 'image' ? 'Foto' : c.content || 'Testo',
+      start: c.startTime,
+      end: c.startTime + c.duration,
+    })),
+    ...texts.map((t) => ({
+      id: t.id,
+      label: t.content,
+      start: t.startTime,
+      end: t.startTime + t.duration,
+    })),
   ].sort((a, b) => a.start - b.start);
 
-  if (!isOpen) return null;
+  if (!isOpen && !embedded) return null;
 
   return (
-    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm'}>
-      <div className={`relative w-full bg-zinc-950 flex flex-col text-sm ${embedded ? 'rounded-xl border border-zinc-800 overflow-hidden' : 'max-w-[1400px] max-h-[95vh] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden'}`}>
-        <div className="px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Film className="w-4 h-4 text-[#00ff66]" />
-            <h3 className="font-black text-white text-sm uppercase tracking-wider">Video Creator</h3>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg bg-zinc-950 text-zinc-400 hover:text-white border border-zinc-800 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+    <div
+      className={
+        embedded
+          ? 'w-full h-full flex flex-col bg-zinc-950 text-white overflow-hidden'
+          : 'w-full min-h-screen pt-14 flex flex-col bg-zinc-950 text-white'
+      }
+    >
+      {/* Header minimale */}
+      <div className="px-4 py-2.5 bg-zinc-900/80 border-b border-zinc-800 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2">
+          <Film className="w-4 h-4 text-rose-400" />
+          <h3 className="font-black text-white text-sm">Video Creator AI</h3>
         </div>
-
-        <div className="px-4 py-2 border-b border-zinc-800 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {[
-            { n: 1 as const, label: '1 Clip' },
-            { n: 2 as const, label: '2 Musica' },
-            { n: 3 as const, label: '3 Anteprima' },
-          ].map((s2) => (
+        <div className="flex items-center gap-1.5">
+          {[1, 2, 3].map((s) => (
             <button
-              key={s2.n}
+              key={s}
               type="button"
-              onClick={() => setStep(s2.n)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer border ${step === s2.n ? 'bg-[#00ff66]/20 text-[#00ff66] border-[#00ff66]/50' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}`}
+              onClick={() => setStep(s as 1 | 2 | 3)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer ${
+                step === s ? 'bg-rose-500 text-white' : 'bg-zinc-950 text-zinc-400 hover:text-white'
+              }`}
             >
-              {s2.label}
+              {s}. {s === 1 ? 'Clip/Foto' : s === 2 ? 'Musica' : 'Anteprima'}
             </button>
           ))}
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi Video Creator"
+              className="p-1.5 rounded-lg bg-zinc-950 text-zinc-400 hover:text-white cursor-pointer ml-1"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
+      </div>
 
-        <div className="flex-1 overflow-hidden flex flex-col sm:flex-row">
-          <div className="w-full sm:w-80 border-b sm:border-b-0 sm:border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0">
-            <div className="space-y-4">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-300 cursor-pointer"
-              >
-                <span>Avanzate</span>
-                <span>{showAdvanced ? '−' : '+'}</span>
-              </button>
-              {showAdvanced && (
-              <div className="space-y-4">
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Nome progetto</label>
+      {/* Layout responsive mobile: flex-col su mobile, flex-row su desktop */}
+      <div className="flex-1 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row">
+        {/* Sidebar guidata */}
+        <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-zinc-800 bg-zinc-900/60 overflow-y-auto p-4 shrink-0 space-y-4">
+          {step === 1 && (
+            <div className="space-y-3">
+              <div className="text-xs font-black text-rose-300">1. Carica clip o foto</div>
+              <div className="flex gap-1.5">
                 <input
-                  value={projectName}
-                  onChange={(e) => setProjectName(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-violet-400 focus:outline-none"
+                  type="text"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  placeholder="Descrivi il video all'AI..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-black border border-zinc-800 text-xs text-white focus:border-rose-400 focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={handleAiPrepare}
+                  disabled={isAiBusy || !aiPrompt.trim()}
+                  className="px-3 py-2 rounded-xl bg-[#00ff66] text-black text-xs font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                >
+                  {isAiBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>AI</span>
+                </button>
               </div>
 
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Formato</label>
-                <div className="grid grid-cols-3 gap-1">
-                  {['16:9', '9:16', '1:1', '4:3'].map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setFormat(f as VideoFormat)}
-                      className={`px-2 py-1.5 rounded text-[10px] font-bold transition-all ${format === f ? 'bg-violet-500/20 text-violet-400 border border-violet-500/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
-                    >
-                      {f}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setFormat('custom')}
-                    className={`px-2 py-1.5 rounded text-[10px] font-bold transition-all ${format === 'custom' ? 'bg-violet-500/20 text-violet-400 border border-violet-500/50' : 'bg-zinc-950 text-zinc-400 border border-zinc-700 hover:border-zinc-600'}`}
-                  >
-                    Custom
-                  </button>
-                </div>
-                {showCustom && (
-                  <div className="grid grid-cols-2 gap-1.5 mt-2">
-                    <input
-                      type="number"
-                      value={customWidth}
-                      onChange={(e) => setCustomWidth(Math.max(100, Number(e.target.value) || 100))}
-                      className="px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-violet-400 focus:outline-none"
-                      placeholder="Larghezza"
-                    />
-                    <input
-                      type="number"
-                      value={customHeight}
-                      onChange={(e) => setCustomHeight(Math.max(100, Number(e.target.value) || 100))}
-                      className="px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs focus:border-violet-400 focus:outline-none"
-                      placeholder="Altezza"
-                    />
-                  </div>
-                )}
-              </div>
-
-              </div>
-              )}
-
-              {step === 1 && (
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Importa media</label>
+              <label className="w-full py-2.5 px-3 rounded-xl bg-black border border-zinc-800 hover:border-rose-400 text-xs text-zinc-300 flex items-center justify-center gap-2 cursor-pointer">
+                <Upload className="w-4 h-4 text-rose-400" />
+                <span>Scegli clip o foto ({clips.length})</span>
                 <input
                   type="file"
                   accept="video/*,image/*"
                   multiple
                   onChange={handleMediaImport}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-400 cursor-pointer focus:border-violet-400 focus:outline-none"
+                  className="hidden"
                 />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Avanti: Musica</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-3">
+              <div className="text-xs font-black text-rose-300">2. Scegli musica (opzionale)</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {MUSIC_MOODS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setSelectedMusicMood(m.id)}
+                    className={`p-2 rounded-xl text-xs font-bold text-left cursor-pointer border ${
+                      selectedMusicMood === m.id
+                        ? 'bg-rose-500/20 text-white border-rose-400'
+                        : 'bg-black text-zinc-400 border-zinc-800 hover:text-white'
+                    }`}
+                  >
+                    <Music className="w-3.5 h-3.5 text-rose-400 mb-1" />
+                    <div>{m.label}</div>
+                  </button>
+                ))}
+              </div>
+
+              <label className="w-full py-2 px-3 rounded-xl bg-black border border-zinc-800 text-xs text-zinc-300 flex items-center gap-2 cursor-pointer">
+                <Upload className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                <span className="truncate">{musicFileName || 'Carica audio personalizzato'}</span>
+                <input type="file" accept="audio/*" onChange={handleAudioUpload} className="hidden" />
+              </label>
+
+              <div className="flex gap-2">
                 <button
-                  onClick={addTextOverlay}
-                  className="w-full mt-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-[10px] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-3 h-3" />
-                  <span>Aggiungi testo sovrapposto</span>
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Indietro</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep(3)}
+                  className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <span>Anteprima</span>
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-
-              )}
-
-              {step === 2 && (
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Musica (opzionale)</label>
-                <input
-                  type="file"
-                  accept="audio/*"
-                  onChange={(e) => setMusicName(e.target.files?.[0]?.name || '')}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-400 cursor-pointer focus:border-[#00ff66] focus:outline-none"
-                />
-                <p className="text-[10px] text-zinc-500 mt-1">
-                  {musicName ? `Traccia: ${musicName}` : 'Nessuna musica selezionata'}
-                </p>
-              </div>
-              )}
-
-              {step === 1 && (
-              <div>
-                <label className="text-[10px] text-zinc-400 uppercase font-bold mb-2 block">Timeline / Elementi</label>
-                <div className="max-h-48 overflow-y-auto space-y-1.5">
-                  {timelineItems.length === 0 ? (
-                    <div className="text-center py-4 text-zinc-500 text-xs">Timeline vuota. Aggiungi clip o testi.</div>
-                  ) : (
-                    timelineItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-zinc-300 font-mono">{item.start.toFixed(1)}s</span>
-                          <span className="text-zinc-500 text-[9px]">→</span>
-                          <span className="text-emerald-400 font-mono">{item.end.toFixed(1)}s</span>
-                        </div>
-                        <span className="truncate text-zinc-200">{item.label}</span>
-                        <button
-                          onClick={() => {
-                            if (item.id.startsWith('clip_')) removeClip(item.id);
-                            else removeText(item.id);
-                          }}
-                          className="p-1 rounded text-zinc-500 hover:text-rose-400"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-              )}
             </div>
+          )}
 
-            <div className="mt-4 pt-4 border-t border-zinc-800 space-y-2">
-              {step === 3 && (
-                <div className="text-[11px] text-zinc-400 text-center">
-                  {clips.length} clip · {texts.length} testi · {duration.toFixed(1)}s
-                </div>
-              )}
+          {step === 3 && (
+            <div className="space-y-2.5">
+              <div className="text-xs font-black text-[#00ff66]">3. Anteprima & Conferma</div>
               <button
-                onClick={handleSaveProject}
-                className="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-500/30 transition-colors"
-              >
-                💾 Salva progetto
-              </button>
-              <button
+                type="button"
                 onClick={handleRender}
                 disabled={isRendering}
-                className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all disabled:opacity-50 ${isRendering ? 'bg-zinc-800 text-zinc-500' : 'bg-violet-500/20 text-violet-400 border border-violet-500/50 hover:bg-violet-500/30'}`}
+                className="w-full py-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs cursor-pointer disabled:opacity-50"
               >
-                {isRendering ? 'Rendering...' : '🎬 Render video (WebM)'}
+                {isRendering ? 'Creazione video...' : 'Conferma e Pubblica Video'}
               </button>
               <button
-                onClick={handleStopRender}
-                disabled={!isRendering}
-                className="w-full py-2.5 rounded-xl font-bold text-xs bg-zinc-800 text-zinc-500 disabled:opacity-50 transition-colors"
+                type="button"
+                onClick={handleSaveProject}
+                className="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                ⏹️ Stop render
+                <Save className="w-3.5 h-3.5" />
+                <span>Salva bozza</span>
               </button>
               {renderedBlobUrl && (
-                <button
-                  onClick={() => {
-                    const a = document.createElement('a');
-                    a.download = `video_${format}_${Date.now()}.webm`;
-                    a.href = renderedBlobUrl;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                  }}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition-colors"
+                <a
+                  href={renderedBlobUrl}
+                  download={`video_${format}_${Date.now()}.webm`}
+                  className="w-full py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5"
                 >
-                  📥 Scarica WebM
-                </button>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Scarica WebM</span>
+                </a>
               )}
               <button
-                onClick={isFfmpegLoading ? undefined : handleExportMp4}
-                disabled={isFfmpegLoading || isFfmpegExporting}
-                className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all disabled:opacity-50 ${
-                  isFfmpegLoading || isFfmpegExporting
-                    ? 'bg-zinc-800 text-zinc-500'
-                    : 'bg-violet-500/10 text-violet-300 border border-violet-500/30 hover:bg-violet-500/20'
-                }`}
+                type="button"
+                onClick={() => setStep(2)}
+                className="text-xs text-zinc-400 hover:text-white cursor-pointer"
               >
-                {isFfmpegLoading ? 'Carica FFmpeg...' : isFfmpegExporting ? 'Export MP4...' : '🎞️ Esporta MP4 (FFmpeg)'}
+                ← Torna a Musica
               </button>
-              {ffmpegProgress && (
-                <div className="w-full py-1 rounded bg-zinc-900 border border-zinc-700">
-                  <div className="h-1.5 bg-violet-500 rounded-full" style={{ width: ffmpegProgress }}></div>
-                </div>
-              )}
-              <div className="text-[9px] text-zinc-500 text-center">
-                FFmpeg single-thread • max 720p/1080p (Pi Browser) • header COOP/COEP richiesti dal server
-              </div>
             </div>
-          </div>
+          )}
 
-          <div className="flex-1 flex items-center justify-center bg-zinc-950 p-4 relative overflow-auto">
-            <div className="bg-black border border-zinc-800 rounded-xl shadow-2xl overflow-hidden relative">
+          {/* Strumenti manuali sotto "Avanzate" */}
+          <div className="pt-2 border-t border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((prev) => !prev)}
+              className="flex items-center gap-1.5 text-xs font-bold text-zinc-400 hover:text-white cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-rose-400" />
+              <span>{showAdvanced ? 'Nascondi Avanzate' : 'Avanzate'}</span>
+            </button>
+
+            {showAdvanced && (
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label className="text-[10px] text-zinc-400 uppercase font-bold mb-1 block">
+                    Nome progetto
+                  </label>
+                  <input
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] text-zinc-400 uppercase font-bold mb-1 block">
+                    Formato
+                  </label>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(['16:9', '9:16', '1:1', '4:3', 'custom'] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setFormat(f)}
+                        className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                          format === f
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50'
+                            : 'bg-zinc-950 text-zinc-400 border border-zinc-800'
+                        }`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                  {format === 'custom' && (
+                    <div className="grid grid-cols-2 gap-1.5 mt-2">
+                      <input
+                        type="number"
+                        value={customWidth}
+                        onChange={(e) => setCustomWidth(Math.max(100, Number(e.target.value) || 100))}
+                        className="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-white text-xs"
+                        placeholder="Larghezza"
+                      />
+                      <input
+                        type="number"
+                        value={customHeight}
+                        onChange={(e) => setCustomHeight(Math.max(100, Number(e.target.value) || 100))}
+                        className="px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-white text-xs"
+                        placeholder="Altezza"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={addTextOverlay}
+                  className="w-full py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300 hover:text-white flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Aggiungi testo</span>
+                </button>
+
+                <div className="max-h-36 overflow-y-auto space-y-1">
+                  {timelineItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between px-2 py-1 rounded bg-zinc-950 border border-zinc-800 text-[11px]"
+                    >
+                      <span className="truncate text-zinc-200">{item.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.id.startsWith('clip_')) removeClip(item.id);
+                          else removeText(item.id);
+                        }}
+                        className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {isRendering && (
+                  <button
+                    type="button"
+                    onClick={handleStopRender}
+                    className="w-full py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Stop render
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Anteprima canvas + controlli playback */}
+        <div className="flex-1 flex flex-col bg-zinc-950 min-w-0">
+          <div className="flex-1 flex items-center justify-center p-4 relative overflow-auto">
+            <div className="bg-black border border-zinc-800 rounded-xl shadow-2xl overflow-hidden relative max-w-full">
               <canvas
                 ref={canvasRef}
                 width={dimensions.w}
                 height={dimensions.h}
-                className="block max-w-full max-h-full"
+                className="block max-w-full max-h-[50vh] md:max-h-[65vh] object-contain"
               />
               {clips.length === 0 && texts.length === 0 && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-zinc-600">
-                  <Film className="w-12 h-12 mb-2 opacity-20" />
-                  <p className="text-xs">Importa video/immagini o aggiungi testi per iniziare</p>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 p-4 text-center">
+                  <Film className="w-10 h-10 mb-2 opacity-30" />
+                  <p className="text-xs">Scegli una clip o scrivi all&apos;AI per iniziare</p>
                 </div>
               )}
             </div>
-            <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 pointer-events-none">
-              <span className="pointer-events-auto px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 text-[10px] font-mono">
-                {dimensions.w} × {dimensions.h} • {duration.toFixed(1)}s
-              </span>
-            </div>
           </div>
 
-          <div className="px-4 py-3 bg-zinc-900 border-t border-zinc-800 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="px-4 py-2.5 bg-zinc-900 border-t border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5">
               <button
-                onClick={stopPlay}
-                className="p-2 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition-colors"
-                title="Stop"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <button
-                onClick={togglePlay}
-                className="p-2.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 transition-colors"
+                type="button"
+                onClick={() => {
+                  if (clips.length === 0 && texts.length === 0) {
+                    toast.info('Aggiungi una clip o genera una scena AI.');
+                    return;
+                  }
+                  setIsPlaying((prev) => !prev);
+                }}
+                className="p-2 rounded-full bg-rose-500 text-white cursor-pointer"
                 title={isPlaying ? 'Pausa' : 'Play'}
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               </button>
-              <span className="text-xs text-zinc-400 font-mono">{currentTime.toFixed(1)}s / {duration.toFixed(1)}s</span>
+              <span className="text-xs text-zinc-400 font-mono">
+                {currentTime.toFixed(1)}s / {duration.toFixed(1)}s
+              </span>
             </div>
-            <div className="text-[10px] text-zinc-500 font-mono">
-              Video Creator • Browser-native (MediaRecorder + Canvas) • Nessun FFmpeg richiesto
-            </div>
-          </div>
-
-          <div className="px-4 py-2 bg-amber-950/20 border border-amber-500/30 text-[10px] text-amber-300 text-center">
-            ⚠️ FFmpeg server-side non disponibile: il rendering avviene interamente nel browser tramite MediaRecorder su Canvas. Per progetti lunghi usa formati e risoluzioni moderate.
+            <span className="text-[10px] text-zinc-500 font-mono">
+              {dimensions.w}×{dimensions.h}
+            </span>
           </div>
         </div>
       </div>

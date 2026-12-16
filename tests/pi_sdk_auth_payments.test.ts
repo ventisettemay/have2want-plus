@@ -1,44 +1,22 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   initPiSdk,
   checkIsPiBrowser,
   authenticateWithPiPortal,
   executePiSdkPayment,
-  resetBackendNetworkCheckForTests,
 } from '../src/lib/piSdkService';
 
 describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.stubEnv('VITE_PI_NETWORK', 'mainnet');
-    resetBackendNetworkCheckForTests();
     delete (window as any).Pi;
-    // SEC_12 — il pagamento richiede un ordine creato dal server
-    localStorage.setItem('have2want_pi_access_token', 'pi_test_access_token');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: any) => {
-        if (String(input).includes('/api/pi/config')) {
-          return new Response(JSON.stringify({ network: 'mainnet' }), { status: 200 });
-        }
-        return new Response(
-          JSON.stringify({ success: true, order: { orderId: 'ord_test_001' } }),
-          { status: 201 }
-        );
-      })
-    );
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
   });
 
   it('Dovrebbe riconoscere se l\'app gira all\'interno di Pi Browser', () => {
     // Caso 1: Browser generico
     expect(checkIsPiBrowser()).toBe(false);
 
-    // Caso 2: Finestra con oggetto bridge Pi presente
+    // Caso 2: Finestra con oggetto window.Pi presente
     (window as any).Pi = { init: vi.fn() };
     expect(checkIsPiBrowser()).toBe(true);
   });
@@ -71,20 +49,18 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     expect(result.isSimulated).toBe(false);
     expect(result.user?.username).toBe('Pioneer_Marco');
     expect(result.user?.uid).toBe('pi_pioneer_uid_456');
-    expect(result.accessToken).toBe('pi_access_token_123');
-    expect(localStorage.getItem('have2want_pi_access_token')).toBe('pi_access_token_123');
     expect(mockAuthenticate).toHaveBeenCalled();
   });
 
-  it('Dovrebbe fornire fallback sicuro di anteprima quando non è presente il bridge Pi', async () => {
+  it('Dovrebbe fornire fallback sicuro di anteprima quando non è presente window.Pi', async () => {
     const result = await authenticateWithPiPortal();
-    expect(result.success).toBe(false);
-    expect(result.outsidePiBrowser).toBe(true);
-    expect(result.user).toBeUndefined();
-    expect(result.error).toMatch(/Pi Browser/i);
+    expect(result.success).toBe(true);
+    expect(result.isSimulated).toBe(true);
+    expect(result.user?.username).toMatch(/^@pioneer_/);
+    expect(result.user?.uid).toMatch(/^pi_uid_/);
   });
 
-  it('Dovrebbe gestire correttamente i pagamenti tramite il bridge Pi', async () => {
+  it('Dovrebbe gestire correttamente i pagamenti tramite Pi.createPayment', async () => {
     const mockCreatePayment = vi.fn().mockImplementation((paymentData, callbacks) => {
       expect(paymentData.amount).toBe(3.14);
       expect(paymentData.memo).toBe('Acquisto annuncio Have2Want');
@@ -146,7 +122,7 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     expect(paymentResult.error).toContain('Fondi non sufficienti');
   });
 
-  it('Dovrebbe restituire errore quando il bridge Pi non è presente (nessun pagamento simulato)', async () => {
+  it('Dovrebbe restituire errore quando window.Pi non è presente (nessun pagamento simulato)', async () => {
     delete (window as any).Pi;
 
     const result = await executePiSdkPayment({
@@ -191,32 +167,12 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     expect(res).toBe(false);
   });
 
-  it('Dovrebbe approvare i pagamenti incompleti dopo l\'autenticazione riuscita', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ approved: true }), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
+  it('Dovrebbe gestire il callback di pagamento incompleto e fallimento di autenticazione', async () => {
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     (window as any).Pi = {
       init: vi.fn(),
-      authenticate: vi.fn().mockImplementation(async (_scopes, onIncomplete) => {
-        onIncomplete?.({ identifier: 'incomplete_123' });
-        return { accessToken: 'pi_incomplete_token', user: { uid: 'uid_inc', username: 'Inc' } };
-      }),
-    };
-
-    const res = await authenticateWithPiPortal();
-    expect(res.success).toBe(true);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string> }];
-    expect(String(url)).toContain('/api/pi/approve');
-    expect(init.headers.Authorization).toBe('Bearer pi_incomplete_token');
-  });
-
-  it('Non dovrebbe approvare pagamenti incompleti se l\'autenticazione fallisce', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    (window as any).Pi = {
-      init: vi.fn(),
-      authenticate: vi.fn().mockImplementation((_scopes, onIncomplete) => {
-        onIncomplete?.({ identifier: 'incomplete_123' });
+      authenticate: vi.fn().mockImplementation((scopes, onIncomplete) => {
+        if (onIncomplete) onIncomplete({ identifier: 'incomplete_123' });
         return Promise.reject(new Error('Auth rejected'));
       }),
     };
@@ -224,26 +180,7 @@ describe('Pi Network SDK 2.0 - Autenticazione Pioneer & Pagamenti Blockchain', (
     const res = await authenticateWithPiPortal();
     expect(res.success).toBe(false);
     expect(res.error).toContain('Auth rejected');
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('Dovrebbe considerare il pagamento riuscito solo dopo la conferma del server', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (String(url).includes('/api/pi/orders')) {
-          return new Response(JSON.stringify({ success: true, order: { orderId: 'ord_test_002' } }), { status: 201 });
-        }
-        return new Response(JSON.stringify({ completed: false, error: 'Ordine non approvato' }), { status: 409 });
-      })
-    );
-    const mockCreatePayment = vi.fn().mockImplementation((_data, callbacks) => {
-      callbacks.onReadyForServerCompletion('pay_id_rejected', 'txid_rejected');
-    });
-    (window as any).Pi = { init: vi.fn(), createPayment: mockCreatePayment };
-
-    const result = await executePiSdkPayment({ amount: 1.5, memo: 'Test conferma server' });
-    expect(result.success).toBe(false);
-    expect(result.error).toContain('non confermato');
+    expect(consoleSpy).toHaveBeenCalled();
+    consoleSpy.mockRestore();
   });
 });

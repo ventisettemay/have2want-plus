@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Coins, Volume2, Globe, Clock, ArrowRightLeft, Check, Sparkles, X } from 'lucide-react';
 import { formatLocalPrice, getLocalTimeString } from '@/lib/worldAtlas';
-import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
+import { getCachedPiRealPrice, PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 import { toast } from 'sonner';
 
 export default function LocalCurrencyModal({ place, onClose, onLanguageChange, onCurrencyChange }) {
@@ -13,7 +13,8 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
   if (!place) return null;
 
   const { language, currency, timezone, countryName, name: placeName, flag } = place;
-  const rate = currency?.rateToEur ? Number((currency.rateToEur * PI_REAL_PRICE_EUR).toFixed(4)) : (currency?.piRate || PI_REAL_PRICE_EUR);
+  const piBaseEur = getCachedPiRealPrice()?.priceEur || PI_REAL_PRICE_EUR;
+  const rate = currency?.rateToEur ? Number((currency.rateToEur * piBaseEur).toFixed(4)) : (currency?.piRate || piBaseEur);
   const localTime = getLocalTimeString(timezone || 'UTC');
 
   // Gestione conversione reattiva
@@ -30,9 +31,7 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(language?.greeting || `Benvenuto a ${placeName}`);
-      utterance.lang = (language?.code && language.code !== 'und')
-        ? language.code
-        : ((typeof navigator !== 'undefined' && navigator.language) || 'en-US');
+      utterance.lang = language?.code || 'it-IT';
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
 
@@ -82,14 +81,14 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
         </div>
 
         {/* 1. SEZIONE LINGUA DEL LUOGO */}
-        <div className="rounded-2xl bg-slate-800/60 border border-slate-700/70 p-4 flex flex-col gap-3">
+        <div className="pt-2 border-t border-slate-800 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-black text-slate-200">
               <Globe className="w-4 h-4 text-sky-400" />
               <span>Lingua Ufficiale del Luogo</span>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">
-              {language?.code || 'GLOBAL'}
+              {language?.code || 'IT'}
             </span>
           </div>
 
@@ -119,14 +118,14 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
         </div>
 
         {/* 2. SEZIONE VALUTA DEL LUOGO & CONVERTITORE */}
-        <div className="rounded-2xl bg-slate-800/60 border border-slate-700/70 p-4 flex flex-col gap-3">
+        <div className="pt-3 border-t border-slate-800 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-black text-slate-200">
               <Coins className="w-4 h-4 text-amber-400" />
               <span>Valuta del Luogo: {currency?.name}</span>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-300 bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-600/40">
-              <span>1 π ≈ {currency?.symbol} {rate.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+              <span>1 π ≈ {currency?.symbol} {rate.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</span>
             </div>
           </div>
 
@@ -162,8 +161,8 @@ export default function LocalCurrencyModal({ place, onClose, onLanguageChange, o
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-black text-emerald-400">{currency?.symbol}</span>
-                <span className="text-base font-black text-white truncate">
-                  {calculatedLocal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <span className="text-base font-black text-white break-all">
+                  {calculatedLocal.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>

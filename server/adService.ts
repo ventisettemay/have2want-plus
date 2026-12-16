@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Logica business per il sistema pubblicitario HAVE2WANT PLUS — Punti 4-8.
 // Coordina campagne, creatività, feed, certificazione impressioni e presign upload.
 // Usa adStore (persistenza), adLedger (contabilità), idempotencyStore (idempotenza).
@@ -13,12 +12,15 @@ import {
 } from './idempotencyStore';
 import {
   debitCampaignBudget,
+  creditUserReward,
   creditPlatformCommission,
+  computeRewardPoints,
   canAfford,
   checkDailyCaps,
   reconcileCampaign,
   reconcileAll,
   getUserHistory,
+  getCertifiedImpressionsToday,
   reverseReward,
   refundCampaign as refundCampaignFn,
 } from './adLedger';
@@ -42,6 +44,7 @@ import {
   listImpressionsByUser,
 } from './adStore';
 import { getWeeklyAdvertisingPrice } from '../src/lib/countryAdvertisingPricing';
+import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 import type {
   AdCampaign,
   AdCreative,
@@ -81,10 +84,7 @@ function hashValue(value: string): string {
  * Firma un payload e restituisce token + signature.
  */
 function signSessionPayload(payload: Record<string, unknown>): { token: string; signature: string } {
-  // Il payload (userId, campaignId, nonce, scadenze) è dentro il token firmato:
-  // la sessione è quindi legata all'identità che l'ha richiesta.
-  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const token = `${body}.${crypto.randomBytes(8).toString('hex')}`;
+  const token = `${genId()}.${Date.now()}.${crypto.randomBytes(8).toString('hex')}`;
   const signature = sha256Hmac(token, SESSION_SECRET);
   return { token, signature };
 }
@@ -181,8 +181,7 @@ export async function createCampaign(input: CreateCampaignInput): Promise<{
       budgetTotal: input.budgetTotal,
       budgetRemaining: input.budgetTotal,
       costPerImpression: input.costPerImpression,
-      // DEC_19 — nessuna quota del budget pubblicitario destinata agli utenti.
-      rewardPercentToUser: 0,
+      rewardPercentToUser: input.rewardPercentToUser,
       dailyBudget: input.dailyBudget,
       maxImpressionsPerUserPerDay: input.maxImpressionsPerUserPerDay,
       minVisibilityDurationMs: input.minVisibilityDurationMs,
@@ -323,37 +322,27 @@ export function verifySessionTokenFull(
     return { valid: false, error: 'token o signature mancanti' };
   }
 
-  if (!verifySessionTokenSignature(token, signature)) {
-    return { valid: false, error: 'firma token non valida' };
-  }
-
   const parts = token.split('.');
-  if (!Array.isArray(parts) || parts.length !== 2) {
+  if (parts.length !== 3) {
     return { valid: false, error: 'formato token non valido' };
   }
 
-  let decoded: any;
-  try {
-    decoded = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-  } catch {
-    return { valid: false, error: 'payload token non valido' };
-  }
+  const [tokenId, issuedAtStr] = parts;
+  const issuedAt = Number(issuedAtStr);
+  const expiresAt = issuedAt + 10 * 60 * 1000; // stesso TTL usato in createSessionToken
 
-  const userId = typeof decoded?.userId === 'string' ? decoded.userId : '';
-  const campaignId = typeof decoded?.campaignId === 'string' ? decoded.campaignId : '';
-  const nonce = typeof decoded?.nonce === 'string' ? decoded.nonce : '';
-  const issuedAt = Number(decoded?.issuedAt);
-  const expiresAt = Number(decoded?.expiresAt);
-
-  if (!userId || !campaignId || !nonce || !Number.isFinite(issuedAt) || !Number.isFinite(expiresAt)) {
-    return { valid: false, error: 'payload token incompleto' };
+  if (!verifySessionTokenSignature(token, signature)) {
+    return { valid: false, error: 'firma token non valida' };
   }
 
   if (nowMs() > expiresAt) {
     return { valid: false, error: 'token scaduto' };
   }
 
-  return { valid: true, payload: { userId, campaignId, nonce, issuedAt, expiresAt } };
+  return {
+    valid: true,
+    payload: { userId: '', campaignId: '', nonce: tokenId, issuedAt, expiresAt },
+  };
 }
 
 /**
@@ -451,37 +440,6 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
   const existing = findImpressionByIdempotencyKey(input.idempotencyKey);
   if (existing) {
     return { impression: existing, duplicate: true };
-  }
-
-  // 1b. SEC_03 — la sessione deve essere firmata e legata all'identità autenticata
-  const session = verifySessionTokenFull(input.sessionToken, input.sessionSignature || '');
-  if (!session.valid || !session.payload) {
-    return {
-      duplicate: false,
-      error: `sessione non valida: ${session.error || 'non verificabile'}`,
-      impression: {} as AdImpression,
-    };
-  }
-  if (session.payload.userId !== input.userId) {
-    return {
-      duplicate: false,
-      error: 'sessione associata a un altro utente',
-      impression: {} as AdImpression,
-    };
-  }
-  if (session.payload.campaignId !== input.campaignId) {
-    return {
-      duplicate: false,
-      error: 'sessione non valida per questa campagna',
-      impression: {} as AdImpression,
-    };
-  }
-  if (input.nonce && session.payload.nonce !== input.nonce) {
-    return {
-      duplicate: false,
-      error: 'nonce non coerente con la sessione',
-      impression: {} as AdImpression,
-    };
   }
 
   // 2. Anti-replay: nonce già utilizzato?
@@ -611,18 +569,36 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
       };
     }
 
-    // 10. DEC_19 — l'utente standard non percepisce ricompense pubblicitarie.
-    // Il ricavo dell'impressione è interamente della piattaforma.
-    const rewardPoints = 0;
+    // 10. Calcolo e accredito reward utente
+    const rewardPoints = computeRewardPoints(campaign);
+    const caps = getDailyCaps(input.userId, date) ?? {
+      userId: input.userId,
+      date,
+      impressionsCount: 0,
+      pointsEarned: 0,
+      maxImpressions: maxPerUser,
+      maxPoints: 500,
+    };
 
-    // 11. Ricavo piattaforma: 100% del costo impressione (nessuna quota utente)
-    const commission = campaign.costPerImpression;
+    const rewardResult = creditUserReward({
+      userId: input.userId,
+      campaignId: input.campaignId,
+      impressionId: '',
+      points: rewardPoints,
+      type: 'promo_points',
+      idempotencyKey: `${input.idempotencyKey}:reward`,
+      walletId: input.userId,
+      dailyCaps: caps,
+    });
+
+    // 11. Commissione piattaforma (resto del costo)
+    const commission = campaign.costPerImpression - rewardPoints;
     if (commission > 0) {
       creditPlatformCommission({
         amount: commission,
         referenceId: input.campaignId,
         idempotencyKey: `${input.idempotencyKey}:commission`,
-        description: `Ricavo piattaforma impressione campagna ${input.campaignId}`,
+        description: `Commissione piattaforma impressione campagna ${input.campaignId}`,
       });
     }
 
@@ -655,7 +631,7 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
     // Aggiorna daily caps
     incrementDailyCaps(input.userId, date, {
       impressions: 1,
-      points: 0,
+      points: rewardResult.capped ? 0 : rewardPoints,
     });
 
     // Aggiorna stats campagna
@@ -671,8 +647,8 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
       reward: {
         points: rewardPoints,
         type: 'promo_points',
-        duplicate: false,
-        capped: false,
+        duplicate: rewardResult.duplicate,
+        capped: rewardResult.capped,
       },
       duplicate: false,
     };

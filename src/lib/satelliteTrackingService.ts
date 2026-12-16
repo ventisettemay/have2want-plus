@@ -17,7 +17,6 @@ import {
   type SatRec,
 } from 'satellite.js';
 import type { SatelliteId } from './satelliteModularEngine';
-import { resolveApiUrl } from './apiConfig';
 
 export type SatelliteTrackStatus =
   | 'loading'
@@ -85,149 +84,94 @@ export interface OrbitTrackPoint {
   altitudeKm: number;
 }
 
-export const TRACKABLE_SATELLITES_METADATA: Record<string, SatelliteCatalogTarget> = {
+export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalogTarget> = {
+  MAP_SAT: {
+    satelliteId: 'MAP_SAT',
+    noradId: 49260,
+    officialName: 'Landsat 9',
+    operator: 'NASA / USGS (Open Telemetry)',
+    orbitRegime: 'LEO-SSO',
+    isPhysicalSpacecraft: true,
+  },
   METEO_SAT: {
     satelliteId: 'METEO_SAT',
-    noradId: 54743,
-    officialName: 'METEOSAT-12 (MTG-I1)',
-    operator: 'EUMETSAT (Open Weather Data)',
+    noradId: 51850,
+    officialName: 'GOES-18',
+    operator: 'NOAA / NASA (Open Weather Telemetry)',
     orbitRegime: 'GEO',
     isPhysicalSpacecraft: true,
   },
   KM0_SAT: {
     satelliteId: 'KM0_SAT',
-    noradId: 40697,
-    officialName: 'SENTINEL-2A',
-    operator: 'ESA Copernicus (Open License)',
+    noradId: 40376,
+    officialName: 'SMAP',
+    operator: 'NASA Earth Science (Soil Moisture Active Passive)',
     orbitRegime: 'LEO-SSO',
-    isPhysicalSpacecraft: true,
-  },
-  MAP_SAT: {
-    satelliteId: 'MAP_SAT',
-    noradId: 42063,
-    officialName: 'SENTINEL-2B',
-    operator: 'ESA Copernicus (Open License)',
-    orbitRegime: 'LEO-SSO',
-    isPhysicalSpacecraft: true,
-  },
-  PI_CHAT_SAT: {
-    satelliteId: 'PI_CHAT_SAT',
-    noradId: 49143,
-    officialName: 'STARLINK-3109',
-    operator: 'SpaceX (Public CelesTrak Telemetry)',
-    orbitRegime: 'LEO',
     isPhysicalSpacecraft: true,
   },
   GLOBAL_MARKET_SAT: {
     satelliteId: 'GLOBAL_MARKET_SAT',
-    noradId: 43562,
-    officialName: 'TELSTAR 19V',
-    operator: 'Telesat (Public CelesTrak Telemetry)',
+    noradId: 42915,
+    officialName: 'TDRS-13',
+    operator: 'NASA Tracking & Data Relay Satellite',
     orbitRegime: 'GEO',
     isPhysicalSpacecraft: true,
   },
-  COMMUNITY_RESCUE_SAT: {
-    satelliteId: 'COMMUNITY_RESCUE_SAT',
-    noradId: 43566,
-    officialName: 'GSAT0219 (GALILEO 23 · SAR/COSPAS-SARSAT)',
-    operator: 'EU / ESA / Cospas-Sarsat MEOSAR (Open)',
-    orbitRegime: 'MEO',
+  PI_CHAT_SAT: {
+    satelliteId: 'PI_CHAT_SAT',
+    noradId: 39504,
+    officialName: 'TDRS-12',
+    operator: 'NASA Tracking & Data Relay Satellite',
+    orbitRegime: 'GEO',
+    isPhysicalSpacecraft: true,
+  },
+  SOCCORSO_SAT: {
+    satelliteId: 'SOCCORSO_SAT',
+    noradId: 43013,
+    officialName: 'NOAA-20',
+    operator: 'NOAA JPSS (Open Search & Weather Telemetry)',
+    orbitRegime: 'LEO-SSO',
+    isPhysicalSpacecraft: true,
+  },
+  DEFIANCE_PULSE_SAT: {
+    satelliteId: 'DEFIANCE_PULSE_SAT',
+    noradId: 25544,
+    officialName: 'ISS (Zarya)',
+    operator: 'NASA / Roscosmos / ESA / JAXA / CSA',
+    orbitRegime: 'LEO',
+    isPhysicalSpacecraft: true,
+  },
+  ACTIONFLOW_SAT: {
+    satelliteId: 'ACTIONFLOW_SAT',
+    noradId: 39070,
+    officialName: 'TDRS-11',
+    operator: 'NASA Tracking & Data Relay Satellite',
+    orbitRegime: 'GEO',
     isPhysicalSpacecraft: true,
   },
   EXTERNAL_MARKET_SAT: {
     satelliteId: 'EXTERNAL_MARKET_SAT',
-    noradId: null,
-    officialName: 'GATEWAY-RELAIS (Marketplace Esterni Crypto Only)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason:
-      'Canale logico HAVE2WANT (eBay/Amazon): nessun satellite fisico associato su NORAD/CelesTrak.',
-  },
-  BUSINESS_ADS_SAT: {
-    satelliteId: 'BUSINESS_ADS_SAT',
-    noradId: null,
-    officialName: 'BEACON-BUSINESS (Creazione Pubblicità Locali)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason:
-      'Canale logico HAVE2WANT (Pubblicità Locali Pi/USDT): nessun satellite fisico associato su NORAD/CelesTrak.',
-  },
-  ACTIONFLOW_SAT: {
-    satelliteId: 'ACTIONFLOW_SAT',
-    noradId: null,
-    officialName: 'ACTIONFLOW-HUB (Bridge App Esterne)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason:
-      'Canale logico HAVE2WANT (ActionFlow Hub): nessun satellite fisico associato su NORAD/CelesTrak.',
-  },
-  DEFIANCE_PULSE_SAT: {
-    satelliteId: 'DEFIANCE_PULSE_SAT',
-    noradId: null,
-    officialName: 'DEFIANCE-PULSE (Creator, Musica, Video & Promo)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason:
-      'Canale logico HAVE2WANT (Defiance Pulse): nessun satellite fisico associato su NORAD/CelesTrak.',
-  },
-  SOCCORSO_SAT: {
-    satelliteId: 'SOCCORSO_SAT',
-    noradId: null,
-    officialName: 'SOCCORSO-SAT',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason: 'Canale logico.',
-  },
-  RADAR_SAT: {
-    satelliteId: 'RADAR_SAT',
-    noradId: null,
-    officialName: 'RADAR-SAT',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason: 'Canale logico.',
-  },
-  RADAR: {
-    satelliteId: 'RADAR',
-    noradId: null,
-    officialName: 'RADAR',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason: 'Canale logico.',
-  },
-  STREET_360_SAT: {
-    satelliteId: 'STREET_360_SAT',
-    noradId: 42064,
-    officialName: 'STREET-360 (Stradario & Vista 360°)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LEO',
+    noradId: 27424,
+    officialName: 'AQUA',
+    operator: 'NASA Earth Observing System',
+    orbitRegime: 'LEO-SSO',
     isPhysicalSpacecraft: true,
   },
-  WEBCAM: {
-    satelliteId: 'WEBCAM',
-    noradId: null,
-    officialName: 'CAMSAT-OBS (Webcam Pubbliche Live)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason:
-      'Canale logico HAVE2WANT (Webcam Pubbliche): nessun satellite fisico associato su NORAD/CelesTrak.',
+  CREATOR_ADS_SAT: {
+    satelliteId: 'CREATOR_ADS_SAT',
+    noradId: 25994,
+    officialName: 'TERRA',
+    operator: 'NASA Earth Observing System',
+    orbitRegime: 'LEO-SSO',
+    isPhysicalSpacecraft: true,
   },
-  METEO_ROUTE: {
-    satelliteId: 'METEO_ROUTE',
-    noradId: null,
-    officialName: 'WX-NAV-SAT (Meteo Navigazione)',
-    operator: 'HAVE2WANT Network',
-    orbitRegime: 'LOGICAL',
-    isPhysicalSpacecraft: false,
-    nonPhysicalReason:
-      'Canale logico HAVE2WANT (Meteo Navigazione): nessun satellite fisico associato su NORAD/CelesTrak.',
+  PUBLISH_STORE_SAT: {
+    satelliteId: 'PUBLISH_STORE_SAT',
+    noradId: 43613,
+    officialName: 'ICESAT-2',
+    operator: 'NASA Earth Science',
+    orbitRegime: 'LEO',
+    isPhysicalSpacecraft: true,
   },
 };
 
@@ -250,7 +194,7 @@ export function parseCelesTrakEpochMs(epochStr: string): number | null {
 }
 
 export function computeGmstRad(date: Date): number {
-  return normalizeRad(gstime(date as any));
+  return normalizeRad(gstime(date));
 }
 
 function isValidOmmRecord(raw: any): raw is CelesTrakOmmRecord {
@@ -320,10 +264,10 @@ function propagateSgp4ToGeodetic(
   velocityKms: number;
 } | null {
   try {
-    const pv = propagate(satrec, date as any);
+    const pv = propagate(satrec, date);
     if (!pv || !pv.position || !pv.velocity) return null;
 
-    const gmst = typeof gmstOverrideRad === 'number' ? gmstOverrideRad : gstime(date as any);
+    const gmst = typeof gmstOverrideRad === 'number' ? gmstOverrideRad : gstime(date);
     const geodetic = eciToGeodetic(pv.position, gmst);
     const lat = degreesLat(geodetic.latitude);
     const lng = degreesLong(geodetic.longitude);
@@ -446,7 +390,7 @@ export function computeInstantaneousOrbitTrack(
   const satrec = buildSatRec(omm);
   if (!satrec) return [];
 
-  const gmstFixed = gstime(date as any);
+  const gmstFixed = gstime(date);
   const periodMinutes = 1440 / omm.MEAN_MOTION;
   const periodMs = periodMinutes * 60 * 1000;
   const points: OrbitTrackPoint[] = [];
@@ -489,17 +433,39 @@ export async function fetchSatelliteOmmFromCelesTrak(
   const timeout = controller ? setTimeout(() => controller.abort(), 9000) : null;
 
   try {
-    const url = resolveApiUrl(`/api/satellites/omm?norad=${encodeURIComponent(String(noradId))}`);
+    const isBrowser = typeof window !== 'undefined' && typeof window.location !== 'undefined';
+    const url = isBrowser
+      ? `/api/satellites/omm?noradId=${encodeURIComponent(String(noradId))}&CATNR=${encodeURIComponent(String(noradId))}`
+      : `https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(String(noradId))}&FORMAT=json`;
     const res = await fetchImpl(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
       ...(controller ? { signal: controller.signal } : {}),
     });
     if (!res.ok) {
+      // In browser, if local proxy had transient issue, try direct as fallback
+      if (isBrowser) {
+        try {
+          const directUrl = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(String(noradId))}&FORMAT=json`;
+          const directRes = await fetchImpl(directUrl, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            ...(controller ? { signal: controller.signal } : {}),
+          });
+          if (directRes.ok) {
+            const directData = await directRes.json();
+            const directRecord = Array.isArray(directData) ? directData[0] : directData;
+            if (isValidOmmRecord(directRecord)) {
+              return { ok: true, omm: directRecord };
+            }
+          }
+        } catch {
+          // ignore fallback error
+        }
+      }
       return { ok: false, error: `CelesTrak HTTP ${res.status}` };
     }
-    const payload = await res.json();
-    const data = Array.isArray(payload) ? payload : payload?.satellites;
+    const data = await res.json();
     const record = Array.isArray(data) ? data[0] : data;
     if (!isValidOmmRecord(record)) {
       return { ok: false, error: `Nessun record OMM valido restituito per NORAD ${noradId}` };

@@ -1,7 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "dist", "coverage", ".audit-backup", "tests"],
-  "compilerOptions": {
-    "noEmit": true
-  }
-}

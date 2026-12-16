@@ -1,12 +1,14 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Modello e logica per ordini creativi (Punto 9).
 // Flusso: richiesta produzione banner/video → upload bozze/file → revisione → approvazione → cambio stato.
 // Persistenza su file JSON locale (stesso pattern di adStore/idempotencyStore). Nessuna nuova dipendenza.
 
 import fs from 'fs';
 import path from 'path';
-import type { AdCreative } from './adTypes';
-import { getCreative } from './adStore';
+import type {
+  AdCreative,
+  AdCreativeStatus,
+} from './adTypes';
+import { getCreative, approveCreative } from './adStore';
 import { validateFileUpload } from './adSecurity';
 
 const STORE_PATH = path.resolve(process.cwd(), '.runtime-ads-orders.json');

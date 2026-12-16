@@ -26,7 +26,7 @@ export interface DriveUploadResult {
 }
 
 // Client ID configured via OAuth Provisioning
-// When running in AI Studio, GIS client ID is injected or can be provided
+// When running in HANDS, GIS client ID is injected or can be provided
 export const OAUTH_SCOPES = "https://www.googleapis.com/auth/drive.file";
 
 export async function uploadFileToGoogleDrive({

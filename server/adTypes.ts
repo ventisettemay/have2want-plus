@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Tipi per il sistema pubblicitario HAVE2WANT PLUS — Punti 4–8 implementati.
 // Stack: Express + Firestore + idempotencyStore + walletSync (nessuna nuova dipendenza).
 // Collegamenti: countryAdvertisingPricing.ts (prezzi), merchantPinClassifier.ts (categoria pin),
@@ -9,24 +8,12 @@ export type AdCreativeType = 'banner' | 'video';
 export type AdCreativeStatus = 'pending' | 'approved' | 'rejected';
 export type AdImpressionStatus = 'pending' | 'certified' | 'rejected' | 'duplicate' | 'rate_limited';
 export type AdLedgerType = 'debit' | 'credit';
-
-/**
- * DEC_19 — registri economici separati. Nessuna contaminazione tra circuiti.
- */
-export type AdLedgerRegister =
-  | 'PI_INTERNAL_LEDGER'
-  | 'EXTERNAL_CRYPTO_SETTLEMENT'
-  | 'AFFILIATE_COMMISSION_LEDGER'
-  | 'PLATFORM_AD_REVENUE';
-
 export type AdLedgerAccount =
   | 'campaign_budget'
   | 'user_promo_points'
   | 'user_monetary_balance'
   | 'user_pi_balance'
   | 'platform_commission'
-  | 'affiliate_payable'
-  | 'partner_payable'
   | 'refund';
 export type AdRewardType = 'promo_points' | 'monetary' | 'pi';
 
@@ -126,8 +113,6 @@ export interface AdImpression {
   creativeId: string;
   userId: string;
   sessionToken: string;
-  /** Firma del token di sessione emesso da createSessionToken. */
-  sessionSignature?: string;
   nonce: string;
   idempotencyKey: string;
   status: AdImpressionStatus;
@@ -162,16 +147,12 @@ export interface AdLedgerEntry {
   id: string;
   type: AdLedgerType;
   account: AdLedgerAccount;
-  /** DEC_19 — registro di appartenenza (assente nelle voci legacy, derivato dal conto). */
-  register?: AdLedgerRegister;
   amount: number;
   referenceId: string;
   description: string;
   timestamp: number;
   idempotencyKey: string;
   balanceAfter?: number;
-  /** Direttiva economica — dati di prova della voce (es. txHash, chain, custody). */
-  metadata?: Record<string, unknown>;
 }
 
 export interface DailyUserCaps {
@@ -212,8 +193,6 @@ export interface CertifyImpressionInput {
   creativeId: string;
   userId: string;
   sessionToken: string;
-  /** Firma del token di sessione emesso da createSessionToken. */
-  sessionSignature?: string;
   nonce: string;
   idempotencyKey: string;
   visibilityDurationMs?: number;

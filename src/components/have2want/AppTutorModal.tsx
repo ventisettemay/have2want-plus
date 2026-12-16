@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   X,
-  BookOpen,
   HelpCircle,
   Play,
   RotateCcw,
@@ -234,8 +233,8 @@ export default function AppTutorModal({ isOpen, onClose, onActionTrigger }: AppT
         </div>
 
         {/* Barra di Avanzamento e Step Tabs */}
-        <div className="px-5 py-2.5 bg-black border-b border-zinc-900 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none">
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="px-5 py-2.5 bg-black border-b border-zinc-900 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {TUTOR_STEPS.map((step, idx) => (
               <button
                 key={step.id}
@@ -344,7 +343,7 @@ export default function AppTutorModal({ isOpen, onClose, onActionTrigger }: AppT
                 <span className="text-xl shrink-0">🌍</span>
                 <div>
                   <h5 className="text-xs font-black text-[#00ff66]">1. TERRITORIO 3D VIVO</h5>
-                  <p className="text-[11px] text-zinc-300">Non un elenco statico: la tua città, il tuo territorio, meteo e botteghe reali in 3D.</p>
+                  <p className="text-[11px] text-zinc-300">Non un elenco statico: la tua città, il pianeta, meteo e botteghe reali in 3D.</p>
                 </div>
               </div>
 

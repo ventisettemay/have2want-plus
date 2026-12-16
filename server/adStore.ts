@@ -1,12 +1,8 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Persistenza entità pubblicitarie su file JSON locale (fallback quando Firestore non è configurato).
 // Stesso pattern di idempotencyStore e testnetFlatDb. Nessuna nuova dipendenza.
 
-import { readFileSync, writeFileSync, unlinkSync, existsSync } from 'fs';
+import fs from 'fs';
 import path from 'path';
-
-// Detecta runtime Cloudflare Workers (nessun fs)
-const IS_WORKER = typeof process === 'undefined' || !process.versions?.node;
 import type {
   AdCampaign,
   AdCampaignStatus,
@@ -31,33 +27,24 @@ interface AdsStore {
   rateLimits: Record<string, RateLimitEntry>;
 }
 
-function createEmptyStore(): AdsStore {
-  return {
-    campaigns: {},
-    creatives: {},
-    impressions: {},
-    rewards: {},
-    ledger: {},
-    dailyCaps: {},
-    rateLimits: {},
-  };
-}
+const EMPTY_STORE: AdsStore = {
+  campaigns: {},
+  creatives: {},
+  impressions: {},
+  rewards: {},
+  ledger: {},
+  dailyCaps: {},
+  rateLimits: {},
+};
 
 let _cache: AdsStore | null = null;
 let _dirty = false;
 
 function loadStore(): AdsStore {
   if (_cache) return _cache;
-  
-  // Cloudflare Workers: no filesystem, use in-memory only
-  if (IS_WORKER) {
-    _cache = createEmptyStore();
-    return _cache;
-  }
-  
   try {
-    if (existsSync(STORE_PATH)) {
-      const raw = readFileSync(STORE_PATH, 'utf8');
+    if (fs.existsSync(STORE_PATH)) {
+      const raw = fs.readFileSync(STORE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<AdsStore>;
       _cache = {
         campaigns: parsed.campaigns ?? {},
@@ -69,34 +56,21 @@ function loadStore(): AdsStore {
         rateLimits: parsed.rateLimits ?? {},
       };
     } else {
-      _cache = createEmptyStore();
+      _cache = { ...EMPTY_STORE };
     }
   } catch {
-    _cache = createEmptyStore();
+    _cache = { ...EMPTY_STORE };
   }
   return _cache;
 }
 
 function saveStore(): void {
   if (!_cache || !_dirty) return;
-  
-  // Cloudflare Workers: no filesystem, keep in memory only
-  if (IS_WORKER) {
-    _dirty = false;
-    return;
-  }
-  
   try {
-    // Atomic write: write to temp file then rename
-    const tmpPath = STORE_PATH + '.tmp';
-    writeFileSync(tmpPath, JSON.stringify(_cache, null, 2), 'utf8');
-    // renameSync might not be available in all environments, use rename
-    const fs = require('fs');
-    fs.renameSync(tmpPath, STORE_PATH);
+    fs.writeFileSync(STORE_PATH, JSON.stringify(_cache, null, 2), 'utf8');
     _dirty = false;
-  } catch (err) {
-    console.error('[adStore] Failed to persist store:', err);
-    // Cache remains in memory; next successful write will flush
+  } catch {
+    // scrittura fallita: il cache resta in memoria
   }
 }
 
@@ -465,10 +439,8 @@ export function flushStore(): void {
 export function resetForTests(): void {
   _cache = null;
   _dirty = false;
-  // Cloudflare Workers: no filesystem
-  if (IS_WORKER) return;
   try {
-    unlinkSync(STORE_PATH);
+    require('fs').unlinkSync(STORE_PATH);
   } catch {
     // file potrebbe non esistere
   }

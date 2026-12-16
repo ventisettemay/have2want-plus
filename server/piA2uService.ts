@@ -1,11 +1,9 @@
-import { httpRequest } from './httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Orchestratore e signer Ed25519/XDR ufficiale per il ciclo App-to-User (A2U) Pi Platform API v2.
 // Implementa tutte le 5 fasi reali richieste da Pi Network in Mainnet/Testnet:
 //  1. Verifica identità utente: GET /v2/me (Authorization: Bearer <accessToken>)
 //  2. Controllo pagamenti pendenti: GET /v2/payments/incomplete_server_payments
 //  3. Creazione pagamento A2U: POST /v2/payments (Authorization: Key <PI_API_KEY>)
-//  4. Firma Stellar/Horizon TransactionV1 XDR con Ed25519 WebCrypto (PI_WALLET_SEED; chiave pubblica derivata se assente) ed invio POST /transactions
+//  4. Firma Stellar/Horizon TransactionV1 XDR con Ed25519 WebCrypto (PI_WALLET_SEED + PI_WALLET_PUBLIC_KEY) ed invio POST /transactions
 //  5. Completamento su Pi Platform API: POST /v2/payments/<paymentId>/complete con reale txid on-chain
 
 const PI_API_BASE = 'https://api.minepi.com/v2';
@@ -142,100 +140,6 @@ export function decodeStellarStrKey(
   return decoded.slice(1, 33);
 }
 
-const STRKEY_PUBLIC_RE = /^G[A-Z2-7]{55}$/;
-const STRKEY_SEED_RE = /^S[A-Z2-7]{55}$/;
-
-/** Normalizza un valore letto dai secret: spazi, newline e virgolette di copia-incolla. */
-function normalizeSecret(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
-  return raw.replace(/[\s"']/g, '');
-}
-
-/** Deriva la chiave pubblica Ed25519 (G...) dalla chiave segreta (S...) senza dipendenze esterne. */
-export async function derivePublicKeyFromSeed(seedStr: string): Promise<string> {
-  const seed32 = decodeStellarStrKey(seedStr, 'seed');
-  const pkcs8 = new Uint8Array(ED25519_PKCS8_PREFIX.length + seed32.length);
-  pkcs8.set(ED25519_PKCS8_PREFIX, 0);
-  pkcs8.set(seed32, ED25519_PKCS8_PREFIX.length);
-  const key = await crypto.subtle.importKey(
-    'pkcs8',
-    pkcs8 as unknown as BufferSource,
-    { name: 'Ed25519' },
-    true,
-    ['sign']
-  );
-  const jwk = (await crypto.subtle.exportKey('jwk', key)) as { x?: string };
-  if (!jwk?.x) {
-    throw new Error('Chiave pubblica Ed25519 non esportabile dal runtime.');
-  }
-  const b64 = jwk.x.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-  const bin = atob(padded);
-  const pub32 = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) pub32[i] = bin.charCodeAt(i);
-  if (pub32.length !== 32) {
-    throw new Error('Chiave pubblica derivata non valida.');
-  }
-  return encodeStellarStrKey('public', pub32);
-}
-
-export interface A2uWalletResolution {
-  ok: boolean;
-  seed?: string;
-  publicKey?: string;
-  publicKeySource?: 'env' | 'derived';
-  warnings: string[];
-  error?: string;
-}
-
-/**
- * Risolve il wallet A2U leggendo i secret del runtime.
- * La chiave pubblica viene derivata dalla seed: PI_WALLET_PUBLIC_KEY non è obbligatoria.
- */
-export async function resolveA2uWallet(env: PiA2uEnv): Promise<A2uWalletResolution> {
-  const seed = normalizeSecret(env?.PI_WALLET_SEED);
-  const providedPublicKey = normalizeSecret(env?.PI_WALLET_PUBLIC_KEY);
-  const warnings: string[] = [];
-
-  if (!seed) {
-    return { ok: false, warnings, error: 'PI_WALLET_SEED non impostata nei secret del runtime.' };
-  }
-  if (!STRKEY_SEED_RE.test(seed)) {
-    return {
-      ok: false,
-      warnings,
-      error: 'PI_WALLET_SEED non è una chiave segreta S... valida (56 caratteri Base32).',
-    };
-  }
-  try {
-    decodeStellarStrKey(seed, 'seed');
-  } catch (err: any) {
-    return { ok: false, warnings, error: `PI_WALLET_SEED non decodificabile: ${err?.message || 'formato non valido'}.` };
-  }
-
-  let derived: string | undefined;
-  try {
-    derived = await derivePublicKeyFromSeed(seed);
-  } catch (err: any) {
-    warnings.push(`Derivazione chiave pubblica non disponibile: ${err?.message || 'errore'}`);
-  }
-
-  if (derived) {
-    if (providedPublicKey && providedPublicKey !== derived) {
-      warnings.push('PI_WALLET_PUBLIC_KEY non corrisponde alla seed: usata la chiave derivata.');
-    }
-    return { ok: true, seed, publicKey: derived, publicKeySource: 'derived', warnings };
-  }
-  if (STRKEY_PUBLIC_RE.test(providedPublicKey)) {
-    return { ok: true, seed, publicKey: providedPublicKey, publicKeySource: 'env', warnings };
-  }
-  return {
-    ok: false,
-    warnings,
-    error: 'Chiave pubblica non derivabile dalla seed e PI_WALLET_PUBLIC_KEY assente o non valida.',
-  };
-}
-
 class XdrWriter {
   private chunks: Uint8Array[] = [];
 
@@ -312,14 +216,6 @@ async function importEd25519PrivateKey(seed32: Uint8Array): Promise<CryptoKey> {
   );
 }
 
-/**
- * Fee massima dichiarata (max_fee) nelle transazioni A2U.
- * Misure reali su Pi: base 100000 stroops (0.01 π) sia Testnet sia Mainnet; sotto congestione
- * la Testnet ha accettato fino a 118209 stroops. 200000 stroops evitano il rifiuto
- * tx_insufficient_fee; Stellar addebita solo la fee necessaria, non il massimo dichiarato.
- */
-export const PI_MAX_FEE_STROOPS = 200000;
-
 export async function buildSignedPiPaymentEnvelopeXdr(params: {
   networkPassphrase: string;
   sourcePublicKey: string;
@@ -346,10 +242,7 @@ export async function buildSignedPiPaymentEnvelopeXdr(params: {
   }
 
   const nextSeq = BigInt(params.accountSequence) + 1n;
-  const fee = Math.max(
-    PI_MAX_FEE_STROOPS,
-    Math.round(Number(params.baseFeeStroops || PI_MAX_FEE_STROOPS))
-  );
+  const fee = Math.max(100000, Math.round(Number(params.baseFeeStroops || 100000)));
   const nowSec = Math.floor(params.nowUnixSeconds ?? Date.now() / 1000);
   const memoText = String(params.memoPaymentId || '').slice(0, 28);
 
@@ -427,7 +320,7 @@ export async function buildSignedPiPaymentEnvelopeXdr(params: {
 export const submitPiHorizonPayment: HorizonSignerFn = async (params) => {
   const baseHorizon = params.horizonUrl.replace(/\/+$/, '');
 
-  const accountRes = await httpRequest(
+  const accountRes = await fetch(
     `${baseHorizon}/accounts/${encodeURIComponent(params.sourcePublicKey.trim())}`,
     {
       method: 'GET',
@@ -454,7 +347,7 @@ export const submitPiHorizonPayment: HorizonSignerFn = async (params) => {
     accountSequence: String(accountData.sequence),
   });
 
-  const submitRes = await httpRequest(`${baseHorizon}/transactions`, {
+  const submitRes = await fetch(`${baseHorizon}/transactions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `tx=${encodeURIComponent(signed.envelopeBase64)}`,
@@ -483,26 +376,22 @@ export function getA2uSigningReadiness(env: PiA2uEnv): {
   ready: boolean;
   hasPublicKey: boolean;
   hasWalletSeed: boolean;
-  publicKeyDerivable: boolean;
   missingRequirements: string[];
 } {
-  const pub = normalizeSecret(env?.PI_WALLET_PUBLIC_KEY);
-  const seed = normalizeSecret(env?.PI_WALLET_SEED);
+  const pub = typeof env?.PI_WALLET_PUBLIC_KEY === 'string' ? env.PI_WALLET_PUBLIC_KEY.trim() : '';
+  const seed = typeof env?.PI_WALLET_SEED === 'string' ? env.PI_WALLET_SEED.trim() : '';
 
-  const hasPublicKey = STRKEY_PUBLIC_RE.test(pub);
-  const hasWalletSeed = STRKEY_SEED_RE.test(seed);
-  // La chiave pubblica si ricava dalla seed: basta PI_WALLET_SEED per firmare.
-  const publicKeyDerivable = hasWalletSeed;
+  const hasPublicKey = /^G[A-Z2-7]{55}$/.test(pub);
+  const hasWalletSeed = /^S[A-Z2-7]{55}$/.test(seed);
 
   const missingRequirements: string[] = [];
+  if (!hasPublicKey) missingRequirements.push('PI_WALLET_PUBLIC_KEY (chiave pubblica G... Stellar/Pi)');
   if (!hasWalletSeed) missingRequirements.push('PI_WALLET_SEED (chiave segreta S... Stellar/Pi per firma Ed25519)');
-  if (!hasPublicKey && !publicKeyDerivable) missingRequirements.push('PI_WALLET_PUBLIC_KEY (chiave pubblica G... Stellar/Pi)');
 
   return {
-    ready: hasWalletSeed,
+    ready: hasPublicKey && hasWalletSeed,
     hasPublicKey,
     hasWalletSeed,
-    publicKeyDerivable,
     missingRequirements,
   };
 }
@@ -513,60 +402,6 @@ export function getA2uSigningReadiness(env: PiA2uEnv): {
  * prima di creare pagamenti orfani; quando configurati, utilizza il signer Ed25519/XDR integrato
  * (o il signer personalizzato passato nei test/hook).
  */
-/** Esegue SOLO il completamento Pi di un pagamento A2U già inviato on-chain. */
-export async function completeA2uPayment(
-  apiKey: string,
-  paymentId: string,
-  txid: string
-): Promise<{ ok: boolean; status: number; data: any; error?: string }> {
-  // Hook di collaudo: simula un complete fallito per provare la riconciliazione.
-  // Attivo solo fuori produzione e solo con PI_A2U_FORCE_COMPLETE_FAILURE=true.
-  const testEnv = (globalThis as any)?.process?.env || {};
-  if (
-    testEnv.NODE_ENV !== 'production' &&
-    String(testEnv.PI_A2U_FORCE_COMPLETE_FAILURE || '').toLowerCase() === 'true'
-  ) {
-    return {
-      ok: false,
-      status: 502,
-      data: {},
-      error: '[TEST] completamento A2U forzato a fallire (PI_A2U_FORCE_COMPLETE_FAILURE).',
-    };
-  }
-
-  try {
-    const res = await httpRequest(
-      `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Key ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ txid }),
-        redirect: 'error',
-      }
-    );
-    const data: any = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status || 502,
-        data,
-        error: data?.message || `Pi API HTTP ${res.status}`,
-      };
-    }
-    return { ok: true, status: res.status, data };
-  } catch (err: any) {
-    return {
-      ok: false,
-      status: 502,
-      data: {},
-      error: err?.message || 'Errore di rete durante il completamento A2U.',
-    };
-  }
-}
-
 export async function executeServerA2uPayout(params: {
   apiKey: string;
   uid: string;
@@ -578,21 +413,15 @@ export async function executeServerA2uPayout(params: {
   sandbox: boolean;
   env: PiA2uEnv;
   horizonSigner?: HorizonSignerFn;
-  /** Invocata subito dopo la trasmissione on-chain, prima del complete: consente di persistere txid. */
-  onHorizonSubmitted?: (info: {
-    paymentId: string;
-    txid: string;
-    ledger?: number;
-  }) => Promise<void> | void;
 }): Promise<{
   status: number;
   body: Record<string, unknown>;
   createdRemotePayment: boolean;
 }> {
-  const wallet = await resolveA2uWallet(params.env);
+  const readiness = getA2uSigningReadiness(params.env);
 
-  // Non inventare MAI hash blockchain fittizi: senza seed valida non si firma nulla.
-  if (!wallet.ok || !wallet.seed || !wallet.publicKey) {
+  // Non inventare MAI hash blockchain fittizi se il seed o la chiave pubblica mancano in modalità live
+  if (!readiness.ready) {
     return {
       status: 501,
       createdRemotePayment: false,
@@ -602,8 +431,9 @@ export async function executeServerA2uPayout(params: {
         mode: 'live_pi_api',
         stage: 'horizon_signing_unconfigured',
         txHash: null,
-        missingRequirements: getA2uSigningReadiness(params.env).missingRequirements,
-        error: `Completamento A2U NON COMPLETATO: ${wallet.error || 'wallet di firma non configurato'}. Nessun hash simulato restituito.`,
+        missingRequirements: readiness.missingRequirements,
+        error:
+          'Completamento A2U Mainnet NON COMPLETATO: mancano PI_WALLET_PUBLIC_KEY / PI_WALLET_SEED per firma Horizon Ed25519. Nessun hash simulato restituito.',
       },
     };
   }
@@ -611,7 +441,7 @@ export async function executeServerA2uPayout(params: {
   const signer: HorizonSignerFn = params.horizonSigner || submitPiHorizonPayment;
 
   // 1. Verifica eventuali pagamenti server-to-user incompleti su Pi Platform API
-  const incompleteRes = await httpRequest(`${PI_API_BASE}/payments/incomplete_server_payments`, {
+  const incompleteRes = await fetch(`${PI_API_BASE}/payments/incomplete_server_payments`, {
     method: 'GET',
     headers: { Authorization: `Key ${params.apiKey}` },
     redirect: 'error',
@@ -648,7 +478,7 @@ export async function executeServerA2uPayout(params: {
   }
 
   // 2. Crea l'oggetto pagamento A2U su Pi Platform API
-  const createRes = await httpRequest(`${PI_API_BASE}/payments`, {
+  const createRes = await fetch(`${PI_API_BASE}/payments`, {
     method: 'POST',
     headers: {
       Authorization: `Key ${params.apiKey}`,
@@ -684,25 +514,7 @@ export async function executeServerA2uPayout(params: {
   }
 
   const paymentId = String(createData.identifier);
-  // La destinazione autorevole è quella restituita da Pi per l'utente:
-  // l'indirizzo inviato dal client non è mai prova di proprietà del wallet.
-  const piDestination = String(createData.to_address || '').trim();
-  if (!piDestination) {
-    return {
-      status: 409,
-      createdRemotePayment: true,
-      body: {
-        success: false,
-        mode: 'live_pi_api',
-        stage: 'missing_pi_destination_address',
-        paymentId,
-        error:
-          'Pi non ha restituito il wallet dell\'utente per questo pagamento A2U: firma annullata per non inviare fondi a un indirizzo non verificato.',
-      },
-    };
-  }
-  const destination = piDestination;
-  const destinationMatchesRequest = destination === String(params.walletAddress || '').trim();
+  const destination = String(createData.to_address || params.walletAddress);
 
   // 3. Firma Ed25519 XDR e trasmissione sulla blockchain Pi (Horizon) con memo = paymentId
   const horizonUrl = getPiHorizonUrl(params.sandbox);
@@ -710,8 +522,8 @@ export async function executeServerA2uPayout(params: {
   const horizonResult = await signer({
     horizonUrl,
     networkPassphrase,
-    sourcePublicKey: wallet.publicKey,
-    walletSeed: wallet.seed,
+    sourcePublicKey: String(params.env.PI_WALLET_PUBLIC_KEY).trim(),
+    walletSeed: String(params.env.PI_WALLET_SEED).trim(),
     destinationAddress: destination,
     amountPi: params.netPiSent,
     memoPaymentId: paymentId,
@@ -731,24 +543,23 @@ export async function executeServerA2uPayout(params: {
     };
   }
 
-  if (params.onHorizonSubmitted) {
-    try {
-      await params.onHorizonSubmitted({
-        paymentId,
-        txid: horizonResult.txid,
-        ledger: horizonResult.ledger,
-      });
-    } catch (err) {
-      // La transazione è già on-chain: la mancata persistenza non deve annullare il pagamento.
-      console.error('[A2U] persistenza stato submitted fallita', err);
-    }
-  }
-
   // 4. Completamento ufficiale A2U su Pi Platform API con il txid reale
-  const completeResult = await completeA2uPayment(params.apiKey, paymentId, horizonResult.txid);
-  if (!completeResult.ok) {
+  const completeRes = await fetch(
+    `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Key ${params.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ txid: horizonResult.txid }),
+      redirect: 'error',
+    }
+  );
+  const completeData: any = await completeRes.json().catch(() => ({}));
+  if (!completeRes.ok) {
     return {
-      status: completeResult.status || 502,
+      status: completeRes.status || 502,
       createdRemotePayment: true,
       body: {
         success: false,
@@ -756,7 +567,7 @@ export async function executeServerA2uPayout(params: {
         stage: 'pi_payment_complete_failed',
         paymentId,
         txHash: horizonResult.txid,
-        error: completeResult.error || 'Errore completamento A2U su Pi Platform API',
+        error: completeData?.message || 'Errore completamento A2U su Pi Platform API',
       },
     };
   }
@@ -775,7 +586,6 @@ export async function executeServerA2uPayout(params: {
       netPiSent: params.netPiSent,
       feeDeducted: params.feeDeducted,
       walletAddress: destination,
-      destinationMatchesRequest,
       timestamp: new Date().toISOString(),
     },
   };

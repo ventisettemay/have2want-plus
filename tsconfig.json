@@ -24,5 +24,11 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["node_modules", "dist", "coverage", ".audit-backup"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    ".audit-backup",
+    "HAVE2WANT-PLUS_v2.0_2026-12-16"
+  ]
 }

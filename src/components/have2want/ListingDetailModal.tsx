@@ -15,11 +15,9 @@ import {
   Tag, 
   UserCheck, 
   AlertCircle,
-  Gift,
-  ShoppingBag,
+  Flag
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 
 export interface ListingDetailItem {
   id: string;
@@ -44,8 +42,10 @@ export interface ListingDetailItem {
   wantsInExchange?: string;
   acceptsPi?: boolean;
   piPrice?: number;
+  sku?: string;
+  ean?: string;
+  partNumber?: string;
   deliveryOption?: 'HANDSHAKE_ONLY' | 'SHIPPING_AVAILABLE' | 'BOTH';
-  intent?: string;
 }
 
 interface ListingDetailModalProps {
@@ -54,8 +54,7 @@ interface ListingDetailModalProps {
   onClose: () => void;
   onProposeBarter: (listing: ListingDetailItem) => void;
   onContactSeller: (listing: ListingDetailItem) => void;
-  onBuy?: (listing: ListingDetailItem) => void;
-  onGift?: (listing: ListingDetailItem) => void;
+  onReport?: (listing: ListingDetailItem) => void;
 }
 
 export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
@@ -64,17 +63,12 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   onClose,
   onProposeBarter,
   onContactSeller,
-  onBuy,
-  onGift,
+  onReport,
 }) => {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState(false);
 
   if (!isOpen || !listing) return null;
-
-  const isInternalListing = listing.originType !== 'EXTERNAL';
-  const isForSale = listing.intent === 'VENDO';
-  const isPurchasable = isInternalListing && isForSale && typeof listing.piPrice === 'number' && listing.piPrice > 0;
 
   // Immagini disponibili
   const allImages: string[] = [];
@@ -128,6 +122,16 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2">
+            {onReport && (
+              <button
+                onClick={() => onReport(listing)}
+                className="px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-red-950/60 text-zinc-400 hover:text-red-400 border border-transparent hover:border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Segnala annuncio o abuso al Comitato Etico"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Segnala</span>
+              </button>
+            )}
             <button
               onClick={handleShare}
               className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
@@ -203,69 +207,23 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </h1>
             </div>
 
-            {/* Blocco Prezzo / Pi Network */}
+            {/* Blocco Prezzo Pi Coin (π) */}
             <div className="px-4 py-2.5 rounded-2xl bg-black border border-zinc-800 flex items-center gap-3 shrink-0 self-start">
-              {listing.price !== undefined && listing.price > 0 ? (
-                <div className="text-right">
-                  <span className="block text-[10px] text-zinc-400 uppercase font-mono">Valore Stimato</span>
-                  <span className="text-lg font-black text-white font-mono">
-                    {listing.price} {listing.currency || '€'}
-                  </span>
-                </div>
-              ) : null}
-
-              <div className="text-right border-l border-zinc-800 pl-3">
+              <div className="text-right">
                 <span className="block text-[10px] text-amber-400 uppercase font-mono flex items-center gap-1 justify-end">
                   <Coins className="w-3 h-3 text-amber-400" />
-                  Pi Network
+                  Pi Coin (π)
                 </span>
                 <span className="text-lg font-black text-amber-300 font-mono block">
-                  {listing.piPrice ? `${listing.piPrice} π` : 'Accetta Pi'}
+                  {listing.piPrice && listing.piPrice > 0
+                    ? `${listing.piPrice} π`
+                    : listing.price && listing.price > 0
+                      ? `${listing.price} π`
+                      : 'Baratto / Pi'}
                 </span>
-                {listing.piPrice ? (
-                  <span className="text-[10px] text-zinc-400 font-mono block">
-                    ≈ {(listing.price !== undefined && listing.price > 0 ? listing.price : (listing.piPrice * PI_REAL_PRICE_EUR)).toFixed(2)} € (Mercato CMC ~0,075$)
-                  </span>
-                ) : null}
               </div>
             </div>
           </div>
-
-          {isPurchasable && (onBuy || onGift) && (
-            <div className="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-emerald-300 text-xs font-black uppercase tracking-wider">
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Acquisto Marketplace Interno</span>
-                </div>
-                <p className="text-[11px] text-zinc-400 mt-1">
-                  Acquista in Pi Network oppure regala questo prodotto a un altro Pioneer.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                {onBuy && (
-                  <button
-                    type="button"
-                    onClick={() => onBuy(listing)}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black text-xs font-black flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    Acquista
-                  </button>
-                )}
-                {onGift && (
-                  <button
-                    type="button"
-                    onClick={() => onGift(listing)}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
-                  >
-                    <Gift className="w-4 h-4" />
-                    Regala
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
 
           {/* Descrizione Integrale del Prodotto */}
           <div className="space-y-2">
@@ -279,14 +237,14 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
             <div className="flex items-center gap-2 text-amber-300 text-xs font-black uppercase tracking-wider">
               <Handshake className="w-4 h-4 text-amber-400" />
-              <span>Cosa Vuole in Cambio (Baratto & Accordo)</span>
+              <span>Cosa Vuole in Cambio (Baratto &amp; Accordo)</span>
             </div>
             <p className="text-xs text-amber-100/90 leading-relaxed font-medium">
-              {listing.wantsInExchange || 'Accetta proposte di baratto alla pari, beni di valore equivalente o transazione diretta in Pi.'}
+              {listing.wantsInExchange || 'Accetta proposte di baratto alla pari, beni di valore equivalente o transazione diretta in Pi Coin (π).'}
             </p>
           </div>
 
-          {/* Specifiche Tecniche & Condizioni */}
+          {/* Specifiche Tecniche, Condizioni & Codici Identificativi */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3.5 rounded-xl bg-black border border-zinc-900 flex items-center justify-between">
               <span className="text-zinc-400 font-medium">Condizione del Bene</span>
@@ -301,10 +259,17 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 Recente
               </span>
             </div>
+            {(listing.sku || listing.ean || listing.partNumber) && (
+              <div className="p-3.5 rounded-xl bg-black border border-zinc-900 sm:col-span-2 flex flex-wrap gap-3 font-mono text-[11px] text-zinc-300">
+                {listing.sku && <span>SKU: <strong className="text-white">{listing.sku}</strong></span>}
+                {listing.ean && <span>EAN: <strong className="text-white">{listing.ean}</strong></span>}
+                {listing.partNumber && <span>Part Number: <strong className="text-white">{listing.partNumber}</strong></span>}
+              </div>
+            )}
           </div>
 
           {/* Opzioni di Consegna & Ritiro (Territoriale vs Spedizione) */}
-          <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="pt-3 border-t border-zinc-800 space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#00ff66]" />
               <span>Modalità di Ritiro & Consegna</span>

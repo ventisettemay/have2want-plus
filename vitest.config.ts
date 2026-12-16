@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    include: ['tests/**/*.{test,spec}.{ts,tsx,js,jsx}'],
+    exclude: ['node_modules/**', 'dist/**', 'HAVE2WANT-PLUS_v2.0_2026-12-16/**'],
     setupFiles: ['./tests/setup.ts'],
     coverage: {
       provider: 'v8',

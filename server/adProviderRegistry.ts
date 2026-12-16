@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Provider Registry pubblicitario (Punti 3, 11, 14).
 // Layer parallelo e retrocompatibile con AdCreative 1.0: non modifica le rotte esistenti
 // (/api/campaigns, /api/feed/ads, /api/impressions/certify, /api/uploads/presign, /execute).
@@ -15,7 +14,6 @@
 import crypto from 'crypto';
 import type { AdCreativeType } from './adTypes';
 
-import { httpRequest } from './httpClient';
 // ========== Tipi ==========
 
 export type AdProviderAction = 'moderate' | 'analyze' | 'generate-asset' | 'health';
@@ -162,7 +160,7 @@ export class GeminiAdapter implements AdProviderAdapter {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
-      const res = await httpRequest(`${GEMINI_BASE}?key=${apiKey}`, {
+      const res = await fetch(`${GEMINI_BASE}?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

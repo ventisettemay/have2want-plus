@@ -1,5 +1,3 @@
-import { httpRequest } from './httpClient';
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Utilità cross-runtime (Cloudflare Workers + Node.js) basata esclusivamente su Web Crypto
 // per generare Firebase Custom Tokens (autenticazione Pi Network -> Firebase Auth)
 // e Google OAuth2 Access Tokens (accesso server-side a Firestore REST API).
@@ -210,7 +208,7 @@ export async function getGoogleDatastoreAccessToken(
     assertion,
   });
 
-  const res = await httpRequest('https://oauth2.googleapis.com/token', {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),

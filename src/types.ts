@@ -1,5 +1,20 @@
+// Canonical 10-Satellite Fleet ID re-export for cross-module compatibility
+export type { SatelliteId } from './lib/satelliteModularEngine';
+
 // The 3 Rigid Real Action Switches for P2P Board (No Abstract / Deprecated Modes)
 export type InteractionIntent = "VENDO" | "BARATTO_SCAMBIO" | "ACQUISTO_CERCO";
+
+// Le 9 Forme di Interazione Libera approvate per la comunità HAVE2WANT PLUS
+export type InteractionForm9 =
+  | "baratto_puro"
+  | "cessione_pi"
+  | "ricerca_bisogno"
+  | "prestito_temporaneo"
+  | "passaggio_carpool"
+  | "competenza_servizio"
+  | "km0_filiera_corta"
+  | "scambio_libri_scuola"
+  | "orientamento_gratuito_specialista";
 
 // Rigid Category and Subcategory Matrix (Real Commercial & Solidarity Taxonomy)
 export type RealCategoryKey =
@@ -34,8 +49,6 @@ export type RealSubcategoryKey =
   | "illuminazione_complementi"
   // libri_scuola_cultura
   | "scambio_libri_scolastici"
-  | "libri_scolastici"
-  | "libri_scolastici"
   | "saggistica_narrativa"
   // auto_moto_veicoli
   | "pneumatici_accessori"
@@ -88,7 +101,7 @@ export interface UserTrustRating {
     2: number;
     1: number;
   };
-  financialLockValidated: boolean; // True solo se quota X di interazione (0.10-0.25 Pi) è stata convalidata
+  financialLockValidated: boolean; // True solo se Quota X ufficiale di interazione (0.25 π) è stata convalidata
   antiSelfSponsorshipShieldActive: boolean; // Blocco IP/Fingerprint hardware per impedire recensioni duplicate
 }
 
@@ -100,7 +113,7 @@ export interface DiscreetAIReviewFeedback {
   targetId: string;
   targetName: string;
   stars: number; // 1 to 5
-  interactionQuotaPiPaid: number; // e.g. 0.15 Pi
+  interactionQuotaPiPaid: number; // Quota X ufficiale: 0.25 π
   isAIGeneratedCivilText: boolean; // True per valutazioni 1-3 stelle
   selectedIssues: string[]; // Micro-questionario deterministico
   civilReviewText: string; // Testo oggettivo, formale e civile generato dall'IA Discreta
@@ -156,11 +169,9 @@ export interface ConcreteExchangeSpec {
 export interface HaveWantListing {
   id: string;
   intent: InteractionIntent; // VENDO, BARATTO_SCAMBIO, ACQUISTO_CERCO
+  interactionForm?: InteractionForm9; // Le 9 Forme di Interazione Libera
   title: string;
   description: string;
-  mode?: string;
-  have_description?: string;
-  want_description?: string;
   category: RealCategoryKey;
   subcategory: RealSubcategoryKey;
   piPrice?: number; // Price in Pi Coin
@@ -176,15 +187,12 @@ export interface HaveWantListing {
     city: string;
     province?: string;
   };
-  // Mandatory Geolocation coordinates for User-Driven Community Activation
-  lat: number;
-  lng: number;
+  // Optional Geolocation coordinates (omitted if unresolved instead of Null Island 0,0)
+  lat?: number;
+  lng?: number;
+  countryCode?: string;
   locationArea: string; // Generic area/neighborhood (Privacy Masked)
   isFuzzyLocation?: boolean; // True if using centroid rather than private street address
-  city?: string;
-  images?: string[];
-  originType?: 'internal' | 'external' | 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE' | 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
-  sourceMarketplace?: string;
   createdAt: string;
   imageUrl?: string;
   tags: string[];
@@ -195,6 +203,16 @@ export interface HaveWantListing {
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
   externalUrl?: string; // Link diretto opzionale verso l'annuncio su portale esterno
   isDemo?: boolean; // Flag per annunci illustrativi di esempio
+  originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
+  sourceMarketplace?: string;
+  city?: string;
+  images?: string[];
+  sku?: string;
+  ean?: string;
+  partNumber?: string;
+  expiryDays?: 15 | 30;
+  expiresAt?: string;
+  creationRole?: 'privato' | 'commerciante' | 'creator';
 }
 
 // Tokenomics & Ad-Reward State for P2P Board Monetization
@@ -203,7 +221,7 @@ export interface AdRewardTokenomicsState {
   adStreamEnabled?: boolean;
   userAdCreditBalancePi: number; // Accumulated Pi Coin credits from ad rewards or community sponsorships
   appCreditsPi?: number;
-  fixedInteractionFeePi: number; // Quota X (e.g. 0.15 Pi) per chat / P2P connection (0.10 Pi - 0.25 Pi)
+  fixedInteractionFeePi: number; // Quota X ufficiale: 0.25 π per chat / P2P connection
   totalInteractionsExecuted: number;
   savedPiViaAds: number;
   totalAdsWatched?: number;
@@ -240,6 +258,52 @@ export interface CommunityChatMessage {
   likes?: number;
 }
 
+export type CityStage = "paesino" | "borgo" | "citta" | "grande_citta" | "metropoli";
+
+export type CityBuildingId =
+  | "piazza"
+  | "giardino"
+  | "scuola"
+  | "officina"
+  | "memoria"
+  | "commercio"
+  | "studio_medico";
+
+export type CitizenAvailability = "disponibile" | "occupato" | "offline";
+
+export interface Citizen {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string;
+  role: string;
+  roleCategory: "agricoltura" | "insegnamento" | "meccanica" | "artigianato" | "sanita" | "digitale" | "commercio" | "arte";
+  availability: CitizenAvailability;
+  locationInCity: CityBuildingId;
+  currentActivity: string;
+  skills: string[];
+  reputation: number;
+  tradesCompleted: number;
+  city: string;
+  bio: string;
+  recentQuote?: string;
+  isOnline: boolean;
+}
+
+export interface MemoryArticle {
+  id: string;
+  title: string;
+  category: "mestieri_antichi" | "tradizioni_rurali" | "usi_e_costumi" | "testimonianze" | "tecniche_manuali";
+  period: string;
+  author: string;
+  content: string;
+  keyTeachings: string[];
+  multimediaType: "foto" | "audio" | "racconto" | "testimonianze";
+  tags: string[];
+  upvotes: number;
+  dateAdded: string;
+}
+
 export interface CommerceShop {
   id: string;
   name: string;
@@ -251,7 +315,6 @@ export interface CommerceShop {
   type: "bottega_artigiana" | "bazar_usato" | "emporio_bio" | "ciclofficina" | "libreria_saperi" | "servizi_consulenza" | "pescheria" | "gelateria" | "supermercato";
   description: string;
   acceptsPi: boolean;
-  acceptsEuro?: boolean;
   acceptsBarter: boolean;
   barterConditions?: string;
   isKYCVerified: boolean;
@@ -297,6 +360,7 @@ export interface PioneerUser {
   province?: string;
   lat?: number;
   lng?: number;
+  reputationStars?: number;
   bio: string;
   rinnovoAutomatico?: boolean;
   creditBalance?: UserCreditBalance;
@@ -332,6 +396,18 @@ export interface TerritoryNucleus {
   firstCommerceCategory?: string;
 }
 
+export interface VisualWorldElement {
+  id: string;
+  buildingId: CityBuildingId;
+  zone: string;
+  entityType: "listing" | "citizen" | "guide" | "shop" | "memory";
+  entityId: string;
+  label: string;
+  iconName: string;
+  badge?: string;
+  coords: { x: number; y: number };
+}
+
 // 6. Certified Neutral Meeting Points on Google Earth 3D
 export type CertifiedMeetingPointType =
   | "piazza_comunale"
@@ -349,8 +425,8 @@ export interface CertifiedMeetingPoint {
   province: string;
   city: string;
   address: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   securityFeatures: string[]; // es. "Videosorveglianza attiva H24", "Presidio pubblico", "Illuminazione notturna"
   recommendedHours: string; // es. "08:00 - 20:00"
   description: string;
@@ -371,12 +447,13 @@ export interface DigitalHandshakeSession {
   ratingUnlocked: boolean;
 }
 
-// Listing 30-Day Persistence & Auto-Renewal Lifecycle
+// Listing 15/30-Day Persistence & Auto-Renewal Lifecycle
 export interface ListingLifecycleRecord {
   listingId: string;
   publishedAt: string; // ISO date
-  expiresAt: string; // ISO date (+30 days)
-  autoRenewEnabled: boolean; // ON: auto-renews by deducting Pi/ad-credit; OFF: deactivates from 3D map
+  expiresAt: string; // ISO date (+15 or +30 days)
+  expiryDays?: 15 | 30;
+  autoRenewEnabled: boolean; // ON: auto-renews in Pi; OFF: deactivates from 3D map
   notificationSent5DaysBefore: boolean;
   daysRemaining: number;
   status: "attivo" | "in_scadenza" | "scaduto_disattivato" | "rinnovato";
@@ -399,7 +476,7 @@ export interface LegalShieldAgreement {
 // Base44 BaaS Schemas & Re-exports
 export type ProfileCategory = "CITADINO_PRIVATO" | "PROFESSIONISTA_SOCIALE" | "AZIENDA_STABILE";
 export type ListingVisibilityLevel = "STANDARD" | "PREMIUM_ILLUMINATO" | "OFF_SPENTO";
-export type ReportTargetType = "listing" | "user" | "shop" | "specialist" | "chat_user";
+export type ReportTargetType = "listing" | "user";
 
 export interface Base44Profile {
   id: string;
@@ -447,12 +524,7 @@ export type AbuseReportReason =
   | "categoria_illegale_proibita"
   | "molestie_comportamento_inappropriato"
   | "merce_contraffatta_non_conforme"
-  | "abuso_consulenza_specialistica"
-  | "spam"
-  | "fake_listing"
-  | "offensive"
-  | "scam"
-  | "other";
+  | "abuso_consulenza_specialistica";
 
 export interface AbuseReportPayload {
   id: string;
@@ -460,7 +532,6 @@ export interface AbuseReportPayload {
   targetUsername: string;
   targetType: ReportTargetType; // strictly enum ['listing', 'user']
   targetId: string;
-  listingId?: string;
   targetTitle?: string;
   reason: AbuseReportReason;
   reasonLabel: string;
@@ -480,8 +551,6 @@ export interface BannedAccountRecord {
   purgedListingIds: string[];
 }
 
-// 4 Satellite Constellations Configuration
-
 // Order & Logistics Types (Separated Pricing Model)
 export interface Order {
   id: string;
@@ -490,7 +559,6 @@ export interface Order {
   itemTitle: string;
   itemPricePi: number;
   shippingFeePi: number;
-  extraServiceFeePi: number;
   totalPi: number;
   isKmZeroPickup: boolean;
   shippingAddress?: string;

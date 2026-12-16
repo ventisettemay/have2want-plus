@@ -14,12 +14,12 @@ import {
   ChevronLeft,
   Plus,
   Star,
-  Package,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { classifyMerchantPin, MerchantPinCategory } from '@/lib/merchantPinClassifier';
 import { executePiSdkPayment } from '@/lib/piSdkService';
 import VideoBannerAndPin from './VideoBannerAndPin';
+import PageHeader from './PageHeader';
 
 export interface MerchantBusinessItem {
   id: string;
@@ -47,13 +47,11 @@ export interface MerchantBusinessItem {
   website?: string;
   hours?: string;
   voiceIntro?: string;
-  address?: string;
-  products?: string[];
 }
 
 interface MerchantDetailModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   businesses: MerchantBusinessItem[];
   selectedBusiness: MerchantBusinessItem | null;
   onSelectBusiness: (biz: MerchantBusinessItem | null) => void;
@@ -61,6 +59,7 @@ interface MerchantDetailModalProps {
   onFlyToBusiness?: (biz: MerchantBusinessItem) => void;
   onNavigateToBusiness?: (biz: MerchantBusinessItem) => void;
   onOpenPromoteModal?: () => void;
+  embedded?: boolean;
 }
 
 type CategoryFilter = 'ALL' | MerchantPinCategory;
@@ -75,6 +74,7 @@ export default function MerchantDetailModal({
   onFlyToBusiness,
   onNavigateToBusiness,
   onOpenPromoteModal,
+  embedded = false,
 }: MerchantDetailModalProps) {
   const [filterCategory, setFilterCategory] = useState<CategoryFilter>('ALL');
   const [piAmount, setPiAmount] = useState<string>('0.5');
@@ -102,7 +102,7 @@ export default function MerchantDetailModal({
     return c;
   }, [enrichedBusinesses]);
 
-  if (!isOpen) return null;
+  if (!isOpen && !embedded) return null;
 
   const handlePayWithPi = async (biz: MerchantBusinessItem) => {
     const parsedAmount = Number(piAmount);
@@ -139,8 +139,20 @@ export default function MerchantDetailModal({
     const activeVideoUrl = selectedBusiness.videoAdUrl || selectedBusiness.creatorVideoUrl;
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-        <div className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-white">
+      <div
+        className={
+          embedded
+            ? 'w-full h-full flex items-start justify-center p-2 sm:p-5 bg-black overflow-y-auto'
+            : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200'
+        }
+      >
+        <div
+          className={
+            embedded
+              ? 'relative w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white'
+              : 'relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-white'
+          }
+        >
           <div className="px-5 py-4 border-b border-zinc-800 flex items-start justify-between gap-3 bg-zinc-900/70">
             <div className="flex items-start gap-3 min-w-0">
               <div
@@ -162,13 +174,15 @@ export default function MerchantDetailModal({
                 </p>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="min-h-[40px] min-w-[40px] p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 cursor-pointer shrink-0 flex items-center justify-center"
-              title="Chiudi scheda"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!embedded && onClose && (
+              <button
+                onClick={onClose}
+                className="min-h-[40px] min-w-[40px] p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 cursor-pointer shrink-0 flex items-center justify-center"
+                title="Chiudi scheda"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
@@ -250,35 +264,9 @@ export default function MerchantDetailModal({
                 <Clock className="w-4 h-4 text-sky-400 shrink-0" />
                 <div className="min-w-0">
                   <span className="text-[10px] text-zinc-400 block uppercase font-bold">Orari</span>
-                  <span className="text-zinc-100 font-semibold truncate block">
+                  <span className="text-zinc-100 font-semibold block break-words">
                     {selectedBusiness.hours || 'Lun-Sab: 09:00 - 19:30'}
                   </span>
-                </div>
-              </div>
-              {selectedBusiness.address && (
-                <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center gap-2.5 sm:col-span-2">
-                  <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div className="min-w-0">
-                    <span className="text-[10px] text-zinc-400 block uppercase font-bold">Indirizzo</span>
-                    <span className="text-zinc-100 font-semibold block truncate">
-                      {selectedBusiness.address}
-                    </span>
-                  </div>
-                </div>
-              )}
-              <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center gap-2.5">
-                <MapPin className="w-4 h-4 text-[#00ff66] shrink-0" />
-                <div className="min-w-0">
-                  <span className="text-[10px] text-zinc-400 block uppercase font-bold">Posizione</span>
-                  <a
-                    href={`https://www.openstreetmap.org/?mlat=${selectedBusiness.lat}&mlon=${selectedBusiness.lng}#map=17/${selectedBusiness.lat}/${selectedBusiness.lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-zinc-100 font-mono font-semibold truncate block hover:text-[#00ff66] hover:underline"
-                    title="Apri la posizione su OpenStreetMap"
-                  >
-                    {selectedBusiness.lat.toFixed(5)}, {selectedBusiness.lng.toFixed(5)}
-                  </a>
                 </div>
               </div>
               {selectedBusiness.phone && (
@@ -286,12 +274,9 @@ export default function MerchantDetailModal({
                   <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-[10px] text-zinc-400 block uppercase font-bold">Contatto</span>
-                    <a
-                      href={`tel:${selectedBusiness.phone.replace(/\s+/g, '')}`}
-                      className="text-zinc-100 font-mono font-semibold truncate block hover:text-[#00ff66] hover:underline"
-                    >
+                    <span className="text-zinc-100 font-mono font-semibold block break-all">
                       {selectedBusiness.phone}
-                    </a>
+                    </span>
                   </div>
                 </div>
               )}
@@ -300,53 +285,11 @@ export default function MerchantDetailModal({
                   <Globe className="w-4 h-4 text-purple-400 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-[10px] text-zinc-400 block uppercase font-bold">Sito Web</span>
-                    <a
-                      href={selectedBusiness.website.startsWith('http') ? selectedBusiness.website : `https://${selectedBusiness.website}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-zinc-100 font-semibold truncate block hover:text-[#00ff66] hover:underline"
-                    >
+                    <span className="text-zinc-100 font-semibold block break-all">
                       {selectedBusiness.website}
-                    </a>
+                    </span>
                   </div>
                 </div>
-              )}
-            </div>
-
-            {/* Prodotti & Servizi */}
-            <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Package className="w-4 h-4 text-emerald-400" />
-                  <span className="text-[11px] font-black text-white uppercase tracking-wider">Prodotti & Servizi</span>
-                </div>
-                {onOpenVoiceChat && (
-                  <button
-                    onClick={() => {
-                      onClose();
-                      onOpenVoiceChat(selectedBusiness);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold cursor-pointer hover:bg-emerald-900/60"
-                  >
-                    Chiedi catalogo
-                  </button>
-                )}
-              </div>
-              {selectedBusiness.products && selectedBusiness.products.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedBusiness.products.map((product, index) => (
-                    <span
-                      key={`${selectedBusiness.id}-product-${index}`}
-                      className="px-2 py-1 rounded-lg bg-emerald-950/50 border border-emerald-500/30 text-[11px] text-emerald-200"
-                    >
-                      {product}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[11px] text-zinc-400">
-                  Catalogo non ancora pubblicato. Chiedi al commerciante disponibilità, prodotti e prezzi.
-                </p>
               )}
             </div>
           </div>
@@ -366,7 +309,7 @@ export default function MerchantDetailModal({
                 <button
                   onClick={() => {
                     onNavigateToBusiness(selectedBusiness);
-                    onClose();
+                    if (!embedded && onClose) onClose();
                   }}
                   className="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-lg shadow-sky-500/20"
                 >
@@ -378,7 +321,7 @@ export default function MerchantDetailModal({
                 <button
                   onClick={() => {
                     onFlyToBusiness(selectedBusiness);
-                    onClose();
+                    if (!embedded && onClose) onClose();
                   }}
                   className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-[#00ff66] border border-[#00ff66]/40 text-xs font-black flex items-center gap-1.5 cursor-pointer"
                 >
@@ -386,20 +329,10 @@ export default function MerchantDetailModal({
                   <span>Vai in Urbano 3D</span>
                 </button>
               )}
-              <a
-                href={`https://www.openstreetmap.org/directions?to=${selectedBusiness.lat},${selectedBusiness.lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sky-300 border border-sky-500/40 text-xs font-black flex items-center gap-1.5"
-                title="Apri le indicazioni stradali su OpenStreetMap"
-              >
-                <MapPin className="w-3.5 h-3.5" />
-                <span>Indicazioni</span>
-              </a>
               {onOpenVoiceChat && (
                 <button
                   onClick={() => {
-                    onClose();
+                    if (!embedded && onClose) onClose();
                     onOpenVoiceChat(selectedBusiness);
                   }}
                   className="px-4 py-2 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer"
@@ -417,32 +350,29 @@ export default function MerchantDetailModal({
 
   // VISTA 2: ELENCO SATELLITE BUSINESS_ADS_SAT (3 TIER DISTINTI)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-zinc-950 border border-amber-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-white">
-        {/* Header Canale Commercianti & Convenzioni */}
-        <div className="px-6 py-4 bg-gradient-to-r from-amber-500/15 via-purple-900/20 to-black border-b border-zinc-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-amber-300">
-              <Store className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                <span>Vetrina Commercianti & Convenzioni Pi</span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/40">
-                  INTELSAT-40E
-                </span>
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Pin distinti: 🪙 Viola/Oro (Accetta Pi) • 📢 Oro Puro (Pubblicità) • 👑 Doppio Anello (Pi + Promo)
-              </p>
-            </div>
-          </div>
+    <div
+      className={
+        embedded
+          ? 'w-full h-full flex items-start justify-center p-2 sm:p-5 bg-black overflow-y-auto'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200'
+      }
+    >
+      <div
+        className={
+          embedded
+            ? 'relative w-full max-w-4xl bg-zinc-950 border border-amber-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white'
+            : 'relative w-full max-w-3xl bg-zinc-950 border border-amber-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-white'
+        }
+      >
+        {/* Header essenziale PageHeader */}
+        <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-3">
+          <PageHeader icon={<Store className="w-5 h-5" />} title="Vetrina Commercianti & Convenzioni Pi" className="p-0" />
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {onOpenPromoteModal && (
               <button
                 onClick={() => {
-                  onClose();
+                  if (!embedded && onClose) onClose();
                   onOpenPromoteModal();
                 }}
                 className="px-3 py-1.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black text-xs font-black flex items-center gap-1 cursor-pointer"
@@ -451,12 +381,14 @@ export default function MerchantDetailModal({
                 <span className="hidden sm:inline">Promuovi Attività</span>
               </button>
             )}
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!embedded && onClose && (
+              <button
+                onClick={onClose}
+                className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 

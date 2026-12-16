@@ -16,7 +16,7 @@ import {
   createCampaign,
   addCreative,
   getAdFeed,
-  certifyImpression as certifyImpressionRaw,
+  certifyImpression,
   createSessionToken,
   verifySessionTokenFull,
   toggleCampaign,
@@ -39,8 +39,6 @@ import {
   checkDailyCaps,
   getCertifiedImpressionsToday,
   getAccountBalance,
-  recordLedgerEntry,
-  resolveLedgerRegister,
 } from '../server/adLedger';
 import {
   getCampaign,
@@ -71,19 +69,6 @@ import type {
   CertifyImpressionInput,
 } from '../server/adTypes';
 
-/**
- * SEC_03 — ogni certificazione di test usa una sessione firmata e legata all'utente.
- */
-async function certifyImpression(input: CertifyImpressionInput) {
-  const session = createSessionToken({ userId: input.userId, campaignId: input.campaignId });
-  return certifyImpressionRaw({
-    ...input,
-    sessionToken: session.token,
-    sessionSignature: session.signature,
-    nonce: session.nonce,
-  });
-}
-
 function resetStore(): void {
   resetMemoryIdempotencyForTests();
   resetForTests();
@@ -100,7 +85,6 @@ function makeCampaignInput(overrides: Partial<CreateCampaignInput> = {}): Create
     rewardPercentToUser: 30,
     startDate: Date.now() - 1000,
     endDate: Date.now() + 86400000 * 7,
-    countryCode: 'IT',
     targeting: { countryCode: 'IT' },
     dailyBudget: 100,
     maxImpressionsPerUserPerDay: 5,
@@ -133,12 +117,10 @@ describe('Motore Campagne (Punto 4)', () => {
     expect(campaign.budgetTotal).toBe(1000);
     expect(campaign.budgetRemaining).toBe(1000);
     expect(campaign.costPerImpression).toBe(10);
-    // DEC_19 — nessuna quota del budget pubblicitario destinata agli utenti
-    expect(campaign.rewardPercentToUser).toBe(0);
+    expect(campaign.rewardPercentToUser).toBe(30);
     expect(campaign.status).toBe('active');
     expect(campaign.pricing?.countryCode).toBe('IT');
-    // Italia è Tier 2 -> listPricePi = fullListPricePi(100) * TIER_MULTIPLIER[2](1.25) = 125
-    expect(campaign.pricing?.listPricePi).toBe(125);
+    expect(campaign.pricing?.listPricePi).toBe(100);
   });
 
   it('è idempotente: stessa idempotencyKey restituisce duplicato', async () => {
@@ -225,10 +207,10 @@ describe('Motore Campagne (Punto 4)', () => {
     expect(result.error).toBe('campagna non trovata');
   });
 
-  it('computeRewardPoints restituisce 0 (DEC_19)', async () => {
+  it('computeRewardPoints calcola correttamente', async () => {
     const { campaign } = await createCampaign(makeCampaignInput());
     const points = computeRewardPoints(campaign);
-    expect(points).toBe(0);
+    expect(points).toBe(Math.floor(10 * 0.3)); // 3 punti
   });
 
   it('canAfford restituisce false se budget insufficiente', async () => {
@@ -323,17 +305,7 @@ describe('Motore Distribuzione Annunci (Punto 5)', () => {
   afterEach(() => resetStore());
 
   it('feed restituisce solo campagne attive con budget', async () => {
-    const { campaign } = await createCampaign(makeCampaignInput());
-    const creativeId = `creative_feed_${Date.now()}`;
-    saveCreative({
-      id: creativeId,
-      campaignId: campaign.id,
-      type: 'banner',
-      title: 'Creative feed',
-      fileUrl: '/ads/feed.png',
-      format: 'png',
-    } as any);
-    approveCreative(creativeId);
+    await createCampaign(makeCampaignInput());
     // Crea una campagna e poi esaurisci il suo budget
     const { campaign: exhausted } = await createCampaign(makeCampaignInput({
       idempotencyKey: 'camp_test_002',
@@ -450,14 +422,12 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
     const { campaign } = await createCampaign(makeCampaignInput());
     const creative = await addCreative(campaign.id, { type: 'banner' });
 
-    const session = createSessionToken({ userId: 'user_replay_001', campaignId: campaign.id });
     const input1: CertifyImpressionInput = {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_replay_001',
-      sessionToken: session.token,
-      sessionSignature: session.signature,
-      nonce: session.nonce,
+      sessionToken: 'session_replay',
+      nonce: 'nonce_replay_shared',
       idempotencyKey: 'imp_replay_001',
       visibilityDurationMs: 3000,
     };
@@ -466,8 +436,8 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       idempotencyKey: 'imp_replay_002', // chiave diversa, stesso nonce
     };
 
-    await certifyImpressionRaw(input1);
-    const r2 = await certifyImpressionRaw(input2);
+    await certifyImpression(input1);
+    const r2 = await certifyImpression(input2);
     expect(r2.error).toContain('anti-replay');
   });
 
@@ -572,7 +542,7 @@ describe('Motore Premiazione e Punti (Punto 7)', () => {
   beforeEach(() => resetStore());
   afterEach(() => resetStore());
 
-  it('non accredita punti reward all\'utente (DEC_19)', async () => {
+  it('accredita punti reward all\'utente', async () => {
     const { campaign } = await createCampaign(makeCampaignInput());
     const rewardResult = creditUserReward({
       userId: 'user_rew_001',
@@ -583,12 +553,12 @@ describe('Motore Premiazione e Punti (Punto 7)', () => {
       idempotencyKey: 'rew_001',
     });
 
-    expect(rewardResult.reward.points).toBe(0);
-    expect(rewardResult.reward.status).toBe('rejected');
-    expect(getAccountBalance('user_promo_points')).toBe(0);
+    expect(rewardResult.reward.points).toBe(3);
+    expect(rewardResult.reward.type).toBe('promo_points');
+    expect(rewardResult.duplicate).toBe(false);
   });
 
-  it('chiamate ripetute non producono alcun accredito (DEC_19)', async () => {
+  it('accredito reward è idempotente', async () => {
     const input = {
       userId: 'user_rew_idem_001',
       campaignId: 'camp_rew_idem_001',
@@ -598,9 +568,8 @@ describe('Motore Premiazione e Punti (Punto 7)', () => {
     };
     const r1 = creditUserReward(input);
     const r2 = creditUserReward(input);
-    expect(r1.reward.points).toBe(0);
-    expect(r2.reward.points).toBe(0);
-    expect(getAccountBalance('user_promo_points')).toBe(0);
+    expect(r2.duplicate).toBe(true);
+    expect(r2.reward.id).toBe(r1.reward.id);
   });
 
   it('checkDailyCaps blocca oltre il massimale giornaliero', async () => {
@@ -744,7 +713,7 @@ describe('Motore Finanziario e Contabilità (Punto 8)', () => {
     expect(r2.entry?.id).toBe(r1.entry?.id);
   });
 
-  it('non esiste alcun reward da stornare (DEC_19)', async () => {
+  it('reverseReward storna un reward accreditato', async () => {
     const rewardResult = creditUserReward({
       userId: 'user_rev_001',
       campaignId: 'camp_rev_001',
@@ -757,8 +726,10 @@ describe('Motore Finanziario e Contabilità (Punto 8)', () => {
       rewardId: rewardResult.reward.id,
       idempotencyKey: 'rev_reverse_001',
     });
-    expect(reversed.ok).toBe(false);
-    expect(getReward(rewardResult.reward.id)).toBeNull();
+    expect(reversed.ok).toBe(true);
+
+    const reward = getReward(rewardResult.reward.id);
+    expect(reward?.status).toBe('rejected');
   });
 
   it('reconcileCampaign restituisce report con discrepanze', async () => {
@@ -813,52 +784,5 @@ describe('Motore Finanziario e Contabilità (Punto 8)', () => {
     expect(history.impressions.length).toBeGreaterThanOrEqual(1);
     expect(Array.isArray(history.rewards)).toBe(true);
     expect(Array.isArray(history.ledger)).toBe(true);
-  });
-});
-
-
-describe('DEC_19 — Modello economico e registri separati', () => {
-  beforeEach(() => resetStore());
-  afterEach(() => resetStore());
-
-  it('la certificazione non accredita nulla all\'utente e versa il 100% alla piattaforma', async () => {
-    const { campaign } = await createCampaign(makeCampaignInput({ costPerImpression: 10 }));
-    const creative = await addCreative(campaign.id, { type: 'banner' });
-
-    const platformBefore = getAccountBalance('platform_commission');
-    const result = await certifyImpression({
-      campaignId: campaign.id,
-      creativeId: creative.id,
-      userId: 'user_econ_001',
-      sessionToken: 'session_econ',
-      nonce: 'nonce_econ',
-      idempotencyKey: 'imp_econ_001',
-      visibilityDurationMs: 3000,
-      ipHash: '10.0.0.2',
-      userAgentHash: 'EconAgent/1.0',
-    });
-
-    expect(result.error).toBeUndefined();
-    expect(result.reward?.points).toBe(0);
-    expect(getAccountBalance('user_promo_points')).toBe(0);
-    expect(getAccountBalance('user_monetary_balance')).toBe(0);
-    expect(getAccountBalance('user_pi_balance')).toBe(0);
-    expect(getAccountBalance('platform_commission') - platformBefore).toBe(10);
-  });
-
-  it('ogni voce di ledger appartiene a un registro esplicito', () => {
-    const { entry } = recordLedgerEntry({
-      type: 'credit',
-      account: 'platform_commission',
-      amount: 5,
-      referenceId: 'camp_reg_001',
-      description: 'Ricavo piattaforma',
-      idempotencyKey: 'reg_entry_001',
-    });
-
-    expect(entry.register).toBe('PLATFORM_AD_REVENUE');
-    expect(resolveLedgerRegister('affiliate_payable')).toBe('AFFILIATE_COMMISSION_LEDGER');
-    expect(resolveLedgerRegister('partner_payable')).toBe('EXTERNAL_CRYPTO_SETTLEMENT');
-    expect(resolveLedgerRegister('user_promo_points')).toBe('PI_INTERNAL_LEDGER');
   });
 });

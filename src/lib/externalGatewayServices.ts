@@ -414,24 +414,6 @@ export const SAMPLE_REAL_WORLD_GATEWAY_PLACES: ExternalPlaceService[] = [
     promo: 'Diagnosi iniziale di cortesia.',
     hours: 'Lun-Sab: 08:00 - 19:00',
   },
-  {
-    id: 'lagos-gateway-1',
-    name: 'Lagos Commerce & Services Hub',
-    category: 'pro_ethical',
-    categoryLabel: 'Servizi Locali Lagos',
-    badge: 'Gateway NG',
-    lat: 6.5244,
-    lng: 3.3792,
-    address: 'Lagos, Nigeria',
-    city: 'Lagos',
-    countryCode: 'NG',
-    externalLink: 'https://www.google.com/maps/search/services+lagos+nigeria',
-    externalLinkText: 'Apri servizi locali Lagos',
-    navigationUrl: getDirectTurnByTurnUrl(6.5244, 3.3792, 'Lagos Services'),
-    description: 'Hub di servizi locali verificati a Lagos.',
-    promo: 'Supporto commerciale e logistico.',
-    hours: 'Lun-Dom: 08:00 - 20:00',
-  },
 ];
 
 // Cache spaziale Overpass per evitare chiamate ripetute sulla stessa area (TTL 15 minuti)
@@ -681,9 +663,6 @@ export function getExternalServicesForArea(
   }
   if (cityLower.includes('milan') || isNearMilan) {
     return SAMPLE_REAL_WORLD_GATEWAY_PLACES.filter((p) => p.city === 'Milano');
-  }
-  if (cityLower.includes('lagos') || _countryCode.toUpperCase() === 'NG') {
-    return SAMPLE_REAL_WORLD_GATEWAY_PLACES.filter((p) => p.city === 'Lagos');
   }
 
   // Nessuna coordinata geometrica inventata per altre città: si attendono dati reali Overpass

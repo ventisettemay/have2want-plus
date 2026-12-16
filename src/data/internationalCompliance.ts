@@ -235,17 +235,13 @@ export const INTERNATIONAL_COMPLIANCE_COUNTRIES: CountryComplianceLaw[] = [
 
 // Helper per trovare il framework legale di una nazione o fallback
 export function getCountryCompliance(countryCode?: string): CountryComplianceLaw {
-  if (!countryCode) {
-    return INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === "GLOBAL")
-      || INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === "EU")
-      || INTERNATIONAL_COMPLIANCE_COUNTRIES[0];
-  }
+  const globalDefault =
+    INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === "GLOBAL") || INTERNATIONAL_COMPLIANCE_COUNTRIES[0];
+  if (!countryCode) return globalDefault;
   const upper = countryCode.toUpperCase();
   const match = INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === upper);
   if (match) return match;
 
-  // Fallback al quadro internazionale, mai a una singola nazione.
-  return INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === "GLOBAL")
-    || INTERNATIONAL_COMPLIANCE_COUNTRIES.find(c => c.id === "EU")
-    || INTERNATIONAL_COMPLIANCE_COUNTRIES[0];
+  // Fallback a quadro globale internazionale
+  return globalDefault;
 }

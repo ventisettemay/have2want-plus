@@ -19,24 +19,21 @@ import {
 import {
   WORLD_COUNTRIES,
   searchAnyWorldPlace,
-  findCountryByNameOrCode
+  findCountryByNameOrCode,
 } from '@/lib/worldAtlas';
 import {
   GLOBAL_HIERARCHY,
   getHierarchyForCountry
 } from '@/lib/territoryHierarchy';
 import { toast } from 'sonner';
-import { PI_REAL_PRICE_EUR } from '@/lib/piRealPriceService';
 
 export default function WorldNavigatorModal({
   isOpen,
   onClose,
   onSelectLocation,
-  onSelectPlace,
-  currentCountry = 'Mondo',
+  currentCountry = '',
   currentCity = ''
 }) {
-  const selectLocation = onSelectLocation || onSelectPlace;
   const [activeTab, setActiveTab] = useState('TERRITORI'); // 'TERRITORI' | 'BACHECA_MONDIALE' | 'SEARCH' | 'MONDO' | 'METROPOLI'
   const [selectedContinent, setSelectedContinent] = useState('Tutti');
   const [searchQuery, setSearchQuery] = useState('');
@@ -45,26 +42,11 @@ export default function WorldNavigatorModal({
   const [isPending, startTransition] = useTransition();
 
   // Stato Gerarchico Multi-Livello (Stato -> Regione -> Provincia -> Comune)
-  const [selectedHierarchyCountryCode, setSelectedHierarchyCountryCode] = useState(() => {
-    if (currentCountry && currentCountry !== 'Mondo') {
-      const match = findCountryByNameOrCode(currentCountry);
-      if (match && getHierarchyForCountry(match.code)) return match.code;
-    }
-    try {
-      const saved = localStorage.getItem('h2w_selected_country');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const code = parsed?.code || parsed?.id;
-        if (code && getHierarchyForCountry(code)) return String(code).toUpperCase();
-      }
-    } catch {}
-    try {
-      const region = (typeof navigator !== 'undefined' ? navigator.language : '').split('-')[1];
-      if (region && getHierarchyForCountry(region)) return region.toUpperCase();
-    } catch {}
-    return '';
-  });
-  const activeHierarchy = getHierarchyForCountry(selectedHierarchyCountryCode);
+  const initialCountryMatch = findCountryByNameOrCode(currentCountry);
+  const [selectedHierarchyCountryCode, setSelectedHierarchyCountryCode] = useState(
+    initialCountryMatch?.code || WORLD_COUNTRIES[0]?.code || 'GLOBAL'
+  );
+  const activeHierarchy = getHierarchyForCountry(selectedHierarchyCountryCode) || GLOBAL_HIERARCHY[0];
   
   const availableRegions = activeHierarchy?.regions || [];
   const [selectedHierarchyRegionName, setSelectedHierarchyRegionName] = useState(availableRegions[0]?.name || '');
@@ -141,30 +123,34 @@ export default function WorldNavigatorModal({
     return c.continent === selectedContinent;
   });
 
-  // Metropoli globali veloci
+  // Metropoli globali veloci (Europa, Africa, Americhe, Asia, Oceania)
   const metropoli = [
-    { name: 'New York', country: 'Stati Uniti', flag: '🇺🇸', lat: 40.7128, lng: -74.0060, desc: 'Manhattan e Broadway', lang: 'English', curr: 'USD ($)' },
-    { name: 'Londra', country: 'Regno Unito', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, desc: 'Big Ben e Westminster', lang: 'English', curr: 'GBP (£)' },
-    { name: 'Tokyo', country: 'Giappone', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, desc: 'Shibuya e Shinjuku', lang: '日本語', curr: 'JPY (¥)' },
-    { name: 'Dubai', country: 'Emirati Arabi', flag: '🇦🇪', lat: 25.2048, lng: 55.2708, desc: 'Burj Khalifa e Downtown', lang: 'العربية', curr: 'AED (د.إ)' },
-    { name: 'Parigi', country: 'Francia', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, desc: 'Tour Eiffel e Senna', lang: 'Français', curr: 'EUR (€)' },
-    { name: 'Barcellona', country: 'Spagna', flag: '🇪🇸', lat: 41.3851, lng: 2.1734, desc: 'Sagrada Família', lang: 'Español', curr: 'EUR (€)' },
-    { name: 'Berlino', country: 'Germania', flag: '🇩🇪', lat: 52.5200, lng: 13.4050, desc: 'Porta di Brandeburgo', lang: 'Deutsch', curr: 'EUR (€)' },
-    { name: 'Sydney', country: 'Australia', flag: '🇦🇺', lat: -33.8688, lng: 151.2093, desc: 'Opera House e Harbour', lang: 'English', curr: 'AUD (A$)' },
-    { name: 'Roma', country: 'Italia', flag: '🇮🇹', lat: 41.8902, lng: 12.4922, desc: 'Colosseo e Centro Storico', lang: 'Italiano', curr: 'EUR (€)' },
-    { name: 'Milano', country: 'Italia', flag: '🇮🇹', lat: 45.4642, lng: 9.1900, desc: 'Duomo, Navigli e CityLife', lang: 'Italiano', curr: 'EUR (€)' },
-    { name: 'Napoli', country: 'Italia', flag: '🇮🇹', lat: 40.8384, lng: 14.2529, desc: 'Spaccanapoli e Golfo', lang: 'Italiano', curr: 'EUR (€)' },
-    { name: 'Torino', country: 'Italia', flag: '🇮🇹', lat: 45.0703, lng: 7.6869, desc: 'Mole Antonelliana e Po', lang: 'Italiano', curr: 'EUR (€)' },
+    { name: 'Roma', country: 'Italia', countryCode: 'IT', flag: '🇮🇹', lat: 41.8902, lng: 12.4922, desc: 'Colosseo e Centro Storico', lang: 'Italiano', curr: 'Pi Coin (π)' },
+    { name: 'Milano', country: 'Italia', countryCode: 'IT', flag: '🇮🇹', lat: 45.4642, lng: 9.1900, desc: 'Duomo, Navigli e CityLife', lang: 'Italiano', curr: 'Pi Coin (π)' },
+    { name: 'Parigi', country: 'Francia', countryCode: 'FR', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, desc: 'Tour Eiffel e Senna', lang: 'Français', curr: 'Pi Coin (π)' },
+    { name: 'Londra', country: 'Regno Unito', countryCode: 'GB', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, desc: 'Big Ben e Westminster', lang: 'English', curr: 'Pi Coin (π)' },
+    { name: 'New York', country: 'Stati Uniti', countryCode: 'US', flag: '🇺🇸', lat: 40.7128, lng: -74.0060, desc: 'Manhattan e Broadway', lang: 'English', curr: 'Pi Coin (π)' },
+    { name: 'Tokyo', country: 'Giappone', countryCode: 'JP', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, desc: 'Shibuya e Shinjuku', lang: '日本語', curr: 'Pi Coin (π)' },
+    { name: 'Dubai', country: 'Emirati Arabi Uniti', countryCode: 'AE', flag: '🇦🇪', lat: 25.2048, lng: 55.2708, desc: 'Burj Khalifa e Downtown', lang: 'العربية', curr: 'Pi Coin (π)' },
+    { name: 'Il Cairo', country: 'Egitto', countryCode: 'EG', flag: '🇪🇬', lat: 30.0444, lng: 31.2357, desc: 'Zamalek, Nilo e Giza', lang: 'العربية', curr: 'Pi Coin (π)' },
+    { name: 'Lagos', country: 'Nigeria', countryCode: 'NG', flag: '🇳🇬', lat: 6.5244, lng: 3.3792, desc: 'Victoria Island e Lekki', lang: 'English', curr: 'Pi Coin (π)' },
+    { name: 'Nairobi', country: 'Kenya', countryCode: 'KE', flag: '🇰🇪', lat: -1.2921, lng: 36.8219, desc: 'Westlands e Hub Tech', lang: 'Swahili / English', curr: 'Pi Coin (π)' },
+    { name: 'Città del Capo', country: 'Sudafrica', countryCode: 'ZA', flag: '🇿🇦', lat: -33.9249, lng: 18.4241, desc: 'Table Mountain e Waterfront', lang: 'English / Zulu', curr: 'Pi Coin (π)' },
+    { name: 'San Paolo', country: 'Brasile', countryCode: 'BR', flag: '🇧🇷', lat: -23.5505, lng: -46.6333, desc: 'Avenida Paulista e Pinheiros', lang: 'Português', curr: 'Pi Coin (π)' },
+    { name: 'Buenos Aires', country: 'Argentina', countryCode: 'AR', flag: '🇦🇷', lat: -34.6037, lng: -58.3816, desc: 'Palermo e Puerto Madero', lang: 'Español', curr: 'Pi Coin (π)' },
+    { name: 'Seul', country: 'Corea del Sud', countryCode: 'KR', flag: '🇰🇷', lat: 37.5665, lng: 126.9780, desc: 'Gangnam e Myeongdong', lang: '한국어', curr: 'Pi Coin (π)' },
+    { name: 'Singapore', country: 'Singapore', countryCode: 'SG', flag: '🇸🇬', lat: 1.3521, lng: 103.8198, desc: 'Marina Bay e Orchard Road', lang: 'English / 中文', curr: 'Pi Coin (π)' },
+    { name: 'Sydney', country: 'Australia', countryCode: 'AU', flag: '🇦🇺', lat: -33.8688, lng: 151.2093, desc: 'Opera House e Harbour', lang: 'English', curr: 'Pi Coin (π)' },
   ];
 
   const handleSelectPlace = (place) => {
-    selectLocation?.({
+    onSelectLocation({
       lat: place.lat,
       lng: place.lng,
       name: place.name,
       displayName: place.displayName || place.name,
       countryName: place.countryName || place.country || 'Mondo',
-      countryCode: place.countryCode || findCountryByNameOrCode(place.countryName || place.country || place.name)?.code || '',
+      countryCode: place.countryCode || '',
       stateOrRegion: place.stateOrRegion || '',
       flag: place.flag || '📍',
       language: place.language,
@@ -174,12 +160,12 @@ export default function WorldNavigatorModal({
     });
     onClose();
     toast.success(`🚀 Volo 3D su ${place.name} (${place.countryName || place.country || ''})!`, {
-      description: `Lingua: ${place.language?.name || 'Locale'} • Valuta: ${place.currency?.code || 'EUR'} (${place.currency?.symbol || '€'})`,
+      description: `Lingua: ${place.language?.name || 'Locale'} • Valuta: Pi Coin (π)`,
     });
   };
 
   const handleSelectCountry = (country) => {
-    selectLocation?.({
+    onSelectLocation({
       lat: country.lat,
       lng: country.lng,
       name: country.capital,
@@ -189,18 +175,18 @@ export default function WorldNavigatorModal({
       stateOrRegion: country.capital,
       flag: country.flag,
       language: country.language,
-      currency: country.currency,
+      currency: { code: 'PI', symbol: 'π', name: 'Pi Coin' },
       timezone: country.timezone,
       greeting: country.language.greeting,
     });
     onClose();
     toast.success(`🚀 Volo 3D su ${country.name} (Capitale: ${country.capital})!`, {
-      description: `Lingua: ${country.language.name} • Valuta: ${country.currency.code} (${country.currency.symbol})`,
+      description: `Lingua: ${country.language.name} • Valuta: Pi Coin (π)`,
     });
   };
 
   const handleSelectRegione = (regione) => {
-    selectLocation?.({
+    onSelectLocation({
       lat: regione.lat,
       lng: regione.lng,
       name: regione.capital,
@@ -345,7 +331,7 @@ export default function WorldNavigatorModal({
           {/* TAB SPECIALE: BACHECA MONDIALE GLOBALE */}
           {activeTab === 'BACHECA_MONDIALE' && (
             <div className="space-y-4">
-              <div className="p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900/90 to-emerald-950/40 border border-emerald-500/30 space-y-4 shadow-xl">
+              <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">🌍</span>
@@ -367,8 +353,8 @@ export default function WorldNavigatorModal({
                     <p className="text-[11px] text-slate-400">Ogni annuncio e chat è accessibile in ogni lingua con traduzione simultanea integrata.</p>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
-                    <div className="font-bold text-emerald-300 mb-1">🪙 Valute Locali & Pi Network</div>
-                    <p className="text-[11px] text-slate-400">Visualizzazione prezzi in EUR, USD, GBP, JPY e pagamenti globali istantanei in Pi Network (π).</p>
+                    <div className="font-bold text-emerald-300 mb-1">🪙 Valuta Unica Pi Coin (π)</div>
+                    <p className="text-[11px] text-slate-400">Listini territoriali e pagamenti non-custodial esclusivamente in Pi Network (π).</p>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
                     <div className="font-bold text-amber-300 mb-1">🤝 Baratto & Scambio Globale</div>
@@ -388,7 +374,7 @@ export default function WorldNavigatorModal({
                       flag: '🌍',
                       isWorldBoard: true,
                       language: { name: 'Multilingua (AI)', code: 'multi', greeting: 'Benvenuto nella Bacheca Mondiale!' },
-                      currency: { name: 'Pi Network & Valute Globali', code: 'π / Global', symbol: 'π' },
+                      currency: { name: 'Pi Coin', code: 'PI', symbol: 'π' },
                       timezone: 'UTC (Fuso Orario Globale)',
                     });
                   }}
@@ -406,10 +392,10 @@ export default function WorldNavigatorModal({
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
-                    { name: 'Bacheca Europa', flag: '🇪🇺', desc: 'Italia, Francia, Germania, Spagna e 30+ paesi', lat: 48.5, lng: 10.0, lang: 'Europeo (Multilingua)', curr: 'EUR (€)' },
-                    { name: 'Bacheca Americhe', flag: '🌎', desc: 'USA, Canada, America Latina', lat: 37.0, lng: -95.0, lang: 'English / Español', curr: 'USD ($)' },
-                    { name: 'Bacheca Asia & Pacifico', flag: '🌏', desc: 'Giappone, Corea, Singapore, Australia', lat: 34.0, lng: 110.0, lang: 'Multilingua Asia', curr: 'JPY / AUD / π' },
-                    { name: 'Bacheca Africa & Medio Oriente', flag: '🌍', desc: 'Emirati, Marocco, Egitto, Sudafrica', lat: 10.0, lng: 25.0, lang: 'العربية / English', curr: 'AED / π' },
+                    { name: 'Bacheca Europa', flag: '🇪🇺', desc: 'Italia, Francia, Germania, Spagna e 30+ paesi', lat: 48.5, lng: 10.0, lang: 'Europeo (Multilingua)', curr: 'Pi Coin (π)' },
+                    { name: 'Bacheca Americhe', flag: '🌎', desc: 'USA, Canada, America Latina', lat: 37.0, lng: -95.0, lang: 'English / Español', curr: 'Pi Coin (π)' },
+                    { name: 'Bacheca Asia & Pacifico', flag: '🌏', desc: 'Giappone, Corea, Singapore, Australia', lat: 34.0, lng: 110.0, lang: 'Multilingua Asia', curr: 'Pi Coin (π)' },
+                    { name: 'Bacheca Africa & Medio Oriente', flag: '🌍', desc: 'Emirati, Marocco, Egitto, Sudafrica', lat: 10.0, lng: 25.0, lang: 'العربية / English', curr: 'Pi Coin (π)' },
                   ].map((macro) => (
                     <div
                       key={macro.name}
@@ -480,7 +466,7 @@ export default function WorldNavigatorModal({
                           {place.type}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400 truncate max-w-sm sm:max-w-md">
+                      <p className="text-[11px] text-slate-400 break-words">
                         {place.displayName}
                       </p>
 
@@ -564,18 +550,18 @@ export default function WorldNavigatorModal({
                 )}
               </div>
 
-              {/* LIVELLO 1: SELETTORE STATO (TUTTI GLI STATI) */}
+              {/* LIVELLO 1: SELETTORE STATO (TUTTI GLI STATI DEL PIANETA) */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-300 flex items-center gap-1">
                     <span>1. Seleziona Stato / Nazione:</span>
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono">
-                    {GLOBAL_HIERARCHY.length} Stati con gerarchia completa
+                    {WORLD_COUNTRIES.length} Stati con gerarchia territoriale
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                  {GLOBAL_HIERARCHY.map((c) => {
+                  {WORLD_COUNTRIES.map((c) => {
                     const isSelected = c.code === selectedHierarchyCountryCode;
                     return (
                       <button
@@ -824,10 +810,11 @@ export default function WorldNavigatorModal({
                       lat: metro.lat,
                       lng: metro.lng,
                       countryName: metro.country,
+                      countryCode: metro.countryCode,
                       flag: metro.flag,
                       displayName: `${metro.flag} ${metro.name} (${metro.country})`,
                       language: { name: metro.lang, code: 'und', greeting: `Benvenuto a ${metro.name}!` },
-                      currency: { code: metro.curr.split(' ')[0], symbol: metro.curr.split('(')[1]?.replace(')', '') || '€', piRate: PI_REAL_PRICE_EUR },
+                      currency: { code: 'PI', symbol: 'π', name: 'Pi Coin', piRate: 1.0 },
                     })
                   }
                   className="p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/60 cursor-pointer transition-all flex items-center justify-between group"

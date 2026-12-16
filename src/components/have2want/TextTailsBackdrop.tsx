@@ -26,12 +26,14 @@ export default function TextTailsBackdrop({
       aria-hidden="true"
       className={`pointer-events-none overflow-hidden select-none w-full h-full ${hasPositionClass ? '' : 'relative'} ${className}`}
     >
-      <div className="relative w-full h-full flex flex-col justify-evenly">
-        {TAIL_TEXTS.map((tail) => (
+      <div className="relative w-full h-full flex flex-col justify-evenly px-3 sm:px-6">
+        {TAIL_TEXTS.map((tail, idx) => (
           <div
             key={tail.id}
             data-tail-id={tail.id}
-            className="h2w-tail-ribbon whitespace-nowrap font-black tracking-widest text-xs sm:text-sm uppercase opacity-45"
+            className={`h2w-tail-ribbon whitespace-nowrap font-black tracking-widest text-[11px] sm:text-sm uppercase opacity-85 ${
+              idx % 2 === 0 ? 'h2w-tail-glow-blue text-left' : 'h2w-tail-glow-gold text-right'
+            }`}
             style={{
               color: tail.color,
               animationDelay: tail.delay,
@@ -41,14 +43,6 @@ export default function TextTailsBackdrop({
           </div>
         ))}
       </div>
-
-      {showLogo && (
-        <div className="relative z-10 flex items-center justify-center py-3">
-          <div className="px-4 py-1.5 rounded-xl bg-zinc-950/90 border border-[#d4af37]/60 text-sm font-black tracking-wider text-white">
-            {label}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

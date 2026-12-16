@@ -9,7 +9,6 @@ import {
   Sparkles,
   Landmark,
   Train,
-  BookOpen,
   RefreshCw,
   Loader2,
   MapPin
@@ -291,7 +290,7 @@ export const CertifiedMeetingPointsModal: React.FC<CertifiedMeetingPointsModalPr
   const getPointIcon = (type: string) => {
     switch (type) {
       case "biblioteca_civica":
-        return <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />;
+        return <Landmark className="w-4 h-4 text-amber-400 shrink-0" />;
       case "stazione_polizia_carabinieri":
       case "stazione_ferroviaria_bus":
         return <Train className="w-4 h-4 text-sky-400 shrink-0" />;
@@ -382,29 +381,26 @@ export const CertifiedMeetingPointsModal: React.FC<CertifiedMeetingPointsModalPr
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 gap-2.5">
                 {points.map((point) => {
                   const isSelected = point.id === selectedPointId;
                   return (
                     <div
                       key={point.id}
                       onClick={() => setSelectedPointId(point.id)}
-                      className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+                      className={`p-4 rounded-2xl border transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-slate-900 border-emerald-400 shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-400"
+                          ? "bg-slate-900 border-emerald-400 shadow-lg shadow-emerald-500/10"
                           : "bg-slate-900/60 border-slate-800 hover:border-slate-700"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2">
                             {getPointIcon(point.type)}
-                            <h4 className="text-sm font-bold text-white">{point.name}</h4>
+                            <h4 className="text-sm font-bold text-white truncate">{point.name}</h4>
                           </div>
                           <p className="text-xs text-slate-400 font-mono pl-6">{point.address}</p>
-                          <p className="text-xs text-slate-300 pl-6 pt-1 leading-relaxed">
-                            {point.description}
-                          </p>
                         </div>
 
                         <div className="shrink-0 flex items-center">
@@ -418,17 +414,14 @@ export const CertifiedMeetingPointsModal: React.FC<CertifiedMeetingPointsModalPr
                         </div>
                       </div>
 
-                      <div className="mt-3 pl-6 flex flex-wrap items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-800 text-[10px] font-mono text-slate-300 flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-amber-400" />
-                          <span>Orari consigliati: {point.recommendedHours}</span>
+                      <div className="mt-2.5 pl-6 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                        <span className="inline-flex items-center gap-1 text-amber-300 font-mono">
+                          <Clock className="w-3 h-3" />
+                          <span>{point.recommendedHours}</span>
                         </span>
-                        {point.securityFeatures.map((sec, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 rounded-lg bg-emerald-950/40 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-medium"
-                          >
-                            ✓ {sec}
+                        {point.securityFeatures.slice(0, 2).map((sec, idx) => (
+                          <span key={idx} className="text-emerald-300 font-medium">
+                            · ✓ {sec}
                           </span>
                         ))}
                       </div>

@@ -1,4 +1,3 @@
-// [H2W-1.1] ARCHITETTURA ATTIVA T-ROVESCIATA
 // Motore contabile per il sistema pubblicitario HAVE2WANT PLUS — Punti 7-8.
 // Implementa addebiti campagne, accrediti reward, commissioni piattaforma,
 // rimborsi, storni, riconciliazione saldi e massimali giornalieri.
@@ -16,14 +15,22 @@ import {
   getCampaign,
   saveCampaign,
   updateCampaignBudget,
+  incrementCampaignStats,
+  saveImpression,
+  findImpressionByIdempotencyKey,
   getReward,
   saveReward,
+  findRewardByIdempotencyKey,
   saveLedgerEntry,
   findLedgerByIdempotencyKey,
+  listLedgerByAccount,
   sumLedgerByAccount,
   listLedgerByReference,
   listLedgerByUser,
   getDailyCaps,
+  saveDailyCaps,
+  incrementDailyCaps,
+  setDailyCapsLimits,
   listRewardsByUser,
   listImpressionsByUser,
   listImpressionsByUserToday,
@@ -31,37 +38,15 @@ import {
 import type {
   AdCampaign,
   AdLedgerAccount,
-  AdLedgerRegister,
   AdLedgerType,
   AdReward,
   AdRewardType,
+  CertifyImpressionInput,
   DailyUserCaps,
 } from './adTypes';
 
 function genId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-/**
- * DEC_19 — mappa il conto sul registro economico di appartenenza.
- * Le voci legacy prive di `register` vengono ricondotte al registro corretto.
- */
-export function resolveLedgerRegister(account: AdLedgerAccount): AdLedgerRegister {
-  switch (account) {
-    case 'affiliate_payable':
-      return 'AFFILIATE_COMMISSION_LEDGER';
-    case 'partner_payable':
-      return 'EXTERNAL_CRYPTO_SETTLEMENT';
-    case 'user_promo_points':
-    case 'user_monetary_balance':
-    case 'user_pi_balance':
-      return 'PI_INTERNAL_LEDGER';
-    case 'campaign_budget':
-    case 'platform_commission':
-    case 'refund':
-    default:
-      return 'PLATFORM_AD_REVENUE';
-  }
 }
 
 function nowMs(): number {
@@ -111,48 +96,35 @@ async function syncWallet(input: {
 export function recordLedgerEntry({
   type,
   account,
-  register,
   amount,
   referenceId,
   description,
   idempotencyKey,
   balanceAfter,
-  metadata,
 }: {
   type: AdLedgerType;
   account: AdLedgerAccount;
-  register?: AdLedgerRegister;
   amount: number;
   referenceId: string;
   description: string;
   idempotencyKey: string;
   balanceAfter?: number;
-  metadata?: Record<string, unknown>;
 }): { entry: import('./adTypes').AdLedgerEntry; duplicate: boolean } {
   const existing = findLedgerByIdempotencyKey(idempotencyKey);
   if (existing) {
     return { entry: existing, duplicate: true };
   }
 
-  const resolvedRegister = resolveLedgerRegister(account);
-  if (register && register !== resolvedRegister) {
-    throw new Error(
-      `registro ${register} incompatibile con il conto ${account} (atteso ${resolvedRegister})`
-    );
-  }
-
   const entry: import('./adTypes').AdLedgerEntry = {
     id: genId(),
     type,
     account,
-    register: resolvedRegister,
     amount,
     referenceId,
     description,
     timestamp: nowMs(),
     idempotencyKey,
     balanceAfter,
-    ...(metadata ? { metadata } : {}),
   };
 
   saveLedgerEntry(entry);
@@ -255,23 +227,60 @@ export function creditUserReward({
   entry?: import('./adTypes').AdLedgerEntry;
   capped: boolean;
 } {
-  // DEC_19 — nessuna ricompensa monetaria o in punti agli utenti standard.
-  // La funzione resta per compatibilità API ma non accredita nulla.
-  return {
-    reward: {
-      id: genId(),
-      userId,
-      campaignId,
-      impressionId,
-      points: 0,
-      type,
-      status: 'rejected',
-      createdAt: nowMs(),
-      idempotencyKey,
-    },
-    duplicate: false,
-    capped: false,
+  const existing = findRewardByIdempotencyKey(idempotencyKey);
+  if (existing) {
+    return { reward: existing, duplicate: true, capped: false };
+  }
+
+  // Rispetta i massimali giornalieri se forniti
+  let capped = false;
+  let pointsToCredit = points;
+  if (dailyCaps && dailyCaps.pointsEarned + points > dailyCaps.maxPoints) {
+    pointsToCredit = Math.max(0, dailyCaps.maxPoints - dailyCaps.pointsEarned);
+    capped = pointsToCredit < points;
+  }
+
+  const ledgerResult = recordLedgerEntry({
+    type: 'credit',
+    account: 'user_promo_points',
+    amount: pointsToCredit,
+    referenceId: userId,
+    description: `Reward pubblicitaria campagna ${campaignId}`,
+    idempotencyKey,
+  });
+
+  const reward: import('./adTypes').AdReward = {
+    id: genId(),
+    userId,
+    campaignId,
+    impressionId,
+    points: pointsToCredit,
+    type,
+    status: 'completed',
+    createdAt: nowMs(),
+    idempotencyKey,
   };
+
+  saveReward(reward);
+
+  // Aggiorna daily caps
+  if (dailyCaps) {
+    incrementDailyCaps(userId, dailyCaps.date, {
+      points: pointsToCredit,
+    });
+  }
+
+  if (walletId && pointsToCredit > 0) {
+    syncWallet({
+      walletId,
+      pointsDelta: pointsToCredit,
+      actionType: 'AD_REWARD',
+      description: `Reward visualizzazione annuncio campagna ${campaignId}`,
+      txId: idempotencyKey,
+    }).catch(() => {});
+  }
+
+  return { reward, duplicate: false, entry: ledgerResult.entry, capped };
 }
 
 /**
@@ -387,10 +396,10 @@ export function reverseReward({
 /**
  * Calcola i punti reward da accreditare in base alla campagna.
  */
-export function computeRewardPoints(_campaign: AdCampaign): number {
-  // DEC_19 — l'utente standard non percepisce ricompense pubblicitarie.
-  // Il ricavo dell'impressione è interamente della piattaforma.
-  return 0;
+export function computeRewardPoints(campaign: AdCampaign): number {
+  const cost = campaign.costPerImpression;
+  const pct = campaign.rewardPercentToUser / 100;
+  return Math.max(0, Math.floor(cost * pct));
 }
 
 /**

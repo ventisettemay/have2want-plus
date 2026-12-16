@@ -11,7 +11,6 @@ describe('API Contracts Verification (Worker Parity)', () => {
       private_key: `-----BEGIN PRIVATE KEY-----\n${Buffer.from('test').toString('base64')}\n-----END PRIVATE KEY-----`,
     }),
     PI_API_KEY: 'test_key',
-    PI_VALIDATION_KEY: 'a'.repeat(128),
     PI_WALLET_PUBLIC_KEY: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
     PI_WALLET_SEED: 'SBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     FIREBASE_WEB_API_KEY: 'test_web_key',
@@ -143,7 +142,7 @@ describe('API Contracts Verification (Worker Parity)', () => {
     it('POST /api/pi/withdraw validates amount range', async () => {
       const headers = { 'Idempotency-Key': 'test-key-1' };
       const resLow = await request('/api/pi/withdraw', 'POST', {
-        requestedPi: 0.01,
+        requestedPi: 0.25,
         walletAddress: 'GC4QNJHVWYXOJ5ZO3SDCCAITO7IE6VM22CKPPGQJL737AOWUTVLJQE7X',
         uid: 'uid_test',
       }, headers, baseEnv as Record<string, string>);

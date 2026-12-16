@@ -8,11 +8,12 @@ import {
   query,
   limit,
   orderBy,
+  where,
   serverTimestamp,
   deleteField,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { HaveWantListing, ReportTargetType } from '../types';
+import { HaveWantListing } from '../types';
 
 const LISTINGS_COLLECTION = 'listings';
 const SHOPS_COLLECTION = 'shops';
@@ -20,7 +21,7 @@ const WALLETS_COLLECTION = 'wallets';
 const GUIDES_COLLECTION = 'guides';
 const ABUSE_REPORTS_COLLECTION = 'abuse_reports';
 const ORDERS_COLLECTION = 'marketplace_orders';
-const PULSE_POSTS_COLLECTION = 'pulse_posts';
+const DEFIANCE_POSTS_COLLECTION = 'defiance_posts';
 const TRACKTRICK_REPORTS_COLLECTION = 'tracktrick_reports';
 
 const knownExistingCloudWallets = new Set<string>();
@@ -194,66 +195,6 @@ export async function publishShopToCloud(shop: Record<string, any>): Promise<boo
   }
 }
 
-/**
- * Persiste un post/video Pulse su Cloud Firestore
- */
-export async function publishPulsePostToCloud(post: Record<string, any>): Promise<boolean> {
-  if (!post) return false;
-  const authenticatedUid = auth.currentUser?.uid;
-  if (!authenticatedUid) {
-    console.warn('[Firestore] Utente non autenticato: post Pulse salvato solo in locale.');
-    return false;
-  }
-  const postId = post.id || `pulse_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-  try {
-    await setDoc(
-      doc(db, PULSE_POSTS_COLLECTION, postId),
-      cleanData({
-        ...post,
-        id: postId,
-        ownerUid: authenticatedUid,
-        updatedAt: new Date().toISOString(),
-        serverTimestamp: serverTimestamp(),
-      }),
-      { merge: true }
-    );
-    return true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `${PULSE_POSTS_COLLECTION}/${postId}`, { silentReturn: true });
-    return false;
-  }
-}
-
-/**
- * Persiste una segnalazione TrackTrick su Cloud Firestore
- */
-export async function publishTrackTrickReportToCloud(report: Record<string, any>): Promise<boolean> {
-  if (!report) return false;
-  const authenticatedUid = auth.currentUser?.uid;
-  if (!authenticatedUid) {
-    console.warn('[Firestore] Utente non autenticato: segnalazione TrackTrick salvata solo in locale.');
-    return false;
-  }
-  const reportId = report.id || `tt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-  try {
-    await setDoc(
-      doc(db, TRACKTRICK_REPORTS_COLLECTION, reportId),
-      cleanData({
-        ...report,
-        id: reportId,
-        ownerUid: authenticatedUid,
-        updatedAt: new Date().toISOString(),
-        serverTimestamp: serverTimestamp(),
-      }),
-      { merge: true }
-    );
-    return true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `${TRACKTRICK_REPORTS_COLLECTION}/${reportId}`, { silentReturn: true });
-    return false;
-  }
-}
-
 export function subscribeToCloudShops(
   onUpdate: (shops: any[]) => void
 ): () => void {
@@ -284,10 +225,11 @@ export interface CloudWalletPayload {
   walletId: string;
   pointsBalance: number;
   totalPointsEarned: number;
+  piBalance?: number;
+  totalPiEarned?: number;
   merchantPiBalance?: number;
   pioneerUsername: string;
   pioneerWalletAddress?: string;
-  pioneerWalletVerified?: boolean;
   adStreamEnabled?: boolean;
   adCompletedStreak?: number;
   history: any[];
@@ -295,10 +237,7 @@ export interface CloudWalletPayload {
 }
 
 /**
- * Sincronizza in sicurezza il profilo wallet dell'utente autenticato su Cloud Firestore:
- * - In creazione iniziale rispetta il bonus iniziale fisso (120 o 0) imposto dalle regole.
- * - In aggiornamento successivo aggiorna solo metadati di profilo (pioneerUsername, wallet address, adStreamEnabled)
- *   senza tentare modifiche arbitrarie ai saldi monetari dal client SDK.
+ * Sincronizza in sicurezza il profilo wallet dell'utente autenticato su Cloud Firestore.
  */
 export async function saveWalletToCloud(
   walletId: string,
@@ -333,11 +272,12 @@ export async function saveWalletToCloud(
         })
       );
     } else {
-      const initialPoints = Number(walletData.pointsBalance) === 0 ? 0 : 120;
       const initialPayload = cleanData({
         walletId: safeId,
-        pointsBalance: initialPoints,
-        totalPointsEarned: initialPoints,
+        pointsBalance: 0,
+        totalPointsEarned: 0,
+        piBalance: Number(walletData.piBalance ?? 0.12),
+        totalPiEarned: Number(walletData.totalPiEarned ?? 0.12),
         merchantPiBalance: 0,
         pioneerUsername: String(walletData.pioneerUsername || '@pioneer_user').slice(0, 120),
         pioneerWalletAddress: String(walletData.pioneerWalletAddress || '').slice(0, 128),
@@ -378,6 +318,8 @@ export async function loadWalletFromCloud(
       walletId: safeId,
       pointsBalance: Number(data.pointsBalance ?? 0),
       totalPointsEarned: Number(data.totalPointsEarned ?? 0),
+      piBalance: Number(data.piBalance ?? 0),
+      totalPiEarned: Number(data.totalPiEarned ?? 0),
       merchantPiBalance: Number(data.merchantPiBalance ?? 0),
       pioneerUsername: data.pioneerUsername || '@pioneer_user',
       pioneerWalletAddress: data.pioneerWalletAddress || '',
@@ -416,6 +358,8 @@ export function subscribeToWalletCloud(
           walletId: safeId,
           pointsBalance: Number(data.pointsBalance ?? 0),
           totalPointsEarned: Number(data.totalPointsEarned ?? 0),
+          piBalance: Number(data.piBalance ?? 0),
+          totalPiEarned: Number(data.totalPiEarned ?? 0),
           merchantPiBalance: Number(data.merchantPiBalance ?? 0),
           pioneerUsername: data.pioneerUsername || '@pioneer_user',
           pioneerWalletAddress: data.pioneerWalletAddress || '',
@@ -557,7 +501,7 @@ export function subscribeToCloudGuides(onUpdate: (guides: any[]) => void): () =>
 export async function submitAbuseReportToCloud(report: {
   targetId: string;
   listingId?: string;
-  targetType: ReportTargetType;
+  targetType: 'listing' | 'shop' | 'user';
   reason: string;
   details?: string;
 }): Promise<boolean> {
@@ -790,3 +734,166 @@ export async function updateMarketplaceOrderInCloud(
     return false;
   }
 }
+
+export async function publishDefiancePostToCloud(post: {
+  id?: string;
+  authorHandle?: string;
+  title: string;
+  tag?: string;
+  kind: 'reel' | 'post' | 'track';
+  description?: string;
+  mediaUrl?: string;
+  placement?: 'PIN' | 'BANNER' | 'CREATOR_SPACE';
+}): Promise<{ ok: boolean; id: string }> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeTitle = String(post?.title || '').trim().slice(0, 200);
+  if (!safeTitle) return { ok: false, id: '' };
+
+  const safeId = (post.id || `def_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 128);
+
+  if (!authenticatedUid) {
+    return { ok: false, id: safeId };
+  }
+
+  const path = `${DEFIANCE_POSTS_COLLECTION}/${safeId}`;
+  try {
+    await setDoc(
+      doc(db, DEFIANCE_POSTS_COLLECTION, safeId),
+      cleanData({
+        id: safeId,
+        authorUid: authenticatedUid,
+        authorHandle: String(post.authorHandle || '@pioneer_creator').slice(0, 100),
+        title: safeTitle,
+        tag: String(post.tag || 'Video').slice(0, 80),
+        kind: post.kind,
+        description: String(post.description || '').slice(0, 2000),
+        mediaUrl: String(post.mediaUrl || '').slice(0, 1024),
+        placement: post.placement || 'CREATOR_SPACE',
+        likesCount: 0,
+        commentsCount: 0,
+        createdAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      })
+    );
+    return { ok: true, id: safeId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return { ok: false, id: safeId };
+  }
+}
+
+export function subscribeToCloudDefiancePosts(onUpdate: (posts: any[]) => void): () => void {
+  try {
+    const q = query(
+      collection(db, DEFIANCE_POSTS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(60)
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const items: any[] = [];
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (data?.title) {
+            items.push({ id: docSnap.id, ...data });
+          }
+        });
+        onUpdate(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, DEFIANCE_POSTS_COLLECTION, {
+          silentReturn: true,
+        });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function saveTrackTrickReportToCloud(report: {
+  id?: string;
+  entityName: string;
+  queryText?: string;
+  summary: string;
+  riskScore: number;
+  trueCostHeadline?: string;
+  trickHeadline?: string;
+  watchHeadline?: string;
+  actHeadline?: string;
+  provider?: string;
+}): Promise<{ ok: boolean; id: string }> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const safeEntity = String(report?.entityName || '').trim().slice(0, 200);
+  const safeSummary = String(report?.summary || '').trim().slice(0, 1000);
+  const safeId = (report.id || `tt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 128);
+
+  if (!authenticatedUid || !safeEntity || !safeSummary) {
+    return { ok: false, id: safeId };
+  }
+
+  const path = `${TRACKTRICK_REPORTS_COLLECTION}/${safeId}`;
+  try {
+    await setDoc(
+      doc(db, TRACKTRICK_REPORTS_COLLECTION, safeId),
+      cleanData({
+        id: safeId,
+        ownerUid: authenticatedUid,
+        entityName: safeEntity,
+        queryText: String(report.queryText || '').slice(0, 2000),
+        summary: safeSummary,
+        riskScore: Math.max(0, Math.min(100, Math.round(Number(report.riskScore || 0)))),
+        trueCostHeadline: String(report.trueCostHeadline || '').slice(0, 200),
+        trickHeadline: String(report.trickHeadline || '').slice(0, 200),
+        watchHeadline: String(report.watchHeadline || '').slice(0, 200),
+        actHeadline: String(report.actHeadline || '').slice(0, 200),
+        provider: String(report.provider || 'local').slice(0, 40),
+        createdAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      })
+    );
+    return { ok: true, id: safeId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return { ok: false, id: safeId };
+  }
+}
+
+export function subscribeToCloudTrackTrickReports(onUpdate: (reports: any[]) => void): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) return () => {};
+  try {
+    const q = query(
+      collection(db, TRACKTRICK_REPORTS_COLLECTION),
+      where('ownerUid', '==', authenticatedUid),
+      orderBy('createdAt', 'desc'),
+      limit(30)
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const items: any[] = [];
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (data?.entityName) {
+            items.push({ id: docSnap.id, ...data });
+          }
+        });
+        onUpdate(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, TRACKTRICK_REPORTS_COLLECTION, {
+          silentReturn: true,
+        });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
