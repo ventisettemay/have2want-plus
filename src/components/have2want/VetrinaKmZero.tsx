@@ -66,7 +66,7 @@ export default function VetrinaKmZero({
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handlePayAndPublish = (e: React.FormEvent) => {
+  const handlePayAndPublish = async (e: React.FormEvent) => {
     e.preventDefault();
     const cost = acceptsPi ? 10 : 20;
     const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
@@ -85,8 +85,11 @@ export default function VetrinaKmZero({
       partNumber: newProduct.partNumber.trim() || `PN-KM0-${String(nowId).slice(-4)}`,
       isDemo: false,
     };
+    const savedToCloud = await saveKmZeroProductToCloud(productToAdd);
     setProducts([productToAdd, ...products]);
-    void saveKmZeroProductToCloud(productToAdd);
+    if (!savedToCloud) {
+      toast.warning('Prodotto visibile solo su questo dispositivo: salvataggio cloud non riuscito.');
+    }
     setShowUploadForm(false);
     setIsSubscribed(true);
     toast.success("Produzione agricola inserita nella Filiera Km 0!");

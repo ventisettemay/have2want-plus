@@ -34,8 +34,8 @@ const CATEGORY_CLASS: Record<string, string> = {
   ALTERNATIVO: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
 };
 
-function matchesQuery(offer: ClassifiedOffer, query: string): boolean {
-  const text = `${offer.title} ${offer.ean || ''} ${offer.sku || ''} ${offer.partNumber || ''}`.toLowerCase();
+function matchesQuery(offer: Record<string, any>, query: string): boolean {
+  const text = `${offer.title || offer.name || ''} ${offer.ean || ''} ${offer.sku || ''} ${offer.partNumber || ''}`.toLowerCase();
   const tokens = query.toLowerCase().split(' ').filter((t) => t.length > 2);
   if (!tokens.length) return text.includes(query.toLowerCase());
   return tokens.every((token) => text.includes(token));
@@ -138,11 +138,10 @@ export default function PriceComparator({
 
   const result = useMemo(() => {
     if (!query.trim()) return null;
-    const comparison = buildUniversalComparison({ query, offers, criterion });
-    return {
-      ...comparison,
-      offers: comparison.offers.filter((offer) => matchesQuery(offer, query)),
-    };
+    // Il filtro va applicato prima del confronto: altrimenti il migliore
+    // potrebbe essere un'offerta che l'utente non vede.
+    const matching = offers.filter((offer) => matchesQuery(offer, query));
+    return buildUniversalComparison({ query, offers: matching, criterion });
   }, [query, offers, criterion]);
 
   const unavailableExternal = Math.max(0, externalMarketsAvailable - externalResults.length);

@@ -1,7 +1,6 @@
 // Comparatore universale: identico, equivalente, alternativo.
 // Non inventa qualità né prezzi: lavora solo su attributi verificabili presenti.
 
-import type { PriceOffer } from './priceComparator';
 import { computeUnitPrice, normalizeUnit, parseQuantity } from './priceComparator';
 
 export type ComparisonCategory = 'IDENTICO' | 'EQUIVALENTE' | 'ALTERNATIVO';

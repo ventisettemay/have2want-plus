@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Star, X, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { getKycStatus } from '@/lib/dataOrigin';
 import {
   submitOrderReview,
   subscribeToOrderReview,
@@ -129,11 +130,15 @@ export default function OrderReviewModal({ isOpen, order, onClose, onSubmitted }
     }
     setSaving(true);
     try {
+      const identity = getKycStatus(
+        order?.buyerKycVerifiedAt ? { dataOrigin: 'real', kycVerifiedAt: order.buyerKycVerifiedAt } : null
+      );
       const result = await submitOrderReview({
         orderId,
         rating,
         comment,
         sellerUid: order.sellerUid || order.ownerUid || order.merchantId,
+        identityVerified: identity.verified,
       });
       if (!result.ok) {
         toast.error(result.error || 'Recensione non salvata.');
@@ -175,7 +180,20 @@ export default function OrderReviewModal({ isOpen, order, onClose, onSubmitted }
             <div className="text-[11px] text-zinc-400">
               {String(order.title || order.listingTitle || 'Ordine')} — la recensione è possibile solo dopo la consegna.
             </div>
-            <VerificationPanel verification={deriveVerification(order, { identityVerified: Boolean(order?.identityVerified) })} />
+            <VerificationPanel
+              verification={deriveVerification(order, {
+                identityVerified: getKycStatus(
+                  order?.buyerKycVerifiedAt
+                    ? { dataOrigin: 'real', kycVerifiedAt: order.buyerKycVerifiedAt }
+                    : null
+                ).verified,
+                identityEvidence: getKycStatus(
+                  order?.buyerKycVerifiedAt
+                    ? { dataOrigin: 'real', kycVerifiedAt: order.buyerKycVerifiedAt }
+                    : null
+                ).reason,
+              })}
+            />
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
