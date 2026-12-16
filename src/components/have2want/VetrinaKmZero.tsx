@@ -32,6 +32,7 @@ export default function VetrinaKmZero({
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [selectedVideoProduct, setSelectedVideoProduct] = useState<any>(null);
   const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [showOrdersHistory, setShowOrdersHistory] = useState(false);
@@ -68,6 +69,9 @@ export default function VetrinaKmZero({
 
   const handlePayAndPublish = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (publishing) return;
+    setPublishing(true);
+    try {
     const cost = acceptsPi ? 10 : 20;
     const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
     if (!success && merchantPiBalance < cost) {
@@ -89,6 +93,9 @@ export default function VetrinaKmZero({
     setProducts([productToAdd, ...products]);
     if (!savedToCloud) {
       toast.warning('Prodotto visibile solo su questo dispositivo: salvataggio cloud non riuscito.');
+    }
+    } finally {
+      setPublishing(false);
     }
     setShowUploadForm(false);
     setIsSubscribed(true);

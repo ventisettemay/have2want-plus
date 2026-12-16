@@ -264,7 +264,9 @@ export function subscribeToSellerReviews(
       ),
       (snapshot) =>
         callback(
-          snapshot.docs.map((d) => ({ ...(d.data() as Record<string, any>), id: d.id })) as OrderReview[]
+          snapshot.docs
+            .map((d) => ({ ...(d.data() as Record<string, any>), id: d.id }))
+            .filter((review: Record<string, any>) => review.status !== 'suspended') as OrderReview[]
         ),
       () => callback([])
     );
@@ -305,7 +307,7 @@ export async function reportReviewDispute(input: {
   const validation = validateDispute({ ...input, reporterUid });
   if (!validation.ok) return { ok: false, error: validation.error };
 
-  const disputeId = `${validation.reviewId}-${reporterUid}`;
+  const disputeId = `${String(validation.reviewId).replace(/[\/#?[\]]/g, '_')}-${reporterUid}`;
   try {
     const disputeRef = doc(db, REVIEW_DISPUTES_COLLECTION, disputeId);
     const existing = await getDoc(disputeRef);
