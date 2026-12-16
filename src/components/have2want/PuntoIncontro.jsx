@@ -8,6 +8,28 @@ import { CheckCircle2, Lock, Sparkles, MapPin, Handshake, ChevronDown, ChevronUp
 import { getListingOriginBadge } from '@/lib/listingOrigin';
 
 
+
+/**
+ * Conferma di un punto d'incontro già proposto via API.
+ * Restituisce ok:false se non c'è un id lato API o se la chiamata fallisce,
+ * così il chiamante può proseguire con il flusso Firestore esistente.
+ */
+async function confirmPuntoIncontroViaApi({ handshakeId, uid }) {
+  if (!handshakeId || !uid) return { ok: false };
+  try {
+    const res = await fetch('/api/punto-incontro/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+      body: JSON.stringify({ handshakeId }),
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    const data = await res.json().catch(() => ({}));
+    return { ok: Boolean(data?.success), handshake: data?.handshake || null, status: res.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
 /**
  * Proposta di punto d'incontro tramite API del Worker, con identità negli header.
  * Se l'API non è raggiungibile il chiamante ricade sul salvataggio Firestore esistente.
@@ -70,6 +92,10 @@ export default function PuntoIncontro({
     try {
       if (listing?.id) {
         if (isOwner || isMatchedBuyer) {
+          const apiConfirm = await confirmPuntoIncontroViaApi({
+            handshakeId: listing.handshakeApiId,
+            uid: currentUid,
+          });
           const updated = await updateListingInCloud(listing.id, {
             handshake_confirmed: true,
             status: 'completed',
@@ -78,6 +104,9 @@ export default function PuntoIncontro({
           if (!updated) {
             toast.error('Impossibile completare il punto d\'incontro su Firestore. Verifica l\'autenticazione Pi/Firebase.');
             return;
+          }
+          if (listing.handshakeApiId && !apiConfirm.ok) {
+            toast.warning('Conferma salvata su Firestore, ma non registrata lato API.');
           }
         } else {
           if (!currentUid) {
@@ -105,6 +134,7 @@ export default function PuntoIncontro({
           }
           const pendingUpdated = await updateListingInCloud(listing.id, {
             status: 'pending',
+            handshakeApiId: apiProposal.handshake?.id || null,
             handshakeBuyerUid: currentUid,
             handshake_timestamp: new Date().toISOString(),
           });
