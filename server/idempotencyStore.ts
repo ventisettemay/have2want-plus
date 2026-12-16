@@ -134,7 +134,7 @@ export async function hasIdempotencyLock(
       const res = await fetch(url, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
-        redirect: 'error',
+        redirect: 'manual',
       });
       if (res.ok) return true;
     } catch {
@@ -209,7 +209,7 @@ export async function acquireIdempotencyLock(
           createdAt: { stringValue: new Date().toISOString() },
         },
       }),
-      redirect: 'error',
+      redirect: 'manual',
     });
     if (res.status === 409) {
       return { acquired: false, scope: 'firestore_global' };
@@ -289,7 +289,7 @@ export async function releaseIdempotencyLock(
       await fetch(url, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${accessToken}` },
-        redirect: 'error',
+        redirect: 'manual',
       });
     } catch {
       // ignore cleanup errors

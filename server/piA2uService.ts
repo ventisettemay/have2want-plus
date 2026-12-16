@@ -1,3 +1,4 @@
+import { httpRequest } from './httpClient';
 // Orchestratore e signer Ed25519/XDR ufficiale per il ciclo App-to-User (A2U) Pi Platform API v2.
 // Implementa tutte le 5 fasi reali richieste da Pi Network in Mainnet/Testnet:
 //  1. Verifica identità utente: GET /v2/me (Authorization: Bearer <accessToken>)
@@ -324,7 +325,7 @@ export const submitPiHorizonPayment: HorizonSignerFn = async (params) => {
     `${baseHorizon}/accounts/${encodeURIComponent(params.sourcePublicKey.trim())}`,
     {
       method: 'GET',
-      redirect: 'error',
+      redirect: 'manual',
     }
   );
   if (!accountRes.ok) {
@@ -351,7 +352,7 @@ export const submitPiHorizonPayment: HorizonSignerFn = async (params) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `tx=${encodeURIComponent(signed.envelopeBase64)}`,
-    redirect: 'error',
+    redirect: 'manual',
   });
   const submitJson: any = await submitRes.json().catch(() => ({}));
 
@@ -402,6 +403,46 @@ export function getA2uSigningReadiness(env: PiA2uEnv): {
  * prima di creare pagamenti orfani; quando configurati, utilizza il signer Ed25519/XDR integrato
  * (o il signer personalizzato passato nei test/hook).
  */
+
+/** Esegue SOLO il completamento Pi di un pagamento A2U già inviato on-chain. */
+export async function completeA2uPayment(
+  apiKey: string,
+  paymentId: string,
+  txid: string
+): Promise<{ ok: boolean; status: number; data: any; error?: string }> {
+  try {
+    const res = await httpRequest(
+      `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Key ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ txid }),
+        redirect: 'manual',
+      }
+    );
+    const data: any = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status || 502,
+        data,
+        error: data?.message || `Pi API HTTP ${res.status}`,
+      };
+    }
+    return { ok: true, status: res.status, data };
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: 502,
+      data: {},
+      error: err?.message || 'Errore di rete durante il completamento A2U.',
+    };
+  }
+}
+
 export async function executeServerA2uPayout(params: {
   apiKey: string;
   uid: string;
@@ -444,7 +485,7 @@ export async function executeServerA2uPayout(params: {
   const incompleteRes = await fetch(`${PI_API_BASE}/payments/incomplete_server_payments`, {
     method: 'GET',
     headers: { Authorization: `Key ${params.apiKey}` },
-    redirect: 'error',
+    redirect: 'manual',
   });
   if (!incompleteRes.ok) {
     return {
@@ -497,7 +538,7 @@ export async function executeServerA2uPayout(params: {
         uid: params.uid,
       },
     }),
-    redirect: 'error',
+    redirect: 'manual',
   });
   const createData: any = await createRes.json().catch(() => ({}));
   if (!createRes.ok || !createData?.identifier) {
@@ -553,7 +594,7 @@ export async function executeServerA2uPayout(params: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ txid: horizonResult.txid }),
-      redirect: 'error',
+      redirect: 'manual',
     }
   );
   const completeData: any = await completeRes.json().catch(() => ({}));

@@ -32,6 +32,8 @@ import {
   type WalletSyncEnv,
 } from './server/firestoreWalletSync';
 import { runAiAssist, type AiAssistEnv } from './server/aiAssist';
+import { reconcileA2uWithdrawal } from './server/a2uReconciliation';
+import { loadAdsSnapshot, saveAdsRow, deleteAdsRow } from './server/adsStore';
 
 export interface WorkerEnv
   extends FirebaseTokenEnv,
@@ -266,6 +268,22 @@ async function verifyPiCaller(
   } catch (err: any) {
     return { ok: false, status: 502, error: err?.message || 'Errore verifica identità Pi' };
   }
+}
+
+
+let adsStateHydrated = false;
+
+async function hydrateAdsState(env: WorkerEnv): Promise<void> {
+  if (adsStateHydrated || !env.DB) return;
+  adsStateHydrated = true;
+  const snapshot = await loadAdsSnapshot(env);
+  if (!snapshot) return;
+  for (const [id, value] of snapshot.campaigns) workerAdCampaigns.set(id, value);
+  for (const [id, value] of snapshot.creatives) workerAdCreatives.set(id, value);
+  for (const [id, value] of snapshot.impressions) workerAdImpressions.set(id, value);
+  for (const [id, value] of snapshot.counters) workerAdCounters.set(id, value);
+  for (const [id, value] of snapshot.projects) workerCreativeProjects.set(id, value);
+  for (const [id, value] of snapshot.media) workerCreativeMedia.set(id, value);
 }
 
 export function resetWorkerDeduplicationStateForTests() {
@@ -611,6 +629,7 @@ export async function handleWorkerRequest(
         updatedAt: now,
       };
       workerCreativeProjects.set(id, project);
+    await saveAdsRow(env, 'project', id, project);
       return jsonResponse({ success: true, project }, 201, NO_CACHE_HEADERS);
     }
   }
@@ -635,10 +654,12 @@ export async function handleWorkerRequest(
       const body = (await parseJsonBody(request)) || {};
       const project = { ...existing, ...body, id, updatedAt: new Date().toISOString() };
       workerCreativeProjects.set(id, project);
+    await saveAdsRow(env, 'project', id, project);
       return jsonResponse({ success: true, project }, 200, NO_CACHE_HEADERS);
     }
 
     if (method === 'DELETE' && !action) {
+      await deleteAdsRow(env, 'project', id);
       if (!workerCreativeProjects.delete(id)) {
         return jsonResponse({ success: false, error: 'Progetto non trovato' }, 404, NO_CACHE_HEADERS);
       }
@@ -660,6 +681,7 @@ export async function handleWorkerRequest(
         updatedAt: now,
       };
       workerCreativeProjects.set(id, project);
+    await saveAdsRow(env, 'project', id, project);
       return jsonResponse({ success: true, project }, 200, NO_CACHE_HEADERS);
     }
   }
@@ -695,12 +717,14 @@ export async function handleWorkerRequest(
         createdAt: new Date().toISOString(),
       };
       workerCreativeMedia.set(id, item);
+    await saveAdsRow(env, 'media', id, item);
       return jsonResponse({ success: true, media: item }, 201, NO_CACHE_HEADERS);
     }
   }
 
   if (method === 'DELETE' && pathname.startsWith('/api/ads/creative/media/')) {
     const id = pathname.split('/')[5] || '';
+    await deleteAdsRow(env, 'media', id);
     if (!workerCreativeMedia.delete(id)) {
       return jsonResponse({ success: false, error: 'Media non trovato' }, 404, NO_CACHE_HEADERS);
     }
@@ -751,6 +775,7 @@ export async function handleWorkerRequest(
   }
 
   // ==================== ADS: contatori, campagne, creatività, sessioni, feed ====================
+  await hydrateAdsState(env);
   if (method === 'GET' && pathname === '/api/ads/counter') {
     const adId = url.searchParams.get('adId') || '';
     if (adId) {
@@ -790,6 +815,7 @@ export async function handleWorkerRequest(
       );
     }
     const counters = incrementAdCounters(adId, type, Math.round(delta));
+    await saveAdsRow(env, 'counter', adId, counters);
     return jsonResponse({ success: true, counters }, 200, NO_CACHE_HEADERS);
   }
 
@@ -827,6 +853,7 @@ export async function handleWorkerRequest(
       updatedAt: now,
     };
     workerAdCampaigns.set(id, campaign);
+    await saveAdsRow(env, 'campaign', id, campaign);
     return jsonResponse({ success: true, campaign }, 201, NO_CACHE_HEADERS);
   }
 
@@ -856,6 +883,7 @@ export async function handleWorkerRequest(
         updatedAt: new Date().toISOString(),
       };
       workerAdCampaigns.set(id, campaign);
+    await saveAdsRow(env, 'campaign', id, campaign);
       return jsonResponse({ success: true, campaign }, 200, NO_CACHE_HEADERS);
     }
 
@@ -874,6 +902,7 @@ export async function handleWorkerRequest(
       }
       const campaign = { ...existing, status, updatedAt: new Date().toISOString() };
       workerAdCampaigns.set(id, campaign);
+    await saveAdsRow(env, 'campaign', id, campaign);
       return jsonResponse({ success: true, campaign }, 200, NO_CACHE_HEADERS);
     }
   }
@@ -906,6 +935,7 @@ export async function handleWorkerRequest(
       updatedAt: now,
     };
     workerAdCreatives.set(id, creative);
+    await saveAdsRow(env, 'creative', id, creative);
     return jsonResponse({ success: true, creative }, 201, NO_CACHE_HEADERS);
   }
 
@@ -942,6 +972,7 @@ export async function handleWorkerRequest(
         updatedAt: new Date().toISOString(),
       };
       workerAdCreatives.set(id, creative);
+    await saveAdsRow(env, 'creative', id, creative);
       return jsonResponse({ success: true, creative }, 200, NO_CACHE_HEADERS);
     }
   }
@@ -1135,7 +1166,9 @@ export async function handleWorkerRequest(
       at: Date.now(),
     };
     workerAdImpressions.set(idempotencyKey, impression);
+    await saveAdsRow(env, 'impression', idempotencyKey, impression);
     const counters = incrementAdCounters(campaignId, 'impression', 1);
+    await saveAdsRow(env, 'counter', campaignId, counters);
     return jsonResponse({ success: true, duplicate: false, impression, reward: 1, counters }, 201, NO_CACHE_HEADERS);
   }
 
@@ -1193,6 +1226,49 @@ export async function handleWorkerRequest(
       201,
       NO_CACHE_HEADERS
     );
+  }
+
+  // ==================== Pi: riconciliazione A2U ====================
+  if (method === 'POST' && pathname === '/api/pi/a2u/reconcile') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse({ success: false, error: 'Body JSON non valido' }, 400, NO_CACHE_HEADERS);
+    }
+    const apiKey = getConfiguredPiApiKey(env);
+    if (!apiKey) {
+      return jsonResponse(
+        {
+          success: false,
+          mode: 'unconfigured',
+          error: 'PI_API_KEY non configurata: riconciliazione A2U non disponibile.',
+        },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const paymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : '';
+    if (!isValidPiIdentifier(paymentId)) {
+      return jsonResponse(
+        { success: false, code: 'INVALID_PAYMENT_ID', error: 'paymentId non valido.' },
+        400,
+        NO_CACHE_HEADERS
+      );
+    }
+    const caller = await verifyPiCaller(request, body);
+    if (!caller.ok || !caller.uid) {
+      return jsonResponse(
+        { success: false, error: caller.error || 'Identità Pi non verificata' },
+        caller.status || 401,
+        NO_CACHE_HEADERS
+      );
+    }
+    const result = await reconcileA2uWithdrawal({
+      apiKey,
+      paymentId,
+      uid: caller.uid,
+      env,
+    });
+    return jsonResponse(result.body, result.status, NO_CACHE_HEADERS);
   }
 
   // 1. GET /api/health
