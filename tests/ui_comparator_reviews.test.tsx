@@ -44,6 +44,10 @@ describe('Modale recensione', () => {
     }
     expect(html).toContain('Pubblica recensione');
     expect(html).toContain('Commento facoltativo');
+    expect(html).toContain('Livelli verificati');
+    expect(html).toContain('Identità');
+    expect(html).toContain('Pagamento');
+    expect(html).toContain('Consegna');
   });
 
   it('non renderizza nulla a modale chiusa', () => {

@@ -6,8 +6,88 @@ import {
   subscribeToOrderReview,
   subscribeToSellerReviews,
   summarizeReviews,
+  deriveVerification,
+  countVerifiedLevels,
+  reportReviewDispute,
   type OrderReview,
+  type ReviewVerification,
 } from '@/lib/reviewsService';
+
+const LEVEL_LABEL: Record<string, string> = {
+  identity: 'Identità',
+  purchase: 'Acquisto',
+  payment: 'Pagamento',
+  delivery: 'Consegna',
+  experience: 'Esperienza',
+};
+
+function VerificationPanel({ verification }: { verification: ReviewVerification }) {
+  const total = countVerifiedLevels(verification);
+  return (
+    <div className="rounded-xl border border-zinc-800 bg-black/40 p-2.5 space-y-1">
+      <div className="text-[10px] font-bold text-zinc-400">
+        Livelli verificati: {total} di 5
+      </div>
+      {Object.entries(verification).map(([key, level]) => (
+        <div key={key} className="flex items-start gap-1.5 text-[10px]">
+          <span className={level.verified ? 'text-emerald-400' : 'text-zinc-600'}>
+            {level.verified ? '✔' : '✕'}
+          </span>
+          <span className="text-zinc-300 font-bold w-20 shrink-0">{LEVEL_LABEL[key] || key}</span>
+          <span className="text-zinc-500">{level.evidence}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DisputeButton({ reviewId }: { reviewId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [sending, setSending] = useState(false);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="text-[10px] text-zinc-500 underline cursor-pointer"
+      >
+        Segnala
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-1 space-y-1">
+      <textarea
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        rows={2}
+        maxLength={500}
+        placeholder="Motivo della segnalazione (almeno 10 caratteri)"
+        className="w-full px-2 py-1 rounded-lg bg-black border border-zinc-800 text-[10px] text-white placeholder:text-zinc-600 outline-none"
+      />
+      <button
+        type="button"
+        disabled={sending}
+        onClick={async () => {
+          setSending(true);
+          try {
+            const result = await reportReviewDispute({ reviewId, reason });
+            toast[result.ok ? 'success' : 'error'](result.ok ? 'Segnalazione inviata.' : result.error || 'Errore.');
+            if (result.ok) setOpen(false);
+          } finally {
+            setSending(false);
+          }
+        }}
+        className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold cursor-pointer"
+      >
+        {sending ? 'Invio...' : 'Invia segnalazione'}
+      </button>
+    </div>
+  );
+}
 
 interface OrderReviewModalProps {
   isOpen: boolean;
@@ -95,6 +175,7 @@ export default function OrderReviewModal({ isOpen, order, onClose, onSubmitted }
             <div className="text-[11px] text-zinc-400">
               {String(order.title || order.listingTitle || 'Ordine')} — la recensione è possibile solo dopo la consegna.
             </div>
+            <VerificationPanel verification={deriveVerification(order, { identityVerified: Boolean(order?.identityVerified) })} />
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -158,6 +239,12 @@ export function SellerRating({ sellerUid, compact = false }: { sellerUid: string
           {reviews.slice(0, 3).map((review) => (
             <li key={review.id} className="text-[11px] text-zinc-400">
               {review.rating}/5{review.comment ? ` — ${review.comment}` : ''}
+              {review.verification ? (
+                <span className="text-zinc-600"> · {countVerifiedLevels(review.verification)}/5 livelli verificati</span>
+              ) : null}
+              <div>
+                <DisputeButton reviewId={review.id} />
+              </div>
             </li>
           ))}
         </ul>

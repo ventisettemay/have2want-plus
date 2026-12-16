@@ -59,3 +59,70 @@ describe('Recensioni post-consegna', () => {
     expect(summarizeReviews([])).toEqual({ count: 0, average: null, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
   });
 });
+
+import {
+  deriveVerification,
+  countVerifiedLevels,
+  validateDispute,
+  summarizeReviews as summarize,
+} from '../src/lib/reviewsService';
+
+describe('Livelli di verifica indipendenti', () => {
+  const ordineConsegnato = {
+    buyerUid: 'u1', sellerUid: 's1', status: 'completato_ritirato', paymentTxId: 'TX-123',
+  };
+
+  it('verifica acquisto, pagamento, consegna ed esperienza da prove distinte', () => {
+    const verification = deriveVerification(ordineConsegnato, { identityVerified: true });
+    expect(verification.identity.verified).toBe(true);
+    expect(verification.purchase.verified).toBe(true);
+    expect(verification.payment.verified).toBe(true);
+    expect(verification.delivery.verified).toBe(true);
+    expect(verification.experience.verified).toBe(true);
+    expect(countVerifiedLevels(verification)).toBe(5);
+  });
+
+  it('non deduce l identità dalla consegna', () => {
+    const verification = deriveVerification(ordineConsegnato, { identityVerified: false });
+    expect(verification.identity.verified).toBe(false);
+    expect(verification.delivery.verified).toBe(true);
+    expect(verification.identity.evidence).toContain('non verificata');
+  });
+
+  it('non deduce il pagamento dalla consegna', () => {
+    const verification = deriveVerification({ buyerUid: 'u1', status: 'completato_ritirato' });
+    expect(verification.delivery.verified).toBe(true);
+    expect(verification.payment.verified).toBe(false);
+    expect(verification.payment.evidence).toContain('Nessun pagamento verificato');
+  });
+
+  it('non verifica la consegna su un ordine solo pagato', () => {
+    const verification = deriveVerification({ buyerUid: 'u1', status: 'paid', paymentTxId: 'TX-9' });
+    expect(verification.payment.verified).toBe(true);
+    expect(verification.delivery.verified).toBe(false);
+    expect(verification.experience.verified).toBe(false);
+  });
+
+  it('conta zero livelli senza dati', () => {
+    expect(countVerifiedLevels(deriveVerification(null))).toBe(0);
+    expect(countVerifiedLevels(null)).toBe(0);
+  });
+});
+
+describe('Contestazioni', () => {
+  it('richiede recensione, segnalante e motivazione adeguata', () => {
+    expect(validateDispute({ reviewId: 'r1', reporterUid: 'u1', reason: 'breve' }).ok).toBe(false);
+    expect(validateDispute({ reviewId: '', reporterUid: 'u1', reason: 'motivo lungo e circostanziato' }).ok).toBe(false);
+    expect(validateDispute({ reviewId: 'r1', reporterUid: '', reason: 'motivo lungo e circostanziato' }).ok).toBe(false);
+    expect(validateDispute({ reviewId: 'r1', reporterUid: 'u1', reason: 'motivo lungo e circostanziato' }).ok).toBe(true);
+  });
+
+  it('esclude le recensioni sospese dalla media', () => {
+    const summary = summarize([
+      { id: 'a', orderId: 'a', buyerUid: 'u', sellerUid: 's', rating: 5, comment: '' },
+      { id: 'b', orderId: 'b', buyerUid: 'u', sellerUid: 's', rating: 1, comment: '', status: 'suspended' },
+    ]);
+    expect(summary.count).toBe(1);
+    expect(summary.average).toBe(5);
+  });
+});
