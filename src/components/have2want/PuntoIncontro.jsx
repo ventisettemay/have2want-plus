@@ -7,6 +7,32 @@ import { toast } from 'sonner';
 import { CheckCircle2, Lock, Sparkles, MapPin, Handshake, ChevronDown, ChevronUp, UserCheck, Check } from 'lucide-react';
 import { getListingOriginBadge } from '@/lib/listingOrigin';
 
+
+/**
+ * Proposta di punto d'incontro tramite API del Worker, con identità negli header.
+ * Se l'API non è raggiungibile il chiamante ricade sul salvataggio Firestore esistente.
+ */
+async function proposePuntoIncontroViaApi({ listingId, toUserId, message, uid }) {
+  if (!uid) return { ok: false, status: 401 };
+  try {
+    const res = await fetch('/api/punto-incontro/propose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+      body: JSON.stringify({ listingId, toUserId, message }),
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: Boolean(data?.success),
+      status: res.status,
+      handshake: data?.handshake || null,
+      duplicate: Boolean(data?.duplicate),
+    };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
 /**
  * Consegna & Ritiro a Mano
  * Azione semplice e umana tra due persone che si incontrano di persona.
@@ -58,13 +84,21 @@ export default function PuntoIncontro({
             toast.error('Accedi prima con Pi Network per avviare il punto d\'incontro a due parti.');
             return;
           }
-          const propRes = await submitHandshakeProposalToCloud(listing.id, {
+          const apiProposal = await proposePuntoIncontroViaApi({
             listingId: listing.id,
-            ownerUid: listing.ownerUid,
-            buyerUsername: requesterName,
-            note: 'Proposta punto d\'incontro inviata dal ritirante',
-            status: 'pending',
+            toUserId: listing.ownerUid,
+            message: 'Proposta punto d\'incontro inviata dal ritirante',
+            uid: currentUid,
           });
+          const propRes = apiProposal.ok
+            ? { ok: true }
+            : await submitHandshakeProposalToCloud(listing.id, {
+                listingId: listing.id,
+                ownerUid: listing.ownerUid,
+                buyerUsername: requesterName,
+                note: 'Proposta punto d\'incontro inviata dal ritirante',
+                status: 'pending',
+              });
           if (!propRes.ok) {
             toast.error(propRes.error || 'Impossibile registrare la proposta di ritiro su cloud.');
             return;

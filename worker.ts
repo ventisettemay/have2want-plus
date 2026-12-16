@@ -1159,9 +1159,19 @@ export async function handleWorkerRequest(
         NO_CACHE_HEADERS
       );
     }
-    if (workerAdImpressions.has(idempotencyKey)) {
+    // Lock persistito (D1 -> Firestore -> memoria): evita doppi conteggi
+    // anche quando due istanze del Worker ricevono la stessa richiesta.
+    const lock = await acquireIdempotencyLock(`ads_impression:${idempotencyKey}`, userId, env);
+    if (!lock.acquired) {
+      const existing = workerAdImpressions.get(idempotencyKey);
       return jsonResponse(
-        { success: true, duplicate: true, impression: workerAdImpressions.get(idempotencyKey), reward: 0 },
+        {
+          success: true,
+          duplicate: true,
+          impression: existing || { id: idempotencyKey },
+          reward: 0,
+          dedupScope: lock.scope,
+        },
         200,
         NO_CACHE_HEADERS
       );
