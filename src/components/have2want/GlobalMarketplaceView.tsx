@@ -30,6 +30,7 @@ import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import { ListingDetailModal, ListingDetailItem } from './ListingDetailModal';
 import PageHeader from './PageHeader';
+import PriceComparator from './PriceComparator';
 
 export type GlobalMarketSection = 'ANNUNCI_P2P' | 'CATALOGO' | 'BARATTO' | 'LAVORO';
 export type MarketIntentFilter = 'ALL' | 'VENDO' | 'SCAMBIO' | 'CERCO';
@@ -222,6 +223,8 @@ export function GlobalMarketplaceView({
           </button>
         </div>
       </div>
+
+      <PriceComparator listings={listings} embedded={embedded} />
 
       {/* Selettore sezioni compatto */}
       <div className="px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Order } from '@/types';
+import OrderReviewModal, { SellerRating } from './OrderReviewModal';
 import {
   createMarketplaceOrder,
   listMarketplaceOrders,
@@ -75,6 +76,7 @@ export default function MarketplaceOrderModal({
 }: MarketplaceOrderModalProps) {
   const [activeTab, setActiveTab] = useState<'NUOVO' | 'STORICO'>(targetItem ? 'NUOVO' : 'STORICO');
   const [orders, setOrders] = useState<Order[]>(() => listMarketplaceOrders());
+  const [reviewOrder, setReviewOrder] = useState<any | null>(null);
   const [isKmZeroPickup, setIsKmZeroPickup] = useState<boolean>(
     Boolean(targetItem?.defaultKmZeroPickup)
   );
@@ -392,6 +394,12 @@ export default function MarketplaceOrderModal({
 
           {activeTab === 'STORICO' && (
             <div className="space-y-3">
+              <OrderReviewModal
+                isOpen={Boolean(reviewOrder)}
+                order={reviewOrder}
+                onClose={() => setReviewOrder(null)}
+              />
+
               {orders.length === 0 ? (
                 <div className="p-8 text-center rounded-2xl bg-zinc-900/50 border border-zinc-800 space-y-2">
                   <Clock className="w-8 h-8 text-zinc-500 mx-auto" />
@@ -423,6 +431,9 @@ export default function MarketplaceOrderModal({
                             {ord.isKmZeroPickup ? 'Ritiro Km 0' : 'Spedizione'}
                             {ord.shippingAddress ? ` (${ord.shippingAddress})` : ''}
                           </p>
+                          <div className="mt-1">
+                            <SellerRating sellerUid={(ord as any).sellerUid || (ord as any).merchantId || ''} compact />
+                          </div>
                         </div>
                         <div className="text-right font-mono shrink-0">
                           <span className="text-sm font-black text-[#00ff66]">
@@ -433,6 +444,16 @@ export default function MarketplaceOrderModal({
                           </span>
                         </div>
                       </div>
+
+                      {String(ord.status) === 'completato_ritirato' && (
+                        <button
+                          type="button"
+                          onClick={() => setReviewOrder(ord)}
+                          className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold cursor-pointer"
+                        >
+                          Lascia recensione
+                        </button>
+                      )}
 
                       {ord.qrPickupCode && (
                         <div className="p-2.5 rounded-xl bg-black/70 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
