@@ -17,7 +17,10 @@ describe('Comparatore prezzi (interfaccia)', () => {
     expect(html).toContain('Annuncio P2P');
     expect(html).toContain('8 PI/L');
     expect(html).toContain('6 PI/L');
-    expect(html).toContain('Confronto su prezzo unitario');
+    expect(html).toContain('prezzo unitario');
+    expect(html).toContain('Identico');
+    expect(html).toContain('senza marchio');
+    expect(html).toContain('Criterio di confronto');
   });
 
   it('segnala l assenza di dati senza inventare prezzi', () => {
