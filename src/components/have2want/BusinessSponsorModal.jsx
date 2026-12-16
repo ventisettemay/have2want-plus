@@ -8,6 +8,8 @@ import {
   getCountryAdPricingByType,
 } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
+import { resolveApiUrl } from '@/lib/apiConfig';
+import { auth } from '@/lib/firebase';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
 
@@ -156,6 +158,32 @@ export default function BusinessSponsorModal({
         }
       } else {
         resolvedTxId = `PI-AD-NET-${Date.now()}`;
+      }
+
+      // Dopo il pagamento la campagna va registrata sul backend: senza questa
+      // chiamata l'annuncio sponsorizzato esisterebbe solo nel browser.
+      try {
+        const campaignRes = await fetch(resolveApiUrl('/api/ads/campaigns'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(auth.currentUser?.uid ? { 'x-user-id': auth.currentUser.uid } : {}),
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            advertiserId: auth.currentUser?.uid || '',
+            status: 'active',
+            budget: pricing.currentPricePi,
+            currency: 'PI',
+            countryCode: countryCode || undefined,
+            targeting: { city: city.trim(), adType: pricing.adType, durationDays: pricing.durationDays },
+          }),
+        });
+        if (!campaignRes.ok) {
+          toast.warning('Pagamento riuscito, ma la campagna non è stata registrata sul backend.');
+        }
+      } catch {
+        toast.warning('Pagamento riuscito, ma la campagna non è stata registrata sul backend.');
       }
 
       const effectivePromo = promo.trim() || 'Vetrina attiva su Have2Want Plus';

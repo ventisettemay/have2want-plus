@@ -36,8 +36,5 @@ not_found_handling = "single-page-application"
 # Per attivarla:
 #   npx wrangler d1 create h2w_plus
 # e decommentare le righe sotto con il database_id restituito da Cloudflare.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "h2w_plus"
-# database_id = "<database_id Cloudflare>"
+
 # ---------------------------------------------------------------------------

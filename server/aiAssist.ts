@@ -54,6 +54,14 @@ export interface TrackTrickAnalysis {
     headline: string;
     points: string[];
   };
+  track: {
+    headline: string;
+    points: string[];
+  };
+  certified: {
+    headline: string;
+    points: string[];
+  };
 }
 
 export interface AiAssistResult {
@@ -136,6 +144,14 @@ Restituisci SOLO JSON valido con questa struttura esatta:
   "act": {
     "headline": "Azioni immediate consigliate",
     "points": ["azione pratica max 80 caratteri", "azione 2"]
+  },
+  "track": {
+    "headline": "Andamento da seguire nel tempo",
+    "points": ["indicatore da monitorare max 80 caratteri", "indicatore 2"]
+  },
+  "certified": {
+    "headline": "Verifiche e certificazioni disponibili",
+    "points": ["verifica documentabile max 80 caratteri", "verifica 2"]
   }
 }`;
 }
@@ -280,6 +296,14 @@ function normalizeTrackTrickAnalysis(
     act: ensureSection(parsed?.act, 'Azioni consigliate', [
       'Richiedi prospetto costi scritto tutto-incluso prima della firma.',
       'Imposta promemoria 15 giorni prima della scadenza contrattuale.',
+    ]),
+    track: ensureSection(parsed?.track, 'Andamento da seguire nel tempo', [
+      'Confronta il costo effettivo mese per mese con il preventivo iniziale.',
+      'Annota ogni variazione di prezzo o servizio con la data.',
+    ]),
+    certified: ensureSection(parsed?.certified, 'Verifiche e certificazioni disponibili', [
+      'Chiedi quali certificazioni esistono e chi le ha rilasciate.',
+      'Verifica che le certificazioni siano consultabili su fonte ufficiale.',
     ]),
   };
 }
