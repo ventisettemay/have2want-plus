@@ -291,7 +291,7 @@ function Have2WantPlusMain() {
     piBalance: typeof user?.credit_balance === 'number' ? user.credit_balance : 12.5,
     reputation: typeof user?.trust_rating === 'number' ? user.trust_rating : 4.9,
     city: user?.city || "Territorio Globale",
-    verifiedKYC: true,
+    verifiedKYC: Boolean(user?.kyc_verified_at), // solo se Pi ha registrato la verifica
   };
 
   // Gestione toggle filtri ed esigenze utente (VENDO, SCAMBIO, CERCO, TRASFERTE, SERVIZI, LIBRI)

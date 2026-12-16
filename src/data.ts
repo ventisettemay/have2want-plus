@@ -20,11 +20,12 @@ export const CURRENT_PIONEER: PioneerUser = {
   reputation: 5.0,
   tradesCompleted: 38,
   verifiedKYC: true,
+  dataOrigin: 'demo',
   city: "Torino / Global Hub",
   bio: "Fondatore di HAVE2WANT — Credo nell'economia del valore umano, nelle relazioni sincere e nella cooperazione circolare.",
 };
 
-export const INITIAL_CITIZENS: Citizen[] = [
+const RAW_INITIAL_CITIZENS: Citizen[] = [
   {
     id: "cit-1",
     name: "Giuseppe Verdi",
@@ -171,7 +172,9 @@ export const INITIAL_CITIZENS: Citizen[] = [
   }
 ];
 
-export const INITIAL_SHOPS: CommerceShop[] = [
+export const INITIAL_CITIZENS: Citizen[] = RAW_INITIAL_CITIZENS.map((item) => ({ ...item, dataOrigin: 'demo' as const }));
+
+const RAW_INITIAL_SHOPS: CommerceShop[] = [
   {
     id: "shop-1",
     name: "Bottega del Falegname & Restauro",
@@ -316,6 +319,8 @@ export const INITIAL_SHOPS: CommerceShop[] = [
   }
 ];
 
+export const INITIAL_SHOPS: CommerceShop[] = RAW_INITIAL_SHOPS.map((item) => ({ ...item, dataOrigin: 'demo' as const }));
+
 export const INITIAL_MEMORY_ARTICLES: MemoryArticle[] = [
   {
     id: "mem-1",
@@ -370,7 +375,7 @@ export const INITIAL_MEMORY_ARTICLES: MemoryArticle[] = [
   },
 ];
 
-export const INITIAL_LISTINGS: HaveWantListing[] = [
+const RAW_INITIAL_LISTINGS: HaveWantListing[] = [
   // 0. RETE DEGLI SPECIALISTI DELLA COMUNITÀ (Vetrina Sponsorizzata Gratuita & Orientamento Solidale)
   {
     id: "listing-spec-1",
@@ -1441,6 +1446,8 @@ export const INITIAL_LISTINGS: HaveWantListing[] = [
     externalUrl: "https://www.blablacar.fr",
   }
 ];
+
+export const INITIAL_LISTINGS: HaveWantListing[] = RAW_INITIAL_LISTINGS.map((item) => ({ ...item, dataOrigin: 'demo' as const }));
 
 export const INITIAL_GUIDES: SalvavatuttoGuide[] = [
   {

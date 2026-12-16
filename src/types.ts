@@ -203,6 +203,7 @@ export interface HaveWantListing {
   externalPortal?: string; // Es. "Subito.it", "Facebook Marketplace", "eBay Annunci", "Kijiji", "Wallapop"
   externalUrl?: string; // Link diretto opzionale verso l'annuncio su portale esterno
   isDemo?: boolean; // Flag per annunci illustrativi di esempio
+  dataOrigin?: 'demo' | 'real'; // Provenienza del record: dimostrativo o reale
   originType?: 'REAL_P2P' | 'EXTERNAL' | 'SAMPLE';
   sourceMarketplace?: string;
   city?: string;
@@ -318,6 +319,8 @@ export interface CommerceShop {
   acceptsBarter: boolean;
   barterConditions?: string;
   isKYCVerified: boolean;
+  dataOrigin?: 'demo' | 'real';
+  kycVerifiedAt?: string;
   isLocalSponsor: boolean;
   sponsorInitiative?: string;
   itemsCount: number;
@@ -356,6 +359,8 @@ export interface PioneerUser {
   reputation: number; // 1.0 to 5.0
   tradesCompleted: number;
   verifiedKYC: boolean;
+  dataOrigin?: 'demo' | 'real';
+  kycVerifiedAt?: string;
   city: string;
   province?: string;
   lat?: number;
