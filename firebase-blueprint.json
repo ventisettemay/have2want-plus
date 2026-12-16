@@ -19,7 +19,7 @@
     },
     "HandshakeProposal": {
       "title": "HandshakeProposal",
-      "description": "Proposta e conferma Stretta di Mano P2P vincolata a owner e controparte autenticata.",
+      "description": "Proposta e conferma Punto d'Incontro P2P vincolata a owner e controparte autenticata.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -349,11 +349,11 @@
   "firestore": {
     "/listings/{listingId}": {
       "schema": { "$ref": "#/entities/Listing" },
-      "description": "Annunci territoriali visibili pubblicamente in lettura; scrittura consentita solo a utenti autenticati proprietari e flusso Stretta di Mano vincolato."
+      "description": "Annunci territoriali visibili pubblicamente in lettura; scrittura consentita solo a utenti autenticati proprietari e flusso Punto d'Incontro vincolato."
     },
     "/listings/{listingId}/handshakes/{handshakeId}": {
       "schema": { "$ref": "#/entities/HandshakeProposal" },
-      "description": "Proposte e conferme Stretta di Mano protette da Master Gate sul documento listing padre."
+      "description": "Proposte e conferme Punto d'Incontro protette da Master Gate sul documento listing padre."
     },
     "/shops/{shopId}": {
       "schema": { "$ref": "#/entities/Shop" },
@@ -373,7 +373,7 @@
     },
     "/pi_idempotency/{keyHash}": {
       "schema": { "$ref": "#/entities/PiIdempotencyRecord" },
-      "description": "Collezione esclusivamente server-side per lock atomici di idempotenza Pi Network e Stretta di Mano."
+      "description": "Collezione esclusivamente server-side per lock atomici di idempotenza Pi Network e Punto d'Incontro."
     },
     "/pi_payments/{paymentId}": {
       "schema": { "$ref": "#/entities/PiPaymentRecord" },

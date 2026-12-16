@@ -2113,7 +2113,7 @@ async function startServer() {
     }
   });
 
-  // ==================== STRETTA DI MANO BILATERALE API ====================
+  // ==================== PUNTO D'INCONTRO BILATERALE API ====================
   app.post('/api/handshakes/propose', async (req, res) => {
     const { listingId, ownerUid, buyerUsername, note } = req.body || {};
     if (!listingId || !isValidPiIdentifier(listingId)) {
@@ -2130,7 +2130,7 @@ async function startServer() {
     if (ownerUid && isSameParticipantUid(callerUid, String(ownerUid))) {
       return res.status(403).json({
         success: false,
-        error: 'Non puoi inviare una proposta di stretta di mano al tuo stesso annuncio.',
+        error: 'Non puoi inviare una proposta di punto d\'incontro al tuo stesso annuncio.',
       });
     }
 
@@ -2172,7 +2172,7 @@ async function startServer() {
       if (resolvedOwnerUid && isSameParticipantUid(callerUid, resolvedOwnerUid)) {
         return res.status(403).json({
           success: false,
-          error: 'Non puoi inviare una proposta di stretta di mano al tuo stesso annuncio.',
+          error: 'Non puoi inviare una proposta di punto d\'incontro al tuo stesso annuncio.',
         });
       }
 
@@ -2231,7 +2231,7 @@ async function startServer() {
     } catch (err: any) {
       return res.status(502).json({
         success: false,
-        error: err?.message || 'Errore registrazione proposta stretta di mano',
+        error: err?.message || 'Errore registrazione proposta punto d\'incontro',
       });
     }
   });
@@ -2278,14 +2278,14 @@ async function startServer() {
             return res.status(409).json({
               success: false,
               duplicate: true,
-              error: 'Stretta di mano già completata su questo annuncio.',
+              error: 'Punto d\'incontro già completato su questo annuncio.',
             });
           }
 
           if (expectedPin && String(pinCode || '').trim() !== String(expectedPin).trim()) {
             return res.status(400).json({
               success: false,
-              error: 'Codice PIN stretta di mano non valido.',
+              error: 'Codice PIN punto d\'incontro non valido.',
             });
           }
 
@@ -2332,7 +2332,7 @@ async function startServer() {
         return res.status(409).json({
           success: false,
           duplicate: true,
-          error: 'Premio stretta di mano già erogato per questo annuncio.',
+          error: 'Premio punto d\'incontro già erogato per questo annuncio.',
         });
       }
 
@@ -2378,7 +2378,7 @@ async function startServer() {
             pioneerUsername: authUser.username,
             pointsDelta: 250,
             actionType: 'REAL_EXCHANGE_CONCLUDED',
-            description: `Stretta di mano bilaterale confermata (${listingId})`,
+            description: `Punto d'incontro bilaterale confermato (${listingId})`,
             txId: `handshake_${listingId}_${callerWalletUid}`,
           },
           env
@@ -2396,7 +2396,7 @@ async function startServer() {
     } catch (err: any) {
       return res.status(502).json({
         success: false,
-        error: err?.message || 'Errore conferma stretta di mano',
+        error: err?.message || 'Errore conferma punto d\'incontro',
       });
     }
   });

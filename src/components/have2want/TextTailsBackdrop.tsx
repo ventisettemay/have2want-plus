@@ -11,7 +11,7 @@ const TAIL_TEXTS = [
   { id: 'tail-2', text: 'COSA HAI · COSA CERCHI · SCAMBI DIRETTI P2P', color: '#d4af37', delay: '0.8s', top: '23%' },
   { id: 'tail-3', text: 'TERRITORIO KM ZERO · BOTTEGHE LOCALI · ZERO BANCHE', color: '#1e3a8a', delay: '1.6s', top: '38%' },
   { id: 'tail-4', text: 'DEFIANCE PULSE · CREATOR · MUSICA · VIDEO', color: '#d4af37', delay: '2.4s', top: '54%' },
-  { id: 'tail-5', text: 'GEOPRIVACY ATTIVA · PUNTI CERTIFICATI · STRETTA DI MANO', color: '#1e3a8a', delay: '3.2s', top: '70%' },
+  { id: 'tail-5', text: "GEOPRIVACY ATTIVA · PUNTI CERTIFICATI · PUNTO D'INCONTRO", color: '#1e3a8a', delay: '3.2s', top: '70%' },
   { id: 'tail-6', text: 'FLOTTA SATELLITARE · METEO REALE · SOCCORSO MONDIALE', color: '#d4af37', delay: '4s', top: '84%' },
 ];
 

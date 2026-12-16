@@ -432,7 +432,7 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
 
               <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800 flex items-center justify-between">
                 <div>
-                  <h4 className="font-black text-white text-xs">Stretta di Mano Digitale &amp; Accordo Concluso</h4>
+                  <h4 className="font-black text-white text-xs">Punto d'Incontro Digitale &amp; Accordo Concluso</h4>
                   <p className="text-[10px] text-zinc-400">Conferma l&apos;incontro e la chiusura positiva dello scambio</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-300 font-mono font-black text-xs shrink-0">

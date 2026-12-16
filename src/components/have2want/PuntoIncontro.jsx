@@ -13,7 +13,7 @@ import { getListingOriginBadge } from '@/lib/listingOrigin';
  * Con un solo tocco: "Ho ritirato l'oggetto (Tutto a posto)".
  * Codice di sicurezza numerico solo facoltativo.
  */
-export default function StrettaDiMano({
+export default function PuntoIncontro({
   listing,
   currentProfile,
   onVerificationSuccess,
@@ -50,19 +50,19 @@ export default function StrettaDiMano({
             handshake_timestamp: new Date().toISOString(),
           });
           if (!updated) {
-            toast.error('Impossibile completare la stretta di mano su Firestore. Verifica l\'autenticazione Pi/Firebase.');
+            toast.error('Impossibile completare il punto d\'incontro su Firestore. Verifica l\'autenticazione Pi/Firebase.');
             return;
           }
         } else {
           if (!currentUid) {
-            toast.error('Accedi prima con Pi Network per avviare la stretta di mano a due parti.');
+            toast.error('Accedi prima con Pi Network per avviare il punto d\'incontro a due parti.');
             return;
           }
           const propRes = await submitHandshakeProposalToCloud(listing.id, {
             listingId: listing.id,
             ownerUid: listing.ownerUid,
             buyerUsername: requesterName,
-            note: 'Proposta stretta di mano inviata dal ritirante',
+            note: 'Proposta punto d\'incontro inviata dal ritirante',
             status: 'pending',
           });
           if (!propRes.ok) {
@@ -83,7 +83,7 @@ export default function StrettaDiMano({
 
       setIsConfirmed(true);
 
-      toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Stretta di Mano registrata!', {
+      toast.success(isOwner || isMatchedBuyer || !listing?.id ? 'Ritiro confermato!' : 'Richiesta Punto d\'Incontro registrata!', {
         description: 'Accordo diretto registrato in sicurezza su HAVE2WANT.',
         duration: 4000,
       });

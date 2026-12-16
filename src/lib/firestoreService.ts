@@ -390,7 +390,7 @@ export async function submitHandshakeProposalToCloud(
 ): Promise<{ ok: boolean; error?: string }> {
   const authenticatedUid = auth.currentUser?.uid;
   if (!authenticatedUid) {
-    return { ok: false, error: 'Autenticazione Pi / Firebase richiesta per registrare la stretta di mano.' };
+    return { ok: false, error: 'Autenticazione Pi / Firebase richiesta per registrare il punto d\'incontro.' };
   }
   const safeListingId = String(listingId || '').trim();
   if (!safeListingId) return { ok: false, error: 'ID annuncio mancante.' };

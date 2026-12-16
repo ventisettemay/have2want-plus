@@ -358,7 +358,7 @@ export const DiscreetAIAssistant: React.FC<DiscreetAIAssistantProps> = ({
         ...nextMessages,
         {
           sender: "ai",
-          text: "I trasferimenti Pi avvengono direttamente sul Pi Wallet ufficiale senza custodia interna. Per gli scambi dal vivo usa sempre i Punti di Incontro Certificati (OpenStreetMap) e la Stretta di Mano con PIN a 4 cifre.",
+          text: "I trasferimenti Pi avvengono direttamente sul Pi Wallet ufficiale senza custodia interna. Per gli scambi dal vivo usa sempre i Punti di Incontro Certificati (OpenStreetMap) e la Punto d'Incontro con PIN a 4 cifre.",
           suggestedAction: { label: "Apri Hub Pi Network", target: "pi-hub" },
         },
       ]);
