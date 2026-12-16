@@ -63,9 +63,27 @@ export interface AiAssistResult {
   analysis?: TrackTrickAnalysis;
 }
 
+export interface AiAssistEnv {
+  GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  GROQ_MODEL?: string;
+  CF_ACCOUNT_ID?: string;
+  CF_API_TOKEN?: string;
+}
+
 function isConfiguredSecret(val?: string): boolean {
   const trimmed = (val || '').trim();
   return Boolean(trimmed) && trimmed !== 'MY_GEMINI_API_KEY' && trimmed !== 'PLACEHOLDER';
+}
+
+// Nel Worker le chiavi arrivano da `env` (binding/secret), non da process.env.
+function readSecret(env: AiAssistEnv | undefined, key: keyof AiAssistEnv): string {
+  const fromEnv = env?.[key];
+  if (typeof fromEnv === 'string' && fromEnv.trim()) return fromEnv.trim();
+  const fromProcess =
+    typeof process !== 'undefined' && process?.env ? process.env[key as string] : undefined;
+  return String(fromProcess || '').trim();
 }
 
 function safeJsonParse(rawText: string): Record<string, any> | null {
@@ -266,8 +284,12 @@ function normalizeTrackTrickAnalysis(
   };
 }
 
-async function tryGemini(promptText: string, input: AiAssistInput): Promise<Record<string, any> | null> {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+async function tryGemini(
+  promptText: string,
+  input: AiAssistInput,
+  env?: AiAssistEnv
+): Promise<Record<string, any> | null> {
+  const apiKey = readSecret(env, 'GEMINI_API_KEY');
   if (!isConfiguredSecret(apiKey)) return null;
 
   const ai = new GoogleGenAI({
@@ -326,8 +348,8 @@ async function tryGemini(promptText: string, input: AiAssistInput): Promise<Reco
   return safeJsonParse(response.text || '');
 }
 
-async function tryGroq(promptText: string): Promise<Record<string, any> | null> {
-  const groqKey = (process.env.GROQ_API_KEY || '').trim();
+async function tryGroq(promptText: string, env?: AiAssistEnv): Promise<Record<string, any> | null> {
+  const groqKey = readSecret(env, 'GROQ_API_KEY');
   if (!isConfiguredSecret(groqKey)) return null;
 
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -353,9 +375,12 @@ async function tryGroq(promptText: string): Promise<Record<string, any> | null> 
   return safeJsonParse(content);
 }
 
-async function tryCloudflareAi(promptText: string): Promise<Record<string, any> | null> {
-  const accountId = (process.env.CF_ACCOUNT_ID || '').trim();
-  const apiToken = (process.env.CF_API_TOKEN || '').trim();
+async function tryCloudflareAi(
+  promptText: string,
+  env?: AiAssistEnv
+): Promise<Record<string, any> | null> {
+  const accountId = readSecret(env, 'CF_ACCOUNT_ID');
+  const apiToken = readSecret(env, 'CF_API_TOKEN');
   if (!isConfiguredSecret(accountId) || !isConfiguredSecret(apiToken)) return null;
 
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
@@ -385,7 +410,10 @@ async function tryCloudflareAi(promptText: string): Promise<Record<string, any> 
 /**
  * Catena fallback 3 AI: Gemini (gemini-2.5-flash) -> Groq -> Cloudflare Workers AI -> fallback locale.
  */
-export async function runAiAssist(input: AiAssistInput): Promise<AiAssistResult> {
+export async function runAiAssist(
+  input: AiAssistInput,
+  env?: AiAssistEnv
+): Promise<AiAssistResult> {
   const section = String(input.targetSection || 'LISTING').toUpperCase();
   const isTrackTrick = section === 'TRACKTRICK';
   const promptText = isTrackTrick ? buildTrackTrickPrompt(input) : buildGeneralAssistPrompt(input);
@@ -395,7 +423,7 @@ export async function runAiAssist(input: AiAssistInput): Promise<AiAssistResult>
 
   // 1. Gemini (gemini-2.5-flash)
   try {
-    const geminiResult = await tryGemini(promptText, input);
+    const geminiResult = await tryGemini(promptText, input, env);
     if (geminiResult) {
       parsed = geminiResult;
       provider = 'gemini';
@@ -407,7 +435,7 @@ export async function runAiAssist(input: AiAssistInput): Promise<AiAssistResult>
   // 2. Groq
   if (!parsed) {
     try {
-      const groqResult = await tryGroq(promptText);
+      const groqResult = await tryGroq(promptText, env);
       if (groqResult) {
         parsed = groqResult;
         provider = 'groq';
@@ -420,7 +448,7 @@ export async function runAiAssist(input: AiAssistInput): Promise<AiAssistResult>
   // 3. Cloudflare Workers AI
   if (!parsed) {
     try {
-      const cfResult = await tryCloudflareAi(promptText);
+      const cfResult = await tryCloudflareAi(promptText, env);
       if (cfResult) {
         parsed = cfResult;
         provider = 'cloudflare';

@@ -111,7 +111,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
 
   it('Worker /api/weather/rainviewer e /api/weather/rainviewer/tile prevengono SSRF e redirect', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init: any) => {
-      expect(init?.redirect).toBe('error');
+      expect(init?.redirect).toBe('manual');
       const target = typeof input === 'string' ? input : input.url;
       if (target === 'https://api.rainviewer.com/public/weather-maps.json') {
         return new Response(
@@ -557,7 +557,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(badNorad.status).toBe(400);
 
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init: any) => {
-      expect(init?.redirect).toBe('error');
+      expect(init?.redirect).toBe('manual');
       const url = typeof input === 'string' ? input : input.url;
       if (url.startsWith('https://api.windy.com/webcams/api/v3/webcams')) {
         expect(init?.headers?.['x-windy-api-key']).toBe('windy_secret_key');
