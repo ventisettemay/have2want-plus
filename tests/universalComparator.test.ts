@@ -5,7 +5,7 @@ import {
   normalizeOffer,
   scoreQuality,
   detectDenominations,
-} from '../src/lib/universalComparator';
+} from '../src/lib/universalComparatorLegacy';
 
 const olioBase = {
   id: 'a', title: 'Olio extravergine 1L', price: 8, quantity: '1 L', currency: 'PI',

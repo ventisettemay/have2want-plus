@@ -17,7 +17,7 @@ const DEFAULT_USER_BASE = {
   email: 'pioneer@have2want.local',
   username: '@pioniere_001',
   category: 'CITADINO_PRIVATO',
-  trust_rating: 4.9,
+  trust_rating: 0,
   ad_abbuoni_disponibili: 2,
   ad_interrupt_count: 0,
   pi_circuit_suspended_until: null,

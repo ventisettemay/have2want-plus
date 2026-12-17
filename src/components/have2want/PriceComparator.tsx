@@ -5,7 +5,7 @@ import {
   buildUniversalComparison,
   type ClassifiedOffer,
   type ComparisonCriterion,
-} from '@/lib/universalComparator';
+} from '@/lib/universalComparatorLegacy';
 
 interface PriceComparatorProps {
   listings?: Record<string, any>[];

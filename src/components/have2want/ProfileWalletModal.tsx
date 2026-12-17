@@ -241,7 +241,7 @@ export default function ProfileWalletModal({
                   <div className="text-right shrink-0">
                     <div className="text-xs font-black text-[#00ff66] flex items-center justify-end gap-1">
                       <Award className="w-4 h-4" />
-                      <span>{(user?.trust_rating ?? 4.9).toFixed(1)}</span>
+                      <span>{typeof user?.trust_rating === 'number' ? user.trust_rating.toFixed(1) : '—'}</span>
                     </div>
                     <div className="text-[10px] text-zinc-500">Affidabilità</div>
                   </div>

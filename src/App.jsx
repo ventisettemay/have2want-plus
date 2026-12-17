@@ -289,7 +289,7 @@ function Have2WantPlusMain() {
     username: user?.username || "@utente_locale",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
     piBalance: typeof user?.credit_balance === 'number' ? user.credit_balance : 12.5,
-    reputation: typeof user?.trust_rating === 'number' ? user.trust_rating : 4.9,
+    reputation: typeof user?.trust_rating === 'number' ? user.trust_rating : 0,
     city: user?.city || "Territorio Globale",
     verifiedKYC: Boolean(user?.kyc_verified_at), // solo se Pi ha registrato la verifica
   };

@@ -166,7 +166,7 @@ export default function MerchantDetailModal({
               </div>
               <div className="min-w-0">
                 <div className="text-[11px] font-bold text-amber-300">
-                  {visual.badgeLabel} · {(selectedBusiness.rating ?? 4.9).toFixed(1)} ★
+                  {visual.badgeLabel} · {typeof selectedBusiness.rating === 'number' ? selectedBusiness.rating.toFixed(1) : '—'} ★
                 </div>
                 <h2 className="text-lg font-black text-white break-words">{selectedBusiness.name}</h2>
                 <p className="text-xs text-zinc-400">

@@ -1671,7 +1671,7 @@ export default function MapView3DContainer({
             </button>
             <PuntoIncontro
               listing={handshakeListing}
-              currentProfile={currentProfile || { id: 'pioneer_001', trust_rating: 4.9 }}
+              currentProfile={currentProfile || { id: 'pioneer_001', trust_rating: 0 }}
               onVerificationSuccess={() => {
                 toast.success('Punto d\'incontro registrato con successo!');
                 setHandshakeListing(null);
