@@ -321,7 +321,7 @@ export const CertifiedMeetingPointsModal: React.FC<CertifiedMeetingPointsModalPr
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
-                Presidi pubblici reali per lo scambio fisico sicuro e Punto d'Incontro Digitale
+                Presidi pubblici reali per lo scambio fisico sicuro e Stretta di Mano Digitale
               </p>
             </div>
           </div>

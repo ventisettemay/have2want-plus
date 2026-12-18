@@ -15,9 +15,23 @@ import { toast } from 'sonner';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import {
   saveTrackTrickReportToCloud,
+  subscribeToCloudKmZeroProducts,
+  subscribeToCloudShops,
   subscribeToCloudTrackTrickReports,
 } from '@/lib/firestoreService';
+import { GLOBAL_PHYSICAL_PRODUCTS } from '@/lib/globalProductsCatalog';
+import {
+  collectUnifiedComparatorOffers,
+  compareOffers,
+} from '@/lib/universalComparator';
+import {
+  computeSellerReputation,
+  listVerifiedReviews,
+  subscribeToVerifiedReviews,
+  VerifiedReviewRecord,
+} from '@/lib/verifiedReviewsService';
 import PageHeader from './PageHeader';
+import DisappearingAdBanner from './DisappearingAdBanner';
 
 interface TrackTrickSectionBlock {
   headline: string;
@@ -57,13 +71,40 @@ export default function TrackTrickPage({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<TrackTrickAnalysisData | null>(null);
   const [savedReports, setSavedReports] = useState<any[]>([]);
+  const [cloudKmZero, setCloudKmZero] = useState<Record<string, any>[]>([]);
+  const [cloudShops, setCloudShops] = useState<Record<string, any>[]>([]);
+  const [verifiedReviews, setVerifiedReviews] = useState<VerifiedReviewRecord[]>(() =>
+    listVerifiedReviews()
+  );
+  const [realPlatformEvidence, setRealPlatformEvidence] = useState<{
+    matchedOffersCount: number;
+    lowestTotalPi: number | null;
+    missingDataCount: number;
+    verifiedReviewTotal: number;
+    verifiedReviewAverage: number | null;
+    topMatches: { title: string; channelLabel: string; sourceName: string; totalPi: number | null }[];
+  } | null>(null);
 
   useEffect(() => {
     if (!isOpen && !embedded) return;
-    const unsub = subscribeToCloudTrackTrickReports((reports) => {
+    const unsubReports = subscribeToCloudTrackTrickReports((reports) => {
       setSavedReports(reports);
     });
-    return () => unsub();
+    const unsubKm0 = subscribeToCloudKmZeroProducts((items) => {
+      setCloudKmZero(items.filter((i) => i && !i.isDemo));
+    });
+    const unsubShops = subscribeToCloudShops((items) => {
+      setCloudShops(items.filter((i) => i && !i.isDemo));
+    });
+    const unsubReviews = subscribeToVerifiedReviews((items) => {
+      setVerifiedReviews(items);
+    });
+    return () => {
+      unsubReports();
+      unsubKm0();
+      unsubShops();
+      unsubReviews();
+    };
   }, [isOpen, embedded]);
 
   if (!isOpen && !embedded) return null;
@@ -75,12 +116,63 @@ export default function TrackTrickPage({
 
     setIsAnalyzing(true);
     try {
+      const unified = collectUnifiedComparatorOffers({
+        listings: [],
+        kmZeroProducts: cloudKmZero,
+        internalMerchants: cloudShops,
+        globalProducts: GLOBAL_PHYSICAL_PRODUCTS,
+      });
+      const cmp = compareOffers({
+        offers: unified,
+        query: cleaned,
+        sector: 'ALL',
+        criterion: 'miglior_rapporto_qp',
+      });
+
+      const matchedResults = cmp.results;
+      const priced = matchedResults
+        .map((r) => r.offer.totalEstimatedPi)
+        .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+      const lowestTotalPi = priced.length > 0 ? Math.min(...priced) : null;
+      const missingDataCount = matchedResults.filter((r) => r.offer.datiMancanti.length > 0).length;
+
+      const matchedSellers = Array.from(
+        new Set(matchedResults.map((r) => r.offer.sourceName).filter(Boolean))
+      );
+      let verifiedReviewTotal = 0;
+      let weightedSum = 0;
+      for (const seller of matchedSellers) {
+        const rep = computeSellerReputation(seller, verifiedReviews);
+        if (rep.totalReviews > 0 && rep.averageStars !== null) {
+          verifiedReviewTotal += rep.totalReviews;
+          weightedSum += rep.averageStars * rep.totalReviews;
+        }
+      }
+      const verifiedReviewAverage =
+        verifiedReviewTotal > 0 ? Math.round((weightedSum / verifiedReviewTotal) * 10) / 10 : null;
+
+      const evidenceSummary = {
+        matchedOffersCount: matchedResults.length,
+        lowestTotalPi,
+        missingDataCount,
+        verifiedReviewTotal,
+        verifiedReviewAverage,
+        topMatches: matchedResults.slice(0, 4).map((r) => ({
+          title: r.offer.title,
+          channelLabel: r.offer.channelLabel,
+          sourceName: r.offer.sourceName,
+          totalPi: r.offer.totalEstimatedPi,
+        })),
+      };
+      setRealPlatformEvidence(evidenceSummary);
+
       const res = await fetch(resolveApiUrl('/api/ai/assist'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           targetSection: 'TRACKTRICK',
           textPrompt: cleaned,
+          context: evidenceSummary,
         }),
       });
       const data = await res.json();
@@ -120,22 +212,29 @@ export default function TrackTrickPage({
     <div
       className={
         embedded
-          ? 'w-full h-full pt-14 bg-zinc-950 text-white flex flex-col overflow-y-auto'
-          : 'fixed inset-0 z-50 pt-14 bg-zinc-950/95 backdrop-blur-md text-white flex flex-col overflow-y-auto'
+          ? 'w-full h-full pt-16 bg-zinc-950 text-white flex flex-col overflow-y-auto'
+          : 'fixed inset-0 z-50 pt-16 bg-zinc-950/95 backdrop-blur-md text-white flex flex-col overflow-y-auto'
       }
     >
       <div className="max-w-3xl w-full mx-auto px-4 pb-10 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#00ff66]/15 border border-[#00ff66]/40 flex items-center justify-center text-[#00ff66]">
-              <Radar className="w-5 h-5 animate-pulse" />
-            </div>
+            <svg
+              viewBox="0 0 24 24"
+              className="w-6 h-6 shrink-0 text-[#00ff66]"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.65" />
+              <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base sm:text-lg font-black tracking-wider text-white">
-                  TRACKTRICK<span className="text-[#00ff66]">™</span>
+                  Track<span className="text-[#00ff66]">Trick</span>
                 </h1>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/30">
+                <span className="text-[10px] font-mono font-bold text-[#00ff66]">
                   RADAR ANTIFRODE
                 </span>
               </div>
@@ -150,12 +249,14 @@ export default function TrackTrickPage({
               type="button"
               onClick={onClose}
               aria-label="Chiudi TrackTrick AI"
-              className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+              className="p-2 bg-transparent border-0 text-zinc-400 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
+
+        <DisappearingAdBanner placement="tracktrick" />
 
         {/* Input ricerca / entità o documento */}
         <form onSubmit={handleAnalyze} className="flex flex-col sm:flex-row gap-2">
@@ -227,7 +328,7 @@ export default function TrackTrickPage({
           </button>
         </div>
 
-        {/* Scheda Analisi 4 Pilastri */}
+        {/* Scheda Analisi 6 Pilastri */}
         {analysis && (
           <div className="space-y-3 pt-2">
             <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between gap-3">
@@ -341,6 +442,58 @@ export default function TrackTrickPage({
                 </ul>
               </div>
             </div>
+
+            {realPlatformEvidence && (
+              <div className="p-3.5 rounded-2xl bg-black border border-zinc-800 space-y-2 text-xs">
+                <div className="font-black text-[#00ff66]">
+                  Riscontri Reali Piattaforma HAVE2WANT (Comparatore &amp; Recensioni Verificate)
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div className="p-2 rounded-lg bg-zinc-950 border border-zinc-900">
+                    <div className="text-zinc-500">Offerte collegate</div>
+                    <div className="font-mono font-bold text-white">
+                      {realPlatformEvidence.matchedOffersCount}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-zinc-950 border border-zinc-900">
+                    <div className="text-zinc-500">Minimo totale rilevato</div>
+                    <div className="font-mono font-bold text-[#00ff66]">
+                      {realPlatformEvidence.lowestTotalPi !== null
+                        ? `${realPlatformEvidence.lowestTotalPi.toFixed(2)} π`
+                        : 'Non rilevato'}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-zinc-950 border border-zinc-900">
+                    <div className="text-zinc-500">Dati mancanti</div>
+                    <div className="font-mono font-bold text-amber-300">
+                      {realPlatformEvidence.missingDataCount} offerte
+                    </div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-zinc-950 border border-zinc-900">
+                    <div className="text-zinc-500">Recensioni verificate</div>
+                    <div className="font-mono font-bold text-white">
+                      {realPlatformEvidence.verifiedReviewAverage !== null
+                        ? `${realPlatformEvidence.verifiedReviewAverage.toFixed(1)} (${realPlatformEvidence.verifiedReviewTotal})`
+                        : '0 recensioni'}
+                    </div>
+                  </div>
+                </div>
+                {realPlatformEvidence.topMatches.length > 0 && (
+                  <div className="space-y-1 text-[11px] text-zinc-300">
+                    {realPlatformEvidence.topMatches.map((m, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-2 border-t border-zinc-900 pt-1">
+                        <span className="truncate">
+                          {m.title} · <span className="text-zinc-500">{m.channelLabel} · {m.sourceName}</span>
+                        </span>
+                        <span className="font-mono text-[#00ff66] shrink-0">
+                          {m.totalPi !== null ? `${m.totalPi.toFixed(2)} π` : 'N/D'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

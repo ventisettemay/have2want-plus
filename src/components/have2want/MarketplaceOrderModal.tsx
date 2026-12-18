@@ -11,10 +11,10 @@ import {
   Wallet,
   Clock,
   AlertCircle,
+  Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Order } from '@/types';
-import OrderReviewModal, { SellerRating } from './OrderReviewModal';
 import {
   createMarketplaceOrder,
   listMarketplaceOrders,
@@ -24,6 +24,9 @@ import {
   saveNonCustodialOrderWallet,
 } from '@/lib/marketplaceOrdersService';
 import { checkIsPiBrowser, executePiSdkPayment } from '@/lib/piSdkService';
+import { listVerifiedReviews } from '@/lib/verifiedReviewsService';
+import { getPiIdentitySnapshot } from '@/lib/piIdentityService';
+import VerifiedReviewModal from './VerifiedReviewModal';
 
 export interface MarketplaceOrderTarget {
   itemTitle: string;
@@ -76,7 +79,6 @@ export default function MarketplaceOrderModal({
 }: MarketplaceOrderModalProps) {
   const [activeTab, setActiveTab] = useState<'NUOVO' | 'STORICO'>(targetItem ? 'NUOVO' : 'STORICO');
   const [orders, setOrders] = useState<Order[]>(() => listMarketplaceOrders());
-  const [reviewOrder, setReviewOrder] = useState<any | null>(null);
   const [isKmZeroPickup, setIsKmZeroPickup] = useState<boolean>(
     Boolean(targetItem?.defaultKmZeroPickup)
   );
@@ -91,6 +93,10 @@ export default function MarketplaceOrderModal({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [qrInputs, setQrInputs] = useState<Record<string, string>>({});
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
+  const [reviewOrderTarget, setReviewOrderTarget] = useState<Order | null>(null);
+  const [reviewedOrderIds, setReviewedOrderIds] = useState<Set<string>>(() => {
+    return new Set(listVerifiedReviews().map((r) => r.orderId));
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -115,6 +121,7 @@ export default function MarketplaceOrderModal({
 
   const refreshOrders = () => {
     setOrders(listMarketplaceOrders());
+    setReviewedOrderIds(new Set(listVerifiedReviews().map((r) => r.orderId)));
   };
 
   const handleSaveExternalWallet = () => {
@@ -394,12 +401,6 @@ export default function MarketplaceOrderModal({
 
           {activeTab === 'STORICO' && (
             <div className="space-y-3">
-              <OrderReviewModal
-                isOpen={Boolean(reviewOrder)}
-                order={reviewOrder}
-                onClose={() => setReviewOrder(null)}
-              />
-
               {orders.length === 0 ? (
                 <div className="p-8 text-center rounded-2xl bg-zinc-900/50 border border-zinc-800 space-y-2">
                   <Clock className="w-8 h-8 text-zinc-500 mx-auto" />
@@ -431,9 +432,6 @@ export default function MarketplaceOrderModal({
                             {ord.isKmZeroPickup ? 'Ritiro Km 0' : 'Spedizione'}
                             {ord.shippingAddress ? ` (${ord.shippingAddress})` : ''}
                           </p>
-                          <div className="mt-1">
-                            <SellerRating sellerUid={(ord as any).sellerUid || (ord as any).merchantId || ''} compact />
-                          </div>
                         </div>
                         <div className="text-right font-mono shrink-0">
                           <span className="text-sm font-black text-[#00ff66]">
@@ -444,16 +442,6 @@ export default function MarketplaceOrderModal({
                           </span>
                         </div>
                       </div>
-
-                      {String(ord.status) === 'completato_ritirato' && (
-                        <button
-                          type="button"
-                          onClick={() => setReviewOrder(ord)}
-                          className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold cursor-pointer"
-                        >
-                          Lascia recensione
-                        </button>
-                      )}
 
                       {ord.qrPickupCode && (
                         <div className="p-2.5 rounded-xl bg-black/70 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -548,6 +536,26 @@ export default function MarketplaceOrderModal({
                           <span>TX Non-Custodial: {ord.handshakeTxId}</span>
                         </div>
                       )}
+
+                      {(ord.status === 'completato_ritirato' || ord.qrPickupValidated) && (
+                        <div className="pt-1 flex items-center justify-between gap-2 border-t border-zinc-800/80">
+                          <span className="text-[11px] text-zinc-400">
+                            {reviewedOrderIds.has(ord.id)
+                              ? 'Recensione verificata già registrata per questo ordine (1/1)'
+                              : 'Consegna verificata: puoi lasciare 1 recensione (1–5 ★)'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setReviewOrderTarget(ord)}
+                            className="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <Star className="w-3.5 h-3.5" />
+                            <span>
+                              {reviewedOrderIds.has(ord.id) ? 'Vedi recensioni' : 'Valuta ordine'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -556,6 +564,18 @@ export default function MarketplaceOrderModal({
           )}
         </div>
       </div>
+
+      <VerifiedReviewModal
+        isOpen={Boolean(reviewOrderTarget)}
+        onClose={() => {
+          setReviewOrderTarget(null);
+          refreshOrders();
+        }}
+        order={reviewOrderTarget}
+        currentUsername={currentUsername}
+        piIdentityVerified={getPiIdentitySnapshot().piAccountAuthenticated}
+        onReviewSubmitted={() => refreshOrders()}
+      />
     </div>
   );
 }

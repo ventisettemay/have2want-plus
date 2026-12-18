@@ -175,7 +175,7 @@ function testnetDevServerPlugin(): Plugin {
   };
 }
 
-// Esclude da dist/ solo gli allegati HANDS non usati dal codice (preserva intatto public/assets/aistudio/)
+// Esclude da dist/ solo gli allegati AI Studio non usati dal codice (preserva intatto public/assets/aistudio/)
 function excludeUnusedAiStudioAssetsPlugin(): Plugin {
   return {
     name: 'exclude-unused-aistudio-dist',
@@ -252,7 +252,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       allowedHosts: true,
-      // HMR is disabled in HANDS via DISABLE_HMR env var.
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.

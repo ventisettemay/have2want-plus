@@ -742,7 +742,7 @@ export async function executeServerWalletPointsSync(params: {
     const meRes = await fetch('https://api.minepi.com/v2/me', {
       method: 'GET',
       headers: { Authorization: `Bearer ${piAccessToken}` },
-      redirect: 'manual',
+      redirect: 'error',
     });
     if (!meRes.ok) {
       return {
@@ -785,7 +785,7 @@ export async function executeServerWalletPointsSync(params: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken: firebaseIdToken }),
-        redirect: 'manual',
+        redirect: 'error',
       }
     );
     if (!lookupRes.ok) {

@@ -23,6 +23,12 @@ const ABUSE_REPORTS_COLLECTION = 'abuse_reports';
 const ORDERS_COLLECTION = 'marketplace_orders';
 const DEFIANCE_POSTS_COLLECTION = 'defiance_posts';
 const TRACKTRICK_REPORTS_COLLECTION = 'tracktrick_reports';
+const VERIFIED_REVIEWS_COLLECTION = 'verified_reviews';
+const REVIEW_DISPUTES_COLLECTION = 'review_disputes';
+const MODERATION_LOGS_COLLECTION = 'moderation_logs';
+const PI_IDENTITIES_COLLECTION = 'pi_identities';
+const USER_ENTITLEMENTS_COLLECTION = 'user_entitlements';
+const PLAN_PURCHASES_COLLECTION = 'plan_purchases';
 
 const knownExistingCloudWallets = new Set<string>();
 
@@ -221,6 +227,228 @@ export function subscribeToCloudShops(
   }
 }
 
+export async function saveVerifiedReviewToCloud(review: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const reviewId = String(review?.id || '').trim();
+  if (!authenticatedUid || !reviewId) return false;
+  const path = `${VERIFIED_REVIEWS_COLLECTION}/${reviewId}`;
+  try {
+    await setDoc(
+      doc(db, VERIFIED_REVIEWS_COLLECTION, reviewId),
+      cleanData({
+        ...review,
+        id: reviewId,
+        buyerUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export function subscribeToVerifiedReviews(
+  onUpdate: (reviews: Record<string, any>[]) => void
+): () => void {
+  try {
+    const q = query(
+      collection(db, VERIFIED_REVIEWS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(200)
+    );
+    return onSnapshot(
+      q,
+      (snap) => onUpdate(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, VERIFIED_REVIEWS_COLLECTION, {
+          silentReturn: true,
+        });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function saveReviewDisputeToCloud(dispute: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const disputeId = String(dispute?.id || '').trim();
+  if (!authenticatedUid || !disputeId) return false;
+  const path = `${REVIEW_DISPUTES_COLLECTION}/${disputeId}`;
+  try {
+    await setDoc(
+      doc(db, REVIEW_DISPUTES_COLLECTION, disputeId),
+      cleanData({
+        ...dispute,
+        id: disputeId,
+        openedByUid: dispute.openedByUid || authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export function subscribeToReviewDisputes(
+  onUpdate: (disputes: Record<string, any>[]) => void
+): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) return () => {};
+  try {
+    const q = query(
+      collection(db, REVIEW_DISPUTES_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+    return onSnapshot(
+      q,
+      (snap) => onUpdate(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, REVIEW_DISPUTES_COLLECTION, {
+          silentReturn: true,
+        });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function saveModerationLogToCloud(entry: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const logId = String(entry?.id || '').trim();
+  if (!authenticatedUid || !logId) return false;
+  const path = `${MODERATION_LOGS_COLLECTION}/${logId}`;
+  try {
+    await setDoc(
+      doc(db, MODERATION_LOGS_COLLECTION, logId),
+      cleanData({
+        ...entry,
+        id: logId,
+        actorUid: entry.actorUid || authenticatedUid,
+        serverTimestamp: serverTimestamp(),
+      })
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export function subscribeToModerationLogs(
+  onUpdate: (logs: Record<string, any>[]) => void
+): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) return () => {};
+  try {
+    const q = query(
+      collection(db, MODERATION_LOGS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+    return onSnapshot(
+      q,
+      (snap) => onUpdate(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, MODERATION_LOGS_COLLECTION, {
+          silentReturn: true,
+        });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function savePiIdentityToCloud(identity: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) return false;
+  const path = `${PI_IDENTITIES_COLLECTION}/${authenticatedUid}`;
+  try {
+    await setDoc(
+      doc(db, PI_IDENTITIES_COLLECTION, authenticatedUid),
+      cleanData({
+        ...identity,
+        id: authenticatedUid,
+        ownerUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
+}
+
+export async function saveUserEntitlementToCloud(_entitlement: Record<string, any>): Promise<boolean> {
+  // Modello v2.0 + Lotto 3: scrittura user_entitlements consentita solo lato server (/api/pi/plans/verify)
+  return false;
+}
+
+export function subscribeToUserEntitlement(
+  onUpdate: (entitlement: Record<string, any> | null) => void
+): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) return () => {};
+  const path = `${USER_ENTITLEMENTS_COLLECTION}/${authenticatedUid}`;
+  try {
+    return onSnapshot(
+      doc(db, USER_ENTITLEMENTS_COLLECTION, authenticatedUid),
+      (snap) => onUpdate(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, path, { silentReturn: true });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function savePlanPurchaseToCloud(_purchase: Record<string, any>): Promise<boolean> {
+  // Modello v2.0 + Lotto 3: scrittura plan_purchases consentita solo lato server (/api/pi/plans/verify)
+  return false;
+}
+
+export function subscribeToPlanPurchases(
+  onUpdate: (purchases: Record<string, any>[]) => void
+): () => void {
+  const authenticatedUid = auth.currentUser?.uid;
+  if (!authenticatedUid) return () => {};
+  try {
+    const q = query(
+      collection(db, PLAN_PURCHASES_COLLECTION),
+      where('userUid', '==', authenticatedUid),
+      orderBy('createdAt', 'desc'),
+      limit(50)
+    );
+    return onSnapshot(
+      q,
+      (snap) => onUpdate(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, PLAN_PURCHASES_COLLECTION, {
+          silentReturn: true,
+        });
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+
 export interface CloudWalletPayload {
   walletId: string;
   pointsBalance: number;
@@ -240,61 +468,11 @@ export interface CloudWalletPayload {
  * Sincronizza in sicurezza il profilo wallet dell'utente autenticato su Cloud Firestore.
  */
 export async function saveWalletToCloud(
-  walletId: string,
-  walletData: CloudWalletPayload
+  _walletId: string,
+  _walletData: CloudWalletPayload
 ): Promise<boolean> {
-  const safeId = normalizeWalletId(walletId);
-  const authenticatedUid = auth.currentUser?.uid;
-  if (!authenticatedUid || authenticatedUid !== safeId) {
-    return false;
-  }
-
-  const path = `${WALLETS_COLLECTION}/${safeId}`;
-  try {
-    const docRef = doc(db, WALLETS_COLLECTION, safeId);
-    let existsRemotely = knownExistingCloudWallets.has(safeId);
-
-    if (!existsRemotely) {
-      const snap = await getDoc(docRef);
-      existsRemotely = snap.exists();
-      if (existsRemotely) knownExistingCloudWallets.add(safeId);
-    }
-
-    if (existsRemotely) {
-      await updateDoc(
-        docRef,
-        cleanData({
-          pioneerUsername: String(walletData.pioneerUsername || '@pioneer_user').slice(0, 120),
-          pioneerWalletAddress: String(walletData.pioneerWalletAddress || '').slice(0, 128),
-          adStreamEnabled: Boolean(walletData.adStreamEnabled ?? true),
-          updatedAt: walletData.updatedAt || Date.now(),
-          serverTimestamp: serverTimestamp(),
-        })
-      );
-    } else {
-      const initialPayload = cleanData({
-        walletId: safeId,
-        pointsBalance: 0,
-        totalPointsEarned: 0,
-        piBalance: Number(walletData.piBalance ?? 0.12),
-        totalPiEarned: Number(walletData.totalPiEarned ?? 0.12),
-        merchantPiBalance: 0,
-        pioneerUsername: String(walletData.pioneerUsername || '@pioneer_user').slice(0, 120),
-        pioneerWalletAddress: String(walletData.pioneerWalletAddress || '').slice(0, 128),
-        adStreamEnabled: Boolean(walletData.adStreamEnabled ?? true),
-        adCompletedStreak: 0,
-        history: Array.isArray(walletData.history) ? walletData.history.slice(0, 5) : [],
-        updatedAt: walletData.updatedAt || Date.now(),
-        serverTimestamp: serverTimestamp(),
-      });
-      await setDoc(docRef, initialPayload);
-      knownExistingCloudWallets.add(safeId);
-    }
-    return true;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
-    return false;
-  }
+  // Modello v2.0: nessun saldo utente o scrittura wallet dal client
+  return false;
 }
 
 /**
@@ -707,6 +885,48 @@ export async function saveMarketplaceOrderToCloud(order: Record<string, any>): P
   }
 }
 
+const KM0_PRODUCTS_COLLECTION = 'km0_products';
+
+export async function saveKmZeroProductToCloud(product: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth.currentUser?.uid;
+  const productId = String(product?.id || '').trim();
+  if (!authenticatedUid || !productId) return false;
+  try {
+    await setDoc(
+      doc(db, KM0_PRODUCTS_COLLECTION, productId),
+      cleanData({
+        ...product,
+        id: productId,
+        ownerUid: authenticatedUid,
+        createdAt: product?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${KM0_PRODUCTS_COLLECTION}/${productId}`, {
+      silentReturn: true,
+    });
+    return false;
+  }
+}
+
+export function subscribeToCloudKmZeroProducts(
+  callback: (products: Record<string, any>[]) => void
+): () => void {
+  try {
+    return onSnapshot(
+      query(collection(db, KM0_PRODUCTS_COLLECTION), orderBy('createdAt', 'desc'), limit(200)),
+      (snapshot) => callback(snapshot.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      () => callback([])
+    );
+  } catch {
+    return () => {};
+  }
+}
+
 export async function updateMarketplaceOrderInCloud(
   orderId: string,
   updates: Record<string, any>
@@ -824,6 +1044,8 @@ export async function saveTrackTrickReportToCloud(report: {
   trickHeadline?: string;
   watchHeadline?: string;
   actHeadline?: string;
+  trackHeadline?: string;
+  certifiedHeadline?: string;
   provider?: string;
 }): Promise<{ ok: boolean; id: string }> {
   const authenticatedUid = auth.currentUser?.uid;
@@ -852,6 +1074,8 @@ export async function saveTrackTrickReportToCloud(report: {
         trickHeadline: String(report.trickHeadline || '').slice(0, 200),
         watchHeadline: String(report.watchHeadline || '').slice(0, 200),
         actHeadline: String(report.actHeadline || '').slice(0, 200),
+        trackHeadline: String(report.trackHeadline || '').slice(0, 200),
+        certifiedHeadline: String(report.certifiedHeadline || '').slice(0, 200),
         provider: String(report.provider || 'local').slice(0, 40),
         createdAt: new Date().toISOString(),
         serverTimestamp: serverTimestamp(),

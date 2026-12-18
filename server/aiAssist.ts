@@ -10,6 +10,13 @@ export type AiAssistSection =
   | 'AD'
   | 'TRACKTRICK';
 
+export interface AiAssistEnv {
+  GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  CF_ACCOUNT_ID?: string;
+  CF_API_TOKEN?: string;
+}
+
 export interface AiAssistInput {
   targetSection?: AiAssistSection | string;
   textPrompt?: string;
@@ -72,27 +79,9 @@ export interface AiAssistResult {
   analysis?: TrackTrickAnalysis;
 }
 
-export interface AiAssistEnv {
-  GEMINI_API_KEY?: string;
-  GROQ_API_KEY?: string;
-  GEMINI_MODEL?: string;
-  GROQ_MODEL?: string;
-  CF_ACCOUNT_ID?: string;
-  CF_API_TOKEN?: string;
-}
-
 function isConfiguredSecret(val?: string): boolean {
   const trimmed = (val || '').trim();
   return Boolean(trimmed) && trimmed !== 'MY_GEMINI_API_KEY' && trimmed !== 'PLACEHOLDER';
-}
-
-// Nel Worker le chiavi arrivano da `env` (binding/secret), non da process.env.
-function readSecret(env: AiAssistEnv | undefined, key: keyof AiAssistEnv): string {
-  const fromEnv = env?.[key];
-  if (typeof fromEnv === 'string' && fromEnv.trim()) return fromEnv.trim();
-  const fromProcess =
-    typeof process !== 'undefined' && process?.env ? process.env[key as string] : undefined;
-  return String(fromProcess || '').trim();
 }
 
 function safeJsonParse(rawText: string): Record<string, any> | null {
@@ -124,7 +113,8 @@ function buildTrackTrickPrompt(input: AiAssistInput): string {
   const ctx = input.context ? JSON.stringify(input.context) : '{}';
   return `Sei TrackTrick AI di HAVE2WANT PLUS. Analizza in italiano con testi ultra-concisi questa entità, offerta, bolletta, abbonamento o documento:
 "${text}"
-Contesto: ${ctx}
+Contesto reale piattaforma HAVE2WANT (offerte comparatore, costi rilevati, dati mancanti, recensioni verificate): ${ctx}
+Regola fondamentale: usa ESCLUSIVAMENTE i dati presenti nel prompt e nel contesto reale sopra; non inventare mai prezzi, recensioni, sconti o certificazioni assenti. Se nel contesto ci sono offerte reali o dati mancanti, riportali nei rispettivi pilastri.
 Restituisci SOLO JSON valido con questa struttura esatta:
 {
   "entityName": "nome sintetico max 50 caratteri",
@@ -258,16 +248,20 @@ function normalizeTrackTrickAnalysis(
   const hasHighRiskWords = /(rinnovo|automatico|penale|commissione|nascosto|abbonamento|rata|fattura)/i.test(
     rawQuery
   );
+
   const ctx = (input.context && typeof input.context === 'object' ? input.context : {}) as Record<string, any>;
   const matchedOffersCount = Number(ctx.matchedOffersCount || 0);
   const lowestTotalPi =
-    typeof ctx.lowestTotalPi === 'number' && Number.isFinite(ctx.lowestTotalPi) ? ctx.lowestTotalPi : null;
+    typeof ctx.lowestTotalPi === 'number' && Number.isFinite(ctx.lowestTotalPi)
+      ? ctx.lowestTotalPi
+      : null;
   const missingDataCount = Number(ctx.missingDataCount || 0);
   const verifiedReviewTotal = Number(ctx.verifiedReviewTotal || 0);
   const verifiedReviewAverage =
     typeof ctx.verifiedReviewAverage === 'number' && Number.isFinite(ctx.verifiedReviewAverage)
       ? ctx.verifiedReviewAverage
       : null;
+
   const defaultScore = hasHighRiskWords ? 68 : missingDataCount > 0 ? 52 : 42;
   const riskScoreRaw = Number(parsed?.riskScore);
   const riskScore = Number.isFinite(riskScoreRaw)
@@ -339,10 +333,16 @@ function normalizeTrackTrickAnalysis(
       'Imposta promemoria 15 giorni prima della scadenza contrattuale.',
     ]),
     track: ensureSection(parsed?.track, 'Andamento da seguire nel tempo', [
-      'Confronta il costo effettivo mese per mese con il preventivo iniziale.',
+      matchedOffersCount > 0
+        ? `Monitora l'andamento delle ${matchedOffersCount} offerte interne e l'aggiornamento prezzi.`
+        : 'Confronta il costo effettivo mese per mese con il preventivo iniziale.',
       'Annota ogni variazione di prezzo o servizio con la data.',
     ]),
-    certified: ensureSection(parsed?.certified, 'Verifiche e certificazioni disponibili', certifiedFallback),
+    certified: ensureSection(
+      parsed?.certified,
+      'Verifiche e certificazioni disponibili',
+      certifiedFallback
+    ),
   };
 }
 
@@ -351,7 +351,7 @@ async function tryGemini(
   input: AiAssistInput,
   env?: AiAssistEnv
 ): Promise<Record<string, any> | null> {
-  const apiKey = readSecret(env, 'GEMINI_API_KEY');
+  const apiKey = (env?.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? '').trim();
   if (!isConfiguredSecret(apiKey)) return null;
 
   const ai = new GoogleGenAI({
@@ -411,7 +411,7 @@ async function tryGemini(
 }
 
 async function tryGroq(promptText: string, env?: AiAssistEnv): Promise<Record<string, any> | null> {
-  const groqKey = readSecret(env, 'GROQ_API_KEY');
+  const groqKey = (env?.GROQ_API_KEY ?? process.env.GROQ_API_KEY ?? '').trim();
   if (!isConfiguredSecret(groqKey)) return null;
 
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -437,12 +437,9 @@ async function tryGroq(promptText: string, env?: AiAssistEnv): Promise<Record<st
   return safeJsonParse(content);
 }
 
-async function tryCloudflareAi(
-  promptText: string,
-  env?: AiAssistEnv
-): Promise<Record<string, any> | null> {
-  const accountId = readSecret(env, 'CF_ACCOUNT_ID');
-  const apiToken = readSecret(env, 'CF_API_TOKEN');
+async function tryCloudflareAi(promptText: string, env?: AiAssistEnv): Promise<Record<string, any> | null> {
+  const accountId = (env?.CF_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID ?? '').trim();
+  const apiToken = (env?.CF_API_TOKEN ?? process.env.CF_API_TOKEN ?? '').trim();
   if (!isConfiguredSecret(accountId) || !isConfiguredSecret(apiToken)) return null;
 
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
@@ -470,12 +467,44 @@ async function tryCloudflareAi(
 }
 
 /**
+ * Esegue un prompt generico che deve restituire JSON usando la stessa catena
+ * Gemini -> Groq -> Cloudflare -> null.
+ */
+export async function runStructuredPrompt(
+  promptText: string,
+  env?: AiAssistEnv
+): Promise<{
+  parsed: Record<string, any> | null;
+  provider: AiAssistResult['provider'];
+}> {
+  try {
+    const geminiResult = await tryGemini(promptText, { rawJson: true }, env);
+    if (geminiResult) return { parsed: geminiResult, provider: 'gemini' };
+  } catch {
+    // passa al provider successivo
+  }
+
+  try {
+    const groqResult = await tryGroq(promptText, env);
+    if (groqResult) return { parsed: groqResult, provider: 'groq' };
+  } catch {
+    // passa al provider successivo
+  }
+
+  try {
+    const cfResult = await tryCloudflareAi(promptText, env);
+    if (cfResult) return { parsed: cfResult, provider: 'cloudflare' };
+  } catch {
+    // nessuna risposta valida
+  }
+
+  return { parsed: null, provider: 'local' };
+}
+
+/**
  * Catena fallback 3 AI: Gemini (gemini-2.5-flash) -> Groq -> Cloudflare Workers AI -> fallback locale.
  */
-export async function runAiAssist(
-  input: AiAssistInput,
-  env?: AiAssistEnv
-): Promise<AiAssistResult> {
+export async function runAiAssist(input: AiAssistInput, env?: AiAssistEnv): Promise<AiAssistResult> {
   const section = String(input.targetSection || 'LISTING').toUpperCase();
   const isTrackTrick = section === 'TRACKTRICK';
   const promptText = isTrackTrick ? buildTrackTrickPrompt(input) : buildGeneralAssistPrompt(input);
@@ -540,38 +569,4 @@ export async function runAiAssist(
     provider,
     suggestion,
   };
-}
-
-
-// ==== Funzione importata da have2want-aistudio (dcb6672) ====
-
-export async function runStructuredPrompt(
-  promptText: string,
-  env?: AiAssistEnv
-): Promise<{
-  parsed: Record<string, any> | null;
-  provider: AiAssistResult['provider'];
-}> {
-  try {
-    const geminiResult = await tryGemini(promptText, { rawJson: true }, env);
-    if (geminiResult) return { parsed: geminiResult, provider: 'gemini' };
-  } catch {
-    // passa al provider successivo
-  }
-
-  try {
-    const groqResult = await tryGroq(promptText, env);
-    if (groqResult) return { parsed: groqResult, provider: 'groq' };
-  } catch {
-    // passa al provider successivo
-  }
-
-  try {
-    const cfResult = await tryCloudflareAi(promptText, env);
-    if (cfResult) return { parsed: cfResult, provider: 'cloudflare' };
-  } catch {
-    // nessuna risposta valida
-  }
-
-  return { parsed: null, provider: 'local' };
 }

@@ -42,12 +42,17 @@ import {
 import { useAuth } from "../lib/AuthContext";
 import { toast } from "sonner";
 
+import {
+  HAVE2WANT_COMMERCIAL_CHARTER,
+  REVIEW_VERIFICATION_DIMENSIONS,
+} from "../data/commercialCharter";
+
 interface LegalWelcomeShieldProps {
   onAcceptTerms: (agreement?: LegalShieldAgreement) => void;
   onClose?: () => void;
 }
 
-type ShieldTab = "intro" | "no_fiat" | "ads_credits" | "p2p_voice" | "commercial_pi" | "pi_sdk" | "legal_compliance";
+type ShieldTab = "intro" | "no_fiat" | "ads_credits" | "p2p_voice" | "commercial_pi" | "pi_sdk" | "charter" | "legal_compliance";
 
 export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
   onAcceptTerms,
@@ -303,7 +308,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               }`}
             >
               <Mic className="w-3.5 h-3.5" />
-              <span>4. Note Vocali & Punto d'Incontro</span>
+              <span>4. Note Vocali & Stretta di Mano</span>
             </button>
 
             <button
@@ -331,6 +336,18 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
             </button>
 
             <button
+              onClick={() => setActiveTab("charter")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+                activeTab === "charter"
+                  ? "bg-sky-400 text-slate-950 shadow-md font-extrabold"
+                  : "bg-slate-900/80 text-sky-300 hover:text-sky-200 border border-sky-500/30"
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>7. Principi & Regolamento</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab("legal_compliance")}
               className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all shrink-0 cursor-pointer border-2 ${
                 activeTab === "legal_compliance"
@@ -341,7 +358,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>7. Leggi Mondiali & Spunte {canProceed ? "✓" : "(5 da spuntare)"}</span>
+              <span>8. Leggi Mondiali & Spunte {canProceed ? "✓" : "(5 da spuntare)"}</span>
             </button>
           </div>
 
@@ -357,7 +374,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     <span>HAVE2WANT PLUS — Il Motore del Valore Circolare Umano</span>
                   </h3>
                   <p className="text-xs text-slate-300 leading-normal">
-                    <strong>HAVE2WANT PLUS</strong> è la piattaforma territoriale che trasforma il principio <em>"What You Have → What You Want"</em> (Cosa possiedi → Cosa cerchi) in una mappa tridimensionale viva. È uno spazio dove persone, artigiani e piccole attività si incontrano senza intermediari bancari.
+                    <strong>HAVE2WANT PLUS</strong> è un marketplace web accessibile tramite Pi Browser e browser standard, <strong>non affiliato, approvato o gestito da Pi Network o dal Pi Core Team</strong>. Trasforma il principio <em>&ldquo;What You Have &rarr; What You Want&rdquo;</em> in una mappa tridimensionale viva dove persone, artigiani e attività si incontrano con trasparenza, mostrando i dati dei prodotti esterni dentro l&apos;app e aprendo eventuali link di affiliazione o siti esterni solo dopo conferma esplicita dell&apos;utente.
                   </p>
                 </div>
 
@@ -434,7 +451,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                         <span>100% Non-Custodial</span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        HAVE2WANT <strong>non è una banca e non trattiene fondi né criptovalute</strong>. Non ha un wallet interno con custodia. Tutte le transazioni in Pi Coin (π) avvengono direttamente dal tuo Pi Wallet personale sul Pi Browser.
+                        HAVE2WANT PLUS utilizza esclusivamente un <strong>wallet non-custodial esterno</strong> senza alcuna custodia di chiavi private, frasi seed né saldi. Tutte le transazioni avvengono direttamente sul wallet esterno dell&apos;utente (Pi Browser / Pi SDK) e gli eventuali file locali <code>object_url</code> restano nel browser dell&apos;utente.
                       </p>
                     </div>
 
@@ -518,7 +535,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
               </div>
             )}
 
-            {/* TAB 4: COME INTERAGIRE: NOTE VOCALI P2P & PUNTO D'INCONTRO */}
+            {/* TAB 4: COME INTERAGIRE: NOTE VOCALI P2P & STRETTA DI MANO */}
             {activeTab === "p2p_voice" && (
               <div className="space-y-4">
                 <div className="space-y-3">
@@ -528,7 +545,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm sm:text-base font-black text-teal-300">
-                        Come Interagire: Note Vocali Private e Punto d'Incontro con PIN
+                        Come Interagire: Note Vocali Private e Stretta di Mano con PIN
                       </h3>
                       <p className="text-xs text-slate-300">
                         Comunica a voce senza rivelare il tuo numero privato; sigilla l'accordo con il protocollo a doppio PIN.
@@ -550,10 +567,10 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
                       <div className="flex items-center gap-2 font-bold text-white">
                         <Handshake className="w-4 h-4 text-amber-400" />
-                        <span>Protocollo "Punto d'Incontro"</span>
+                        <span>Protocollo "Stretta di Mano"</span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Quando vi incontrate di persona per concludere lo scambio, attivate la <em>"Punto d'Incontro"</em>: un PIN di sicurezza a 4 cifre viene digitato da entrambe le parti per registrare l'onorabilità dello scambio e aggiornare il Trust Score comunitario.
+                        Quando vi incontrate di persona per concludere lo scambio, attivate la <em>"Stretta di Mano"</em>: un PIN di sicurezza a 4 cifre viene digitato da entrambe le parti per registrare l'onorabilità dello scambio e aggiornare il Trust Score comunitario.
                       </p>
                     </div>
                   </div>
@@ -596,9 +613,9 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                         <span>Tariffario Trasparente in Pi (Zero Euro):</span>
                       </div>
                       <ul className="list-disc list-inside text-[11px] text-slate-400 space-y-0.5">
-                        <li><strong>6 π</strong>: Palazzo illuminato in 3D con bagliore dorato per <strong>7 giorni</strong>.</li>
-                        <li><strong>10 π</strong>: Palazzo illuminato con banner in rilievo per <strong>14 giorni</strong>.</li>
-                        <li><strong>18 π</strong>: Palazzo illuminato con priorità territoriale assoluta per <strong>30 giorni</strong>.</li>
+                        <li><strong>6 π</strong>: Palazzo illuminato in 3D con bagliore dorato per <strong>7 giorni</strong> (visibilità promozionale segnalata).</li>
+                        <li><strong>10 π</strong>: Palazzo illuminato con banner in rilievo per <strong>14 giorni</strong> (visibilità promozionale segnalata).</li>
+                        <li><strong>18 π</strong>: Palazzo illuminato in 3D per <strong>30 giorni</strong> — la sponsorizzazione offre visibilità territoriale e non influenza mai il comparatore né le valutazioni.</li>
                       </ul>
                     </div>
 
@@ -707,19 +724,97 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Ora consulta e spunta le 5 clausole normative obbligatorie per accedere all'app.</span>
+                  <span className="text-slate-400">Consulta i Principi Fondanti e le 5 clausole normative obbligatorie prima di entrare.</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => setActiveTab("charter")}
+                      className="px-3 py-1.5 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 text-sky-200 font-bold transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Principi Commerciali</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("legal_compliance")}
+                      className="px-4 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Vai alle Leggi & Spunte</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 7: PRINCIPI FONDANTI E REGOLAMENTO COMMERCIALE */}
+            {activeTab === "charter" && (
+              <div className="space-y-5">
+                <div className="pb-3 border-b border-slate-800 space-y-1">
+                  <h3 className="text-sm sm:text-base font-black text-white">
+                    {HAVE2WANT_COMMERCIAL_CHARTER.heading}
+                  </h3>
+                  <p className="text-xs text-sky-300 font-semibold">
+                    {HAVE2WANT_COMMERCIAL_CHARTER.subheading}
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {HAVE2WANT_COMMERCIAL_CHARTER.articles.map((article) => (
+                    <section
+                      key={article.number}
+                      className="pb-3 border-b border-slate-800/80 space-y-1.5"
+                    >
+                      <h4 className="text-xs sm:text-sm font-bold text-white">
+                        {article.number}. {article.title}
+                      </h4>
+                      <div className="space-y-1 text-xs text-slate-300 leading-relaxed">
+                        {article.paragraphs.map((p, idx) => (
+                          <p key={idx}>{p}</p>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+                  <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                    Elementi distinti per la verifica delle recensioni (Art. 5)
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300">
+                    {REVIEW_VERIFICATION_DIMENSIONS.map((dim, idx) => (
+                      <span key={dim.key}>
+                        {dim.label}
+                        {idx < REVIEW_VERIFICATION_DIMENSIONS.length - 1 ? " ·" : ""}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-900/90 border border-sky-500/30 space-y-2">
+                  <h4 className="text-xs sm:text-sm font-black text-sky-300 uppercase tracking-wider">
+                    {HAVE2WANT_COMMERCIAL_CHARTER.finalDeclaration.title}
+                  </h4>
+                  <div className="space-y-1 text-xs text-slate-200 leading-relaxed">
+                    {HAVE2WANT_COMMERCIAL_CHARTER.finalDeclaration.paragraphs.map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-1 flex items-center justify-between text-xs">
+                  <span className="text-slate-400">
+                    Prosegui alle 5 spunte normative per completare l&apos;accesso alla piattaforma.
+                  </span>
                   <button
                     onClick={() => setActiveTab("legal_compliance")}
                     className="px-4 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black transition-all flex items-center gap-1 cursor-pointer shrink-0"
                   >
-                    <span>Vai alle Leggi & Spunte</span>
+                    <span>Vai alle Spunte</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             )}
 
-            {/* TAB 7: SCUDO LEGALE, LEGGI NAZIONALI & SPUNTE OBBLIGATORIE */}
+            {/* TAB 8: SCUDO LEGALE, LEGGI NAZIONALI & SPUNTE OBBLIGATORIE */}
             {activeTab === "legal_compliance" && (
               <div className="space-y-4">
                 {/* Selettore Nazione per Quadro Giuridico Nazionale e Internazionale */}
@@ -938,7 +1033,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     </div>
                   </div>
 
-                  {/* SPUNTA 5: PUNTO D'INCONTRO P2P & SUPPORTO SOLIDALE NON MEDICO */}
+                  {/* SPUNTA 5: STRETTA DI MANO P2P & SUPPORTO SOLIDALE NON MEDICO */}
                   <div
                     onClick={() => setCheckP2PHealth(!checkP2PHealth)}
                     className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer select-none ${
@@ -958,7 +1053,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center justify-between">
                           <h5 className="font-bold text-white text-xs sm:text-sm">
-                            5. Punto d'Incontro P2P, Verifica dei Beni & Esonero Medico/Clinico
+                            5. Stretta di Mano P2P, Verifica dei Beni & Esonero Medico/Clinico
                           </h5>
                           <span className="text-[9px] font-mono uppercase text-teal-400 bg-teal-500/15 px-2 py-0.5 rounded font-bold">
                             P2P & Salute
@@ -971,6 +1066,37 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                       </div>
                     </div>
                   </div>
+                  {/* INFORMATIVA SINTETICA CONTENUTI, PRODOTTI ESTERNI & WALLET */}
+                  <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2 text-[11px] text-slate-300">
+                    <div className="font-bold text-white text-xs flex items-center justify-between flex-wrap gap-2">
+                      <span>Trasparenza Marketplace, Diritti sui Contenuti &amp; Segnalazioni</span>
+                      <div className="flex items-center gap-3 text-sky-400 font-semibold">
+                        <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-sky-300">
+                          Termini di Servizio (/terms)
+                        </a>
+                        <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-sky-300">
+                          Informativa Privacy (/privacy)
+                        </a>
+                      </div>
+                    </div>
+                    <ul className="list-disc list-inside space-y-1 text-slate-400 leading-relaxed">
+                      <li>
+                        <strong>Indipendenza:</strong> HAVE2WANT PLUS è un marketplace web accessibile tramite Pi Browser, non affiliato, approvato o gestito da Pi Network o dal Pi Core Team.
+                      </li>
+                      <li>
+                        <strong>Prodotti e link esterni:</strong> i dati dei prodotti esterni vengono mostrati dentro l&apos;app e l&apos;apertura di eventuali link di affiliazione o siti esterni avviene solo dopo conferma esplicita dell&apos;utente.
+                      </li>
+                      <li>
+                        <strong>Diritti e licenza tecnica:</strong> l&apos;utente garantisce di avere i diritti sui contenuti pubblicati, ne resta unico responsabile e concede la sola licenza tecnica non esclusiva per ospitarli e mostrarli nell&apos;app.
+                      </li>
+                      <li>
+                        <strong>Nessun controllo preventivo &amp; segnalazioni:</strong> nessun controllo preventivo sui contenuti caricati; segnalazione e disabilitazione/rimozione su richiesta fondata tramite <a href="mailto:ventisettemay@proton.me" className="text-sky-400 underline">ventisettemay@proton.me</a>.
+                      </li>
+                      <li>
+                        <strong>Wallet non-custodial e file locali:</strong> wallet non-custodial esterno senza custodia di chiavi private né saldi; eventuali file locali <code>object_url</code> restano esclusivamente nella memoria del browser.
+                      </li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}
@@ -979,7 +1105,7 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
 
           {/* Barra di Conferma Finale */}
           <div className="p-4 sm:p-5 bg-slate-900/95 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
               <span className="font-bold text-slate-400">Stato Spunte:</span>
               <span className={`px-2.5 py-1 rounded-full font-mono font-bold text-xs flex items-center gap-1.5 ${
                 canProceed
@@ -993,6 +1119,15 @@ export const LegalWelcomeShield: React.FC<LegalWelcomeShieldProps> = ({
                     : `${[checkDeveloperDisclaimer, checkNoFiat, checkPrivacy, checkAdCommercial, checkP2PHealth].filter(Boolean).length}/5 Clausole`}
                 </span>
               </span>
+              <div className="flex items-center gap-2.5 text-[11px] text-sky-400">
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-sky-300">
+                  /terms
+                </a>
+                <span className="text-slate-600">&bull;</span>
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-sky-300">
+                  /privacy
+                </a>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">

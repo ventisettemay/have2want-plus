@@ -212,7 +212,7 @@ export async function getGoogleDatastoreAccessToken(
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
-    redirect: 'manual',
+    redirect: 'error',
   });
   if (!res.ok) {
     throw new Error(`Google OAuth2 token error HTTP ${res.status}`);
