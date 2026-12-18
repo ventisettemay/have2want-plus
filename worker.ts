@@ -1462,7 +1462,7 @@ export async function handleWorkerRequest(
     );
   }
 
-  // 1. GET /api/health
+  // 1c. POST /api/pi/identity
   if (method === 'POST' && pathname === '/api/pi/identity') {
     const body = await parseJsonBody(request);
     const accessToken = extractBearerToken(request, body);

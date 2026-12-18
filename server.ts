@@ -580,6 +580,69 @@ async function startServer() {
     }
   });
 
+  // Verifica trasparente identità Pi Network & stato KYC (/api/pi/identity)
+  app.post('/api/pi/identity', async (req, res) => {
+    const accessToken = extractBearerToken(req);
+    if (!accessToken) {
+      return res.status(401).json({
+        success: false,
+        piAccountAuthenticated: false,
+        kycAttestationStatus: 'non_verificato_preview',
+        error: 'accessToken Pi Pioneer obbligatorio.',
+      });
+    }
+
+    try {
+      const meRes = await fetch(`${PI_API_BASE}/me`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        redirect: 'error',
+      });
+      if (!meRes.ok) {
+        return res.status(401).json({
+          success: false,
+          piAccountAuthenticated: false,
+          kycAttestationStatus: 'non_verificato_preview',
+          error: 'Token Pi Pioneer non valido o scaduto (/v2/me).',
+        });
+      }
+      const meData: any = await meRes.json().catch(() => ({}));
+      if (!meData?.uid) {
+        return res.status(401).json({
+          success: false,
+          piAccountAuthenticated: false,
+          kycAttestationStatus: 'non_verificato_preview',
+          error: 'Risposta /v2/me priva di uid valido.',
+        });
+      }
+
+      const firebaseUid = normalizePiFirebaseUid(meData.uid);
+      const hasKycClaim =
+        meData?.kyc_verified === true || meData?.credentials?.kyc === true;
+      const kycAttestationStatus = hasKycClaim
+        ? 'verificato_pi_api'
+        : 'non_disponibile_via_api';
+
+      return res.status(200).json({
+        success: true,
+        piUid: String(meData.uid),
+        firebaseUid,
+        username: String(meData.username || '@pioneer'),
+        piAccountAuthenticated: true,
+        kycAttestationStatus,
+        kycExplanation: hasKycClaim
+          ? 'Attestazione KYC confermata esplicitamente dalla risposta Pi API.'
+          : 'Account Pi autenticato su /v2/me (uid + username). L’attestazione KYC documentale non è esposta dalle API pubbliche standard /v2/me e non viene simulata.',
+      });
+    } catch (err: any) {
+      return res.status(502).json({
+        success: false,
+        piAccountAuthenticated: false,
+        error: err?.message || 'Errore verifica identità Pi',
+      });
+    }
+  });
+
   // RainViewer CORS Proxy (/api/weather/rainviewer & /api/weather/rainviewer/tile)
   let rainViewerJsonCache: { data: any; timestamp: number } | null = null;
   app.get('/api/weather/rainviewer', async (_req, res) => {
