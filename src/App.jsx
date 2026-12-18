@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { Toaster, toast } from 'sonner';
 import MapView3DContainer from '@/components/have2want/MapView3DContainer';
-import StrettaDiMano from '@/components/have2want/StrettaDiMano';
+import PuntoIncontro from '@/components/have2want/PuntoIncontro';
 import { CreateListingModal } from '@/components/CreateListingModal';
 import { CertifiedMeetingPointsModal } from '@/components/CertifiedMeetingPointsModal';
 import { DiscreetAIAssistant } from '@/components/DiscreetAIAssistant';
@@ -103,7 +103,7 @@ function buildUserAgreementsBackupMarkdown({ listings = [], user }) {
               `${idx + 1}. **${h.listingTitle || h.title || 'Accordo P2P'}** (${h.intent || 'SCAMBIO'}) · Stato: \`${h.status || 'attivo'}\` · Importo: **${h.piAmount ?? 0} π** · Codice: \`${h.handshakeCode || h.id || '-'}\``
           )
           .join('\n')
-      : '_Nessuna Stretta di Mano digitale registrata localmente al momento._';
+      : "_Nessun Punto d'Incontro digitale registrato localmente al momento._";
 
   const listingSection =
     listings.length > 0
@@ -232,7 +232,7 @@ function Have2WantPlusMain() {
     return counts;
   }, [listings]);
 
-  // 5. 3. LOGICA "STRETTA DI MANO" (Transaction Flow Modal)
+  // 5. 3. LOGICA "PUNTO D'INCONTRO" (Transaction Flow Modal)
   const [selectedHandshakeListing, setSelectedHandshakeListing] = useState(null);
 
   // Modali secondarie
@@ -1313,7 +1313,7 @@ function Have2WantPlusMain() {
       )}
 
       {/* =================================================================
-          3. LOGICA "STRETTA DI MANO" (Transaction Flow Modal)
+          3. LOGICA "PUNTO D'INCONTRO" (Transaction Flow Modal)
           Accordo sicuro e anonimo tra chi offre e chi cerca con messaggio
           di conferma a schermo.
           ================================================================= */}
@@ -1330,7 +1330,7 @@ function Have2WantPlusMain() {
             >
               ✕
             </button>
-            <StrettaDiMano
+            <PuntoIncontro
               listing={selectedHandshakeListing}
               currentProfile={pioneerUser}
               onVerificationSuccess={() => {

@@ -8,3 +8,7 @@ coverage/
 !.env.example
 .audit-backup/
 .runtime-idempotency.json
+
+# Artefatti locali (mai in versionamento)
+.wrangler/
+.runtime-*.json

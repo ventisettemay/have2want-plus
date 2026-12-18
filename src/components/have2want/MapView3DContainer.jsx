@@ -18,7 +18,7 @@ import StreetView360Modal from './StreetView360Modal';
 import ActionFlowHubModal from './ActionFlowHubModal';
 import WorldEmergencyModal from './WorldEmergencyModal';
 import MerchantDetailModal from './MerchantDetailModal';
-import StrettaDiMano from './StrettaDiMano';
+import PuntoIncontro from './PuntoIncontro';
 import {
   PubblicitaPage,
   DefiancePage,
@@ -1671,11 +1671,11 @@ export default function MapView3DContainer({
             >
               ✕
             </button>
-            <StrettaDiMano
+            <PuntoIncontro
               listing={handshakeListing}
-              currentProfile={currentProfile || { id: 'pioneer_001', trust_rating: null }}
+              currentProfile={currentProfile || { id: 'pioneer_001', trust_rating: 0 }}
               onVerificationSuccess={() => {
-                toast.success('Stretta di mano registrata con successo!');
+                toast.success('Punto d\'incontro registrato con successo!');
                 setHandshakeListing(null);
               }}
               onClose={() => setHandshakeListing(null)}

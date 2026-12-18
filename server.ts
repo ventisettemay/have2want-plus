@@ -5,6 +5,7 @@ import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import { runAiAssist } from './server/aiAssist';
 import { runMerchantAi } from './server/merchantAi';
+import { buildIntegrationsStatus, isApiPath } from './server/integrationsStatus';
 import {
   hasFirebaseServiceAccount,
   mintFirebaseCustomToken,
@@ -515,6 +516,12 @@ async function startServer() {
       idempotencyScope: resolveIdempotencyScope(env),
       a2uHorizonSigningConfigured: a2uReadiness.ready,
     });
+  });
+
+  // Diagnostica integrazioni: solo booleani, mai i valori delle chiavi.
+  app.get('/api/integrations/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(buildIntegrationsStatus(process.env));
   });
 
   // Bridge Pi Network -> Firebase Auth Custom Token (/api/auth/firebase-token)
@@ -3978,6 +3985,12 @@ async function startServer() {
     }
   });
 
+  // 3b. Le rotte /api/* non gestite rispondono 404 JSON, anche in dev dove
+  //     altrimenti il middleware Vite servirebbe index.html con status 200.
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
   // 4. Integrazione Vite (dev) o Dist (produzione)
   const isRunningCompiledServer = Boolean(process.argv[1] && process.argv[1].endsWith('server.cjs'));
   const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
@@ -4008,6 +4021,9 @@ async function startServer() {
       const cleanPath = req.path.replace(/\/$/, '');
       if (cleanPath === '/validation-key.txt' || req.url.includes('validation-key.txt')) {
         return sendValidationKey(req, res);
+      }
+      if (isApiPath(cleanPath)) {
+        return res.status(404).json({ error: 'Not found' });
       }
       res.sendFile(path.join(distDir, 'index.html'));
     });
