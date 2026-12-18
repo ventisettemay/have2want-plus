@@ -18,6 +18,7 @@ import {
   type D1DatabaseLike,
   type IdempotencyEnv,
 } from './server/idempotencyStore';
+import { buildIntegrationsStatus } from './server/integrationsStatus';
 import {
   executeServerA2uPayout,
   getA2uSigningReadiness,
@@ -55,6 +56,16 @@ export interface WorkerEnv
   AD_SESSION_SECRET?: string;
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
+  TURSO_DATABASE_URL?: string;
+  TURSO_AUTH_TOKEN?: string;
+  POSTHOG_API_KEY?: string;
+  POSTHOG_HOST?: string;
+  TOMTOM_API_KEY?: string;
+  CF_ACCOUNT_ID?: string;
+  CF_API_TOKEN?: string;
+  CLOUDINARY_CLOUD_NAME?: string;
+  CLOUDINARY_UPLOAD_PRESET?: string;
+  GROQ_API_KEY?: string;
   DB?: D1DatabaseLike;
 }
 
@@ -738,6 +749,11 @@ export async function handleWorkerRequest(
       return jsonResponse({ success: false, error: 'Media non trovato' }, 404, NO_CACHE_HEADERS);
     }
     return jsonResponse({ success: true }, 200, NO_CACHE_HEADERS);
+  }
+
+  // ==================== DIAGNOSTICA INTEGRAZIONI (solo booleani) ====================
+  if (method === 'GET' && pathname === '/api/integrations/status') {
+    return jsonResponse(buildIntegrationsStatus(env), 200, NO_CACHE_HEADERS);
   }
 
   // ==================== GEO / IP (nativo Cloudflare, nessun servizio esterno) ====================
@@ -3331,7 +3347,7 @@ export async function handleWorkerRequest(
     }
   }
 
-  return jsonResponse({ error: 'Not Found' }, 404);
+  return jsonResponse({ error: 'Not found' }, 404);
 }
 
 export default {
