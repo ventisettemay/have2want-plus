@@ -20,6 +20,14 @@ import {
 } from './server/idempotencyStore';
 import { buildIntegrationsStatus } from './server/integrationsStatus';
 import {
+  createPriceLock,
+  getPriceLock,
+  PriceLockError,
+} from './server/pricing/priceLock';
+import { D1PriceLockStore } from './server/pricing/priceLockD1';
+import { DURATION_FACTORS, SUPPORTED_DURATIONS, listCountries } from './server/pricing/core';
+import { getCurrencyCatalog } from './server/pricing/currencyCatalog';
+import {
   executeServerA2uPayout,
   getA2uSigningReadiness,
   type HorizonSignerFn,
@@ -66,6 +74,7 @@ export interface WorkerEnv
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_UPLOAD_PRESET?: string;
   GROQ_API_KEY?: string;
+  PRICE_LOCK_HMAC_SECRET?: string;
   DB?: D1DatabaseLike;
 }
 
@@ -844,6 +853,115 @@ export async function handleWorkerRequest(
     return jsonResponse({ success: true, counters }, 200, NO_CACHE_HEADERS);
   }
 
+  if (method === 'GET' && pathname === '/api/pricing/countries') {
+    const countries = listCountries().map((c) => ({
+      alpha2: c.alpha2,
+      alpha3: c.alpha3,
+      nameIt: c.nameIt,
+      nameEn: c.nameEn,
+      isSovereign: c.isSovereign,
+      currency: c.currency
+        ? { code: c.currency.code, type: c.currency.type, symbol: c.currency.symbol }
+        : null,
+      I: c.I,
+      I_source: c.I_source,
+    }));
+    return jsonResponse(
+      {
+        success: true,
+        count: countries.length,
+        B: 10,
+        B_currency: 'USD',
+        launchCoefficient: 0.5,
+        durations: SUPPORTED_DURATIONS.map((days) => ({ days, factor: DURATION_FACTORS[days] })),
+        formula: 'Math.ceil((B * I * 0.5 * fattoreDurata / P) * 100) / 100',
+        countries,
+      },
+      200,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (method === 'GET' && pathname === '/api/pricing/currencies') {
+    try {
+      const catalog = await getCurrencyCatalog();
+      return jsonResponse({ success: true, ...catalog }, 200, NO_CACHE_HEADERS);
+    } catch (err: any) {
+      return jsonResponse(
+        {
+          success: false,
+          code: 'currency-catalog-unavailable',
+          error: err?.message || 'Catalogo valute non disponibile: nessun dato sostitutivo inventato',
+        },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+  }
+
+  if (method === 'POST' && pathname === '/api/pricing/lock') {
+    if (!env.DB) {
+      return jsonResponse(
+        {
+          success: false,
+          code: 'store-unavailable',
+          error:
+            'D1 non configurato: il blocco prezzo non sarebbe persistente, quindi non viene emesso (fail-closed).',
+        },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const body = await parseJsonBody(request);
+    try {
+      const lock = await createPriceLock(
+        { countryCode: body?.countryCode, durationDays: body?.durationDays },
+        {
+          store: new D1PriceLockStore(env.DB),
+          secret: String(env.PRICE_LOCK_HMAC_SECRET || '').trim(),
+        }
+      );
+      return jsonResponse({ success: true, lock }, 201, NO_CACHE_HEADERS);
+    } catch (err: any) {
+      const status = err instanceof PriceLockError ? err.status : 500;
+      return jsonResponse(
+        {
+          success: false,
+          code: err?.code || 'price-lock-error',
+          error: err?.message || 'Errore calcolo prezzo',
+          details: err?.details ?? null,
+        },
+        status,
+        NO_CACHE_HEADERS
+      );
+    }
+  }
+
+  if (method === 'GET' && pathname.startsWith('/api/pricing/lock/')) {
+    if (!env.DB) {
+      return jsonResponse(
+        { success: false, code: 'store-unavailable', error: 'D1 non configurato: blocco prezzo non disponibile' },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const lockId = pathname.slice('/api/pricing/lock/'.length);
+    try {
+      const lock = await getPriceLock(lockId, {
+        store: new D1PriceLockStore(env.DB),
+        secret: String(env.PRICE_LOCK_HMAC_SECRET || '').trim(),
+      });
+      return jsonResponse({ success: true, lock }, 200, NO_CACHE_HEADERS);
+    } catch (err: any) {
+      const status = err instanceof PriceLockError ? err.status : 500;
+      return jsonResponse(
+        { success: false, code: err?.code || 'price-lock-error', error: err?.message || 'Errore prezzo' },
+        status,
+        NO_CACHE_HEADERS
+      );
+    }
+  }
+
   if (method === 'GET' && pathname === '/api/ads/campaigns') {
     const advertiserId = url.searchParams.get('advertiserId') || '';
     const campaigns = Array.from(workerAdCampaigns.values()).filter(
@@ -880,6 +998,49 @@ export async function handleWorkerRequest(
     workerAdCampaigns.set(id, campaign);
     await saveAdsRow(env, 'campaign', id, campaign);
     return jsonResponse({ success: true, campaign }, 201, NO_CACHE_HEADERS);
+  }
+
+  if (method === 'PATCH' && pathname.startsWith('/api/ads/campaigns/') && pathname.endsWith('/adjust')) {
+    const id = pathname.slice('/api/ads/campaigns/'.length, -'/adjust'.length);
+    const campaign = workerAdCampaigns.get(id);
+    if (!campaign) {
+      return jsonResponse({ success: false, error: 'Campagna non trovata' }, 404, NO_CACHE_HEADERS);
+    }
+    const requesterId = String(request.headers.get('x-user-id') || '').trim();
+    if (requesterId && requesterId !== campaign.advertiserId) {
+      return jsonResponse(
+        { success: false, error: 'Solo l\'inserzionista proprietario puo\' modificare la campagna' },
+        403,
+        NO_CACHE_HEADERS
+      );
+    }
+    const body = await parseJsonBody(request);
+    const immutable = ['countryCode', 'currency', 'budget', 'durationDays', 'amountPi', 'priceLockId'];
+    const attempted = immutable.filter((key) => body && key in body);
+    if (attempted.length > 0) {
+      return jsonResponse(
+        {
+          success: false,
+          code: 'immutable-field',
+          error: 'Campi non modificabili dopo il pagamento: Paese, durata e importo restano quelli del prezzo bloccato',
+          fields: attempted,
+        },
+        400,
+        NO_CACHE_HEADERS
+      );
+    }
+    const updated = {
+      ...campaign,
+      name: typeof body?.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 160) : campaign.name,
+      targeting:
+        body?.targeting && typeof body.targeting === 'object'
+          ? { ...campaign.targeting, ...body.targeting }
+          : campaign.targeting,
+      updatedAt: new Date().toISOString(),
+    };
+    workerAdCampaigns.set(id, updated);
+    await saveAdsRow(env, 'campaign', id, updated);
+    return jsonResponse({ success: true, adjusted: true, reprice: false, campaign: updated }, 200, NO_CACHE_HEADERS);
   }
 
   if (pathname.startsWith('/api/ads/campaigns/')) {

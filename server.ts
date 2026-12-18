@@ -7,6 +7,15 @@ import { runAiAssist } from './server/aiAssist';
 import { runMerchantAi } from './server/merchantAi';
 import { buildIntegrationsStatus, isApiPath } from './server/integrationsStatus';
 import {
+  createPriceLock,
+  consumePriceLock,
+  getPriceLock,
+  PriceLockError,
+} from './server/pricing/priceLock';
+import { FilePriceLockStore } from './server/pricing/priceLockNode';
+import { DURATION_FACTORS, SUPPORTED_DURATIONS, listCountries } from './server/pricing/core';
+import { getCurrencyCatalog } from './server/pricing/currencyCatalog';
+import {
   hasFirebaseServiceAccount,
   mintFirebaseCustomToken,
   normalizePiFirebaseUid,
@@ -44,6 +53,7 @@ import {
 import {
   getCampaign as adGetCampaign,
   listAllCampaigns as adListAllCampaigns,
+  saveCampaign as adSaveCampaign,
 } from './server/adStore';
 import {
   createCampaign as adCreateCampaign,
@@ -177,6 +187,26 @@ function createLocalFileHooks(): LocalFilePersistenceHooks {
 }
 
 const localFileHooks = createLocalFileHooks();
+
+// === Prezzi internazionali: store persistente e helper PRICE_LOCKED ===
+const priceLockStore = new FilePriceLockStore();
+
+function getPriceLockSecret(): string {
+  return String(process.env.PRICE_LOCK_HMAC_SECRET || '').trim();
+}
+
+function sendPriceLockError(res: any, err: any) {
+  if (err instanceof PriceLockError) {
+    return res.status(err.status).json({
+      success: false,
+      error: err.message,
+      code: err.code,
+      details: err.details ?? null,
+    });
+  }
+  console.error('[PRICING] errore inatteso', err);
+  return res.status(500).json({ success: false, error: err?.message || 'Errore interno prezzi' });
+}
 
 function getServerEnv(): FirebaseTokenEnv & PiA2uEnv & WalletSyncEnv {
   return {
@@ -1209,6 +1239,52 @@ async function startServer() {
       const paymentUid = data?.payment?.uid ?? data?.uid ?? '';
       const paymentWalletAddress = data?.payment?.to_address ?? data?.to_address ?? '';
       const paymentMetadata = data?.payment?.metadata ?? data?.metadata ?? {};
+
+      // Il client puo' dichiarare qualsiasi importo: l'unica fonte di verita' e' il PRICE_LOCKED salvato.
+      const rawPriceLockId =
+        typeof (paymentMetadata as any)?.priceLockId === 'string'
+          ? String((paymentMetadata as any).priceLockId).trim()
+          : '';
+      if (rawPriceLockId) {
+        try {
+          await consumePriceLock(rawPriceLockId, paymentAmount, `pi_payment:${paymentId}`, {
+            store: priceLockStore,
+            secret: getPriceLockSecret(),
+          });
+          console.info('[PRICING] blocco prezzo consumato', {
+            priceLockId: rawPriceLockId,
+            paymentId,
+            amountPi: paymentAmount,
+          });
+        } catch (lockErr: any) {
+          const status = lockErr instanceof PriceLockError ? lockErr.status : 409;
+          console.error('[PRICING] pagamento rifiutato: blocco prezzo non valido', {
+            priceLockId: rawPriceLockId,
+            paymentId,
+            amountPi: paymentAmount,
+            code: lockErr?.code,
+            error: lockErr?.message,
+          });
+          try {
+            await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/cancel`, {
+              method: 'POST',
+              headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
+              redirect: 'error',
+            });
+          } catch {
+            // annullamento best effort: il pagamento resta approvato ma non completato
+          }
+          return res.status(status).json({
+            success: false,
+            approved: false,
+            paymentId,
+            mode: 'live_pi_api',
+            code: lockErr?.code || 'price-lock-invalid',
+            error: lockErr?.message || 'Blocco prezzo non valido: pagamento rifiutato',
+            details: lockErr?.details ?? null,
+          });
+        }
+      }
 
       await recordPiPayment({
         paymentId,
@@ -2569,6 +2645,82 @@ async function startServer() {
     }
   });
 
+  // === Prezzi internazionali 249 Paesi: PRICE_LOCKED calcolato solo lato server ===
+  app.get('/api/pricing/countries', (_req, res) => {
+    try {
+      const countries = listCountries().map((c) => ({
+        alpha2: c.alpha2,
+        alpha3: c.alpha3,
+        nameIt: c.nameIt,
+        nameEn: c.nameEn,
+        isSovereign: c.isSovereign,
+        currency: c.currency
+          ? { code: c.currency.code, type: c.currency.type, symbol: c.currency.symbol }
+          : null,
+        I: c.I,
+        I_source: c.I_source,
+      }));
+      return res.json({
+        success: true,
+        count: countries.length,
+        B: 10,
+        B_currency: 'USD',
+        launchCoefficient: 0.5,
+        durations: SUPPORTED_DURATIONS.map((days) => ({ days, factor: DURATION_FACTORS[days] })),
+        formula: 'Math.ceil((B * I * 0.5 * fattoreDurata / P) * 100) / 100',
+        countries,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Catalogo Paesi non disponibile' });
+    }
+  });
+
+  app.get('/api/pricing/currencies', async (_req, res) => {
+    try {
+      const catalog = await getCurrencyCatalog();
+      return res.json({ success: true, ...catalog });
+    } catch (err: any) {
+      return res.status(503).json({
+        success: false,
+        code: 'currency-catalog-unavailable',
+        error: err?.message || 'Catalogo valute non disponibile: nessun dato sostitutivo inventato',
+      });
+    }
+  });
+
+  app.post('/api/pricing/lock', async (req, res) => {
+    try {
+      const lock = await createPriceLock(
+        { countryCode: req.body?.countryCode, durationDays: req.body?.durationDays },
+        { store: priceLockStore, secret: getPriceLockSecret() }
+      );
+      console.info('[PRICING] PRICE_LOCKED creato', {
+        id: lock.id,
+        countryCode: lock.countryCode,
+        durationDays: lock.durationDays,
+        amountPi: lock.amountPi,
+        piPriceUsd: lock.piPriceUsd,
+        piPriceFetchedAt: lock.piPriceFetchedAt,
+        expiresAt: lock.expiresAt,
+      });
+      return res.status(201).json({ success: true, lock });
+    } catch (err: any) {
+      return sendPriceLockError(res, err);
+    }
+  });
+
+  app.get('/api/pricing/lock/:id', async (req, res) => {
+    try {
+      const lock = await getPriceLock(req.params.id, {
+        store: priceLockStore,
+        secret: getPriceLockSecret(),
+      });
+      return res.json({ success: true, lock });
+    } catch (err: any) {
+      return sendPriceLockError(res, err);
+    }
+  });
+
   // === Rotte sistema pubblicitario HAVE2WANT ADS (Punti 4-8) ===
   app.post(
     '/api/campaigns',
@@ -2592,6 +2744,69 @@ async function startServer() {
         });
       } catch (err: any) {
         return res.status(500).json({ success: false, error: err?.message || 'Errore creazione campagna' });
+      }
+    }
+  );
+
+  // Modifiche "aggiusta" entro la finestra gia' pagata: nessun nuovo pagamento,
+  // ma Paese, durata e importo sono immutabili per non aggirare il PRICE_LOCKED.
+  app.patch(
+    '/api/ads/campaigns/:id/adjust',
+    adsAuthMiddleware,
+    adsRateLimitMiddleware,
+    adsRoleMiddleware(['advertiser', 'creator', 'platform', 'user']),
+    async (req, res) => {
+      try {
+        const auth = (req as any).adAuth;
+        const campaign = adGetCampaign(String(req.params.id || ''));
+        if (!campaign) {
+          return res.status(404).json({ success: false, error: 'Campagna non trovata' });
+        }
+        if (auth.role !== 'platform' && campaign.advertiserId !== auth.userId) {
+          return res.status(403).json({ success: false, error: 'Solo l\'inserzionista proprietario puo\' modificare la campagna' });
+        }
+        const body = (req.body || {}) as Record<string, unknown>;
+        const immutable = ['countryCode', 'durationDays', 'amountPi', 'pricing', 'budgetTotal', 'costPerImpression'];
+        const attempted = immutable.filter((key) => key in body);
+        if (attempted.length > 0) {
+          return res.status(400).json({
+            success: false,
+            error: 'Campi non modificabili dopo il pagamento: Paese, durata e importo restano quelli del prezzo bloccato',
+            code: 'immutable-field',
+            fields: attempted,
+          });
+        }
+        const paidWindowEnd = campaign.endDate;
+        const nextStart = Number.isFinite(Number(body.startDate)) ? Number(body.startDate) : campaign.startDate;
+        const nextEnd = Number.isFinite(Number(body.endDate)) ? Number(body.endDate) : campaign.endDate;
+        if (nextEnd <= nextStart) {
+          return res.status(400).json({ success: false, error: 'La data di fine deve essere successiva alla data di inizio' });
+        }
+        if (nextEnd > paidWindowEnd) {
+          return res.status(400).json({
+            success: false,
+            error: 'Le date modificabili devono restare dentro la finestra gia\' pagata',
+            code: 'outside-paid-window',
+            paidWindowEnd,
+          });
+        }
+        const updated = {
+          ...campaign,
+          title: typeof body.title === 'string' && body.title.trim() ? body.title.trim().slice(0, 160) : campaign.title,
+          description:
+            typeof body.description === 'string' ? body.description.slice(0, 4000) : campaign.description,
+          targeting:
+            body.targeting && typeof body.targeting === 'object'
+              ? { ...campaign.targeting, ...(body.targeting as Record<string, unknown>) }
+              : campaign.targeting,
+          startDate: nextStart,
+          endDate: nextEnd,
+          updatedAt: Date.now(),
+        };
+        adSaveCampaign(updated as any);
+        return res.json({ success: true, adjusted: true, reprice: false, campaign: updated });
+      } catch (err: any) {
+        return res.status(500).json({ success: false, error: err?.message || 'Errore modifica campagna' });
       }
     }
   );

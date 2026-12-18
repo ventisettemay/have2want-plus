@@ -11,6 +11,7 @@ import { executePiSdkPayment } from '@/lib/piSdkService';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
 import { HAVE2WANT_COMMERCIAL_CHARTER } from '@/data/commercialCharter';
+import PriceLockCheckout from '@/components/have2want/PriceLockCheckout';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import { auth } from '@/lib/firebase';
 
@@ -554,6 +555,12 @@ export default function BusinessSponsorModal({
               </div>
             )}
           </div>
+
+          {/* Prezzo internazionale bloccato lato server: 249 Paesi, durate 1/7/14/30 giorni */}
+          <PriceLockCheckout
+            initialCountryCode={countryCode && countryCode !== 'GLOBAL' ? countryCode : 'IT'}
+            initialDurationDays={durationTier === 'DAILY' ? 1 : durationTier === 'MONTHLY' ? 30 : 7}
+          />
 
           {/* Prezzo finale solo alla fine */}
           <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
