@@ -1,4 +1,3 @@
-import { httpRequest } from './httpClient';
 // Orchestratore e signer Ed25519/XDR ufficiale per il ciclo App-to-User (A2U) Pi Platform API v2.
 // Implementa tutte le 5 fasi reali richieste da Pi Network in Mainnet/Testnet:
 //  1. Verifica identità utente: GET /v2/me (Authorization: Bearer <accessToken>)
@@ -398,20 +397,16 @@ export function getA2uSigningReadiness(env: PiA2uEnv): {
 }
 
 /**
- * Esegue il ciclo A2U live senza mai inventare hash blockchain.
- * Se mancano PI_WALLET_PUBLIC_KEY / PI_WALLET_SEED, interrompe in sicurezza con HTTP 501
- * prima di creare pagamenti orfani; quando configurati, utilizza il signer Ed25519/XDR integrato
- * (o il signer personalizzato passato nei test/hook).
+ * Completa un pagamento A2U su Pi Platform API usando un txid reale già on-chain.
+ * Esposta separatamente per consentire la riconciliazione senza creare un secondo pagamento.
  */
-
-/** Esegue SOLO il completamento Pi di un pagamento A2U già inviato on-chain. */
 export async function completeA2uPayment(
   apiKey: string,
   paymentId: string,
   txid: string
-): Promise<{ ok: boolean; status: number; data: any; error?: string }> {
+): Promise<{ ok: boolean; status: number; data?: any; error?: string }> {
   try {
-    const res = await httpRequest(
+    const completeRes = await fetch(
       `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
       {
         method: 'POST',
@@ -423,26 +418,31 @@ export async function completeA2uPayment(
         redirect: 'error',
       }
     );
-    const data: any = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const completeData: any = await completeRes.json().catch(() => ({}));
+    if (!completeRes.ok) {
       return {
         ok: false,
-        status: res.status || 502,
-        data,
-        error: data?.message || `Pi API HTTP ${res.status}`,
+        status: completeRes.status || 502,
+        data: completeData,
+        error: completeData?.message || 'Errore completamento A2U su Pi Platform API',
       };
     }
-    return { ok: true, status: res.status, data };
+    return { ok: true, status: completeRes.status || 200, data: completeData };
   } catch (err: any) {
     return {
       ok: false,
       status: 502,
-      data: {},
-      error: err?.message || 'Errore di rete durante il completamento A2U.',
+      error: err?.message || 'Errore rete durante completamento A2U su Pi Platform API',
     };
   }
 }
 
+/**
+ * Esegue il ciclo A2U live senza mai inventare hash blockchain.
+ * Se mancano PI_WALLET_PUBLIC_KEY / PI_WALLET_SEED, interrompe in sicurezza con HTTP 501
+ * prima di creare pagamenti orfani; quando configurati, utilizza il signer Ed25519/XDR integrato
+ * (o il signer personalizzato passato nei test/hook).
+ */
 export async function executeServerA2uPayout(params: {
   apiKey: string;
   uid: string;
@@ -585,22 +585,10 @@ export async function executeServerA2uPayout(params: {
   }
 
   // 4. Completamento ufficiale A2U su Pi Platform API con il txid reale
-  const completeRes = await fetch(
-    `${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Key ${params.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ txid: horizonResult.txid }),
-      redirect: 'error',
-    }
-  );
-  const completeData: any = await completeRes.json().catch(() => ({}));
-  if (!completeRes.ok) {
+  const completion = await completeA2uPayment(params.apiKey, paymentId, horizonResult.txid);
+  if (!completion.ok) {
     return {
-      status: completeRes.status || 502,
+      status: completion.status || 502,
       createdRemotePayment: true,
       body: {
         success: false,
@@ -608,7 +596,7 @@ export async function executeServerA2uPayout(params: {
         stage: 'pi_payment_complete_failed',
         paymentId,
         txHash: horizonResult.txid,
-        error: completeData?.message || 'Errore completamento A2U su Pi Platform API',
+        error: completion.error || 'Errore completamento A2U su Pi Platform API',
       },
     };
   }
