@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ExternalLink, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { fetchExternal, ExternalListing } from '@/lib/externalMarketplaces';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 const EXTERNAL_LISTING_PHOTOS = [
   'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&auto=format&fit=crop&q=80',
@@ -74,7 +75,7 @@ export function ExternalListings({
         {list.map((l, idx) => (
           <a
             key={l.id}
-            href={l.url}
+            href={toSafeExternalUrl(l.url) ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
@@ -158,7 +159,7 @@ export function ExternalListings({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}

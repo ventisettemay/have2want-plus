@@ -6,6 +6,7 @@ import {
   type ClassifiedOffer,
   type ComparisonCriterion,
 } from '@/lib/universalComparatorLegacy';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 interface PriceComparatorProps {
   listings?: Record<string, any>[];
@@ -47,13 +48,14 @@ function formatPrice(value: number, currency: string): string {
 
 function OfferRow({ offer, best }: { offer: ClassifiedOffer; best: boolean }) {
   const brandLabel = offer.attributes?.brand ? offer.attributes.brand : 'senza marchio';
+  const safeUrl = toSafeExternalUrl(offer.url);
   return (
     <div className={`p-2.5 rounded-xl border ${best ? 'border-[#00ff66]/60 bg-[#00ff66]/5' : 'border-zinc-800 bg-black/40'} space-y-1`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[11px] font-bold text-white truncate">
-            {offer.url ? (
-              <a href={offer.url} target="_blank" rel="noreferrer" className="underline">
+            {safeUrl ? (
+              <a href={safeUrl} target="_blank" rel="noreferrer" className="underline">
                 {offer.title}
               </a>
             ) : (

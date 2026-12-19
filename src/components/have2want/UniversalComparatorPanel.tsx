@@ -46,6 +46,7 @@ import { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 import CommercialPlansModal from './CommercialPlansModal';
 import VerifiedReviewModal from './VerifiedReviewModal';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 const COMPARATOR_EXT_PHOTOS = [
   'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=500&auto=format&fit=crop&q=80',
@@ -242,16 +243,17 @@ export default function UniversalComparatorPanel({
         </button>
       );
     }
-    if (offer.sourceUrl) {
+    const safeSourceUrl = toSafeExternalUrl(offer.sourceUrl);
+    if (safeSourceUrl) {
       return (
         <a
-          href={offer.sourceUrl}
+          href={safeSourceUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => {
             e.preventDefault();
             setPendingExternalTarget({
-              url: offer.sourceUrl!,
+              url: safeSourceUrl,
               storeName: offer.sourceName || 'Fonte esterna',
             });
           }}
@@ -723,7 +725,7 @@ export default function UniversalComparatorPanel({
             {report.externalSearchReferences.map((ext, idx) => (
               <a
                 key={ext.id}
-                href={ext.url}
+                href={toSafeExternalUrl(ext.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => {
@@ -823,7 +825,7 @@ export default function UniversalComparatorPanel({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}
