@@ -2967,8 +2967,19 @@ async function startServer() {
   app.post('/api/impressions/certify', async (req, res) => {
     try {
       const body = req.body as CertifyImpressionInput;
-      if (!body || !body.campaignId || !body.userId || !body.sessionToken || !body.idempotencyKey || !body.nonce) {
-        return res.status(400).json({ success: false, error: 'Campi obbligatori mancanti: campaignId, userId, sessionToken, nonce, idempotencyKey' });
+      if (
+        !body ||
+        !body.campaignId ||
+        !body.userId ||
+        !body.sessionToken ||
+        !body.signature ||
+        !body.idempotencyKey ||
+        !body.nonce
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: 'Campi obbligatori mancanti: campaignId, userId, sessionToken, signature, nonce, idempotencyKey',
+        });
       }
       const result = await adCertifyImpression(body);
       if (result.error) {

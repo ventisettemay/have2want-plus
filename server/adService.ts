@@ -83,8 +83,19 @@ function hashValue(value: string): string {
 /**
  * Firma un payload e restituisce token + signature.
  */
-function signSessionPayload(payload: Record<string, unknown>): { token: string; signature: string } {
-  const token = `${genId()}.${Date.now()}.${crypto.randomBytes(8).toString('hex')}`;
+interface SessionTokenPayload {
+  userId: string;
+  campaignId: string;
+  nonce: string;
+  issuedAt: number;
+  expiresAt: number;
+}
+
+const SESSION_TOKEN_VERSION = 'v1';
+
+function signSessionPayload(payload: SessionTokenPayload): { token: string; signature: string } {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const token = `${SESSION_TOKEN_VERSION}.${encoded}.${payload.nonce}`;
   const signature = sha256Hmac(token, SESSION_SECRET);
   return { token, signature };
 }
@@ -95,7 +106,10 @@ function signSessionPayload(payload: Record<string, unknown>): { token: string; 
 function verifySessionTokenSignature(token: string, signature: string): boolean {
   try {
     const expected = sha256Hmac(token, SESSION_SECRET);
-    return expected === signature;
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(signature, 'utf8');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
   } catch {
     return false;
   }
@@ -285,12 +299,14 @@ export function createSessionToken({
   userId,
   campaignId,
   ttlMs = 10 * 60 * 1000, // 10 minuti default
+  nonce: providedNonce,
 }: {
   userId: string;
   campaignId: string;
   ttlMs?: number;
+  nonce?: string;
 }): AdSessionToken {
-  const nonce = crypto.randomBytes(16).toString('hex');
+  const nonce = providedNonce || crypto.randomBytes(16).toString('hex');
   const issuedAt = nowMs();
   const expiresAt = issuedAt + ttlMs;
   const payload = { userId, campaignId, nonce, issuedAt, expiresAt };
@@ -323,26 +339,41 @@ export function verifySessionTokenFull(
   }
 
   const parts = token.split('.');
-  if (parts.length !== 3) {
+  if (parts.length !== 3 || parts[0] !== SESSION_TOKEN_VERSION) {
     return { valid: false, error: 'formato token non valido' };
   }
-
-  const [tokenId, issuedAtStr] = parts;
-  const issuedAt = Number(issuedAtStr);
-  const expiresAt = issuedAt + 10 * 60 * 1000; // stesso TTL usato in createSessionToken
 
   if (!verifySessionTokenSignature(token, signature)) {
     return { valid: false, error: 'firma token non valida' };
   }
 
-  if (nowMs() > expiresAt) {
+  let payload: SessionTokenPayload;
+  try {
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    return { valid: false, error: 'payload token non decodificabile' };
+  }
+
+  if (
+    !payload ||
+    typeof payload.userId !== 'string' ||
+    typeof payload.campaignId !== 'string' ||
+    typeof payload.nonce !== 'string' ||
+    typeof payload.issuedAt !== 'number' ||
+    typeof payload.expiresAt !== 'number'
+  ) {
+    return { valid: false, error: 'payload token incompleto' };
+  }
+
+  if (payload.nonce !== parts[2]) {
+    return { valid: false, error: 'nonce token non coerente' };
+  }
+
+  if (nowMs() > payload.expiresAt) {
     return { valid: false, error: 'token scaduto' };
   }
 
-  return {
-    valid: true,
-    payload: { userId: '', campaignId: '', nonce: tokenId, issuedAt, expiresAt },
-  };
+  return { valid: true, payload };
 }
 
 /**
@@ -436,7 +467,39 @@ export async function certifyImpression(input: CertifyImpressionInput): Promise<
 }> {
   const now = nowMs();
 
-  // 1. Idempotenza pre-check
+  // 1. La sessione firmata dal server e' obbligatoria: senza firma valida chiunque
+  // potrebbe certificare impressioni su campagne altrui e consumarne il budget.
+  const session = verifySessionTokenFull(input.sessionToken, input.signature || '');
+  if (!session.valid || !session.payload) {
+    return {
+      duplicate: false,
+      error: session.error || 'sessione pubblicitaria non valida',
+      impression: {} as AdImpression,
+    };
+  }
+  if (session.payload.campaignId !== input.campaignId) {
+    return {
+      duplicate: false,
+      error: 'il token di sessione non appartiene a questa campagna',
+      impression: {} as AdImpression,
+    };
+  }
+  if (session.payload.userId !== input.userId) {
+    return {
+      duplicate: false,
+      error: 'il token di sessione non appartiene a questo utente',
+      impression: {} as AdImpression,
+    };
+  }
+  if (session.payload.nonce !== input.nonce) {
+    return {
+      duplicate: false,
+      error: 'nonce non coerente con il token di sessione',
+      impression: {} as AdImpression,
+    };
+  }
+
+  // 2. Idempotenza pre-check
   const existing = findImpressionByIdempotencyKey(input.idempotencyKey);
   if (existing) {
     return { impression: existing, duplicate: true };
