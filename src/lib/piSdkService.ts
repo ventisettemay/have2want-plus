@@ -83,9 +83,15 @@ export function resolvePiSandboxMode(explicitSandbox?: boolean): boolean {
   }
 
   if (typeof window !== 'undefined' && window.location) {
-    const href = window.location.href || '';
-    const host = window.location.hostname || '';
-    if (host.includes('sandbox.minepi.com') || href.includes('sandbox=true')) {
+    const host = (window.location.hostname || '').toLowerCase();
+    const isPiSandboxHost = host === 'sandbox.minepi.com' || host.endsWith('.sandbox.minepi.com');
+    let hasSandboxFlag = false;
+    try {
+      hasSandboxFlag = new URLSearchParams(window.location.search).get('sandbox') === 'true';
+    } catch {
+      hasSandboxFlag = false;
+    }
+    if (isPiSandboxHost || hasSandboxFlag) {
       return true;
     }
   }
