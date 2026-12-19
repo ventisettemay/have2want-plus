@@ -554,7 +554,19 @@ function Have2WantPlusMain() {
   // Modali Tutor Ufficiale & Pannello Interruttori
   const [showTutorModal, setShowTutorModal] = useState(false);
   const [showInterruttoriModal, setShowInterruttoriModal] = useState(false);
-  const [isAutoTutorActive, setIsAutoTutorActive] = useState(true);
+  const [isAutoTutorActive, setIsAutoTutorActive] = useState(() => {
+    try {
+      const saved = localStorage.getItem('h2w_auto_tutor_enabled');
+      return saved === null ? true : JSON.parse(saved) === true;
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('h2w_auto_tutor_enabled', JSON.stringify(isAutoTutorActive));
+    } catch {}
+  }, [isAutoTutorActive]);
   const [openPiHubCount, setOpenPiHubCount] = useState(0);
   const [openAdModalCount, setOpenAdModalCount] = useState(0);
   const [openVoiceChatCount, setOpenVoiceChatCount] = useState(0);

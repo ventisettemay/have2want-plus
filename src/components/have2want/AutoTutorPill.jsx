@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Lightbulb,
   X,
@@ -9,6 +9,24 @@ import {
   HelpCircle,
   ChevronRight
 } from 'lucide-react';
+
+const TUTOR_MINIMIZED_KEY = 'h2w_auto_tutor_minimized';
+const TUTOR_DISMISSED_KEY = 'h2w_auto_tutor_dismissed';
+
+function readTutorFlag(key) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved !== null && JSON.parse(saved) === true;
+  } catch {
+    return false;
+  }
+}
+
+function writeTutorFlag(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
 
 export default function AutoTutorPill({
   currentView = 'GLOBO',
@@ -34,9 +52,37 @@ export default function AutoTutorPill({
 
   // Mostra all'inizio il benvenuto amichevole: "Ciao! Se hai bisogno di orientarti sono qui"
   const [hasShownWelcome, setHasShownWelcome] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
   const [currentTip, setCurrentTip] = useState(null);
-  const [isDismissedTemporarily, setIsDismissedTemporarily] = useState(false);
+
+  // Chiusura e minimizzazione sopravvivono al cambio vista/ricarica: senza
+  // persistenza il banner si riapriva a ogni navigazione.
+  const [isMinimized, setIsMinimized] = useState(() => readTutorFlag(TUTOR_MINIMIZED_KEY));
+  const [isDismissed, setIsDismissed] = useState(() => readTutorFlag(TUTOR_DISMISSED_KEY));
+
+  const minimizeTutor = () => {
+    setIsMinimized(true);
+    writeTutorFlag(TUTOR_MINIMIZED_KEY, true);
+  };
+
+  const expandTutor = () => {
+    setIsMinimized(false);
+    writeTutorFlag(TUTOR_MINIMIZED_KEY, false);
+  };
+
+  const dismissTutor = () => {
+    setIsDismissed(true);
+    writeTutorFlag(TUTOR_DISMISSED_KEY, true);
+  };
+
+  // Riattivando il tutor dalle impostazioni torna visibile anche se era chiuso.
+  const wasEnabled = useRef(isEnabled);
+  useEffect(() => {
+    if (!wasEnabled.current && isEnabled) {
+      setIsDismissed(false);
+      writeTutorFlag(TUTOR_DISMISSED_KEY, false);
+    }
+    wasEnabled.current = isEnabled;
+  }, [isEnabled]);
 
   const toggleEnabled = () => {
     if (externalToggleEnabled) {
@@ -47,6 +93,10 @@ export default function AutoTutorPill({
       try {
         localStorage.setItem('h2w_auto_tutor_enabled', JSON.stringify(next));
       } catch {}
+      if (next) {
+        setIsDismissed(false);
+        writeTutorFlag(TUTOR_DISMISSED_KEY, false);
+      }
     }
   };
 
@@ -70,8 +120,6 @@ export default function AutoTutorPill({
   // Calcola il suggerimento automatico contestuale in base alle azioni dell'utente
   useEffect(() => {
     if (!hasShownWelcome) return;
-
-    setIsDismissedTemporarily(false);
 
     if (activeFilter === 'TRASFERTE') {
       setCurrentTip({
@@ -148,7 +196,7 @@ export default function AutoTutorPill({
     );
   }
 
-  if (hasActiveModal || isDismissedTemporarily || !currentTip) {
+  if (hasActiveModal || isDismissed || !currentTip) {
     return null;
   }
 
@@ -157,7 +205,7 @@ export default function AutoTutorPill({
     return (
       <div className={`fixed ${currentView === 'URBANO_3D' ? 'bottom-16' : 'bottom-4'} left-3 z-20 pointer-events-auto animate-in fade-in zoom-in-95 duration-200`}>
         <button
-          onClick={() => setIsMinimized(false)}
+          onClick={expandTutor}
           className="px-2 py-1 rounded-xl bg-black/90 hover:bg-zinc-950 border border-zinc-800 text-white shadow-2xl flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95 group"
           title={`Tutor: ${currentTip.title} (Clicca per espandere)`}
         >
@@ -219,7 +267,7 @@ export default function AutoTutorPill({
           )}
 
           <button
-            onClick={() => setIsMinimized(true)}
+            onClick={minimizeTutor}
             className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
             title="Riduci a pillola minimale"
           >
@@ -227,9 +275,9 @@ export default function AutoTutorPill({
           </button>
 
           <button
-            onClick={() => setIsDismissedTemporarily(true)}
+            onClick={dismissTutor}
             className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
-            title="Nascondi per ora"
+            title="Chiudi il tutor"
           >
             <X className="w-3.5 h-3.5" />
           </button>
