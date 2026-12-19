@@ -130,6 +130,7 @@ import type {
   CertifyImpressionInput,
 } from './server/adTypes';
 import { SlidingWindowLimiter, resolveClientIp } from './server/apiRateLimit';
+import { applySecurityHeaders, requestIsHttps } from './server/securityHeaders';
 
 const VALIDATION_KEY =
   '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
@@ -391,6 +392,16 @@ async function resolveAuthenticatedUser(
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    applySecurityHeaders(res, {
+      isHttps: requestIsHttps({
+        secure: req.secure,
+        forwardedProto: req.headers['x-forwarded-proto'],
+      }),
+    });
+    next();
+  });
   app.use(express.json({ limit: '8mb' }));
 
   const args = process.argv.slice(2);
