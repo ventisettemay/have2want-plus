@@ -76,6 +76,8 @@ export interface WorkerEnv
   GROQ_API_KEY?: string;
   PRICE_LOCK_HMAC_SECRET?: string;
   DB?: D1DatabaseLike;
+  // Binding degli asset statici (wrangler [assets]): serve dist/ e il fallback SPA.
+  ASSETS?: { fetch: (request: Request) => Promise<Response> };
 }
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -3520,6 +3522,12 @@ export async function handleWorkerRequest(
     } catch (err: any) {
       return jsonResponse({ success: false, error: err?.message || 'Errore upvote' }, 502, {}, piCors.headers);
     }
+  }
+
+  // Tutto ciò che non è /api/* è l'app web: la servono gli asset statici di
+  // dist/ (con fallback SPA su index.html per le rotte client-side).
+  if (!pathname.startsWith('/api/') && env.ASSETS) {
+    return env.ASSETS.fetch(request);
   }
 
   return jsonResponse({ error: 'Not found' }, 404);

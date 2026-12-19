@@ -3,6 +3,16 @@ main = "worker.ts"
 compatibility_date = "2025-03-01"
 workers_dev = true
 
+# Asset statici compilati da Vite: il Worker serve l'app HTML e lascia a lui
+# solo le rotte /api/*. `run_worker_first` mantiene il Worker come entrypoint
+# per tutte le richieste, che delega a ASSETS tutto ciò che non è /api/*.
+# Prerequisito: `npm run build` (o `bun run build`) prima di `wrangler deploy`.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
 [vars]
 # Impostare "true" solo in Pi Sandbox / Testnet; "false" per Mainnet
 VITE_PI_SANDBOX = "false"
