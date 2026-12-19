@@ -18,10 +18,15 @@ interface StoreFile {
 
 export class FilePriceLockStore implements PriceLockStore {
   private readonly filePath: string;
+  private readonly now: () => number;
   private locks: Map<string, PriceLockRecord> | null = null;
 
-  constructor(filePath = process.env.PRICE_LOCK_STORE_PATH || '.runtime-price-locks.json') {
+  constructor(
+    filePath = process.env.PRICE_LOCK_STORE_PATH || '.runtime-price-locks.json',
+    now: () => number = Date.now
+  ) {
     this.filePath = filePath;
+    this.now = now;
   }
 
   private load(): Map<string, PriceLockRecord> {
@@ -30,7 +35,7 @@ export class FilePriceLockStore implements PriceLockStore {
     try {
       if (existsSync(this.filePath)) {
         const parsed = JSON.parse(readFileSync(this.filePath, 'utf8')) as StoreFile;
-        const cutoff = Date.now() - RETENTION_MS;
+        const cutoff = this.now() - RETENTION_MS;
         for (const [id, record] of Object.entries(parsed?.locks || {})) {
           const created = new Date(record?.createdAt || 0).getTime();
           if (Number.isFinite(created) && created >= cutoff) {
