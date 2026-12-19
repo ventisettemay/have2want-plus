@@ -386,44 +386,85 @@ describe('Punto 12 — Autenticazione server-side', () => {
     resetOrders();
   });
 
-  it('autentica con Pi Network Bearer token', () => {
+  it('verifica il Bearer Pi su /v2/me e usa me.uid', async () => {
+    process.env.PI_API_KEY = 'test_secret_key';
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: any, init: any) => {
+      expect(String(url)).toBe('https://api.minepi.com/v2/me');
+      expect(init?.headers?.Authorization).toBe('Bearer pi_access_token_12345');
+      return new Response(JSON.stringify({ uid: 'uid_pioneer_42' }), { status: 200 });
+    }) as any;
+    try {
+      const req = {
+        headers: { authorization: 'Bearer pi_access_token_12345' },
+        ip: '1.2.3.4',
+      } as any;
+      const result = await authenticateRequest(req);
+      expect(result.authenticated).toBe(true);
+      expect(result.userId).toBe('uid_pioneer_42');
+      expect(result.tokenType).toBe('pi_bearer');
+      expect(result.role).toBe('user');
+    } finally {
+      globalThis.fetch = originalFetch;
+      delete process.env.PI_API_KEY;
+    }
+  });
+
+  it('nega il Bearer Pi se PI_API_KEY non è configurata', async () => {
+    delete process.env.PI_API_KEY;
     const req = {
       headers: { authorization: 'Bearer pi_access_token_12345' },
       ip: '1.2.3.4',
     } as any;
-    const result = authenticateRequest(req);
-    expect(result.authenticated).toBe(true);
-    expect(result.userId).toBe('pi_pi_access_token_');
-    expect(result.tokenType).toBe('pi_bearer');
-    expect(result.role).toBe('user');
+    const result = await authenticateRequest(req);
+    expect(result.authenticated).toBe(false);
+    expect(result.error).toContain('PI_API_KEY');
   });
 
-  it('autentica con Firebase ID token (X-Firebase-Token)', () => {
+  it('nega il Bearer Pi se /v2/me non conferma la sessione', async () => {
+    process.env.PI_API_KEY = 'test_secret_key';
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'invalid' }), { status: 401 })) as any;
+    try {
+      const req = {
+        headers: { authorization: 'Bearer expired_token' },
+        ip: '1.2.3.4',
+      } as any;
+      const result = await authenticateRequest(req);
+      expect(result.authenticated).toBe(false);
+    } finally {
+      globalThis.fetch = originalFetch;
+      delete process.env.PI_API_KEY;
+    }
+  });
+
+  it('nega X-Firebase-Token senza Firebase Admin configurato', async () => {
+    delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     const req = {
       headers: { 'x-firebase-token': 'firebase_id_token_abcdef' },
       ip: '1.2.3.4',
     } as any;
-    const result = authenticateRequest(req);
-    expect(result.authenticated).toBe(true);
-    expect(result.tokenType).toBe('firebase_id');
+    const result = await authenticateRequest(req);
+    expect(result.authenticated).toBe(false);
+    expect(result.error).toContain('Firebase Admin');
   });
 
-  it('autentica con API key server-to-server', () => {
+  it('autentica con API key server-to-server', async () => {
     process.env.PI_API_KEY = 'test_secret_key';
     const req = {
       headers: { 'x-api-key': 'test_secret_key' },
       ip: '1.2.3.4',
     } as any;
-    const result = authenticateRequest(req);
+    const result = await authenticateRequest(req);
     expect(result.authenticated).toBe(true);
     expect(result.role).toBe('platform');
     expect(result.tokenType).toBe('api_key');
     delete process.env.PI_API_KEY;
   });
 
-  it('rifiuta richiesta senza autenticazione', () => {
+  it('rifiuta richiesta senza autenticazione', async () => {
     const req = { headers: {}, ip: '1.2.3.4' } as any;
-    const result = authenticateRequest(req);
+    const result = await authenticateRequest(req);
     expect(result.authenticated).toBe(false);
     expect(result.error).toContain('Autenticazione richiesta');
   });
