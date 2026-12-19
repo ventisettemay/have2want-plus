@@ -1502,6 +1502,7 @@ export async function handleWorkerRequest(
         fromUserId: authUserId,
         toUserId: body.toUserId,
         message: body.message,
+        pinCode: typeof body.pinCode === 'string' ? body.pinCode : undefined,
       }
     );
     if (result.error) {
@@ -1533,7 +1534,11 @@ export async function handleWorkerRequest(
         UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
         UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
       },
-      { handshakeId: body.handshakeId || body.id, userId: authUserId }
+      {
+        handshakeId: body.handshakeId || body.id,
+        userId: authUserId,
+        pinCode: typeof body.pinCode === 'string' ? body.pinCode : undefined,
+      }
     );
     if (result.error) {
       return jsonResponse({ success: false, error: result.error }, result.status, NO_CACHE_HEADERS);
