@@ -30,6 +30,7 @@ import {
   refundWithdrawalPoints,
   reserveAndDebitWithdrawalPoints,
   recordPiPayment,
+  readPiPaymentRecord,
   syncWalletPointsAtomically,
   type WalletSyncEnv,
 } from './server/firestoreWalletSync';
@@ -133,6 +134,7 @@ import { SlidingWindowLimiter, resolveClientIp } from './server/apiRateLimit';
 import { applySecurityHeaders, requestIsHttps } from './server/securityHeaders';
 import { secureId } from './server/secureId';
 import { isAllowedRainViewerUrl, RAINVIEWER_TIMEOUT_MS } from './server/rainViewerProxy';
+import { verifyPaymentOwnership } from './server/piPaymentOwnership';
 
 const VALIDATION_KEY =
   '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
@@ -1289,7 +1291,7 @@ async function startServer() {
 
   // Pi Network Payment Server-Side Approval (/api/pi/approve)
   app.post('/api/pi/approve', async (req, res) => {
-    const rawPaymentId = req.body?.paymentId;
+    const rawPaymentId = req.body?.paymentId ?? req.query?.paymentId;
     if (!isValidPiIdentifier(rawPaymentId)) {
       return res.status(400).json({ success: false, approved: false, error: 'paymentId mancante o non valido' });
     }
@@ -1318,6 +1320,31 @@ async function startServer() {
         paymentId,
         mode: 'unconfigured',
         error: 'PI_API_KEY non configurata: approvazione server-side non disponibile. Configurare PI_API_KEY per operazioni reali.',
+      });
+    }
+
+    const authUser = await resolveAuthenticatedUser(req, env);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ success: false, approved: false, paymentId, error: authUser.error });
+    }
+
+    const ownership = await verifyPaymentOwnership({
+      paymentId,
+      apiKey,
+      authUid: authUser.uid,
+      loadStoreUid: async () => {
+        const record = await readPiPaymentRecord(paymentId, env);
+        return record.success && record.uid ? record.uid : null;
+      },
+    });
+    if (!ownership.ok) {
+      console.warn(`[AUDIT] /api/pi/approve ownership rejected`, { paymentId, status: ownership.status });
+      return res.status(ownership.status).json({
+        success: false,
+        approved: false,
+        paymentId,
+        mode: 'live_pi_api',
+        error: ownership.error,
       });
     }
 
@@ -1434,8 +1461,8 @@ async function startServer() {
 
   // Pi Network Payment Server-Side Completion (/api/pi/complete)
   app.post('/api/pi/complete', async (req, res) => {
-    const rawPaymentId = req.body?.paymentId;
-    const rawTxid = req.body?.txid;
+    const rawPaymentId = req.body?.paymentId ?? req.query?.paymentId;
+    const rawTxid = req.body?.txid ?? req.query?.txid;
     if (!isValidPiIdentifier(rawPaymentId) || !isValidPiIdentifier(rawTxid)) {
       return res.status(400).json({ success: false, completed: false, error: 'paymentId e txid obbligatori e validi' });
     }
@@ -1489,6 +1516,36 @@ async function startServer() {
         txid,
         mode: 'unconfigured',
         error: 'PI_API_KEY non configurata: completamento server-side non disponibile. Configurare PI_API_KEY per operazioni reali.',
+      });
+    }
+
+    const authUser = await resolveAuthenticatedUser(req, env);
+    if (!authUser.ok) {
+      await releaseIdempotencyLock(payLockKey, env, localFileHooks);
+      await releaseIdempotencyLock(txLockKey, env, localFileHooks);
+      return res.status(authUser.status).json({ success: false, completed: false, paymentId, txid, error: authUser.error });
+    }
+
+    const ownership = await verifyPaymentOwnership({
+      paymentId,
+      apiKey,
+      authUid: authUser.uid,
+      loadStoreUid: async () => {
+        const record = await readPiPaymentRecord(paymentId, env);
+        return record.success && record.uid ? record.uid : null;
+      },
+    });
+    if (!ownership.ok) {
+      await releaseIdempotencyLock(payLockKey, env, localFileHooks);
+      await releaseIdempotencyLock(txLockKey, env, localFileHooks);
+      console.warn(`[AUDIT] /api/pi/complete ownership rejected`, { paymentId, status: ownership.status });
+      return res.status(ownership.status).json({
+        success: false,
+        completed: false,
+        paymentId,
+        txid,
+        mode: 'live_pi_api',
+        error: ownership.error,
       });
     }
 
