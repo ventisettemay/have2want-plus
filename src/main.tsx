@@ -5,6 +5,7 @@ import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { H2WProvider } from './lib/h2wContext';
+import { firebaseConfigError } from './lib/firebase';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './index.css';
 
@@ -16,6 +17,25 @@ try {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary>
+        {firebaseConfigError && (
+          <div
+            role="alert"
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              zIndex: 9999,
+              background: '#7c2d12',
+              color: '#fff',
+              padding: '8px 12px',
+              fontSize: 12,
+              fontFamily: 'system-ui, sans-serif',
+            }}
+          >
+            {firebaseConfigError}
+          </div>
+        )}
         <H2WProvider>
           <App />
         </H2WProvider>

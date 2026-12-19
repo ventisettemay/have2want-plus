@@ -18,6 +18,40 @@
   </head>
   <body class="w-full h-full m-0 p-0 overflow-hidden bg-black text-white font-sans">
     <div id="root" class="w-full h-full overflow-hidden"></div>
+    <script>
+      // Un errore durante la valutazione dei moduli avviene prima che React monti:
+      // qui lo trasformiamo in un messaggio leggibile invece di uno schermo nero.
+      (function () {
+        function renderFatal(message) {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          var box = document.createElement('div');
+          box.setAttribute('style', 'min-height:100vh;box-sizing:border-box;padding:24px;background:#070b19;color:#fff;font-family:system-ui,sans-serif;');
+          var title = document.createElement('h1');
+          title.textContent = 'HAVE2WANT PLUS — errore di avvio';
+          title.setAttribute('style', 'font-size:16px;color:#fbbf24;margin:0 0 12px;');
+          var pre = document.createElement('pre');
+          pre.textContent = message;
+          pre.setAttribute('style', 'white-space:pre-wrap;word-break:break-word;font-size:12px;color:#fca5a5;background:#0b1020;border:1px solid #1e293b;border-radius:12px;padding:12px;margin:0 0 16px;');
+          var hint = document.createElement('p');
+          hint.textContent = 'Apri la console del browser per il dettaglio completo, poi ricarica la pagina.';
+          hint.setAttribute('style', 'font-size:12px;color:#94a3b8;margin:0;');
+          box.appendChild(title);
+          box.appendChild(pre);
+          box.appendChild(hint);
+          root.textContent = '';
+          root.appendChild(box);
+        }
+        window.addEventListener('error', function (event) {
+          var msg = (event && (event.message || (event.error && event.error.message))) || 'Errore sconosciuto';
+          renderFatal(String(msg));
+        });
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          renderFatal(String((reason && (reason.message || reason)) || 'Promise rejection non gestita'));
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
