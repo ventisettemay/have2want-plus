@@ -129,6 +129,7 @@ import type {
   CreateCampaignInput,
   CertifyImpressionInput,
 } from './server/adTypes';
+import { SlidingWindowLimiter, resolveClientIp } from './server/apiRateLimit';
 
 const VALIDATION_KEY =
   '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
@@ -138,6 +139,11 @@ const LOCAL_IDEMPOTENCY_FILE = path.join(process.cwd(), '.runtime-idempotency.js
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 30;
+
+// Limite generale su /api/*: le rotte sensibili mantengono il limite dedicato piu' stretto.
+const API_READ_LIMITER = new SlidingWindowLimiter(60_000, 240);
+const API_WRITE_LIMITER = new SlidingWindowLimiter(60_000, 60);
+const TRUST_PROXY_HEADERS = process.env.TRUST_PROXY_HEADERS === 'true';
 const rateLimitStore = new Map<string, { count: number; windowStart: number }>();
 
 function checkRateLimit(ip: string): { allowed: boolean; remaining: number; resetAt: number } {
@@ -437,6 +443,34 @@ async function startServer() {
 
     if (req.method === 'OPTIONS') {
       return res.status(204).end();
+    }
+    next();
+  });
+
+  // Rate limiting generale su tutte le API (letture e scritture separate)
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'OPTIONS') return next();
+
+    const ip = resolveClientIp({
+      headers: req.headers,
+      remoteAddress: req.socket.remoteAddress,
+      trustProxy: TRUST_PROXY_HEADERS,
+    });
+    const isWrite = req.method !== 'GET' && req.method !== 'HEAD';
+    const limiter = isWrite ? API_WRITE_LIMITER : API_READ_LIMITER;
+    const result = limiter.check(`${isWrite ? 'w' : 'r'}:${ip}`);
+
+    res.setHeader('X-RateLimit-Limit', result.limit.toString());
+    res.setHeader('X-RateLimit-Remaining', result.remaining.toString());
+    res.setHeader('X-RateLimit-Reset', Math.ceil(result.resetAt / 1000).toString());
+
+    if (!result.allowed) {
+      console.warn(`[RATE_LIMIT] ${req.method} ${req.path} bloccato per ${ip}`);
+      return res.status(429).json({
+        success: false,
+        error: 'Troppe richieste. Riprova tra qualche secondo.',
+        retryAfter: result.retryAfter,
+      });
     }
     next();
   });
