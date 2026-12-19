@@ -167,6 +167,59 @@ export function createProject(input: {
   return project;
 }
 
+const PROJECT_STATUSES = new Set(['draft', 'exported', 'submitted']);
+const MAX_CANVAS_BYTES = 2 * 1024 * 1024;
+
+function cleanString(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > maxLength) return undefined;
+  return trimmed;
+}
+
+function cleanDimension(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  if (value <= 0 || value > 20_000) return undefined;
+  return Math.round(value);
+}
+
+const MAX_DATA_URL_LENGTH = 4 * 1024 * 1024;
+const SAFE_DATA_URL = /^data:(?:image\/(?:png|jpe?g|webp|gif)|video\/(?:mp4|webm)|audio\/(?:mpeg|wav|ogg));base64,[A-Za-z0-9+/=]+$/i;
+
+function cleanStoredUrl(value: unknown): string | undefined {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return undefined;
+
+  if (SAFE_DATA_URL.test(raw)) {
+    return raw.length <= MAX_DATA_URL_LENGTH ? raw : undefined;
+  }
+
+  const limited = cleanString(raw, 2048);
+  if (!limited) return undefined;
+  if (limited.startsWith('/') && !limited.startsWith('//')) return limited;
+  try {
+    const parsed = new URL(limited);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+
+function cleanCanvasState(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  try {
+    if (JSON.stringify(value).length > MAX_CANVAS_BYTES) return undefined;
+  } catch {
+    return undefined;
+  }
+  return value as Record<string, unknown>;
+}
+
+/**
+ * Applica solo i campi previsti: il body della richiesta non puo' sovrascrivere
+ * id, advertiserId, type o le date.
+ */
 export function updateProject(
   id: string,
   patch: Partial<Pick<CreativeProject, 'name' | 'canvasState' | 'width' | 'height' | 'format' | 'status' | 'exportedUrl' | 'mimeType' | 'campaignId' | 'orderId'>>
@@ -176,7 +229,38 @@ export function updateProject(
   if (!key) return null;
   const project = hasOwn(store.projects, key) ? store.projects[key] : null;
   if (!project) return null;
-  Object.assign(project, patch);
+
+  const name = cleanString(patch.name, 200);
+  if (name !== undefined) project.name = name;
+
+  const canvasState = cleanCanvasState(patch.canvasState);
+  if (canvasState !== undefined) project.canvasState = canvasState;
+
+  const width = cleanDimension(patch.width);
+  if (width !== undefined) project.width = width;
+
+  const height = cleanDimension(patch.height);
+  if (height !== undefined) project.height = height;
+
+  const format = cleanString(patch.format, 40);
+  if (format !== undefined) project.format = format;
+
+  if (typeof patch.status === 'string' && PROJECT_STATUSES.has(patch.status)) {
+    project.status = patch.status;
+  }
+
+  const exportedUrl = cleanStoredUrl(patch.exportedUrl);
+  if (exportedUrl !== undefined) project.exportedUrl = exportedUrl;
+
+  const mimeType = cleanString(patch.mimeType, 100);
+  if (mimeType !== undefined) project.mimeType = mimeType;
+
+  const campaignId = cleanString(patch.campaignId, 100);
+  if (campaignId !== undefined) project.campaignId = campaignId;
+
+  const orderId = cleanString(patch.orderId, 100);
+  if (orderId !== undefined) project.orderId = orderId;
+
   project.updatedAt = nowMs();
   _projectsDirty = true;
   saveProjects();
