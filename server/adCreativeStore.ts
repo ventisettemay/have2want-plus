@@ -3,6 +3,7 @@
 // Nessuna nuova dipendenza esterna.
 
 import fs from 'fs';
+import { safeKey, hasOwn, nullProto } from './safeKey';
 import path from 'path';
 
 const PROJECTS_PATH = path.resolve(process.cwd(), '.runtime-creative-projects.json');
@@ -47,8 +48,8 @@ interface MediaStore {
   media: Record<string, MediaItem>;
 }
 
-const EMPTY_PROJECTS: ProjectsStore = { projects: {} };
-const EMPTY_MEDIA: MediaStore = { media: {} };
+const EMPTY_PROJECTS: ProjectsStore = { projects: Object.create(null) };
+const EMPTY_MEDIA: MediaStore = { media: Object.create(null) };
 
 let _projectsCache: ProjectsStore | null = null;
 let _mediaCache: MediaStore | null = null;
@@ -60,12 +61,12 @@ function loadProjects(): ProjectsStore {
   try {
     if (fs.existsSync(PROJECTS_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(PROJECTS_PATH, 'utf8')) as Partial<ProjectsStore>;
-      _projectsCache = { projects: parsed.projects ?? {} };
+      _projectsCache = { projects: nullProto(parsed.projects) };
     } else {
-      _projectsCache = { ...EMPTY_PROJECTS };
+      _projectsCache = { projects: Object.create(null) };
     }
   } catch {
-    _projectsCache = { ...EMPTY_PROJECTS };
+    _projectsCache = { projects: Object.create(null) };
   }
   return _projectsCache;
 }
@@ -85,12 +86,12 @@ function loadMedia(): MediaStore {
   try {
     if (fs.existsSync(MEDIA_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(MEDIA_PATH, 'utf8')) as Partial<MediaStore>;
-      _mediaCache = { media: parsed.media ?? {} };
+      _mediaCache = { media: nullProto(parsed.media) };
     } else {
-      _mediaCache = { ...EMPTY_MEDIA };
+      _mediaCache = { media: Object.create(null) };
     }
   } catch {
-    _mediaCache = { ...EMPTY_MEDIA };
+    _mediaCache = { media: Object.create(null) };
   }
   return _mediaCache;
 }
@@ -123,7 +124,10 @@ function nowMs(): number {
 // ========== Progetti creativi ==========
 
 export function getProject(id: string): CreativeProject | null {
-  return loadProjects().projects[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const projects = loadProjects().projects;
+  return hasOwn(projects, key) ? projects[key] : null;
 }
 
 export function listProjectsByAdvertiser(advertiserId: string): CreativeProject[] {
@@ -154,21 +158,109 @@ export function createProject(input: {
     createdAt: nowMs(),
     updatedAt: nowMs(),
   };
+  const key = safeKey(project.id);
+  if (!key) return project;
   const store = loadProjects();
-  store.projects[project.id] = project;
+  store.projects[key] = project;
   _projectsDirty = true;
   saveProjects();
   return project;
 }
 
+const PROJECT_STATUSES = new Set(['draft', 'exported', 'submitted']);
+const MAX_CANVAS_BYTES = 2 * 1024 * 1024;
+
+function cleanString(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > maxLength) return undefined;
+  return trimmed;
+}
+
+function cleanDimension(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  if (value <= 0 || value > 20_000) return undefined;
+  return Math.round(value);
+}
+
+const MAX_DATA_URL_LENGTH = 4 * 1024 * 1024;
+const SAFE_DATA_URL = /^data:(?:image\/(?:png|jpe?g|webp|gif)|video\/(?:mp4|webm)|audio\/(?:mpeg|wav|ogg));base64,[A-Za-z0-9+/=]+$/i;
+
+function cleanStoredUrl(value: unknown): string | undefined {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return undefined;
+
+  if (SAFE_DATA_URL.test(raw)) {
+    return raw.length <= MAX_DATA_URL_LENGTH ? raw : undefined;
+  }
+
+  const limited = cleanString(raw, 2048);
+  if (!limited) return undefined;
+  if (limited.startsWith('/') && !limited.startsWith('//')) return limited;
+  try {
+    const parsed = new URL(limited);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+
+function cleanCanvasState(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  try {
+    if (JSON.stringify(value).length > MAX_CANVAS_BYTES) return undefined;
+  } catch {
+    return undefined;
+  }
+  return value as Record<string, unknown>;
+}
+
+/**
+ * Applica solo i campi previsti: il body della richiesta non puo' sovrascrivere
+ * id, advertiserId, type o le date.
+ */
 export function updateProject(
   id: string,
   patch: Partial<Pick<CreativeProject, 'name' | 'canvasState' | 'width' | 'height' | 'format' | 'status' | 'exportedUrl' | 'mimeType' | 'campaignId' | 'orderId'>>
 ): CreativeProject | null {
   const store = loadProjects();
-  const project = store.projects[id];
+  const key = safeKey(id);
+  if (!key) return null;
+  const project = hasOwn(store.projects, key) ? store.projects[key] : null;
   if (!project) return null;
-  Object.assign(project, patch);
+
+  const name = cleanString(patch.name, 200);
+  if (name !== undefined) project.name = name;
+
+  const canvasState = cleanCanvasState(patch.canvasState);
+  if (canvasState !== undefined) project.canvasState = canvasState;
+
+  const width = cleanDimension(patch.width);
+  if (width !== undefined) project.width = width;
+
+  const height = cleanDimension(patch.height);
+  if (height !== undefined) project.height = height;
+
+  const format = cleanString(patch.format, 40);
+  if (format !== undefined) project.format = format;
+
+  if (typeof patch.status === 'string' && PROJECT_STATUSES.has(patch.status)) {
+    project.status = patch.status;
+  }
+
+  const exportedUrl = cleanStoredUrl(patch.exportedUrl);
+  if (exportedUrl !== undefined) project.exportedUrl = exportedUrl;
+
+  const mimeType = cleanString(patch.mimeType, 100);
+  if (mimeType !== undefined) project.mimeType = mimeType;
+
+  const campaignId = cleanString(patch.campaignId, 100);
+  if (campaignId !== undefined) project.campaignId = campaignId;
+
+  const orderId = cleanString(patch.orderId, 100);
+  if (orderId !== undefined) project.orderId = orderId;
+
   project.updatedAt = nowMs();
   _projectsDirty = true;
   saveProjects();
@@ -176,9 +268,11 @@ export function updateProject(
 }
 
 export function deleteProject(id: string): boolean {
+  const key = safeKey(id);
+  if (!key) return false;
   const store = loadProjects();
-  if (!store.projects[id]) return false;
-  delete store.projects[id];
+  if (!hasOwn(store.projects, key)) return false;
+  delete store.projects[key];
   _projectsDirty = true;
   saveProjects();
   return true;
@@ -191,7 +285,10 @@ export function exportProject(id: string, exportedUrl: string, mimeType: string)
 // ========== Libreria media ==========
 
 export function getMedia(id: string): MediaItem | null {
-  return loadMedia().media[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const media = loadMedia().media;
+  return hasOwn(media, key) ? media[key] : null;
 }
 
 export function listMediaByAdvertiser(advertiserId: string): MediaItem[] {
@@ -218,17 +315,21 @@ export function addMedia(input: {
     tags: input.tags,
     uploadedAt: nowMs(),
   };
+  const key = safeKey(item.id);
+  if (!key) return item;
   const store = loadMedia();
-  store.media[item.id] = item;
+  store.media[key] = item;
   _mediaDirty = true;
   saveMedia();
   return item;
 }
 
 export function deleteMedia(id: string): boolean {
+  const key = safeKey(id);
+  if (!key) return false;
   const store = loadMedia();
-  if (!store.media[id]) return false;
-  delete store.media[id];
+  if (!hasOwn(store.media, key)) return false;
+  delete store.media[key];
   _mediaDirty = true;
   saveMedia();
   return true;

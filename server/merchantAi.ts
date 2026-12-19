@@ -148,7 +148,7 @@ function stripPattern(text: string, regex: RegExp): string {
   return text
     .replace(regex, '')
     .replace(/\s{2,}/g, ' ')
-    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/ ([,.;:!?])/g, '$1')
     .trim();
 }
 
@@ -167,11 +167,11 @@ export function auditSuggestion(
   const draftSourceText = `${String(draft.title || '')} ${String(draft.description || '')} ${normalizeCertificationsList(draft)}`.toLowerCase();
 
   const priceRegex =
-    /(?:\d+(?:[.,]\d+)?\s*(?:€|π|(?:eur|euro|pi)\b)|(?:€|π|\b(?:eur|pi))\s*\d+(?:[.,]\d+)?)/gi;
-  const comparisonRegex = /(?:prezzo\s+di\s+mercato|risparmio\s+del\s+\d+%?|meno\s+caro|sotto\s+costo|più\s+basso\s+del\s+mercato|rispetto\s+alla\s+concorrenza)/gi;
-  const stockRegex = /(?:ultimi\s+\d*\s*pezzi|solo\s+\d+\s*disponibil[ei]|scorte\s+limitate|in\s+esaurimento|disponibilità\s+immediata\s+di\s+\d+)/gi;
-  const guaranteeRegex = /(?:100%\s*garantit[oaie]|garanzia\s+totale|soddisfatti\s+o\s+rimborsati|risultato\s+assicurato|zero\s+rischi)/gi;
-  const certificationRegex = /\b(?:biologico|bio\s+certificat[oa]|dop|igp|docg?|iso\s*\d+)\b/gi;
+    /(?:\d{1,9}(?:[.,]\d{1,4})?\s{0,2}(?:€|π|(?:eur|euro|pi)\b)|(?:€|π|\b(?:eur|pi))\s{0,2}\d{1,9}(?:[.,]\d{1,4})?)/gi;
+  const comparisonRegex = /(?:prezzo\s{1,4}di\s{1,4}mercato|risparmio\s{1,4}del\s{1,4}\d{1,3}%?|meno\s{1,4}caro|sotto\s{1,4}costo|più\s{1,4}basso\s{1,4}del\s{1,4}mercato|rispetto\s{1,4}alla\s{1,4}concorrenza)/gi;
+  const stockRegex = /(?:ultimi\s{1,4}\d{1,4}\s{0,2}pezzi|solo\s{1,4}\d{1,4}\s{0,2}disponibil[ei]|scorte\s{1,4}limitate|in\s{1,4}esaurimento|disponibilità\s{1,4}immediata\s{1,4}di\s{1,4}\d{1,4})/gi;
+  const guaranteeRegex = /(?:100%\s{0,2}garantit[oaie]|garanzia\s{1,4}totale|soddisfatti\s{1,4}o\s{1,4}rimborsati|risultato\s{1,4}assicurato|zero\s{1,4}rischi)/gi;
+  const certificationRegex = /\b(?:biologico|bio\s{1,4}certificat[oa]|dop|igp|docg?|iso\s{0,2}\d{1,5})\b/gi;
 
   const cleanTextField = (raw: string, fieldName: string): string => {
     let text = String(raw || '').trim();

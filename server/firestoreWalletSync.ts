@@ -953,11 +953,42 @@ export async function recordPiPayment(
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    console.error(`[PI_PAYMENTS] Errore registrazione ${paymentData.paymentId}:`, errText);
+    console.error('[PI_PAYMENTS] Errore registrazione paymentId=%s:', String(paymentData.paymentId || ''), errText);
     return { success: false, error: `Firestore error ${res.status}: ${errText}` };
   }
 
   return { success: true };
+}
+
+export async function readPiPaymentRecord(
+  paymentId: string,
+  env: Record<string, any>
+): Promise<{ success: boolean; uid?: string; status?: string; error?: string }> {
+  const cleanId = String(paymentId || '').trim();
+  if (!cleanId) return { success: false, error: 'paymentId mancante.' };
+  const sa = parseServiceAccount(env);
+  if (!sa) {
+    return { success: false, error: 'FIREBASE_SERVICE_ACCOUNT_JSON non configurato.' };
+  }
+  try {
+    const accessToken = await getGoogleAccessToken(sa);
+    const baseUrl = getDocBaseUrl(sa.project_id, env);
+    const res = await fetch(`${baseUrl}/pi_payments/${encodeURIComponent(cleanId)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) {
+      return { success: false, error: `Firestore error ${res.status}` };
+    }
+    const doc: any = await res.json().catch(() => null);
+    return {
+      success: true,
+      uid: doc?.fields?.uid?.stringValue || '',
+      status: doc?.fields?.status?.stringValue || '',
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Lettura pagamento fallita.' };
+  }
 }
 
 export const ECONOMIC_CONSTANTS = {

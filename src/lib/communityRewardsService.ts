@@ -1,3 +1,5 @@
+import { randomHex, secureId } from './secureId';
+
 /**
  * communityRewardsService.ts
  * Fonte unica di verità (Single Source of Truth) per il Wallet interno in Pi Coin (π):
@@ -399,7 +401,7 @@ export function creditPiReward(
   };
 
   const newTx: RewardTransaction = {
-    id: 'pi_' + Math.random().toString(36).substring(2, 9),
+    id: secureId('pi'),
     type: actionType.startsWith('REAL_LISTING')
       ? 'EARN_REAL_LISTING'
       : actionType === 'QUICK_SPONSOR_AD'
@@ -446,7 +448,7 @@ export function spendPiBalance(
   }
   state.piBalance = roundPi(state.piBalance - safeCost);
   const tx: RewardTransaction = {
-    id: `tx_spend_pi_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    id: secureId('tx_spend_pi'),
     type: 'SPEND_PI',
     description,
     piDelta: -safeCost,
@@ -491,7 +493,7 @@ export function addMerchantPiCredit(amount: number, piPaymentId?: string): numbe
     merchantPiDelta: amount,
     actionType: 'MERCHANT_REWARD_DEPOSIT',
     description: `Ricarica saldo vetrina (+${amount} π)`,
-    txId: `tx_merch_in_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    txId: secureId('tx_merch_in'),
     piPaymentId,
   });
   return state.merchantPiBalance;
@@ -507,7 +509,7 @@ export function spendMerchantPiBalance(
   }
   state.merchantPiBalance = roundPi(state.merchantPiBalance - costPi);
   const merchTx: RewardTransaction = {
-    id: `tx_merch_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    id: secureId('tx_merch'),
     type: 'WITHDRAW_PI',
     description: `${description} (-${costPi} π)`,
     piDelta: -costPi,
@@ -587,15 +589,15 @@ export async function executePiWithdrawal(
     };
   }
 
-  let txHash = 'pi_testnet_tx_' + Math.random().toString(36).substring(2, 12) + '_a2u';
-  let mode = 'structured_fallback';
+  let txHash: string | undefined;
+  let mode = 'live_pi_api';
   let netPiSent = breakdown.netReceivedPi;
   let feeDeducted = breakdown.feePi;
 
   if (typeof fetch === 'function') {
     try {
       const accessToken = getCurrentPiAccessToken();
-      const idempotencyKey = `wth_${state.walletId}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const idempotencyKey = `wth_${state.walletId}_${Date.now()}_${randomHex(4)}`;
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'Idempotency-Key': idempotencyKey,
@@ -642,12 +644,20 @@ export async function executePiWithdrawal(
     };
   }
 
+  // Nessun txHash inventato: un prelievo senza hash di transazione reale non viene registrato.
+  if (!txHash) {
+    return {
+      success: false,
+      error: 'Il server non ha confermato il prelievo con un txHash: nessun prelievo registrato.',
+    };
+  }
+
   state.piBalance = roundPi(Math.max(0, state.piBalance - requestedPi));
   if (pioneerUsername) state.pioneerUsername = pioneerUsername;
   state.pioneerWalletAddress = walletAddress;
 
   const withdrawTx: RewardTransaction = {
-    id: 'wth_' + Math.random().toString(36).substring(2, 9),
+    id: secureId('wth'),
     type: 'WITHDRAW_PI',
     description: `Prelievo su Pi Wallet (${walletAddress.substring(0, 10)}...)`,
     piDelta: -requestedPi,

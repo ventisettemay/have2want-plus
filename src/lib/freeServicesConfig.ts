@@ -2,6 +2,8 @@
 // Zero backend proprietario a pagamento: WebRTC STUN Google pubblico, TURN OpenRelay fallback,
 // risoluzione media creator (File locale via ObjectURL o URL remoto verificato), e sincronizzazione BroadcastChannel.
 
+import { randomHex } from './secureId';
+
 export interface IceServerEntry {
   urls: string | string[];
   username?: string;
@@ -42,6 +44,12 @@ export interface ResolvedCreatorMedia {
 
 const SAFE_URL_PROTOCOLS = new Set(['https:', 'http:', 'blob:']);
 
+const ARCHIVE_ORG_HOSTS = new Set(['archive.org', 'www.archive.org']);
+
+function isArchiveOrgHost(hostname: string): boolean {
+  return ARCHIVE_ORG_HOSTS.has(hostname.toLowerCase());
+}
+
 export function resolveCreatorMediaSource(
   input: File | string | null | undefined
 ): ResolvedCreatorMedia | null {
@@ -78,7 +86,7 @@ export function resolveCreatorMediaSource(
 
     const lowerHref = parsed.href.toLowerCase();
     const isArchiveOrgDetails =
-      parsed.hostname.includes('archive.org') && parsed.pathname.startsWith('/details/');
+      isArchiveOrgHost(parsed.hostname) && parsed.pathname.startsWith('/details/');
     if (isArchiveOrgDetails) {
       const identifier = parsed.pathname.replace('/details/', '').replace(/^\/+|\/+$/g, '');
       return {
@@ -88,7 +96,7 @@ export function resolveCreatorMediaSource(
       };
     }
 
-    if (parsed.hostname.includes('archive.org') && parsed.pathname.startsWith('/embed/')) {
+    if (isArchiveOrgHost(parsed.hostname) && parsed.pathname.startsWith('/embed/')) {
       return {
         url: parsed.href,
         kind: 'archive_embed',
@@ -137,7 +145,7 @@ export interface SyncMessage<T = unknown> {
   senderId: string;
 }
 
-const TAB_SENDER_ID = `h2w_tab_${Math.random().toString(36).slice(2, 10)}`;
+const TAB_SENDER_ID = `h2w_tab_${randomHex(4)}`;
 
 export function publishSyncMessage<T = unknown>(type: SyncEventType, payload: T): SyncMessage<T> {
   const message: SyncMessage<T> = {

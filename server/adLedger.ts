@@ -44,9 +44,10 @@ import type {
   CertifyImpressionInput,
   DailyUserCaps,
 } from './adTypes';
+import { randomHex } from './secureId';
 
 function genId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  return `${Date.now().toString(36)}-${randomHex(6)}`;
 }
 
 function nowMs(): number {

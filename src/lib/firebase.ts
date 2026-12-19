@@ -15,7 +15,28 @@ import {
   getDocFromServer,
   type Firestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import firebaseConfigJson from '../../firebase-applet-config.json';
+
+const firebaseApiKey = String(import.meta.env.VITE_FIREBASE_API_KEY || '').trim();
+
+export const firebaseConfigError: string | null = firebaseApiKey
+  ? null
+  : 'VITE_FIREBASE_API_KEY non impostata nella build: Firebase Auth e Firestore restano disattivati.';
+
+// getAuth() lancia auth/invalid-api-key con chiave vuota e, girando al livello
+// del modulo, impedirebbe il mount di React (schermo nero). Il placeholder
+// tiene in piedi l'inizializzazione: le chiamate di auth falliscono comunque,
+// ma l'interfaccia si disegna e l'errore di configurazione resta visibile.
+const MISSING_API_KEY_PLACEHOLDER = 'AIzaSyMissingFirebaseWebApiKeyPlaceholder';
+
+const firebaseConfig = {
+  ...firebaseConfigJson,
+  apiKey: firebaseApiKey || MISSING_API_KEY_PLACEHOLDER,
+};
+
+if (firebaseConfigError) {
+  console.error(`[Firebase] ${firebaseConfigError}`);
+}
 
 export enum OperationType {
   CREATE = 'create',

@@ -35,6 +35,7 @@ import PageHeader from './PageHeader';
 import UniversalComparatorPanel from './UniversalComparatorPanel';
 import PriceComparator from './PriceComparator';
 import CommercialPlansModal from './CommercialPlansModal';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 export type GlobalMarketSection = 'ANNUNCI_P2P' | 'CATALOGO' | 'COMPARATOR' | 'BARATTO' | 'LAVORO';
 export type MarketIntentFilter = 'ALL' | 'VENDO' | 'SCAMBIO' | 'CERCO';
@@ -600,7 +601,7 @@ export function GlobalMarketplaceView({
                         Ordina
                       </button>
                       <a
-                        href={buildMonetizedProductUrl(item, walletConfig)}
+                        href={toSafeExternalUrl(buildMonetizedProductUrl(item, walletConfig)) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => {
@@ -866,7 +867,7 @@ export function GlobalMarketplaceView({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}

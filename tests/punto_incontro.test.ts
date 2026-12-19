@@ -91,6 +91,59 @@ describe("Punto d'Incontro: proposta e conferma", () => {
     expect(res.status).toBe(401);
   });
 
+  it('verifica il PIN solo lato server: senza PIN la conferma è rifiutata', async () => {
+    const created = await post(
+      '/api/punto-incontro/propose',
+      { listingId: 'l_pin', toUserId: 'u2', pinCode: '1234' },
+      { 'x-user-id': 'u1' }
+    );
+    const createdBody = (await created.json()) as any;
+    expect(created.status).toBe(201);
+    expect(createdBody.handshake.pinHash).toBeUndefined();
+
+    const noPin = await post(
+      '/api/punto-incontro/confirm',
+      { handshakeId: createdBody.handshake.id },
+      { 'x-user-id': 'u2' }
+    );
+    expect(noPin.status).toBe(400);
+  });
+
+  it('rifiuta un PIN errato e accetta quello corretto', async () => {
+    const created = await post(
+      '/api/punto-incontro/propose',
+      { listingId: 'l_pin2', toUserId: 'u2', pinCode: '9876' },
+      { 'x-user-id': 'u1' }
+    );
+    const id = ((await created.json()) as any).handshake.id;
+
+    const wrong = await post(
+      '/api/punto-incontro/confirm',
+      { handshakeId: id, pinCode: '0000' },
+      { 'x-user-id': 'u2' }
+    );
+    expect(wrong.status).toBe(403);
+
+    const right = await post(
+      '/api/punto-incontro/confirm',
+      { handshakeId: id, pinCode: '9876' },
+      { 'x-user-id': 'u2' }
+    );
+    const body = (await right.json()) as any;
+    expect(right.status).toBe(200);
+    expect(body.handshake.status).toBe('confirmed');
+    expect(body.handshake.pinHash).toBeUndefined();
+  });
+
+  it('rifiuta un PIN che non rispetta il formato numerico', async () => {
+    const res = await post(
+      '/api/punto-incontro/propose',
+      { listingId: 'l_pin3', toUserId: 'u2', pinCode: 'abcd' },
+      { 'x-user-id': 'u1' }
+    );
+    expect(res.status).toBe(400);
+  });
+
   it('mantiene l alias storico /api/handshakes/propose', async () => {
     const res = await post(
       '/api/handshakes/propose',

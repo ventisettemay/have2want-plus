@@ -15,6 +15,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { ExternalPlaceService } from '@/lib/externalGatewayServices';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 interface ExternalPlaceDetailModalProps {
   place: ExternalPlaceService | null;
@@ -258,7 +259,7 @@ export default function ExternalPlaceDetailModal({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}

@@ -30,6 +30,7 @@ import {
   wrapVerticalLevel,
   SWIPE_THRESHOLD_PX,
 } from '@/lib/invertedTNavigation';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 /* ============================================================================
    PAGINA 2: PUBBLICITÀ (Schermata iniziale scura 2 scelte: Crea creatività | Promuovi attività)
@@ -403,7 +404,7 @@ export function MarketEsterniPage({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}

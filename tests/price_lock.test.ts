@@ -256,23 +256,23 @@ describe('Persistenza del consumo', () => {
   });
 
   it('sopravvive al riavvio del processo e non permette il riuso', async () => {
-    const first = new FilePriceLockStore(filePath);
+    const first = new FilePriceLockStore(filePath, () => FIXED_NOW);
     const deps = makeDeps(first);
     const lock = await createPriceLock({ countryCode: 'IT', durationDays: 7 }, deps);
     expect(existsSync(filePath)).toBe(true);
 
-    const restarted = new FilePriceLockStore(filePath);
+    const restarted = new FilePriceLockStore(filePath, () => FIXED_NOW);
     const loaded = await restarted.get(lock.id);
     expect(loaded?.amountPi).toBe(94.51);
 
     const consumed = await restarted.consume(lock.id, 'pi_payment:pay_1', new Date(FIXED_NOW).toISOString());
     expect(consumed.ok).toBe(true);
 
-    const afterRestart = new FilePriceLockStore(filePath);
+    const afterRestart = new FilePriceLockStore(filePath, () => FIXED_NOW);
     const persisted = await afterRestart.get(lock.id);
     expect(persisted?.status).toBe('CONSUMED');
 
-    const reuse = await new FilePriceLockStore(filePath).consume(
+    const reuse = await new FilePriceLockStore(filePath, () => FIXED_NOW).consume(
       lock.id,
       'pi_payment:pay_2',
       new Date(FIXED_NOW).toISOString()

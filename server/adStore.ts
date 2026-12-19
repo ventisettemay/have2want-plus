@@ -14,6 +14,7 @@ import type {
   DailyUserCaps,
   RateLimitEntry,
 } from './adTypes';
+import { safeKey, hasOwn, nullProto } from './safeKey';
 
 const STORE_PATH = path.resolve(process.cwd(), '.runtime-ads.json');
 
@@ -27,15 +28,17 @@ interface AdsStore {
   rateLimits: Record<string, RateLimitEntry>;
 }
 
-const EMPTY_STORE: AdsStore = {
-  campaigns: {},
-  creatives: {},
-  impressions: {},
-  rewards: {},
-  ledger: {},
-  dailyCaps: {},
-  rateLimits: {},
-};
+function emptyStore(): AdsStore {
+  return {
+    campaigns: Object.create(null),
+    creatives: Object.create(null),
+    impressions: Object.create(null),
+    rewards: Object.create(null),
+    ledger: Object.create(null),
+    dailyCaps: Object.create(null),
+    rateLimits: Object.create(null),
+  };
+}
 
 let _cache: AdsStore | null = null;
 let _dirty = false;
@@ -47,19 +50,19 @@ function loadStore(): AdsStore {
       const raw = fs.readFileSync(STORE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<AdsStore>;
       _cache = {
-        campaigns: parsed.campaigns ?? {},
-        creatives: parsed.creatives ?? {},
-        impressions: parsed.impressions ?? {},
-        rewards: parsed.rewards ?? {},
-        ledger: parsed.ledger ?? {},
-        dailyCaps: parsed.dailyCaps ?? {},
-        rateLimits: parsed.rateLimits ?? {},
+        campaigns: nullProto(parsed.campaigns),
+        creatives: nullProto(parsed.creatives),
+        impressions: nullProto(parsed.impressions),
+        rewards: nullProto(parsed.rewards),
+        ledger: nullProto(parsed.ledger),
+        dailyCaps: nullProto(parsed.dailyCaps),
+        rateLimits: nullProto(parsed.rateLimits),
       };
     } else {
-      _cache = { ...EMPTY_STORE };
+      _cache = emptyStore();
     }
   } catch {
-    _cache = { ...EMPTY_STORE };
+    _cache = emptyStore();
   }
   return _cache;
 }
@@ -105,8 +108,10 @@ export function findCampaignByIdempotencyKey(idempotencyKey: string): AdCampaign
 }
 
 export function saveCampaign(campaign: AdCampaign): void {
+  const key = safeKey(campaign.id);
+  if (!key) return;
   const store = loadStore();
-  store.campaigns[campaign.id] = campaign;
+  store.campaigns[key] = campaign;
   markDirty();
   saveStore();
 }
@@ -116,7 +121,9 @@ export function updateCampaignStatus(
   status: AdCampaignStatus
 ): AdCampaign | null {
   const store = loadStore();
-  const c = store.campaigns[campaignId];
+  const key = safeKey(campaignId);
+  if (!key) return null;
+  const c = hasOwn(store.campaigns, key) ? store.campaigns[key] : null;
   if (!c) return null;
   c.status = status;
   c.updatedAt = Date.now();
@@ -130,7 +137,9 @@ export function updateCampaignBudget(
   newRemaining: number
 ): void {
   const store = loadStore();
-  const c = store.campaigns[campaignId];
+  const key = safeKey(campaignId);
+  if (!key) return;
+  const c = hasOwn(store.campaigns, key) ? store.campaigns[key] : null;
   if (!c) return;
   c.budgetRemaining = newRemaining;
   c.updatedAt = Date.now();
@@ -149,7 +158,9 @@ export function incrementCampaignStats(
   }
 ): void {
   const store = loadStore();
-  const c = store.campaigns[campaignId];
+  const key = safeKey(campaignId);
+  if (!key) return;
+  const c = hasOwn(store.campaigns, key) ? store.campaigns[key] : null;
   if (!c) return;
   c.stats.impressions += impressions;
   c.stats.certifiedImpressions += certified;
@@ -163,7 +174,10 @@ export function incrementCampaignStats(
 // ========== Creatività ==========
 
 export function getCreative(id: string): AdCreative | null {
-  return loadStore().creatives[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const creatives = loadStore().creatives;
+  return hasOwn(creatives, key) ? creatives[key] : null;
 }
 
 export function listCreativesByCampaign(campaignId: string): AdCreative[] {
@@ -180,15 +194,19 @@ export function getApprovedCreative(campaignId: string): AdCreative | null {
 }
 
 export function saveCreative(creative: AdCreative): void {
+  const key = safeKey(creative.id);
+  if (!key) return;
   const store = loadStore();
-  store.creatives[creative.id] = creative;
+  store.creatives[key] = creative;
   markDirty();
   saveStore();
 }
 
 export function approveCreative(creativeId: string): AdCreative | null {
   const store = loadStore();
-  const cr = store.creatives[creativeId];
+  const key = safeKey(creativeId);
+  if (!key) return null;
+  const cr = hasOwn(store.creatives, key) ? store.creatives[key] : null;
   if (!cr) return null;
   cr.status = 'approved';
   cr.updatedAt = Date.now();
@@ -226,8 +244,10 @@ export function findImpressionBySessionToken(sessionToken: string): AdImpression
 }
 
 export function saveImpression(impression: AdImpression): void {
+  const key = safeKey(impression.id);
+  if (!key) return;
   const store = loadStore();
-  store.impressions[impression.id] = impression;
+  store.impressions[key] = impression;
   markDirty();
   saveStore();
 }
@@ -260,7 +280,10 @@ export function listImpressionsByUserToday(
 // ========== Reward ==========
 
 export function getReward(id: string): AdReward | null {
-  return loadStore().rewards[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const rewards = loadStore().rewards;
+  return hasOwn(rewards, key) ? rewards[key] : null;
 }
 
 export function findRewardByIdempotencyKey(idempotencyKey: string): AdReward | null {
@@ -270,8 +293,10 @@ export function findRewardByIdempotencyKey(idempotencyKey: string): AdReward | n
 }
 
 export function saveReward(reward: AdReward): void {
+  const key = safeKey(reward.id);
+  if (!key) return;
   const store = loadStore();
-  store.rewards[reward.id] = reward;
+  store.rewards[key] = reward;
   markDirty();
   saveStore();
 }
@@ -287,7 +312,10 @@ export function listRewardsByCampaign(campaignId: string): AdReward[] {
 // ========== Ledger ==========
 
 export function getLedgerEntry(id: string): AdLedgerEntry | null {
-  return loadStore().ledger[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const ledger = loadStore().ledger;
+  return hasOwn(ledger, key) ? ledger[key] : null;
 }
 
 export function findLedgerByIdempotencyKey(idempotencyKey: string): AdLedgerEntry | null {
@@ -297,8 +325,10 @@ export function findLedgerByIdempotencyKey(idempotencyKey: string): AdLedgerEntr
 }
 
 export function saveLedgerEntry(entry: AdLedgerEntry): void {
+  const key = safeKey(entry.id);
+  if (!key) return;
   const store = loadStore();
-  store.ledger[entry.id] = entry;
+  store.ledger[key] = entry;
   markDirty();
   saveStore();
 }
@@ -326,13 +356,16 @@ export function sumLedgerByAccount(account: AdLedgerAccount): number {
 // ========== Daily User Caps ==========
 
 export function getDailyCaps(userId: string, date: string): DailyUserCaps | null {
-  const key = `${userId}:${date}`;
-  return loadStore().dailyCaps[key] ?? null;
+  const key = safeKey(`${userId}:${date}`);
+  if (!key) return null;
+  const dailyCaps = loadStore().dailyCaps;
+  return hasOwn(dailyCaps, key) ? dailyCaps[key] : null;
 }
 
 export function saveDailyCaps(caps: DailyUserCaps): void {
+  const key = safeKey(`${caps.userId}:${caps.date}`);
+  if (!key) return;
   const store = loadStore();
-  const key = `${caps.userId}:${caps.date}`;
   store.dailyCaps[key] = caps;
   markDirty();
   saveStore();
@@ -343,9 +376,12 @@ export function incrementDailyCaps(
   date: string,
   { impressions = 0, points = 0 }: { impressions?: number; points?: number }
 ): DailyUserCaps {
-  const key = `${userId}:${date}`;
+  const key = safeKey(`${userId}:${date}`);
+  if (!key) {
+    return { userId, date, impressionsCount: 0, pointsEarned: 0, maxImpressions: 0, maxPoints: 0 };
+  }
   const store = loadStore();
-  let caps = store.dailyCaps[key];
+  let caps = hasOwn(store.dailyCaps, key) ? store.dailyCaps[key] : undefined;
   if (!caps) {
     caps = {
       userId,
@@ -369,9 +405,12 @@ export function setDailyCapsLimits(
   date: string,
   { maxImpressions, maxPoints }: { maxImpressions?: number; maxPoints?: number }
 ): DailyUserCaps {
-  const key = `${userId}:${date}`;
+  const key = safeKey(`${userId}:${date}`);
+  if (!key) {
+    return { userId, date, impressionsCount: 0, pointsEarned: 0, maxImpressions: 0, maxPoints: 0 };
+  }
   const store = loadStore();
-  let caps = store.dailyCaps[key];
+  let caps = hasOwn(store.dailyCaps, key) ? store.dailyCaps[key] : undefined;
   if (!caps) {
     caps = {
       userId,
@@ -394,12 +433,17 @@ export function setDailyCapsLimits(
 // ========== Rate Limiting ==========
 
 export function getRateLimit(key: string): RateLimitEntry | null {
-  return loadStore().rateLimits[key] ?? null;
+  const safe = safeKey(key);
+  if (!safe) return null;
+  const rateLimits = loadStore().rateLimits;
+  return hasOwn(rateLimits, safe) ? rateLimits[safe] : null;
 }
 
 export function saveRateLimit(entry: RateLimitEntry): void {
+  const safe = safeKey(entry.key);
+  if (!safe) return;
   const store = loadStore();
-  store.rateLimits[entry.key] = entry;
+  store.rateLimits[safe] = entry;
   markDirty();
   saveStore();
 }
@@ -411,13 +455,15 @@ export function incrementRateLimit(
 ): { allowed: boolean; remaining: number; resetAt: number } {
   const store = loadStore();
   const now = Date.now();
-  let entry = store.rateLimits[key];
+  const safe = safeKey(key);
+  if (!safe) return { allowed: false, remaining: 0, resetAt: now + windowMs };
+  let entry = hasOwn(store.rateLimits, safe) ? store.rateLimits[safe] : undefined;
   if (!entry || now >= entry.windowStart + windowMs) {
     entry = { key, count: 1, windowStart: now };
   } else {
     entry.count += 1;
   }
-  store.rateLimits[key] = entry;
+  store.rateLimits[safe] = entry;
   markDirty();
   saveStore();
   const resetAt = entry.windowStart + windowMs;
