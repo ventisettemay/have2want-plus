@@ -5,6 +5,7 @@ import {
   saveModerationLogToCloud,
   subscribeToVerifiedReviews as subscribeToCloudVerifiedReviews,
 } from './firestoreService';
+import { secureId } from './secureId';
 
 export type ReviewVerificationDimensionKey =
   | 'authorIdentityVerified'
@@ -555,7 +556,7 @@ export function appendModerationLog(
 ): ModerationLogEntry {
   const full: ModerationLogEntry = {
     ...entry,
-    id: `mod_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: secureId('mod'),
     createdAt: new Date().toISOString(),
   };
   const current = listModerationLogs();
@@ -584,7 +585,7 @@ export function reportReviewAbuse(params: {
 
   const nowIso = new Date().toISOString();
   const dispute: ReviewDispute = {
-    id: `disp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    id: secureId('disp'),
     reviewId: params.reviewId,
     orderId: reviews[idx].orderId,
     openedByUid: params.actorUid,

@@ -23,6 +23,7 @@ import { resolveApiUrl } from '@/lib/apiConfig';
 import { publishDefiancePostToCloud } from '@/lib/firestoreService';
 import { CREATOR_DISCLAIMER_STORAGE_KEY } from './CreativeStudio';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import { secureId } from '@/lib/secureId';
 
 export type VideoFormat = '16:9' | '9:16' | '1:1' | '4:3' | 'custom';
 
@@ -453,7 +454,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
       const url = URL.createObjectURL(file);
       const isVideo = file.type.startsWith('video/');
       const clip: Clip = {
-        id: `clip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        id: secureId('clip'),
         type: isVideo ? 'video' : 'image',
         url,
         startTime: clips.length === 0 ? 0 : duration,
@@ -478,7 +479,7 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     setTexts((prev) => [
       ...prev,
       {
-        id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: secureId('txt'),
         content: projectName || 'Testo Video',
         startTime: currentTime,
         duration: 3,

@@ -131,6 +131,7 @@ import type {
 } from './server/adTypes';
 import { SlidingWindowLimiter, resolveClientIp } from './server/apiRateLimit';
 import { applySecurityHeaders, requestIsHttps } from './server/securityHeaders';
+import { secureId } from './server/secureId';
 
 const VALIDATION_KEY =
   '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
@@ -2042,7 +2043,7 @@ async function startServer() {
         return res.status(403).json({ success: false, error: 'Accesso negato' });
       }
 
-      const messageId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const messageId = secureId('msg');
       const now = new Date().toISOString();
 
       const msgFields: Record<string, any> = {
@@ -2113,7 +2114,7 @@ async function startServer() {
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const callId = secureId('call');
       const now = new Date().toISOString();
 
       const fieldsPayload = {
@@ -2182,7 +2183,7 @@ async function startServer() {
         return res.status(403).json({ success: false, error: 'Accesso negato' });
       }
 
-      const signalId = `sig_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const signalId = secureId('sig');
       const now = new Date().toISOString();
 
       const signalFields = {
@@ -2352,7 +2353,7 @@ async function startServer() {
       const guideId =
         typeof requestedId === 'string' && /^[A-Za-z0-9_-]{4,80}$/.test(requestedId)
           ? requestedId
-          : `salv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          : secureId('salv').replace(/_/g, '-');
       const now = new Date().toISOString();
       const authorLabel = author || authorName || authUser.username || 'Autore Locale';
 

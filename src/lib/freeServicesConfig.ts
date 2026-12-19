@@ -2,6 +2,8 @@
 // Zero backend proprietario a pagamento: WebRTC STUN Google pubblico, TURN OpenRelay fallback,
 // risoluzione media creator (File locale via ObjectURL o URL remoto verificato), e sincronizzazione BroadcastChannel.
 
+import { randomHex } from './secureId';
+
 export interface IceServerEntry {
   urls: string | string[];
   username?: string;
@@ -143,7 +145,7 @@ export interface SyncMessage<T = unknown> {
   senderId: string;
 }
 
-const TAB_SENDER_ID = `h2w_tab_${Math.random().toString(36).slice(2, 10)}`;
+const TAB_SENDER_ID = `h2w_tab_${randomHex(4)}`;
 
 export function publishSyncMessage<T = unknown>(type: SyncEventType, payload: T): SyncMessage<T> {
   const message: SyncMessage<T> = {

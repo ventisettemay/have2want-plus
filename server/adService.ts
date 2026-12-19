@@ -57,6 +57,7 @@ import type {
   CertifyImpressionInput,
   AdPricingSnapshot,
 } from './adTypes';
+import { shuffleInPlace } from './secureId';
 
 // Chiave segreta per firmare i token di sessione (da env o fallback deterministico)
 const SESSION_SECRET =
@@ -436,8 +437,8 @@ export async function getAdFeed(userId?: string): Promise<{
     });
   }
 
-  // Rotazione semplice: mescola per evitare sempre lo stesso ordine
-  items.sort(() => Math.random() - 0.5);
+  // Rotazione: shuffle Fisher-Yates con entropia crittografica
+  shuffleInPlace(items);
 
   return { items, rateLimited: false, remaining: rate.remaining };
 }

@@ -384,6 +384,12 @@ const PUBLIC_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Idempotency-Key, X-Firebase-Token, X-User-Id, X-Pi-Token, X-Ad-Session',
 };
 
+function randomHex(byteLength = 4): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 const NO_CACHE_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
   Pragma: 'no-cache',
@@ -640,7 +646,7 @@ export async function handleWorkerRequest(
           NO_CACHE_HEADERS
         );
       }
-      const id = String(body.id || `prj_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+      const id = String(body.id || `prj_${Date.now()}_${randomHex(4)}`);
       const now = new Date().toISOString();
       const project: Record<string, any> = {
         id,
@@ -733,7 +739,7 @@ export async function handleWorkerRequest(
           NO_CACHE_HEADERS
         );
       }
-      const id = String(body.id || `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+      const id = String(body.id || `med_${Date.now()}_${randomHex(4)}`);
       const item: Record<string, any> = {
         id,
         advertiserId: String(body.advertiserId || request.headers.get('x-user-id') || ''),
@@ -981,7 +987,7 @@ export async function handleWorkerRequest(
         NO_CACHE_HEADERS
       );
     }
-    const id = String(body?.id || `cmp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+    const id = String(body?.id || `cmp_${Date.now()}_${randomHex(4)}`);
     const now = new Date().toISOString();
     const campaign = {
       id,
@@ -1106,7 +1112,7 @@ export async function handleWorkerRequest(
     if (!body?.type) {
       return jsonResponse({ success: false, error: 'Campo obbligatorio: type' }, 400, NO_CACHE_HEADERS);
     }
-    const id = String(body.id || `crt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+    const id = String(body.id || `crt_${Date.now()}_${randomHex(4)}`);
     const now = new Date().toISOString();
     const creative = {
       id,
@@ -1573,7 +1579,7 @@ export async function handleWorkerRequest(
         NO_CACHE_HEADERS
       );
     }
-    const id = `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const id = `med_${Date.now()}_${randomHex(4)}`;
     const ownerId = resolveUserIdFromHeaders(request.headers) || undefined;
     const stored = await putMedia(env, { id, contentType, bytes, ownerId });
     if (!stored.ok) {
@@ -3202,7 +3208,7 @@ export async function handleWorkerRequest(
       const p2 = chat.fields?.participant2Uid?.stringValue;
       if (p1 !== uid && p2 !== uid) return jsonResponse({ success: false, error: 'Accesso negato' }, 403, {}, piCors.headers);
 
-      const messageId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const messageId = `msg_${Date.now()}_${randomHex(4)}`;
       const now = new Date().toISOString();
       const msgFields = {
         id: { stringValue: messageId }, chatId: { stringValue: chatId }, senderUid: { stringValue: uid },
@@ -3250,7 +3256,7 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const callId = `call_${Date.now()}_${randomHex(4)}`;
       const now = new Date().toISOString();
       const fieldsPayload = {
         id: { stringValue: callId }, callerUid: { stringValue: callerUid }, calleeUid: { stringValue: calleeUid },
@@ -3298,7 +3304,7 @@ export async function handleWorkerRequest(
       const callee = call.fields?.calleeUid?.stringValue;
       if (caller !== uid && callee !== uid) return jsonResponse({ success: false, error: 'Accesso negato' }, 403, {}, piCors.headers);
 
-      const signalId = `sig_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const signalId = `sig_${Date.now()}_${randomHex(4)}`;
       const now = new Date().toISOString();
       const signalFields = {
         id: { stringValue: signalId }, callId: { stringValue: callId }, senderUid: { stringValue: uid },
@@ -3422,7 +3428,7 @@ export async function handleWorkerRequest(
       const accessToken = await getGoogleDatastoreAccessToken(sa);
       const baseUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/${encodeURIComponent(sa.database_id || 'ai-studio-have2want-09f05358-8731-443d-8237-790b65e889fa')}/documents`;
 
-      const guideId = `salv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const guideId = `salv-${Date.now()}-${randomHex(4)}`;
       const now = new Date().toISOString();
       const fieldsPayload = {
         id: { stringValue: guideId }, authorUid: { stringValue: uid }, title: { stringValue: title },

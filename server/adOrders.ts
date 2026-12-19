@@ -11,6 +11,7 @@ import type {
 } from './adTypes';
 import { getCreative, approveCreative } from './adStore';
 import { validateFileUpload } from './adSecurity';
+import { randomHex } from './secureId';
 
 const STORE_PATH = path.resolve(process.cwd(), '.runtime-ads-orders.json');
 
@@ -155,7 +156,7 @@ function markDirty(): void {
 }
 
 function genId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${Date.now().toString(36)}-${randomHex(4)}`;
 }
 
 function nowMs(): number {
