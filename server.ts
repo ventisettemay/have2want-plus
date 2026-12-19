@@ -132,6 +132,7 @@ import type {
 import { SlidingWindowLimiter, resolveClientIp } from './server/apiRateLimit';
 import { applySecurityHeaders, requestIsHttps } from './server/securityHeaders';
 import { secureId } from './server/secureId';
+import { isAllowedRainViewerUrl, RAINVIEWER_TIMEOUT_MS } from './server/rainViewerProxy';
 
 const VALIDATION_KEY =
   '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
@@ -250,17 +251,6 @@ function isValidPiIdentifier(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
   return trimmed.length >= 3 && trimmed.length <= 128 && /^[A-Za-z0-9_.:-]+$/.test(trimmed);
-}
-
-function isAllowedRainViewerUrl(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'https:') return false;
-    if (parsed.username || parsed.password) return false;
-    return parsed.hostname === 'tilecache.rainviewer.com' || parsed.hostname === 'api.rainviewer.com';
-  } catch {
-    return false;
-  }
 }
 
 function resolvePiCorsOrigin(reqOrigin: string | undefined): string | null {
@@ -912,6 +902,7 @@ async function startServer() {
       }
       const upstream = await fetch('https://api.rainviewer.com/public/weather-maps.json', {
         redirect: 'error',
+        signal: AbortSignal.timeout(RAINVIEWER_TIMEOUT_MS),
       });
       if (!upstream.ok) {
         return res.status(upstream.status).json({ error: `RainViewer HTTP ${upstream.status}` });
@@ -935,11 +926,14 @@ async function startServer() {
         targetUrl = `https://tilecache.rainviewer.com${cleanPath}`;
       }
 
-      if (!targetUrl || !isAllowedRainViewerUrl(targetUrl)) {
+      if (!targetUrl || !isAllowedRainViewerUrl(targetUrl, { tileOnly: true })) {
         return res.status(400).json({ error: 'URL tile RainViewer non valido' });
       }
 
-      const upstream = await fetch(targetUrl, { redirect: 'error' });
+      const upstream = await fetch(targetUrl, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(RAINVIEWER_TIMEOUT_MS),
+      });
       if (!upstream.ok) {
         return res.status(upstream.status).end();
       }
