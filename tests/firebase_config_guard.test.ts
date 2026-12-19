@@ -1,33 +1,66 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-describe('Firebase — apiKey mancante nella build', () => {
+const FROM_BUILD = 'AIzaSyFromBuild000000000000000000000';
+const FROM_WORKER = 'AIzaSyFromWorker00000000000000000000';
+
+describe('Firebase — bootstrap della apiKey', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
+    vi.restoreAllMocks();
   });
 
-  it('non lancia al mount e segnala la configurazione mancante', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    vi.stubEnv('VITE_FIREBASE_API_KEY', '');
+  it('usa la apiKey della build senza interrogare il Worker', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', FROM_BUILD);
     vi.resetModules();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     const mod = await import('../src/lib/firebase');
+    const apiKey = await mod.resolveFirebaseApiKey();
 
-    expect(mod.firebaseConfigError).toContain('VITE_FIREBASE_API_KEY');
+    expect(apiKey).toBe(FROM_BUILD);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    mod.initFirebase(apiKey);
+    expect(mod.firebaseConfigError).toBeNull();
     expect(mod.auth).toBeDefined();
     expect(mod.db).toBeDefined();
-    expect(errorSpy).toHaveBeenCalled();
-
-    errorSpy.mockRestore();
   });
 
-  it('con la chiave presente non segnala errori di configurazione', async () => {
-    vi.stubEnv('VITE_FIREBASE_API_KEY', 'AIzaSyTestKeyPresent0123456789abcdef');
+  it('recupera la apiKey da /api/firebase-config quando la build non ce l\'ha', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', '');
     vi.resetModules();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ apiKey: FROM_WORKER }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
 
     const mod = await import('../src/lib/firebase');
+    const apiKey = await mod.resolveFirebaseApiKey();
 
+    expect(fetchSpy).toHaveBeenCalledWith('/api/firebase-config', expect.anything());
+    expect(apiKey).toBe(FROM_WORKER);
+
+    mod.initFirebase(apiKey);
     expect(mod.firebaseConfigError).toBeNull();
+    expect(mod.auth).toBeDefined();
+    expect(mod.db).toBeDefined();
+  });
+
+  it('senza apiKey da nessuna fonte non lancia e segnala la configurazione', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', '');
+    vi.resetModules();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const mod = await import('../src/lib/firebase');
+    expect(await mod.resolveFirebaseApiKey()).toBe('');
+
+    expect(() => mod.initFirebase('')).not.toThrow();
+    expect(mod.firebaseConfigError).toContain('apiKey');
+    expect(mod.auth).toBeDefined();
+    expect(errorSpy).toHaveBeenCalled();
   });
 });

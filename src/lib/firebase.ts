@@ -17,27 +17,6 @@ import {
 } from 'firebase/firestore';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 
-const firebaseApiKey = String(import.meta.env.VITE_FIREBASE_API_KEY || '').trim();
-
-export const firebaseConfigError: string | null = firebaseApiKey
-  ? null
-  : 'VITE_FIREBASE_API_KEY non impostata nella build: Firebase Auth e Firestore restano disattivati.';
-
-// getAuth() lancia auth/invalid-api-key con chiave vuota e, girando al livello
-// del modulo, impedirebbe il mount di React (schermo nero). Il placeholder
-// tiene in piedi l'inizializzazione: le chiamate di auth falliscono comunque,
-// ma l'interfaccia si disegna e l'errore di configurazione resta visibile.
-const MISSING_API_KEY_PLACEHOLDER = 'AIzaSyMissingFirebaseWebApiKeyPlaceholder';
-
-const firebaseConfig = {
-  ...firebaseConfigJson,
-  apiKey: firebaseApiKey || MISSING_API_KEY_PLACEHOLDER,
-};
-
-if (firebaseConfigError) {
-  console.error(`[Firebase] ${firebaseConfigError}`);
-}
-
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -64,12 +43,58 @@ export interface FirestoreErrorInfo {
   };
 }
 
-// Inizializzazione Firebase Applet
-const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-export const auth: Auth = getAuth(app);
+const MISSING_API_KEY_PLACEHOLDER = 'AIzaSyMissingFirebaseWebApiKeyPlaceholder';
+const FIRESTORE_DATABASE_ID = firebaseConfigJson.firestoreDatabaseId || '(default)';
+
+let firebaseApp: FirebaseApp | null = null;
+
+// Live bindings: valorizzate da initFirebase() prima che l'app venga importata.
+export let auth: Auth;
+export let db: Firestore;
+export let firebaseConfigError: string | null = null;
+
+export function initFirebase(apiKey: string): void {
+  if (firebaseApp) return;
+
+  const resolved = apiKey.trim();
+  firebaseConfigError = resolved
+    ? null
+    : 'Firebase apiKey non disponibile: manca VITE_FIREBASE_API_KEY nella build e /api/firebase-config non ha risposto. Auth e Firestore restano disattivati.';
+  if (firebaseConfigError) console.error(`[Firebase] ${firebaseConfigError}`);
+
+  firebaseApp = getApps().length > 0
+    ? getApp()
+    : initializeApp({ ...firebaseConfigJson, apiKey: resolved || MISSING_API_KEY_PLACEHOLDER });
+
+  // getAuth() lancia auth/invalid-api-key con chiave vuota: il placeholder evita
+  // che un errore di configurazione blocchi il mount dell'interfaccia.
+  auth = getAuth(firebaseApp);
+  db = createFirestoreInstance(firebaseApp);
+}
+
+// La apiKey Web è pubblica: se non è arrivata al build la chiediamo al Worker.
+export async function resolveFirebaseApiKey(): Promise<string> {
+  const fromBuild = String(import.meta.env.VITE_FIREBASE_API_KEY || '').trim();
+  if (fromBuild) return fromBuild;
+
+  try {
+    const timeout = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(4000)
+      : undefined;
+    const res = await fetch('/api/firebase-config', {
+      headers: { Accept: 'application/json' },
+      signal: timeout,
+    });
+    if (!res.ok) return '';
+    const payload = (await res.json()) as { apiKey?: unknown };
+    return typeof payload?.apiKey === 'string' ? payload.apiKey.trim() : '';
+  } catch {
+    return '';
+  }
+}
 
 function createFirestoreInstance(firebaseApp: FirebaseApp): Firestore {
-  const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+  const databaseId = FIRESTORE_DATABASE_ID;
   const isBrowser = typeof window !== 'undefined';
   const hasIndexedDb = isBrowser && typeof window.indexedDB !== 'undefined';
 
@@ -94,20 +119,13 @@ function createFirestoreInstance(firebaseApp: FirebaseApp): Firestore {
           databaseId
         );
       } catch {
-        return firebaseConfig.firestoreDatabaseId
-          ? getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId)
-          : getFirestore(firebaseApp);
+        return getFirestore(firebaseApp, databaseId);
       }
     }
   }
 
-  return firebaseConfig.firestoreDatabaseId
-    ? getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId)
-    : getFirestore(firebaseApp);
+  return getFirestore(firebaseApp, databaseId);
 }
-
-// Inizializzazione Firestore con databaseId dedicato e cache persistente sicura per Pi Browser
-export const db: Firestore = createFirestoreInstance(app);
 
 export function createFirestoreErrorInfo(
   error: unknown,

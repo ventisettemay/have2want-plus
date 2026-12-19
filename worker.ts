@@ -78,6 +78,7 @@ export interface WorkerEnv
   DB?: D1DatabaseLike;
   // Binding degli asset statici (wrangler [assets]): serve dist/ e il fallback SPA.
   ASSETS?: { fetch: (request: Request) => Promise<Response> };
+  VITE_FIREBASE_API_KEY?: string;
 }
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -3522,6 +3523,14 @@ export async function handleWorkerRequest(
     } catch (err: any) {
       return jsonResponse({ success: false, error: err?.message || 'Errore upvote' }, 502, {}, piCors.headers);
     }
+  }
+
+  // apiKey Web Firebase per il client: è una chiave pubblica, non un segreto.
+  // Serve quando la build non ha ricevuto VITE_FIREBASE_API_KEY (es. secret
+  // di runtime Cloudflare): il client la chiede qui al primo avvio.
+  if (method === 'GET' && pathname === '/api/firebase-config') {
+    const apiKey = (env.FIREBASE_WEB_API_KEY || env.VITE_FIREBASE_API_KEY || '').trim();
+    return jsonResponse({ apiKey }, 200, { 'Cache-Control': 'no-store' });
   }
 
   // Tutto ciò che non è /api/* è l'app web: la servono gli asset statici di

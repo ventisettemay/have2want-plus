@@ -586,6 +586,12 @@ async function startServer() {
     });
   });
 
+  // apiKey Web Firebase per il client (chiave pubblica, non un segreto)
+  app.get('/api/firebase-config', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    return res.status(200).json({ apiKey: getAppletWebApiKey() });
+  });
+
   // Stato integrazioni esterne (solo booleani, nessun segreto esposto)
   app.get('/api/integrations/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
