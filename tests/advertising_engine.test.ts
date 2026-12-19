@@ -305,7 +305,8 @@ describe('Motore Distribuzione Annunci (Punto 5)', () => {
   afterEach(() => resetStore());
 
   it('feed restituisce solo campagne attive con budget', async () => {
-    await createCampaign(makeCampaignInput());
+    const { campaign: active } = await createCampaign(makeCampaignInput());
+    await addCreative(active.id, { type: 'banner' });
     // Crea una campagna e poi esaurisci il suo budget
     const { campaign: exhausted } = await createCampaign(makeCampaignInput({
       idempotencyKey: 'camp_test_002',

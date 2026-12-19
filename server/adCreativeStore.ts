@@ -3,6 +3,7 @@
 // Nessuna nuova dipendenza esterna.
 
 import fs from 'fs';
+import { safeKey, hasOwn, nullProto } from './safeKey';
 import path from 'path';
 
 const PROJECTS_PATH = path.resolve(process.cwd(), '.runtime-creative-projects.json');
@@ -47,8 +48,8 @@ interface MediaStore {
   media: Record<string, MediaItem>;
 }
 
-const EMPTY_PROJECTS: ProjectsStore = { projects: {} };
-const EMPTY_MEDIA: MediaStore = { media: {} };
+const EMPTY_PROJECTS: ProjectsStore = { projects: Object.create(null) };
+const EMPTY_MEDIA: MediaStore = { media: Object.create(null) };
 
 let _projectsCache: ProjectsStore | null = null;
 let _mediaCache: MediaStore | null = null;
@@ -60,12 +61,12 @@ function loadProjects(): ProjectsStore {
   try {
     if (fs.existsSync(PROJECTS_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(PROJECTS_PATH, 'utf8')) as Partial<ProjectsStore>;
-      _projectsCache = { projects: parsed.projects ?? {} };
+      _projectsCache = { projects: nullProto(parsed.projects) };
     } else {
-      _projectsCache = { ...EMPTY_PROJECTS };
+      _projectsCache = { projects: Object.create(null) };
     }
   } catch {
-    _projectsCache = { ...EMPTY_PROJECTS };
+    _projectsCache = { projects: Object.create(null) };
   }
   return _projectsCache;
 }
@@ -85,12 +86,12 @@ function loadMedia(): MediaStore {
   try {
     if (fs.existsSync(MEDIA_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(MEDIA_PATH, 'utf8')) as Partial<MediaStore>;
-      _mediaCache = { media: parsed.media ?? {} };
+      _mediaCache = { media: nullProto(parsed.media) };
     } else {
-      _mediaCache = { ...EMPTY_MEDIA };
+      _mediaCache = { media: Object.create(null) };
     }
   } catch {
-    _mediaCache = { ...EMPTY_MEDIA };
+    _mediaCache = { media: Object.create(null) };
   }
   return _mediaCache;
 }
@@ -123,7 +124,10 @@ function nowMs(): number {
 // ========== Progetti creativi ==========
 
 export function getProject(id: string): CreativeProject | null {
-  return loadProjects().projects[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const projects = loadProjects().projects;
+  return hasOwn(projects, key) ? projects[key] : null;
 }
 
 export function listProjectsByAdvertiser(advertiserId: string): CreativeProject[] {
@@ -154,8 +158,10 @@ export function createProject(input: {
     createdAt: nowMs(),
     updatedAt: nowMs(),
   };
+  const key = safeKey(project.id);
+  if (!key) return project;
   const store = loadProjects();
-  store.projects[project.id] = project;
+  store.projects[key] = project;
   _projectsDirty = true;
   saveProjects();
   return project;
@@ -166,7 +172,9 @@ export function updateProject(
   patch: Partial<Pick<CreativeProject, 'name' | 'canvasState' | 'width' | 'height' | 'format' | 'status' | 'exportedUrl' | 'mimeType' | 'campaignId' | 'orderId'>>
 ): CreativeProject | null {
   const store = loadProjects();
-  const project = store.projects[id];
+  const key = safeKey(id);
+  if (!key) return null;
+  const project = hasOwn(store.projects, key) ? store.projects[key] : null;
   if (!project) return null;
   Object.assign(project, patch);
   project.updatedAt = nowMs();
@@ -176,9 +184,11 @@ export function updateProject(
 }
 
 export function deleteProject(id: string): boolean {
+  const key = safeKey(id);
+  if (!key) return false;
   const store = loadProjects();
-  if (!store.projects[id]) return false;
-  delete store.projects[id];
+  if (!hasOwn(store.projects, key)) return false;
+  delete store.projects[key];
   _projectsDirty = true;
   saveProjects();
   return true;
@@ -191,7 +201,10 @@ export function exportProject(id: string, exportedUrl: string, mimeType: string)
 // ========== Libreria media ==========
 
 export function getMedia(id: string): MediaItem | null {
-  return loadMedia().media[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const media = loadMedia().media;
+  return hasOwn(media, key) ? media[key] : null;
 }
 
 export function listMediaByAdvertiser(advertiserId: string): MediaItem[] {
@@ -218,17 +231,21 @@ export function addMedia(input: {
     tags: input.tags,
     uploadedAt: nowMs(),
   };
+  const key = safeKey(item.id);
+  if (!key) return item;
   const store = loadMedia();
-  store.media[item.id] = item;
+  store.media[key] = item;
   _mediaDirty = true;
   saveMedia();
   return item;
 }
 
 export function deleteMedia(id: string): boolean {
+  const key = safeKey(id);
+  if (!key) return false;
   const store = loadMedia();
-  if (!store.media[id]) return false;
-  delete store.media[id];
+  if (!hasOwn(store.media, key)) return false;
+  delete store.media[key];
   _mediaDirty = true;
   saveMedia();
   return true;

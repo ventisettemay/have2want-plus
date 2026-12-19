@@ -3,6 +3,7 @@
 // Persistenza su file JSON locale (stesso pattern di adStore/idempotencyStore). Nessuna nuova dipendenza.
 
 import fs from 'fs';
+import { safeKey, hasOwn, nullProto } from './safeKey';
 import path from 'path';
 import type {
   AdCreative,
@@ -118,7 +119,7 @@ interface OrdersStore {
   orders: Record<string, CreativeOrder>;
 }
 
-const EMPTY_STORE: OrdersStore = { orders: {} };
+const EMPTY_STORE: OrdersStore = { orders: Object.create(null) };
 
 let _cache: OrdersStore | null = null;
 let _dirty = false;
@@ -129,12 +130,12 @@ function loadStore(): OrdersStore {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<OrdersStore>;
-      _cache = { orders: parsed.orders ?? {} };
+      _cache = { orders: nullProto(parsed.orders) };
     } else {
-      _cache = { ...EMPTY_STORE };
+      _cache = { orders: Object.create(null) };
     }
   } catch {
-    _cache = { ...EMPTY_STORE };
+    _cache = { orders: Object.create(null) };
   }
   return _cache;
 }
@@ -164,7 +165,10 @@ function nowMs(): number {
 // ========== Ordini creativi ==========
 
 export function getOrder(id: string): CreativeOrder | null {
-  return loadStore().orders[id] ?? null;
+  const key = safeKey(id);
+  if (!key) return null;
+  const orders = loadStore().orders;
+  return hasOwn(orders, key) ? orders[key] : null;
 }
 
 export function listAllOrders(): CreativeOrder[] {
@@ -186,8 +190,10 @@ export function findOrderByIdempotencyKey(idempotencyKey: string): CreativeOrder
 }
 
 export function saveOrder(order: CreativeOrder): void {
+  const key = safeKey(order.id);
+  if (!key) return;
   const store = loadStore();
-  store.orders[order.id] = order;
+  store.orders[key] = order;
   markDirty();
   saveStore();
 }
@@ -232,7 +238,9 @@ export function updateOrderStatus(
   reason?: string
 ): CreativeOrder | null {
   const store = loadStore();
-  const order = store.orders[orderId];
+  const orderKey = safeKey(orderId);
+  if (!orderKey) return null;
+  const order = hasOwn(store.orders, orderKey) ? store.orders[orderKey] : null;
   if (!order) return null;
 
   order.status = status;
@@ -254,7 +262,9 @@ export function assignCreator(
   creatorUsername?: string
 ): CreativeOrder | null {
   const store = loadStore();
-  const order = store.orders[orderId];
+  const orderKey = safeKey(orderId);
+  if (!orderKey) return null;
+  const order = hasOwn(store.orders, orderKey) ? store.orders[orderKey] : null;
   if (!order) return null;
   order.creatorId = creatorId;
   order.creatorUsername = creatorUsername;
@@ -270,7 +280,9 @@ export function submitDraft(
   input: SubmitDraftInput
 ): { order: CreativeOrder | null; file: CreativeOrderFile | null; error?: string } {
   const store = loadStore();
-  const order = store.orders[orderId];
+  const orderKey = safeKey(orderId);
+  if (!orderKey) return null;
+  const order = hasOwn(store.orders, orderKey) ? store.orders[orderKey] : null;
   if (!order) {
     return { order: null, file: null, error: 'Ordine non trovato' };
   }
@@ -318,7 +330,9 @@ export function addOrderMessage(
   fileId?: string
 ): CreativeOrderMessage | null {
   const store = loadStore();
-  const order = store.orders[orderId];
+  const orderKey = safeKey(orderId);
+  if (!orderKey) return null;
+  const order = hasOwn(store.orders, orderKey) ? store.orders[orderKey] : null;
   if (!order) return null;
 
   const message: CreativeOrderMessage = {
@@ -349,7 +363,9 @@ export function reviewOrder(
   input: ReviewOrderInput
 ): { order: CreativeOrder | null; error?: string } {
   const store = loadStore();
-  const order = store.orders[orderId];
+  const orderKey = safeKey(orderId);
+  if (!orderKey) return null;
+  const order = hasOwn(store.orders, orderKey) ? store.orders[orderKey] : null;
   if (!order) {
     return { order: null, error: 'Ordine non trovato' };
   }
@@ -381,9 +397,11 @@ export function reviewOrder(
 }
 
 export function deleteOrder(id: string): boolean {
+  const key = safeKey(id);
+  if (!key) return false;
   const store = loadStore();
-  if (!store.orders[id]) return false;
-  delete store.orders[id];
+  if (!hasOwn(store.orders, key)) return false;
+  delete store.orders[key];
   markDirty();
   saveStore();
   return true;
