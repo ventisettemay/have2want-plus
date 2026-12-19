@@ -40,7 +40,7 @@ import {
   recordPiPayment,
   type WalletSyncEnv,
 } from './server/firestoreWalletSync';
-import { runAiAssist, type AiAssistEnv } from './server/aiAssist';
+import { runAiAssist, isAiPromptTooLong, type AiAssistEnv } from './server/aiAssist';
 import { runMerchantAi } from './server/merchantAi';
 import { reconcileA2uWithdrawal } from './server/a2uReconciliation';
 import { loadAdsSnapshot, saveAdsRow, deleteAdsRow } from './server/adsStore';
@@ -603,6 +603,9 @@ export async function handleWorkerRequest(
     }
     const textPrompt = String(body.textPrompt || body.prompt || '').trim();
     const imageBase64 = String(body.imageBase64 || '').trim();
+    if (isAiPromptTooLong(body.textPrompt ?? body.prompt)) {
+      return jsonResponse({ success: false, error: 'Prompt troppo lungo' }, 413, NO_CACHE_HEADERS);
+    }
     if (!textPrompt && !imageBase64 && !body.mediaUrl) {
       return jsonResponse(
         { success: false, configured: true, error: 'prompt obbligatorio.' },

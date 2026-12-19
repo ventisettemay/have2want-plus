@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
-import { runAiAssist } from './server/aiAssist';
+import { runAiAssist, isAiPromptTooLong } from './server/aiAssist';
 import { runMerchantAi } from './server/merchantAi';
 import {
   hasFirebaseServiceAccount,
@@ -4239,6 +4239,10 @@ async function startServer() {
     const trimmedPrompt = String(textPrompt || '').trim();
     const trimmedUrl = String(mediaUrl || '').trim();
     const trimmedImg = String(imageBase64 || '').trim();
+
+    if (isAiPromptTooLong(textPrompt)) {
+      return res.status(413).json({ success: false, error: 'Prompt troppo lungo' });
+    }
 
     if (!trimmedPrompt && !trimmedImg && !trimmedUrl) {
       return res.status(400).json({
