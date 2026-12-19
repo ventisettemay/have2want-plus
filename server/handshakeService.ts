@@ -15,6 +15,7 @@ export interface HandshakeRecord {
   createdAt: number;
   updatedAt: number;
   confirmedAt?: number;
+  pinHash?: string;
 }
 
 export interface HandshakeEnv {
@@ -30,6 +31,23 @@ function randomId(): string {
   const uuid = globalThis.crypto?.randomUUID?.();
   if (uuid) return `hs_${uuid}`;
   return `hs_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+const PIN_PATTERN = /^\d{4,8}$/;
+
+async function hashPin(handshakeId: string, pinCode: string): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new Error('crypto.subtle non disponibile: verifica PIN impossibile.');
+  }
+  const data = new TextEncoder().encode(`${handshakeId}:${pinCode}`);
+  const digest = await subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function publicRecord(record: HandshakeRecord): HandshakeRecord {
+  const { pinHash: _pinHash, ...rest } = record;
+  return rest;
 }
 
 function pendingKey(listingId: string, fromUserId: string, toUserId: string): string {
@@ -135,6 +153,7 @@ export async function createHandshake(
     fromUserId: string;
     toUserId: string;
     message?: string;
+    pinCode?: string;
   },
   fetchImpl: typeof fetch = globalThis.fetch
 ): Promise<{ status: number; record?: HandshakeRecord; duplicate?: boolean; error?: string }> {
@@ -149,18 +168,24 @@ export async function createHandshake(
     return { status: 400, error: 'Non puoi avviare una stretta di mano con te stesso.' };
   }
 
+  const pinCode = String(input.pinCode ?? '').trim();
+  if (pinCode && !PIN_PATTERN.test(pinCode)) {
+    return { status: 400, error: 'PIN non valido: sono richieste da 4 a 8 cifre.' };
+  }
+
   const key = pendingKey(listingId, fromUserId, toUserId);
   const existingId = PENDING.get(key);
   if (existingId) {
     const existing = await loadRecord(env, existingId, fetchImpl);
     if (existing && existing.status === 'pending') {
-      return { status: 200, record: existing, duplicate: true };
+      return { status: 200, record: publicRecord(existing), duplicate: true };
     }
   }
 
   const now = Date.now();
+  const recordId = randomId();
   const record: HandshakeRecord = {
-    id: randomId(),
+    id: recordId,
     listingId,
     fromUserId,
     toUserId,
@@ -170,6 +195,10 @@ export async function createHandshake(
     updatedAt: now,
   };
 
+  if (pinCode) {
+    record.pinHash = await hashPin(recordId, pinCode);
+  }
+
   await saveRecord(env, record, fetchImpl);
   PENDING.set(key, record.id);
   await redisCommand(
@@ -178,12 +207,12 @@ export async function createHandshake(
     fetchImpl
   );
 
-  return { status: 201, record };
+  return { status: 201, record: publicRecord(record) };
 }
 
 export async function confirmHandshake(
   env: HandshakeEnv,
-  input: { handshakeId: string; userId: string },
+  input: { handshakeId: string; userId: string; pinCode?: string },
   fetchImpl: typeof fetch = globalThis.fetch
 ): Promise<{ status: number; record?: HandshakeRecord; error?: string }> {
   const handshakeId = String(input.handshakeId || '').trim();
@@ -201,6 +230,17 @@ export async function confirmHandshake(
     return { status: 409, error: `Punto d'incontro già ${record.status}.` };
   }
 
+  if (record.pinHash) {
+    const pinCode = String(input.pinCode ?? '').trim();
+    if (!pinCode) {
+      return { status: 400, error: "PIN richiesto per confermare il punto d'incontro." };
+    }
+    const candidate = await hashPin(record.id, pinCode);
+    if (candidate !== record.pinHash) {
+      return { status: 403, error: "PIN del punto d'incontro non valido." };
+    }
+  }
+
   const updated: HandshakeRecord = {
     ...record,
     status: 'confirmed',
@@ -210,7 +250,7 @@ export async function confirmHandshake(
   await saveRecord(env, updated, fetchImpl);
   PENDING.delete(pendingKey(record.listingId, record.fromUserId, record.toUserId));
 
-  return { status: 200, record: updated };
+  return { status: 200, record: publicRecord(updated) };
 }
 
 export function resetHandshakesForTests(): void {

@@ -12,8 +12,13 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { getApps, initializeApp, cert } from 'firebase-admin/app';
+import { getAuth, type Auth } from 'firebase-admin/auth';
 import { incrementRateLimit } from './adStore';
 import type { Request, Response, NextFunction } from 'express';
+
+const PI_API_BASE = 'https://api.minepi.com/v2';
+const PI_ME_TIMEOUT_MS = 8000;
 
 const AUDIT_PATH = path.resolve(process.cwd(), '.runtime-audit.json');
 
@@ -159,33 +164,82 @@ export function getAuditLog(limit = 100): AuditEntry[] {
 
 // ========== Autenticazione ==========
 
-export function authenticateRequest(req: Request): AdAuthResult {
+let firebaseAuthCache: Auth | null = null;
+let firebaseAuthResolved = false;
+
+function getFirebaseAuth(): Auth | null {
+  if (firebaseAuthResolved) return firebaseAuthCache;
+  firebaseAuthResolved = true;
+  const raw = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
+  if (!raw) return null;
+  try {
+    const serviceAccount = JSON.parse(raw);
+    const app = getApps().length > 0 ? getApps()[0] : initializeApp({ credential: cert(serviceAccount) });
+    firebaseAuthCache = getAuth(app);
+  } catch {
+    firebaseAuthCache = null;
+  }
+  return firebaseAuthCache;
+}
+
+export async function authenticateRequest(req: Request): Promise<AdAuthResult> {
   // 1. Pi Network Bearer token (Authorization: Bearer <access_token>)
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
-    if (token) {
-      // Il token Pi viene verificato lato server tramite /v2/me quando PI_API_KEY è configurata.
-      // Se non configurato, accettiamo il token come identificativo utente (fail-open per sviluppo locale).
-      const userId = `pi_${token.slice(0, 16)}`;
+    if (!token) {
+      return { authenticated: false, error: 'Token Pi mancante' };
+    }
+    const apiKey = (process.env.PI_API_KEY || '').trim();
+    if (!apiKey) {
+      return { authenticated: false, error: 'PI_API_KEY non configurata: autenticazione negata' };
+    }
+    try {
+      const meRes = await fetch(`${PI_API_BASE}/me`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        redirect: 'error',
+        signal: AbortSignal.timeout(PI_ME_TIMEOUT_MS),
+      });
+      if (!meRes.ok) {
+        return { authenticated: false, error: 'Token Pi non valido o scaduto' };
+      }
+      const me: any = await meRes.json().catch(() => ({}));
+      if (!me?.uid) {
+        return { authenticated: false, error: 'Identità Pi priva di uid' };
+      }
       return {
         authenticated: true,
-        userId,
+        userId: String(me.uid),
         role: 'user',
         tokenType: 'pi_bearer',
       };
+    } catch {
+      return { authenticated: false, error: 'Verifica token Pi non riuscita' };
     }
   }
 
-  // 2. Firebase ID token (X-Firebase-Token: <id_token>)
+  // 2. Firebase ID token (X-Firebase-Token: <id_token>) — verificato solo da Firebase Admin
   const firebaseToken = req.headers['x-firebase-token'];
-  if (firebaseToken && typeof firebaseToken === 'string' && firebaseToken.length > 0) {
-    return {
-      authenticated: true,
-      userId: `firebase_${firebaseToken.slice(0, 16)}`,
-      role: 'user',
-      tokenType: 'firebase_id',
-    };
+  if (firebaseToken && typeof firebaseToken === 'string' && firebaseToken.trim().length > 0) {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      return { authenticated: false, error: 'Firebase Admin non configurato: autenticazione negata' };
+    }
+    try {
+      const decoded = await auth.verifyIdToken(firebaseToken.trim());
+      if (!decoded?.uid) {
+        return { authenticated: false, error: 'Firebase ID token privo di uid' };
+      }
+      return {
+        authenticated: true,
+        userId: String(decoded.uid),
+        role: 'user',
+        tokenType: 'firebase_id',
+      };
+    } catch {
+      return { authenticated: false, error: 'Firebase ID token non valido' };
+    }
   }
 
   // 3. Server-to-server API key (PI_API_KEY header interno, non esposto al client)
@@ -314,8 +368,8 @@ export function checkRateLimit(
  * Middleware di autenticazione per rotte ads.
  * Aggiunge req.adAuth con il risultato dell'autenticazione.
  */
-export function adsAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
-  const auth = authenticateRequest(req);
+export async function adsAuthMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const auth = await authenticateRequest(req);
   (req as any).adAuth = auth;
 
   if (!auth.authenticated) {

@@ -8,6 +8,7 @@ import {
   saveMarketplaceOrderToCloud,
   updateMarketplaceOrderInCloud,
 } from './firestoreService';
+import { randomHex, secureId } from './secureId';
 
 const STORAGE_ORDERS_KEY = 'h2w_marketplace_orders_v1';
 const STORAGE_INTERNAL_ORDERS_KEY = 'h2w_marketplace_internal_orders_v1';
@@ -95,7 +96,7 @@ function writeInternalOrders(orders: MarketplaceOrder[]): void {
 }
 
 export function generateKmZeroPickupQrCode(orderId: string): string {
-  const randomSuffix = Math.random().toString(36).substring(2, 7).toUpperCase();
+  const randomSuffix = randomHex(3).toUpperCase();
   return `H2W-QR-${orderId.slice(-5).toUpperCase()}-${randomSuffix}`;
 }
 
@@ -125,7 +126,7 @@ export function createMarketplaceOrder(
       listingTitle: input.listingTitle.trim(),
       sellerName: input.sellerName || 'Pioniere',
       sellerUsername: input.sellerUsername || '',
-      id: `h2w_ord_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      id: secureId('h2w_ord'),
       status: 'pending_payment',
       ecoFeePi: ecoFeeCalc.ecoFeePi,
       netToSellerPi: ecoFeeCalc.netToSellerPi,
@@ -144,7 +145,7 @@ export function createMarketplaceOrder(
   const totalPi = Math.round((itemPricePi + shippingFeePi) * 100) / 100;
 
   const now = new Date().toISOString();
-  const id = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const id = secureId('ord');
   const qrPickupCode = input.isKmZeroPickup ? generateKmZeroPickupQrCode(id) : undefined;
   const hasTx = Boolean(input.handshakeTxId && input.handshakeTxId.trim().length > 0);
 

@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { HaveWantListing } from '../types';
+import { secureId } from './secureId';
 
 const LISTINGS_COLLECTION = 'listings';
 const SHOPS_COLLECTION = 'shops';
@@ -102,7 +103,7 @@ export function subscribeToCloudListings(
  */
 export async function publishListingToCloud(listing: HaveWantListing): Promise<boolean> {
   const authenticatedUid = auth.currentUser?.uid;
-  const docId = listing.id || `h2w_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const docId = listing.id || secureId('h2w');
   const path = `${LISTINGS_COLLECTION}/${docId}`;
 
   if (!authenticatedUid) {
@@ -179,7 +180,7 @@ export async function publishShopToCloud(shop: Record<string, any>): Promise<boo
     console.warn('[Firestore] Utente non autenticato su Firebase Auth: negozio salvato solo in locale.');
     return false;
   }
-  const shopId = shop.id || `biz_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const shopId = shop.id || secureId('biz');
   const path = `${SHOPS_COLLECTION}/${shopId}`;
   try {
     const docRef = doc(db, SHOPS_COLLECTION, shopId);
@@ -717,7 +718,7 @@ export async function saveGuideToCloud(guide: {
     .slice(0, 12000);
   if (!safeContent) return false;
 
-  const docId = guide.id || `guide_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const docId = guide.id || secureId('guide');
   const path = `${GUIDES_COLLECTION}/${docId}`;
   try {
     await setDoc(
@@ -1055,7 +1056,7 @@ export async function publishDefiancePostToCloud(post: {
   const safeTitle = String(post?.title || '').trim().slice(0, 200);
   if (!safeTitle) return { ok: false, id: '' };
 
-  const safeId = (post.id || `def_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)
+  const safeId = (post.id || secureId('def'))
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 128);
 
@@ -1137,7 +1138,7 @@ export async function saveTrackTrickReportToCloud(report: {
   const authenticatedUid = auth.currentUser?.uid;
   const safeEntity = String(report?.entityName || '').trim().slice(0, 200);
   const safeSummary = String(report?.summary || '').trim().slice(0, 1000);
-  const safeId = (report.id || `tt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)
+  const safeId = (report.id || secureId('tt'))
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 128);
 

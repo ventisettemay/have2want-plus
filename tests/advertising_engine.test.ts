@@ -94,12 +94,16 @@ function makeCampaignInput(overrides: Partial<CreateCampaignInput> = {}): Create
   };
 }
 
+function sessionFor(userId: string, campaignId: string, nonce?: string) {
+  const token = createSessionToken({ userId, campaignId, nonce });
+  return { sessionToken: token.token, signature: token.signature, nonce: token.nonce };
+}
+
 const baseImpression: CertifyImpressionInput = {
   campaignId: '',
   creativeId: '',
   userId: 'user_001',
-  sessionToken: 'token_abc',
-  nonce: 'nonce_abc',
+  ...sessionFor('user_001', '', 'nonce_abc'),
   idempotencyKey: 'imp_test_001',
   visibilityDurationMs: 3000,
   ipHash: '192.168.1.1',
@@ -305,7 +309,8 @@ describe('Motore Distribuzione Annunci (Punto 5)', () => {
   afterEach(() => resetStore());
 
   it('feed restituisce solo campagne attive con budget', async () => {
-    await createCampaign(makeCampaignInput());
+    const { campaign: active } = await createCampaign(makeCampaignInput());
+    await addCreative(active.id, { type: 'banner' });
     // Crea una campagna e poi esaurisci il suo budget
     const { campaign: exhausted } = await createCampaign(makeCampaignInput({
       idempotencyKey: 'camp_test_002',
@@ -381,8 +386,7 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_cert_001',
-      sessionToken: 'session_xyz',
-      nonce: 'nonce_xyz',
+      ...sessionFor('user_cert_001', campaign.id, 'nonce_xyz'),
       idempotencyKey: 'imp_cert_001',
       visibilityDurationMs: 3000,
       ipHash: '10.0.0.1',
@@ -404,8 +408,7 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_idem_001',
-      sessionToken: 'session_idem',
-      nonce: 'nonce_idem',
+      ...sessionFor('user_idem_001', campaign.id, 'nonce_idem'),
       idempotencyKey: 'imp_idem_001',
       visibilityDurationMs: 3000,
     };
@@ -426,8 +429,7 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_replay_001',
-      sessionToken: 'session_replay',
-      nonce: 'nonce_replay_shared',
+      ...sessionFor('user_replay_001', campaign.id, 'nonce_replay_shared'),
       idempotencyKey: 'imp_replay_001',
       visibilityDurationMs: 3000,
     };
@@ -453,8 +455,7 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_broke_001',
-      sessionToken: 'session_broke',
-      nonce: 'nonce_broke',
+      ...sessionFor('user_broke_001', campaign.id, 'nonce_broke'),
       idempotencyKey: 'imp_broke_001',
       visibilityDurationMs: 3000,
     });
@@ -469,8 +470,7 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_vis_001',
-      sessionToken: 'session_vis',
-      nonce: 'nonce_vis',
+      ...sessionFor('user_vis_001', campaign.id, 'nonce_vis'),
       idempotencyKey: 'imp_vis_001',
       visibilityDurationMs: 500, // sotto il minimo di 2000ms
     });
@@ -488,8 +488,7 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_conc_001',
-      sessionToken: 'session_conc',
-      nonce: 'nonce_conc',
+      ...sessionFor('user_conc_001', campaign.id, 'nonce_conc'),
       idempotencyKey: 'imp_conc_001',
       visibilityDurationMs: 3000,
     };
@@ -524,17 +523,62 @@ describe('Motore Verifica Impronta (Punto 6)', () => {
   });
 
   it('token con firma invalida è rifiutato', () => {
-    const verified = verifySessionTokenFull('token.xyz.random', 'firma_falsa');
+    const token = createSessionToken({ userId: 'user_001', campaignId: 'camp_001' });
+    const verified = verifySessionTokenFull(token.token, 'firma_falsa');
     expect(verified.valid).toBe(false);
     expect(verified.error).toContain('firma');
+  });
+
+  it('token con formato non riconosciuto è rifiutato', () => {
+    const verified = verifySessionTokenFull('token.xyz.random', 'firma_falsa');
+    expect(verified.valid).toBe(false);
+    expect(verified.error).toContain('formato');
   });
 
   it('campagna inesistente nella certificazione', async () => {
     const result = await certifyImpression({
       ...baseImpression,
+      ...sessionFor('user_001', 'camp_inesistente', 'nonce_abc'),
       campaignId: 'camp_inesistente',
     });
     expect(result.error).toContain('campagna non trovata');
+  });
+
+  it('rifiuta la certificazione senza token di sessione firmato', async () => {
+    const { campaign } = await createCampaign(makeCampaignInput());
+    const creative = await addCreative(campaign.id, { type: 'banner' });
+
+    const unsigned = await certifyImpression({
+      campaignId: campaign.id,
+      creativeId: creative.id,
+      userId: 'user_anon_001',
+      sessionToken: 'v1.payload.fake',
+      signature: 'firma_falsa',
+      nonce: 'nonce_anon',
+      idempotencyKey: 'imp_anon_001',
+      visibilityDurationMs: 3000,
+    });
+    expect(unsigned.error).toContain('firma');
+
+    const otherUser = await certifyImpression({
+      campaignId: campaign.id,
+      creativeId: creative.id,
+      userId: 'user_vittima',
+      ...sessionFor('user_anon_001', campaign.id, 'nonce_anon'),
+      idempotencyKey: 'imp_anon_002',
+      visibilityDurationMs: 3000,
+    });
+    expect(otherUser.error).toContain('utente');
+
+    const otherCampaign = await certifyImpression({
+      campaignId: campaign.id,
+      creativeId: creative.id,
+      userId: 'user_anon_001',
+      ...sessionFor('user_anon_001', 'camp_altra', 'nonce_anon'),
+      idempotencyKey: 'imp_anon_003',
+      visibilityDurationMs: 3000,
+    });
+    expect(otherCampaign.error).toContain('campagna');
   });
 });
 
@@ -600,8 +644,7 @@ describe('Motore Premiazione e Punti (Punto 7)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_hist_001',
-      sessionToken: 'session_hist',
-      nonce: 'nonce_hist',
+      ...sessionFor('user_hist_001', campaign.id, 'nonce_hist'),
       idempotencyKey: 'imp_hist_001',
       visibilityDurationMs: 3000,
     });
@@ -774,8 +817,7 @@ describe('Motore Finanziario e Contabilità (Punto 8)', () => {
       campaignId: campaign.id,
       creativeId: creative.id,
       userId: 'user_hist_full_001',
-      sessionToken: 'session_hist_full',
-      nonce: 'nonce_hist_full',
+      ...sessionFor('user_hist_full_001', campaign.id, 'nonce_hist_full'),
       idempotencyKey: 'imp_hist_full_001',
       visibilityDurationMs: 3000,
     });

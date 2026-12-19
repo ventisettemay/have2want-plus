@@ -31,6 +31,34 @@ async function confirmPuntoIncontroViaApi({ handshakeId, uid }) {
 }
 
 /**
+ * Conferma del punto d'incontro verificata lato server, PIN compreso.
+ * Il confronto del PIN avviene solo sul server: il client non conosce il valore atteso.
+ */
+async function confirmHandshakeServerSide({ listingId, counterpartyUid, pinCode }) {
+  if (!listingId) return { ok: false, status: 400, error: 'Annuncio mancante.' };
+  try {
+    const res = await fetch('/api/handshakes/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        listingId,
+        counterpartyUid,
+        pinCode: pinCode || undefined,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: res.ok && data?.success !== false,
+      status: res.status,
+      error: data?.error || '',
+      data,
+    };
+  } catch (err) {
+    return { ok: false, status: 0, error: err?.message || 'Server non raggiungibile.' };
+  }
+}
+
+/**
  * Proposta di punto d'incontro tramite API del Worker, con identità negli header.
  * Se l'API non è raggiungibile il chiamante ricade sul salvataggio Firestore esistente.
  */
@@ -72,7 +100,7 @@ export default function PuntoIncontro({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(false);
 
-  const expectedPin = listing?.handshake_pin ? String(listing.handshake_pin).trim() : '';
+  const pinRequired = Boolean(listing?.handshake_pin);
   const offererName = listing?.author?.name || listing?.author?.username || 'Chi consegna';
   const requesterName = currentProfile?.name || currentProfile?.username || 'Chi ritira';
   const currentUid = auth.currentUser?.uid || '';
@@ -80,16 +108,34 @@ export default function PuntoIncontro({
   const isMatchedBuyer = Boolean(currentUid && listing?.handshakeBuyerUid && currentUid === listing.handshakeBuyerUid);
 
   const handleConfirmExchange = async () => {
-    if (expectedPin) {
-      if (pinInput.trim() !== expectedPin) {
-        toast.error('Codice PIN obbligatorio errato o mancante. Richiedi il codice esatto all\'altra parte.');
-        setShowOptionalPin(true);
-        return;
-      }
-    }
-
     setIsSubmitting(true);
     try {
+      if (listing?.id && pinRequired) {
+        const serverConfirm = await confirmHandshakeServerSide({
+          listingId: listing.id,
+          counterpartyUid: listing.ownerUid,
+          pinCode: pinInput.trim(),
+        });
+        if (!serverConfirm.ok) {
+          toast.error(
+            serverConfirm.status === 400 || serverConfirm.status === 403
+              ? 'Codice PIN non valido o mancante: la conferma la verifica solo il server.'
+              : serverConfirm.error || 'Conferma non verificata dal server. Riprova tra poco.'
+          );
+          setShowOptionalPin(true);
+          return;
+        }
+        setIsConfirmed(true);
+        toast.success('Ritiro confermato e verificato dal server!', {
+          description: 'Accordo diretto registrato in sicurezza su HAVE2WANT.',
+          duration: 4000,
+        });
+        if (onVerificationSuccess) {
+          onVerificationSuccess();
+        }
+        return;
+      }
+
       if (listing?.id) {
         if (isOwner || isMatchedBuyer) {
           const apiConfirm = await confirmPuntoIncontroViaApi({

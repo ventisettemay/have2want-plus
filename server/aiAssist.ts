@@ -10,6 +10,12 @@ export type AiAssistSection =
   | 'AD'
   | 'TRACKTRICK';
 
+export const MAX_AI_PROMPT_CHARS = 4000;
+
+export function isAiPromptTooLong(textPrompt: unknown): boolean {
+  return String(textPrompt ?? '').length > MAX_AI_PROMPT_CHARS;
+}
+
 export interface AiAssistEnv {
   GEMINI_API_KEY?: string;
   GROQ_API_KEY?: string;

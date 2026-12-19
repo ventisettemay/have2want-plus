@@ -3,6 +3,8 @@
 // Eco-fee, Pro-Tools, Badge di qualità, Donazioni "Pasto Sospeso"
 // ============================================================================
 
+import { secureId } from './secureId';
+
 /**
  * ECO-FEE: Commissione ecologica su annunci VENDO.
  * Percentuale del prezzo in Pi destinata a progetti di sostenibilità territoriale.
@@ -200,7 +202,7 @@ export function donateSuspendedMeal(
   const state = getSuspendedMealState();
   const mealsProvided = Math.floor(amountPi); // 1 pi = 1 pasto
   const donation: SuspendedMealDonation = {
-    id: `meal_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    id: secureId('meal'),
     donorUsername,
     amountPi: Number(amountPi.toFixed(4)),
     mealsProvided,

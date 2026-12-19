@@ -77,7 +77,6 @@ import {
   ChevronRight,
   Radar,
 } from 'lucide-react';
-import TrackTrickPage from './components/have2want/TrackTrickPage';
 
 // Le funzioni geoPrivacy e Visibility Manager sono centralizzate e re-esportate da @/lib/geoPrivacy.
 
@@ -258,7 +257,6 @@ function Have2WantPlusMain() {
   const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
   const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
   const [showPiVerification, setShowPiVerification] = useState(false);
-  const [showTrackTrickPage, setShowTrackTrickPage] = useState(false);
 
   // HAVE2WANT PLUS — Navigazione T rovesciata (Torta orizzontale continua + Ruota verticale da HOME)
   const [horizontalIndex, setHorizontalIndex] = useState(() => {
@@ -648,7 +646,7 @@ function Have2WantPlusMain() {
 
   const handleOpenAdHub = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(10);
+    handleHorizontalIndexChange(11);
     setActiveSatelliteChannel('PI_ADS');
   };
 
@@ -673,8 +671,8 @@ function Have2WantPlusMain() {
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
           SEZIONE SUPERIORE: TESTATA PULITA SENZA CORNICI + BARRA ROTANTE PAGINE
-          - Logo HAVE2WANT PLUS visibile SOLO in HOME, Wallet (10) e Soccorso (0)
-          - DefiancePulse, ActionFlow Hub e TrackTrick con logo dedicato senza bottoni/cornici
+          - Logo HAVE2WANT PLUS visibile SOLO in HOME, Wallet (11) e Soccorso (0)
+          - DefiancePulse, Track & Trick e ActionFlow Hub con logo dedicato senza bottoni/cornici
           - Tutte le altre pagine mostrano il nome della pagina al posto del logo
           ================================================================= */}
       {horizontalIndex === 3 && !isVideoHeaderVisible && !hasActiveModal && (
@@ -719,7 +717,7 @@ function Have2WantPlusMain() {
           >
             {(horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0) ||
             horizontalIndex === 0 ||
-            horizontalIndex === 10 ? (
+            horizontalIndex === 11 ? (
               <>
                 <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5] shrink-0" />
                 <span className="text-xs sm:text-sm font-black tracking-wider text-white group-hover:text-[#00ff66] transition-colors whitespace-nowrap shrink-0">
@@ -731,6 +729,17 @@ function Have2WantPlusMain() {
                   </span>
                 )}
               </>
+            ) : horizontalIndex === 7 ? (
+              <span className="flex items-center gap-1.5 min-w-0">
+                <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 text-amber-400" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.6" />
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+                  <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+                <span className="text-xs sm:text-sm font-black tracking-wide bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent truncate">
+                  Track <span className="text-amber-500">&</span> Trick
+                </span>
+              </span>
             ) : horizontalIndex === 3 ? (
               <span className="flex items-center gap-1.5 min-w-0">
                 <svg
@@ -751,7 +760,7 @@ function Have2WantPlusMain() {
                   DefiancePulse
                 </span>
               </span>
-            ) : horizontalIndex === 9 ? (
+            ) : horizontalIndex === 10 ? (
               <span className="flex items-center gap-1.5 min-w-0">
                 <svg
                   viewBox="0 0 24 24"
@@ -791,13 +800,16 @@ function Have2WantPlusMain() {
             <button
               type="button"
               id="btn-header-tracktrick"
-              onClick={() => setShowTrackTrickPage(true)}
+              onClick={() => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(7);
+              }}
               className="flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs font-black cursor-pointer group focus:outline-none"
-              title="TrackTrick — Radar antifrode, svelamento trucchi e costi nascosti"
+              title="Track & Trick — Radar antifrode, svelamento trucchi e costi nascosti"
             >
               <svg
                 viewBox="0 0 24 24"
-                className="w-4 h-4 shrink-0 text-[#00ff66]"
+                className="w-4 h-4 shrink-0 text-amber-400"
                 fill="none"
                 aria-hidden="true"
               >
@@ -805,8 +817,8 @@ function Have2WantPlusMain() {
                 <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
                 <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
               </svg>
-              <span className="font-mono tracking-tight font-black text-white group-hover:text-[#00ff66] hidden xs:inline">
-                Track<span className="text-[#00ff66]">Trick</span>
+              <span className="font-mono tracking-tight font-black text-white group-hover:text-amber-300 hidden xs:inline">
+                Track<span className="text-amber-400">&amp;Trick</span>
               </span>
             </button>
 
@@ -1536,6 +1548,11 @@ function Have2WantPlusMain() {
       <ProfileWalletModal
         isOpen={showProfileWalletModal}
         onClose={() => setShowProfileWalletModal(false)}
+        onOpenTrackTrickPage={() => {
+          setShowProfileWalletModal(false);
+          ensureGlobeMountedForAction();
+          handleHorizontalIndexChange(7);
+        }}
         savedCity={savedUserCity}
         onSaveCity={handleSaveUserCity}
         onOpenPiVerification={() => setShowPiVerification(true)}
@@ -1630,23 +1647,6 @@ function Have2WantPlusMain() {
         onResetWorld={handleResetToWorld}
       />
 
-      {/* 🎯 TRACKTRICK™ — RADAR ANTIFRODE & SVELAMENTO COSTI NASCOSTI */}
-      {showTrackTrickPage && (
-        <TrackTrickPage
-          isOpen={showTrackTrickPage}
-          onClose={() => setShowTrackTrickPage(false)}
-          onOpenLocalMarket={() => {
-            setShowTrackTrickPage(false);
-            ensureGlobeMountedForAction();
-            handleHorizontalIndexChange(6);
-          }}
-          onOpenExternalMarket={() => {
-            setShowTrackTrickPage(false);
-            ensureGlobeMountedForAction();
-            handleHorizontalIndexChange(7);
-          }}
-        />
-      )}
     </div>
   );
 }

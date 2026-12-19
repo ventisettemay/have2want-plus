@@ -120,6 +120,26 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
     expect(getPioneerRewardsState().piBalance).toBeCloseTo(before, 5);
   });
 
+  it('Non deve inventare un txHash quando il server risponde senza hash di transazione', async () => {
+    creditPiReward('REAL_EXCHANGE_CONCLUDED');
+    const before = getPioneerRewardsState().piBalance;
+    const historyBefore = getPioneerRewardsState().history.length;
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, mode: 'live_pi_api' }),
+    }));
+
+    const result = await executePiWithdrawal(0.5, 'pi_wallet_address_valid_123', '@Pioneer_Tester');
+    vi.unstubAllGlobals();
+
+    expect(result.success).toBe(false);
+    expect(result.txHash).toBeUndefined();
+    expect(result.error).toContain('txHash');
+    expect(getPioneerRewardsState().piBalance).toBeCloseTo(before, 5);
+    expect(getPioneerRewardsState().history.length).toBe(historyBefore);
+  });
+
   it('Dovrebbe scalare Pi Coin con spendPiBalance e bloccare se saldo insufficiente', () => {
     const st = getPioneerRewardsState();
     st.piBalance = 0.06;
