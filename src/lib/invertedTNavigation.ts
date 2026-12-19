@@ -37,6 +37,7 @@ export interface VerticalLevelDef {
 }
 
 export const HOME_HORIZONTAL_INDEX = 5;
+export const TRACKTRICK_HORIZONTAL_INDEX = 7;
 
 export const HORIZONTAL_PAGES: readonly HorizontalPageDef[] = [
   { index: 0, id: 'soccorso', label: 'Soccorso', shortLabel: 'Soccorso', accentColor: '#ef4444', satelliteId: 'SOCCORSO_SAT' },

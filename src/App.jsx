@@ -19,6 +19,7 @@ import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import {
   HOME_HORIZONTAL_INDEX,
+  TRACKTRICK_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
   getHorizontalPage,
   getVerticalLevelDef,
@@ -1321,8 +1322,11 @@ function Have2WantPlusMain() {
         </div>
       </main>
 
-      {/* 💡 TUTOR AUTOMATICO: Nascosto sul Globo 3D pulito, disponibile nelle viste operative */}
-      {!(horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel <= 1) && (
+      {/* 💡 TUTOR AUTOMATICO: nascosto sul Globo 3D e in Track&Trick, dove coprirebbe chat e schede */}
+      {!(
+        (horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel <= 1) ||
+        horizontalIndex === TRACKTRICK_HORIZONTAL_INDEX
+      ) && (
         <AutoTutorPill
           currentView={viewMode}
           isDiscreetMode={isDiscreetMode}
