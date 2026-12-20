@@ -10,6 +10,7 @@ export interface RouteStep {
   durationSeconds: number;
   maneuverType: string;
   maneuverModifier?: string;
+  exitNumber?: number | null; // numero di uscita per rotatorie
   location: [number, number]; // [lng, lat]
 }
 
@@ -102,6 +103,7 @@ function mapOsrmRoute(
     durationSeconds: Math.round(st.duration || 0),
     maneuverType: st.maneuver?.type || 'turn',
     maneuverModifier: st.maneuver?.modifier,
+    exitNumber: typeof st.maneuver?.exit === 'number' ? st.maneuver.exit : null,
     location: st.maneuver?.location || [startLng, startLat],
   }));
 
