@@ -374,6 +374,47 @@ async function resolveAuthenticatedUser(
   return { ok: false, status: 401, error: 'Autenticazione non valida' };
 }
 
+const TRANSPARENT_1X1_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64'
+);
+
+function isValidRasterImageBuffer(buf: Buffer): boolean {
+  if (!buf || buf.length < 8) return false;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return true;
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+  // GIF: GIF87a / GIF89a
+  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return true;
+  // WebP: RIFF....WEBP
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return true;
+  }
+  return false;
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -937,12 +978,18 @@ async function startServer() {
         return res.status(upstream.status).end();
       }
 
-      const contentType = upstream.headers.get('content-type') || 'image/png';
-      const arrayBuf = await upstream.arrayBuffer();
+      const contentType = (upstream.headers.get('content-type') || 'image/png').toLowerCase();
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (!contentType.startsWith('image/') || !isValidRasterImageBuffer(buf)) {
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).send(TRANSPARENT_1X1_PNG);
+      }
       res.setHeader('Content-Type', contentType);
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Cache-Control', 'public, max-age=300');
-      return res.status(200).send(Buffer.from(arrayBuf));
+      return res.status(200).send(buf);
     } catch {
       return res.status(502).end();
     }

@@ -765,20 +765,29 @@ export default function Globo3D({
 
     const raggioGlobo = 60;
     const textureLoader = new THREE.TextureLoader();
+    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+    const loadSafeTexture = (url, isSrgb = false) => {
+      const tex = textureLoader.load(
+        url,
+        undefined,
+        undefined,
+        () => {
+          console.warn(`[Globo3D] Texture non disponibile o non decodificabile: ${url}`);
+        }
+      );
+      if (isSrgb) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+      }
+      tex.anisotropy = maxAnisotropy;
+      return tex;
+    };
 
     // Sfera base con texture terrestre ad alta definizione
     const globoGeo = new THREE.SphereGeometry(raggioGlobo, 64, 64);
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
-    const earthTexture = textureLoader.load('/textures/earth_atmos_2048.jpg');
-    earthTexture.colorSpace = THREE.SRGBColorSpace;
-    earthTexture.anisotropy = maxAnisotropy;
-    const earthNight = textureLoader.load('/textures/earth_night.jpg');
-    earthNight.colorSpace = THREE.SRGBColorSpace;
-    earthNight.anisotropy = maxAnisotropy;
-    const earthNormal = textureLoader.load('/textures/earth_normal_2048.jpg');
-    earthNormal.anisotropy = maxAnisotropy;
-    const earthSpecular = textureLoader.load('/textures/earth_specular_2048.jpg');
-    earthSpecular.anisotropy = maxAnisotropy;
+    const earthTexture = loadSafeTexture('/textures/earth_atmos_2048.jpg', true);
+    const earthNight = loadSafeTexture('/textures/earth_night.jpg', true);
+    const earthNormal = loadSafeTexture('/textures/earth_normal_2048.jpg', false);
+    const earthSpecular = loadSafeTexture('/textures/earth_specular_2048.jpg', false);
 
     const sunNormalizedDir = sunLight.position.clone().normalize();
 
@@ -988,11 +997,9 @@ export default function Globo3D({
     let timelineFramesCache = [];
 
     // Strato nuvoloso atmosferico morbido e privo di artefatti/quadratini (5-tap blur + soglia smoothstep)
-    const staticCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png');
-    staticCloudsTexture.colorSpace = THREE.SRGBColorSpace;
+    const staticCloudsTexture = loadSafeTexture('/textures/earth_clouds_1024.png', true);
     staticCloudsTexture.minFilter = THREE.LinearFilter;
     staticCloudsTexture.magFilter = THREE.LinearFilter;
-    staticCloudsTexture.anisotropy = maxAnisotropy;
     const staticCloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.48, 64, 48);
     const staticCloudsMat = new THREE.ShaderMaterial({
       uniforms: {

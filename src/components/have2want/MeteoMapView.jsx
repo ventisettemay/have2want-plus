@@ -99,7 +99,7 @@ export default function MeteoMapView({
   const [radarFrameIdx, setRadarFrameIdx] = useState(0);
   const [radarPlaying, setRadarPlaying] = useState(true);
   const [radarEnabled, setRadarEnabled] = useState(true);
-  const [pinsEnabled, setPinsEnabled] = useState(true);
+  const [pinsEnabled, setPinsEnabled] = useState(false);
   const [localEffectsEnabled, setLocalEffectsEnabled] = useState(true);
   const [bottomSheetExpanded, setBottomSheetExpanded] = useState(false);
   const [showForecast14, setShowForecast14] = useState(false);

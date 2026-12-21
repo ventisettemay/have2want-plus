@@ -70,14 +70,30 @@ function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
     }
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    const timeoutId = setTimeout(() => resolve(null), 6500);
-    img.onload = () => {
+    let settled = false;
+    const finish = (val: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timeoutId);
-      resolve(img);
+      resolve(val);
+    };
+    const timeoutId = setTimeout(() => finish(null), 6500);
+    img.onload = async () => {
+      try {
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        }
+        if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          finish(img);
+          return;
+        }
+      } catch {
+        // Immagine non decodificabile: scarta in sicurezza
+      }
+      finish(null);
     };
     img.onerror = () => {
-      clearTimeout(timeoutId);
-      resolve(null);
+      finish(null);
     };
     img.src = buildProxiedTileUrl(url);
   });
@@ -238,18 +254,24 @@ export async function composeRainViewerFrameCanvas(
 
       for (let tx = 0; tx < n; tx++) {
         const tileImg = grid[tx][ty];
-        if (!tileImg) continue;
-        scratchCtx.drawImage(
-          tileImg,
-          0,
-          srcY,
-          tilePx,
-          2,
-          tx * colWidth,
-          dy,
-          colWidth + 0.5,
-          stripHeight + 0.5
-        );
+        if (!tileImg || !tileImg.complete || tileImg.naturalWidth <= 0 || tileImg.naturalHeight <= 0) {
+          continue;
+        }
+        try {
+          scratchCtx.drawImage(
+            tileImg,
+            0,
+            srcY,
+            tilePx,
+            2,
+            tx * colWidth,
+            dy,
+            colWidth + 0.5,
+            stripHeight + 0.5
+          );
+        } catch {
+          // Ignora eventuale tile corrotto senza interrompere il compositing
+        }
       }
     }
 
@@ -261,7 +283,13 @@ export async function composeRainViewerFrameCanvas(
     if ('filter' in ctx) {
       ctx.filter = 'blur(2.5px)';
     }
-    ctx.drawImage(scratchCanvas, 0, 0, width, height);
+    try {
+      if (scratchCanvas.width > 0 && scratchCanvas.height > 0) {
+        ctx.drawImage(scratchCanvas, 0, 0, width, height);
+      }
+    } catch {
+      // Ignora errore compositing canvas
+    }
     if ('filter' in ctx) {
       ctx.filter = 'none';
     }
