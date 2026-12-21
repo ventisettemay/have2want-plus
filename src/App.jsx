@@ -648,7 +648,7 @@ function Have2WantPlusMain() {
 
   const handleOpenAdHub = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(11);
+    handleHorizontalIndexChange(12);
     setActiveSatelliteChannel('PI_ADS');
   };
 
@@ -673,7 +673,7 @@ function Have2WantPlusMain() {
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
           SEZIONE SUPERIORE: TESTATA PULITA SENZA CORNICI + BARRA ROTANTE PAGINE
-          - Logo HAVE2WANT PLUS visibile SOLO in HOME, Wallet (11) e Soccorso (0)
+          - Logo HAVE2WANT PLUS visibile SOLO in HOME, Wallet (12) e Soccorso (0)
           - DefiancePulse, Track & Trick e ActionFlow Hub con logo dedicato senza bottoni/cornici
           - Tutte le altre pagine mostrano il nome della pagina al posto del logo
           ================================================================= */}
@@ -719,7 +719,7 @@ function Have2WantPlusMain() {
           >
             {(horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0) ||
             horizontalIndex === 0 ||
-            horizontalIndex === 11 ? (
+            horizontalIndex === 12 ? (
               <>
                 <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5] shrink-0" />
                 <span className="text-xs sm:text-sm font-black tracking-wider text-white group-hover:text-[#00ff66] transition-colors whitespace-nowrap shrink-0">
@@ -731,7 +731,7 @@ function Have2WantPlusMain() {
                   </span>
                 )}
               </>
-            ) : horizontalIndex === 7 ? (
+            ) : horizontalIndex === TRACKTRICK_HORIZONTAL_INDEX ? (
               <span className="flex items-center gap-1.5 min-w-0">
                 <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 text-amber-400" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.6" />
@@ -762,7 +762,7 @@ function Have2WantPlusMain() {
                   DefiancePulse
                 </span>
               </span>
-            ) : horizontalIndex === 10 ? (
+            ) : horizontalIndex === 11 ? (
               <span className="flex items-center gap-1.5 min-w-0">
                 <svg
                   viewBox="0 0 24 24"
@@ -1469,7 +1469,7 @@ function Have2WantPlusMain() {
         onOpenTrackTrickPage={() => {
           setShowProfileWalletModal(false);
           ensureGlobeMountedForAction();
-          handleHorizontalIndexChange(7);
+          handleHorizontalIndexChange(TRACKTRICK_HORIZONTAL_INDEX);
         }}
         savedCity={savedUserCity}
         onSaveCity={handleSaveUserCity}
@@ -1540,6 +1540,18 @@ function Have2WantPlusMain() {
           } else if (action === 'reset_world') {
             setShowTutorModal(false);
             handleResetToWorld();
+          } else if (action === 'agent_search_trade') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(6);
+          } else if (action === 'agent_creator_ads') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(2);
+          } else if (action === 'agent_tracktrick') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(TRACKTRICK_HORIZONTAL_INDEX);
+          } else if (action === 'agent_actionflow') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(11);
           }
         }}
       />

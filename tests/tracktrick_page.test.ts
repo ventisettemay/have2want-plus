@@ -12,22 +12,23 @@ const read = (relativePath: string) =>
   fs.readFileSync(path.resolve(process.cwd(), relativePath), 'utf8');
 
 describe('Track & Trick come pagina autonoma', () => {
-  it('occupa la posizione 7, subito dopo Market interno e prima di Market esterni', () => {
-    expect(HORIZONTAL_PAGES).toHaveLength(12);
+  it('occupa la posizione 8, subito dopo Prodotti del Mondo e prima di Market esterni', () => {
+    expect(HORIZONTAL_PAGES).toHaveLength(13);
     expect(getHorizontalPage(6).id).toBe('marketplace');
-    expect(getHorizontalPage(7).id).toBe('tracktrick');
-    expect(getHorizontalPage(8).id).toBe('market_esterni');
-    expect(getHorizontalPage(7).label).toBe('Track & Trick');
+    expect(getHorizontalPage(7).id).toBe('prodotti_mondo');
+    expect(getHorizontalPage(8).id).toBe('tracktrick');
+    expect(getHorizontalPage(9).id).toBe('market_esterni');
+    expect(getHorizontalPage(8).label).toBe('Track & Trick');
     expect(HOME_HORIZONTAL_INDEX).toBe(5);
   });
 
   it('ha una identità grafica propria, distinta dal verde di HOME', () => {
-    const page = getHorizontalPage(7);
+    const page = getHorizontalPage(8);
     expect(page.accentColor).toBe('#fbbf24');
     expect(page.accentColor).not.toBe(getHorizontalPage(HOME_HORIZONTAL_INDEX).accentColor);
     expect(page.satelliteId).toBe('TRACKTRICK_SAT');
     expect(resolveSatelliteToInvertedT('TRACKTRICK_SAT')).toMatchObject({
-      horizontalIndex: 7,
+      horizontalIndex: 8,
       satelliteChannel: 'TRACKTRICK',
     });
   });
@@ -36,15 +37,15 @@ describe('Track & Trick come pagina autonoma', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
     expect(container).toContain('id="inverted-t-page-tracktrick"');
     expect(container).toContain("import TrackTrickPage from './TrackTrickPage';");
-    expect(container).toMatch(/visitedPages\.has\(7\)[\s\S]{0,400}TrackTrickPage/);
-    expect(container).toContain("className={horizontalIndex === 7 ?");
+    expect(container).toMatch(/visitedPages\.has\(8\)[\s\S]{0,400}TrackTrickPage/);
+    expect(container).toContain("className={horizontalIndex === 8 ?");
   });
 
   it('è raggiungibile con un tocco diretto da HOME / Globo 3D', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
     expect(container).toContain('id="btn-home-tracktrick"');
     expect(container).toMatch(
-      /horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0[\s\S]{0,600}setHorizontal\(7\)/
+      /horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0[\s\S]{0,600}setHorizontal\(8\)/
     );
   });
 
@@ -69,7 +70,7 @@ describe('Track & Trick come pagina autonoma', () => {
   it('la pagina resta collegata ai due Market senza duplicare le rotte', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
     expect(container).toMatch(/onOpenLocalMarket=\{\(\) => setHorizontal\(6\)\}/);
-    expect(container).toMatch(/onOpenExternalMarket=\{\(\) => setHorizontal\(8\)\}/);
+    expect(container).toMatch(/onOpenExternalMarket=\{\(\) => setHorizontal\(9\)\}/);
   });
 
   it('la flotta degli 11 satelliti non è più orfana: è collegata al livello METEO', () => {

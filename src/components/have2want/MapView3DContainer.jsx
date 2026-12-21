@@ -13,6 +13,7 @@ import GlobalCarpoolModal from './GlobalCarpoolModal';
 import ExternalPlaceDetailModal from './ExternalPlaceDetailModal';
 import VetrinaKmZero from './VetrinaKmZero';
 import { GlobalMarketplaceView } from './GlobalMarketplaceView';
+import ProdottiMondoPage from './ProdottiMondoPage';
 import LiveWeatherModal from './LiveWeatherModal';
 import StreetView360Modal from './StreetView360Modal';
 import ActionFlowHubModal from './ActionFlowHubModal';
@@ -45,6 +46,7 @@ import { filterVisibleListings, setDefaultTerritoryCoordinates } from '@/lib/geo
 import { publishShopToCloud, subscribeToCloudShops } from '@/lib/firestoreService';
 import {
   HOME_HORIZONTAL_INDEX,
+  TRACKTRICK_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
   SWIPE_THRESHOLD_PX,
   clampHorizontalIndex,
@@ -502,7 +504,7 @@ export default function MapView3DContainer({
         setChatInitialTab(target.subTab === 'VIDEO' ? 'VIDEO' : 'CHAT');
       } else if (target.horizontalIndex === 6 && target.subTab) {
         setMarketplaceInitialSection(target.subTab);
-      } else if (target.horizontalIndex === 11 && target.subTab) {
+      } else if (target.horizontalIndex === 12 && target.subTab) {
         setProfileInitialTab(target.subTab);
       }
       if (target.satelliteChannel !== undefined) {
@@ -1576,29 +1578,52 @@ export default function MapView3DContainer({
         )}
 
         {/* ================================================================
-            PAGINA 7: TRACK & TRICK — radar antifrode autonomo, tra Market interno e Market esterni
+            PAGINA 7: PRODOTTI DEL MONDO (Catalogo Fisico Globale in Pi Coin)
            ================================================================ */}
         {visitedPages.has(7) && (
           <div
-            id="inverted-t-page-tracktrick"
-            className={horizontalIndex === 7 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-[#0a0800]' : 'hidden'}
+            id="inverted-t-page-prodotti-mondo"
+            className={horizontalIndex === 7 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
           >
-            <TrackTrickPage
-              embedded={true}
-              isOpen={true}
-              onOpenLocalMarket={() => setHorizontal(6)}
-              onOpenExternalMarket={() => setHorizontal(8)}
+            <ProdottiMondoPage
+              externalSearchQuery={searchQuery}
+              externalCategory={selectedCategory === 'ALL' ? 'ALL' : selectedCategory}
+              currentUser={currentProfile}
+              onVerifyProduct={() => setHorizontal(TRACKTRICK_HORIZONTAL_INDEX)}
+              onOpenMarketplace={() => setHorizontal(6)}
+              onLocateOnMap={() => {
+                setHasMountedUrbano(true);
+                setHorizontal(HOME_HORIZONTAL_INDEX);
+                setVertical(2);
+              }}
             />
           </div>
         )}
 
         {/* ================================================================
-            PAGINA 8: MARKET ESTERNI
+            PAGINA 8: TRACK & TRICK — radar antifrode autonomo, tra Prodotti del Mondo e Market esterni
            ================================================================ */}
         {visitedPages.has(8) && (
           <div
+            id="inverted-t-page-tracktrick"
+            className={horizontalIndex === 8 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-[#0a0800]' : 'hidden'}
+          >
+            <TrackTrickPage
+              embedded={true}
+              isOpen={true}
+              onOpenLocalMarket={() => setHorizontal(6)}
+              onOpenExternalMarket={() => setHorizontal(9)}
+            />
+          </div>
+        )}
+
+        {/* ================================================================
+            PAGINA 9: MARKET ESTERNI
+           ================================================================ */}
+        {visitedPages.has(9) && (
+          <div
             id="inverted-t-page-market-esterni"
-            className={horizontalIndex === 8 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
+            className={horizontalIndex === 9 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
           >
             <MarketEsterniPage
               externalSearchQuery={externalSearchQuery}
@@ -1610,12 +1635,12 @@ export default function MapView3DContainer({
         )}
 
         {/* ================================================================
-            PAGINA 9: KM0
+            PAGINA 10: KM0
            ================================================================ */}
-        {visitedPages.has(9) && (
+        {visitedPages.has(10) && (
           <div
             id="inverted-t-page-km0"
-            className={horizontalIndex === 9 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
+            className={horizontalIndex === 10 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
           >
             <VetrinaKmZero
               isOpen={true}
@@ -1635,29 +1660,29 @@ export default function MapView3DContainer({
         )}
 
         {/* ================================================================
-            PAGINA 10: ACTIONFLOW
+            PAGINA 11: ACTIONFLOW
            ================================================================ */}
-        {visitedPages.has(10) && (
+        {visitedPages.has(11) && (
           <div
             id="inverted-t-page-actionflow"
-            className={horizontalIndex === 10 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
+            className={horizontalIndex === 11 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
           >
             <ActionFlowHubModal
               isOpen={true}
               embedded={true}
               onClose={() => setHorizontal(HOME_HORIZONTAL_INDEX)}
-              onOpenTrackTrickPage={() => setHorizontal(7)}
+              onOpenTrackTrickPage={() => setHorizontal(8)}
             />
           </div>
         )}
 
         {/* ================================================================
-            PAGINA 11: PROFILO
+            PAGINA 12: PROFILO
            ================================================================ */}
-        {visitedPages.has(11) && (
+        {visitedPages.has(12) && (
           <div
             id="inverted-t-page-profilo"
-            className={horizontalIndex === 11 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
+            className={horizontalIndex === 12 ? 'absolute inset-0 z-10 overflow-hidden pt-16 pb-0 bg-zinc-950' : 'hidden'}
           >
             <ProfileWalletModal
               isOpen={true}
@@ -1684,7 +1709,7 @@ export default function MapView3DContainer({
               isDiscreetMode={isDiscreetMode}
               proximityLabel={proximityLabel}
               initialTab={profileInitialTab}
-              onOpenTrackTrickPage={() => setHorizontal(7)}
+              onOpenTrackTrickPage={() => setHorizontal(8)}
             />
           </div>
         )}
@@ -1695,7 +1720,7 @@ export default function MapView3DContainer({
         <button
           type="button"
           id="btn-home-tracktrick"
-          onClick={() => setHorizontal(7)}
+          onClick={() => setHorizontal(8)}
           title="Apri Track & Trick — radar antifrode e svelamento costi nascosti"
           className="absolute bottom-24 right-3 z-30 flex items-center gap-2 px-3 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-amber-500/40 hover:border-amber-400 shadow-lg shadow-amber-500/10 cursor-pointer group"
         >
