@@ -273,7 +273,7 @@ function Have2WantPlusMain() {
   const [isVideoHeaderVisible, setIsVideoHeaderVisible] = useState(true);
 
   useEffect(() => {
-    if (horizontalIndex !== 3) {
+    if (horizontalIndex !== 4) {
       setIsVideoHeaderVisible(true);
       return;
     }
@@ -281,7 +281,7 @@ function Have2WantPlusMain() {
   }, [horizontalIndex]);
 
   useEffect(() => {
-    if (horizontalIndex !== 3 || !isVideoHeaderVisible || showSearchBarPanel || showCategoryDropdown) {
+    if (horizontalIndex !== 4 || !isVideoHeaderVisible || showSearchBarPanel || showCategoryDropdown) {
       return;
     }
     const timer = setTimeout(() => {
@@ -581,7 +581,7 @@ function Have2WantPlusMain() {
   };
   const handleOpenVoiceChat = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(4);
+    handleHorizontalIndexChange(5);
     setOpenVoiceChatCount((prev) => prev + 1);
   };
   const handleOpenCreativeStudio = () => {
@@ -591,7 +591,7 @@ function Have2WantPlusMain() {
   };
   const handleOpenVideoCreator = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(3);
+    handleHorizontalIndexChange(4);
     setOpenVideoCreatorCount((prev) => prev + 1);
   };
   const handleOpenZoneListings = () => {
@@ -648,7 +648,7 @@ function Have2WantPlusMain() {
 
   const handleOpenAdHub = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(12);
+    handleHorizontalIndexChange(1);
     setActiveSatelliteChannel('PI_ADS');
   };
 
@@ -677,7 +677,7 @@ function Have2WantPlusMain() {
           - DefiancePulse, Track & Trick e ActionFlow Hub con logo dedicato senza bottoni/cornici
           - Tutte le altre pagine mostrano il nome della pagina al posto del logo
           ================================================================= */}
-      {horizontalIndex === 3 && !isVideoHeaderVisible && !hasActiveModal && (
+      {horizontalIndex === 4 && !isVideoHeaderVisible && !hasActiveModal && (
         <button
           type="button"
           aria-label="Mostra barra rotante pagine"
@@ -691,14 +691,14 @@ function Have2WantPlusMain() {
       <header
         id="main-app-header"
         onMouseEnter={() => {
-          if (horizontalIndex === 3) setIsVideoHeaderVisible(true);
+          if (horizontalIndex === 4) setIsVideoHeaderVisible(true);
         }}
         className={`fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out ${
-          horizontalIndex === 3
+          horizontalIndex === 4
             ? 'bg-gradient-to-b from-black/85 via-black/55 to-transparent backdrop-blur-sm'
             : 'bg-black/75 backdrop-blur-md'
         } ${
-          horizontalIndex === 3 && !isVideoHeaderVisible && !showSearchBarPanel
+          horizontalIndex === 4 && !isVideoHeaderVisible && !showSearchBarPanel
             ? '-translate-y-full opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100 pointer-events-none'
         }`}
@@ -719,7 +719,7 @@ function Have2WantPlusMain() {
           >
             {(horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0) ||
             horizontalIndex === 0 ||
-            horizontalIndex === 12 ? (
+            horizontalIndex === 1 ? (
               <>
                 <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5] shrink-0" />
                 <span className="text-xs sm:text-sm font-black tracking-wider text-white group-hover:text-[#00ff66] transition-colors whitespace-nowrap shrink-0">
@@ -742,7 +742,7 @@ function Have2WantPlusMain() {
                   Track <span className="text-amber-500">&</span> Trick
                 </span>
               </span>
-            ) : horizontalIndex === 3 ? (
+            ) : horizontalIndex === 4 ? (
               <span className="flex items-center gap-1.5 min-w-0">
                 <svg
                   viewBox="0 0 24 24"
@@ -762,7 +762,7 @@ function Have2WantPlusMain() {
                   DefiancePulse
                 </span>
               </span>
-            ) : horizontalIndex === 11 ? (
+            ) : horizontalIndex === 12 ? (
               <span className="flex items-center gap-1.5 min-w-0">
                 <svg
                   viewBox="0 0 24 24"
@@ -985,7 +985,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('VENDO');
-                  handleHorizontalIndexChange(6);
+                  handleHorizontalIndexChange(7);
                   setOpenMarketIntentCount((prev) => prev + 1);
                   toast.success(`🟢 Market Interno · VENDO: ${vendoCount} annunci`);
                 }}
@@ -1019,7 +1019,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('SCAMBIO');
-                  handleHorizontalIndexChange(6);
+                  handleHorizontalIndexChange(7);
                   setOpenMarketIntentCount((prev) => prev + 1);
                   toast.success(`🟡 Market Interno · SCAMBIO: ${scambioCount} annunci`);
                 }}
@@ -1053,7 +1053,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('CERCO');
-                  handleHorizontalIndexChange(6);
+                  handleHorizontalIndexChange(7);
                   setOpenMarketIntentCount((prev) => prev + 1);
                   toast.success(`🔵 Market Interno · CERCO: ${cercoCount} annunci`);
                 }}
@@ -1095,7 +1095,7 @@ function Have2WantPlusMain() {
                     type="button"
                     onClick={() => {
                       ensureGlobeMountedForAction();
-                      handleHorizontalIndexChange(6);
+                      handleHorizontalIndexChange(7);
                     }}
                     className="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-[#00ff66] border border-emerald-500/50 text-[11px] font-black flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
@@ -1542,7 +1542,7 @@ function Have2WantPlusMain() {
             handleResetToWorld();
           } else if (action === 'agent_search_trade') {
             setShowTutorModal(false);
-            handleHorizontalIndexChange(6);
+            handleHorizontalIndexChange(7);
           } else if (action === 'agent_creator_ads') {
             setShowTutorModal(false);
             handleHorizontalIndexChange(2);
@@ -1551,7 +1551,7 @@ function Have2WantPlusMain() {
             handleHorizontalIndexChange(TRACKTRICK_HORIZONTAL_INDEX);
           } else if (action === 'agent_actionflow') {
             setShowTutorModal(false);
-            handleHorizontalIndexChange(11);
+            handleHorizontalIndexChange(12);
           }
         }}
       />

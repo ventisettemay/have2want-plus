@@ -30,7 +30,7 @@ export const CONTEXTUAL_AI_AGENTS: readonly ContextualAgentDef[] = [
     description: 'Trova oggetti o servizi nella zona attiva e confronta proposte di baratto o Pi Coin (π).',
     accentClass: 'text-emerald-300 border-emerald-500/40 bg-emerald-950/40 hover:border-emerald-400',
     emoji: '🔍',
-    targetPageIndex: 6,
+    targetPageIndex: 7,
   },
   {
     id: 'CREATOR_ADS',
@@ -53,7 +53,7 @@ export const CONTEXTUAL_AI_AGENTS: readonly ContextualAgentDef[] = [
     description: 'Analizza prezzi reali, costi nascosti e recensioni verificate prima di concludere un accordo.',
     accentClass: 'text-amber-300 border-amber-500/40 bg-amber-950/40 hover:border-amber-400',
     emoji: '🛡️',
-    targetPageIndex: 7,
+    targetPageIndex: 9,
   },
   {
     id: 'ACTIONFLOW',
@@ -64,7 +64,7 @@ export const CONTEXTUAL_AI_AGENTS: readonly ContextualAgentDef[] = [
     description: 'Mostra gli slot e le opportunità attive nel territorio selezionato tramite ActionFlow Hub.',
     accentClass: 'text-lime-300 border-lime-500/40 bg-lime-950/40 hover:border-lime-400',
     emoji: '⚡',
-    targetPageIndex: 10,
+    targetPageIndex: 8,
   },
 ] as const;
 

@@ -9,8 +9,8 @@ import {
 } from '../src/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
 import { INITIAL_SATELLITES_CATALOG } from '../src/lib/satelliteModularEngine';
 
-describe('Satellite Light Modes, Scale 0.50 & Specs – 11 Satelliti Definitivi', () => {
-  it('Differenzia correttamente le luci degli 11 satelliti (BLINKING, NORMAL, BRIGHT)', () => {
+describe('Satellite Light Modes, Scale 0.50 & Specs – 12 Satelliti Definitivi', () => {
+  it('Differenzia correttamente le luci dei 12 satelliti (BLINKING, NORMAL, BRIGHT)', () => {
     expect(getSatelliteLightMode('METEO_SAT')).toBe('BLINKING');
     expect(getSatelliteLightMode('MAP_SAT')).toBe('BLINKING');
     expect(getSatelliteLightMode('EXTERNAL_MARKET_SAT')).toBe('NORMAL');
@@ -24,8 +24,8 @@ describe('Satellite Light Modes, Scale 0.50 & Specs – 11 Satelliti Definitivi'
     expect(getSatelliteLightMode('DEFIANCE_PULSE_SAT')).toBe('BRIGHT');
   });
 
-  it('Costruisce tutti gli 11 satelliti con scala 0.50, billboard Sprite badge, hitbox ampliata e strobeBeacons solo per BLINKING', () => {
-    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(11);
+  it('Costruisce tutti i 12 satelliti con scala 0.50, billboard Sprite badge, hitbox ampliata e strobeBeacons solo per BLINKING', () => {
+    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(12);
     const mats = createSharedAerospaceMaterials();
     for (const sat of INITIAL_SATELLITES_CATALOG) {
       const built = buildEngineeredSpacecraft(sat, mats);
