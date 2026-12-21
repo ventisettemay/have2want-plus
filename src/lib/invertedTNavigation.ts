@@ -43,7 +43,7 @@ export const TRACKTRICK_HORIZONTAL_INDEX = 11;
 
 export const HORIZONTAL_PAGES: readonly HorizontalPageDef[] = [
   { index: 0, id: 'soccorso', label: 'Soccorso', shortLabel: 'Soccorso', accentColor: '#ef4444', satelliteId: 'SOCCORSO_SAT' },
-  { index: 1, id: 'profilo', label: 'Wallet', shortLabel: 'Wallet', accentColor: '#a855f7' },
+  { index: 1, id: 'profilo', label: 'Profilo', shortLabel: 'Profilo', accentColor: '#a855f7' },
   { index: 2, id: 'pubblicita', label: 'Pubblicità', shortLabel: 'Pubblicità', accentColor: '#ffd700', satelliteId: 'CREATOR_ADS_SAT' },
   { index: 3, id: 'vetrina_pin', label: 'Vetrina PIN', shortLabel: 'Vetrina PIN', accentColor: '#8b5cf6', satelliteId: 'PUBLISH_STORE_SAT' },
   { index: 4, id: 'defiance', label: 'DefiancePulse', shortLabel: 'DefiancePulse', accentColor: '#ec4899', satelliteId: 'DEFIANCE_PULSE_SAT' },
