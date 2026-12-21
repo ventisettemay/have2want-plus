@@ -20,7 +20,6 @@ import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import {
   HOME_HORIZONTAL_INDEX,
   TRACKTRICK_HORIZONTAL_INDEX,
-  HORIZONTAL_PAGES,
   getHorizontalPage,
   getVerticalLevelDef,
   wrapHorizontalIndex,
@@ -74,8 +73,6 @@ import {
   Wrench,
   ExternalLink,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Radar,
 } from 'lucide-react';
 
@@ -273,15 +270,7 @@ function Have2WantPlusMain() {
   const [verticalLevel, setVerticalLevel] = useState(0);
   const [showSearchBarPanel, setShowSearchBarPanel] = useState(false);
   const [openMarketIntentCount, setOpenMarketIntentCount] = useState(0);
-  const rotaryBarRef = useRef(null);
   const [isVideoHeaderVisible, setIsVideoHeaderVisible] = useState(true);
-
-  useEffect(() => {
-    const activeBtn = rotaryBarRef.current?.querySelector(`[data-rotary-index="${horizontalIndex}"]`);
-    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [horizontalIndex]);
 
   useEffect(() => {
     if (horizontalIndex !== 3) {
@@ -558,9 +547,9 @@ function Have2WantPlusMain() {
   const [isAutoTutorActive, setIsAutoTutorActive] = useState(() => {
     try {
       const saved = localStorage.getItem('h2w_auto_tutor_enabled');
-      return saved === null ? true : JSON.parse(saved) === true;
+      return saved === null ? false : JSON.parse(saved) === true;
     } catch {
-      return true;
+      return false;
     }
   });
   useEffect(() => {
@@ -808,33 +797,8 @@ function Have2WantPlusMain() {
             )}
           </button>
 
-          {/* Controlli essenziali a destra senza cornici/bottoni: Logo TrackTrick + Stato + Pubblica */}
+          {/* Controlli essenziali a destra senza cornici/bottoni: Stato + Pubblica */}
           <div className="pointer-events-auto flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              id="btn-header-tracktrick"
-              onClick={() => {
-                ensureGlobeMountedForAction();
-                handleHorizontalIndexChange(7);
-              }}
-              className="flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs font-black cursor-pointer group focus:outline-none"
-              title="Track & Trick — Radar antifrode, svelamento trucchi e costi nascosti"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-4 h-4 shrink-0 text-amber-400"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.65" />
-                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-                <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-              <span className="font-mono tracking-tight font-black text-white group-hover:text-amber-300 hidden xs:inline">
-                Track<span className="text-amber-400">&amp;Trick</span>
-              </span>
-            </button>
-
             <button
               type="button"
               id="btn-open-country-selector"
@@ -861,68 +825,6 @@ function Have2WantPlusMain() {
             </button>
           </div>
         </div>
-
-        {/* Barra superiore rotante senza cornici né bottoni: tutte le pagine scorrono in alto */}
-        <nav
-          id="top-pages-rotary-bar"
-          aria-label="Barra pagine rotante"
-          className="pointer-events-auto flex items-center gap-1 px-2 pb-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              ensureGlobeMountedForAction();
-              handleHorizontalIndexChange(wrapHorizontalIndex(horizontalIndex - 1));
-            }}
-            aria-label="Ruota pagina precedente"
-            className="p-0.5 text-zinc-400 hover:text-[#00ff66] bg-transparent border-0 cursor-pointer shrink-0"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-
-          <div
-            ref={rotaryBarRef}
-            className="flex-1 flex items-center gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory px-1"
-          >
-            {HORIZONTAL_PAGES.map((page) => {
-              const isActive = horizontalIndex === page.index;
-              return (
-                <button
-                  key={page.id}
-                  type="button"
-                  data-rotary-index={page.index}
-                  onClick={() => {
-                    ensureGlobeMountedForAction();
-                    handleHorizontalIndexChange(page.index);
-                    if (page.index === HOME_HORIZONTAL_INDEX) {
-                      setViewMode('GLOBO');
-                    }
-                  }}
-                  className={`snap-center shrink-0 bg-transparent border-0 p-0 pb-0.5 text-[11px] tracking-wide whitespace-nowrap cursor-pointer transition-colors border-b-2 ${
-                    isActive
-                      ? 'font-black text-white'
-                      : 'font-semibold text-zinc-400 hover:text-zinc-200 border-transparent'
-                  }`}
-                  style={isActive ? { borderBottomColor: page.accentColor, color: page.accentColor } : undefined}
-                >
-                  {page.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              ensureGlobeMountedForAction();
-              handleHorizontalIndexChange(wrapHorizontalIndex(horizontalIndex + 1));
-            }}
-            aria-label="Ruota pagina successiva"
-            className="p-0.5 text-zinc-400 hover:text-[#00ff66] bg-transparent border-0 cursor-pointer shrink-0"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </nav>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}
         {showSearchBarPanel && (

@@ -48,12 +48,13 @@ describe('Track & Trick come pagina autonoma', () => {
     );
   });
 
-  it('il pulsante in testata porta alla pagina e non apre una modale duplicata', () => {
+  it('non duplica il pulsante in testata: la pagina resta raggiungibile dalla navigazione', () => {
     const app = read('src/App.jsx');
-    expect(app).toContain('id="btn-header-tracktrick"');
-    expect(app).toMatch(/id="btn-header-tracktrick"[\s\S]{0,260}handleHorizontalIndexChange\(7\)/);
+    expect(app).not.toContain('id="btn-header-tracktrick"');
     expect(app).not.toContain('showTrackTrickPage');
     expect(app).not.toContain('setShowTrackTrickPage');
+    const container = read('src/components/have2want/MapView3DContainer.jsx');
+    expect(container).toContain('id="btn-home-tracktrick"');
   });
 
   it('la pagina ha intestazione e accento propri, senza duplicare il componente', () => {
