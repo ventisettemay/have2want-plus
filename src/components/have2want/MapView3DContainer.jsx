@@ -1116,7 +1116,6 @@ export default function MapView3DContainer({
           >
             <Globo3D
               listings={filteredListings}
-              showControls={verticalLevel > 0}
               allListings={listings}
               onSelectListing={handleBuildingSelect}
               sponsoredBusinesses={sponsoredBusinesses}
@@ -1149,8 +1148,6 @@ export default function MapView3DContainer({
               onEnterUrban3D={handleExploreUrban3D}
               isGeoMode={verticalLevel === 1}
               isPaused={!isGloboVisible}
-              isFullscreen={isFullscreenMap}
-              onToggleFullscreen={handleToggleFullscreen}
               focusedSatelliteId={focusedSatelliteId}
               focusSatelliteTrigger={focusSatelliteTrigger}
               onOpenSatellite={(satIdentifier) => {
@@ -1715,26 +1712,6 @@ export default function MapView3DContainer({
             />
           </div>
         )}
-
-      {/* ACCESSO DIRETTO DA HOME / GLOBO 3D ALLA PAGINA TRACK & TRICK */}
-      {horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel > 0 && (
-        <button
-          type="button"
-          id="btn-home-tracktrick"
-          onClick={() => setHorizontal(11)}
-          title="Apri Track & Trick — radar antifrode e svelamento costi nascosti"
-          className="absolute bottom-24 right-3 z-30 flex items-center gap-2 px-3 py-2 rounded-2xl bg-black/80 backdrop-blur-md border border-amber-500/40 hover:border-amber-400 shadow-lg shadow-amber-500/10 cursor-pointer group"
-        >
-          <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 text-amber-400" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.6" />
-            <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-            <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-          </svg>
-          <span className="text-[11px] font-black tracking-wide text-white group-hover:text-amber-300 whitespace-nowrap">
-            Track <span className="text-amber-400">&amp;</span> Trick
-          </span>
-        </button>
-      )}
 
       {/* OVERLAY DI NAVIGAZIONE SPAZIALE ⊥ (Torta continua + Ruota verticale da HOME) */}
       <InvertedTNavigatorOverlay

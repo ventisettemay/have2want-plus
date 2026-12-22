@@ -79,9 +79,15 @@ describe('Pagine interne senza header duplicati', () => {
     }
   });
 
-  it('i controlli del globo non coprono il livello 0', () => {
-    expect(read('src/components/have2want/MapView3DContainer.jsx')).toContain(
-      'showControls={verticalLevel > 0}'
-    );
+  it('i pulsanti del globo che duplicavano voci esistenti sono stati rimossi', () => {
+    const globo = read('src/components/have2want/Globo3D.jsx');
+    const container = read('src/components/have2want/MapView3DContainer.jsx');
+
+    expect(globo).not.toContain('btn-globe-to-urban-3d');
+    expect(globo).not.toContain('btn-globe-toggle-political-layer');
+    expect(globo).not.toContain('btn-globe-toggle-weather');
+    expect(globo).not.toContain('btn-globe-toggle-tools');
+    expect(globo).not.toContain('btn-globe-toggle-fullscreen');
+    expect(container).not.toContain('btn-home-tracktrick');
   });
 });

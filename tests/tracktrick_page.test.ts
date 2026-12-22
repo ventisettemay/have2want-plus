@@ -42,15 +42,11 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(container).toContain("className={horizontalIndex === 11 ?");
   });
 
-  it('non copre la HOME pura: nessun pulsante al livello 0 del globo', () => {
+  it('non ha pulsanti dedicati: la pagina è raggiungibile dalla voce del dock', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
-    expect(container).toContain('id="btn-home-tracktrick"');
-    expect(container).toMatch(
-      /horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel > 0[\s\S]{0,600}setHorizontal\(11\)/
-    );
-    expect(container).not.toMatch(
-      /horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0[\s\S]{0,600}setHorizontal\(11\)/
-    );
+    const app = read('src/App.jsx');
+    expect(container).not.toContain('btn-home-tracktrick');
+    expect(app).toContain('HORIZONTAL_PAGES.filter');
   });
 
   it('non duplica il pulsante in testata: la pagina resta raggiungibile dalla navigazione', () => {
@@ -59,7 +55,7 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(app).not.toContain('showTrackTrickPage');
     expect(app).not.toContain('setShowTrackTrickPage');
     const container = read('src/components/have2want/MapView3DContainer.jsx');
-    expect(container).toContain('id="btn-home-tracktrick"');
+    expect(container).not.toContain('btn-home-tracktrick');
   });
 
   it('la pagina ha intestazione e accento propri, senza duplicare il componente', () => {
