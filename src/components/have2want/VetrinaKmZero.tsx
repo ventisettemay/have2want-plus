@@ -9,6 +9,7 @@ import { resolveApiUrl } from '@/lib/apiConfig';
 import { getClientAuthHeaders } from '@/lib/clientAuthHeaders';
 import { executePiSdkPayment, checkIsPiBrowser } from '@/lib/piSdkService';
 import { fetchPricingQuote, type PricingQuote } from '@/lib/priceLockClient';
+import { getCategoryPhoto } from '@/lib/categoryPhotos';
 import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 interface VetrinaKmZeroProps {
@@ -95,7 +96,7 @@ export default function VetrinaKmZero({
           id,
           name: p.merchantName || p.location || id,
           location: p.location,
-          imageUrl: p.imageUrl,
+          imageUrl: p.imageUrl || getCategoryPhoto(p.category),
           count: 1,
         });
       }
