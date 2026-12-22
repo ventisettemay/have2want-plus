@@ -38,6 +38,7 @@ const CATEGORIES = [
   { id: 'motori', label: 'Motori' },
   { id: 'moda', label: 'Moda' },
   { id: 'casa', label: 'Casa' },
+  { id: 'artigianato', label: 'Artigianato' },
 ];
 
 export default function ProdottiMondoPage({
