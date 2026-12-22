@@ -28,6 +28,8 @@ import {
   getRealtimeWeather,
   getRealtimeMarineWeather,
   getRainViewerRadarData,
+  getSnowGridSnapshots,
+  buildSnowSampleGrid,
 } from '@/lib/weatherService';
 import {
   collectRainViewerTimelineFrames,
@@ -99,6 +101,10 @@ export default function MeteoMapView({
   const [radarFrameIdx, setRadarFrameIdx] = useState(0);
   const [radarPlaying, setRadarPlaying] = useState(true);
   const [radarEnabled, setRadarEnabled] = useState(true);
+  const [snowEnabled, setSnowEnabled] = useState(false);
+  const [snowPoints, setSnowPoints] = useState([]);
+  const [isLoadingSnow, setIsLoadingSnow] = useState(false);
+  const snowRequestRef = useRef(0);
   const [pinsEnabled, setPinsEnabled] = useState(false);
   const [localEffectsEnabled, setLocalEffectsEnabled] = useState(true);
   const [bottomSheetExpanded, setBottomSheetExpanded] = useState(false);
@@ -366,6 +372,102 @@ export default function MeteoMapView({
     applyRadarTile();
   }, [radarEnabled, radarHost, radarFrames, radarFrameIdx]);
 
+  // Livello neve: campiona Open-Meteo sulla griglia visibile e ricalcola a ogni spostamento
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!snowEnabled) {
+      setSnowPoints([]);
+      setIsLoadingSnow(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadSnow = () => {
+      const bounds = map.getBounds();
+      if (!bounds) return;
+      const grid = buildSnowSampleGrid({
+        west: bounds.getWest(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        north: bounds.getNorth(),
+      });
+      if (grid.length === 0) return;
+
+      const requestId = snowRequestRef.current + 1;
+      snowRequestRef.current = requestId;
+      setIsLoadingSnow(true);
+      getSnowGridSnapshots(grid)
+        .then((points) => {
+          if (!cancelled && snowRequestRef.current === requestId) setSnowPoints(points);
+        })
+        .finally(() => {
+          if (!cancelled && snowRequestRef.current === requestId) setIsLoadingSnow(false);
+        });
+    };
+
+    loadSnow();
+    map.on('moveend', loadSnow);
+
+    return () => {
+      cancelled = true;
+      map.off('moveend', loadSnow);
+    };
+  }, [snowEnabled]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const sourceId = 'meteo-snow-source';
+    const layerId = 'meteo-snow-layer';
+
+    const applySnowLayer = () => {
+      try {
+        if (map.getLayer(layerId)) map.removeLayer(layerId);
+        if (map.getSource(sourceId)) map.removeSource(sourceId);
+        if (!snowEnabled || snowPoints.length === 0) return;
+
+        map.addSource(sourceId, {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: snowPoints.map((point) => ({
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [point.lng, point.lat] },
+              properties: { intensity: point.intensity, depth: point.snowDepthCm, label: point.label },
+            })),
+          },
+        });
+
+        map.addLayer({
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            'circle-color': '#e0f2fe',
+            'circle-radius': ['interpolate', ['linear'], ['get', 'intensity'], 0, 10, 1, 26],
+            'circle-opacity': ['interpolate', ['linear'], ['get', 'intensity'], 0, 0.25, 1, 0.6],
+            'circle-blur': 0.45,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1,
+            'circle-stroke-opacity': 0.45,
+          },
+        });
+      } catch {
+        // il ripristino dello stile puo' invalidare la sorgente durante l'aggiunta
+      }
+    };
+
+    if (typeof map.isStyleLoaded === 'function' && !map.isStyleLoaded()) {
+      map.once('load', applySnowLayer);
+      return () => map.off('load', applySnowLayer);
+    }
+    applySnowLayer();
+  }, [snowEnabled, snowPoints]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -528,6 +630,19 @@ export default function MeteoMapView({
 
           {/* Controlli radar ed effetti sulla mappa */}
           <div className="flex items-center gap-1 bg-black/85 backdrop-blur-md p-1 rounded-xl">
+            <button
+              type="button"
+              id="btn-meteo-toggle-neve"
+              onClick={() => setSnowEnabled((prev) => !prev)}
+              className={`px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer ${
+                snowEnabled ? 'bg-cyan-300 text-black' : 'text-zinc-300'
+              }`}
+              title="Attiva / disattiva livello neve (Open-Meteo)"
+            >
+              <Snowflake className="w-3 h-3" />
+              <span>Neve{snowEnabled && snowPoints.length > 0 ? ` ${snowPoints.length}` : isLoadingSnow ? ' …' : ''}</span>
+            </button>
+
             <button
               type="button"
               id="btn-meteo-toggle-radar"

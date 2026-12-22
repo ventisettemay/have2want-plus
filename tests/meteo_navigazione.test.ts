@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { calculateRealRoute } from '../src/lib/routingService';
-import { getRealtimeWeather } from '../src/lib/weatherService';
+import { getRealtimeWeather, buildSnowSampleGrid } from '../src/lib/weatherService';
 
 describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
   beforeEach(() => {
@@ -89,5 +89,24 @@ describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
     const MeteoMapView = MeteoMapViewModule.default;
     expect(MeteoMapView).toBeDefined();
     expect(typeof MeteoMapView).toBe('function');
+  });
+});
+describe('Livello neve — griglia di campionamento', () => {
+  it('costruisce punti dentro i limiti richiesti e rispetta il tetto massimo', () => {
+    const grid = buildSnowSampleGrid({ west: 10, south: 44, east: 11, north: 45 }, 42);
+    expect(grid.length).toBeGreaterThan(0);
+    expect(grid.length).toBeLessThanOrEqual(42);
+    for (const point of grid) {
+      expect(point.lat).toBeGreaterThanOrEqual(44);
+      expect(point.lat).toBeLessThanOrEqual(45);
+      expect(point.lng).toBeGreaterThanOrEqual(10);
+      expect(point.lng).toBeLessThanOrEqual(11);
+    }
+  });
+
+  it('restituisce vuoto su limiti invalidi invece di generare punti fuori mappa', () => {
+    expect(buildSnowSampleGrid(null)).toEqual([]);
+    expect(buildSnowSampleGrid({ west: 11, south: 44, east: 10, north: 45 })).toEqual([]);
+    expect(buildSnowSampleGrid({ west: 10, south: 45, east: 11, north: 44 })).toEqual([]);
   });
 });

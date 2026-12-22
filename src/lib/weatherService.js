@@ -585,3 +585,99 @@ export async function getRouteWeatherForecast(coordinates) {
     return { points: [], source: 'Open-Meteo (non disponibile)', lastUpdated: null };
   }
 }
+const SNOW_GRID_TTL_MS = 5 * 60 * 1000;
+const snowGridCache = new Map();
+
+/**
+ * Costruisce i punti di campionamento neve dentro i limiti visibili della cartina.
+ * Le colonne sono corrette con il coseno della latitudine per non deformare la griglia.
+ */
+export function buildSnowSampleGrid(bounds, maxPoints = 42) {
+  if (!bounds) return [];
+  const west = Number(bounds.west);
+  const south = Number(bounds.south);
+  const east = Number(bounds.east);
+  const north = Number(bounds.north);
+  if (![west, south, east, north].every(Number.isFinite)) return [];
+  if (west >= east || south >= north) return [];
+
+  const midLat = (south + north) / 2;
+  const lngSpan = (east - west) * Math.max(0.15, Math.cos((midLat * Math.PI) / 180));
+  const latSpan = north - south;
+  if (lngSpan <= 0 || latSpan <= 0) return [];
+
+  const cols = Math.max(2, Math.min(8, Math.round(Math.sqrt((maxPoints * lngSpan) / latSpan))));
+  const rows = Math.max(2, Math.min(8, Math.floor(maxPoints / cols)));
+
+  const points = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const lat = south + ((r + 0.5) / rows) * latSpan;
+      const lng = west + ((c + 0.5) / cols) * (east - west);
+      points.push({
+        lat: Math.round(lat * 1000) / 1000,
+        lng: Math.round(lng * 1000) / 1000,
+      });
+    }
+  }
+  return points;
+}
+
+/**
+ * Campiona la neve reale (precipitazione e accumulo al suolo) su una griglia di coordinate.
+ * Open-Meteo accetta più coordinate in una sola chiamata: una richiesta per griglia.
+ */
+export async function getSnowGridSnapshots(points) {
+  const valid = (Array.isArray(points) ? points : []).filter(
+    (p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng)
+  );
+  if (valid.length === 0) return [];
+
+  const cacheKey = valid.map((p) => `${p.lat.toFixed(2)},${p.lng.toFixed(2)}`).join(';');
+  const cached = snowGridCache.get(cacheKey);
+  if (cached && Date.now() - cached.time < SNOW_GRID_TTL_MS) {
+    return cached.points;
+  }
+
+  try {
+    const lats = valid.map((p) => p.lat.toFixed(3)).join(',');
+    const lngs = valid.map((p) => p.lng.toFixed(3)).join(',');
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=temperature_2m,snowfall,snow_depth,weather_code`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Open-Meteo Snow HTTP ${res.status}`);
+    const json = await res.json();
+    const list = Array.isArray(json) ? json : [json];
+
+    const snapshots = valid
+      .map((point, idx) => {
+        const cur = list[idx]?.current || {};
+        const code = cur.weather_code ?? 0;
+        const cond = interpretWmoCode(code, 1);
+        const snowfallCm = typeof cur.snowfall === 'number' ? cur.snowfall : 0;
+        const depthCm =
+          typeof cur.snow_depth === 'number' ? Math.max(0, Math.round(cur.snow_depth * 100)) : 0;
+        const isSnow = snowfallCm > 0 || depthCm > 0 || cond.category === 'snow';
+        if (!isSnow) return null;
+        return {
+          lat: point.lat,
+          lng: point.lng,
+          snowfallCm,
+          snowDepthCm: depthCm,
+          temperature: typeof cur.temperature_2m === 'number' ? Math.round(cur.temperature_2m) : null,
+          label: cond.label,
+          intensity: Math.min(1, Math.max(0.25, depthCm / 30 + snowfallCm / 5)),
+        };
+      })
+      .filter(Boolean);
+
+    snowGridCache.set(cacheKey, { time: Date.now(), points: snapshots });
+    if (snowGridCache.size > 24) {
+      snowGridCache.delete(snowGridCache.keys().next().value);
+    }
+    return snapshots;
+  } catch (err) {
+    console.warn('[WeatherService] Griglia neve non disponibile:', err);
+    return [];
+  }
+}
+
