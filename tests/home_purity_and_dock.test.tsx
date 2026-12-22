@@ -34,6 +34,22 @@ describe('HOME pura: nessuna barra, nessun bottone, nessuna cornice', () => {
   });
 });
 
+describe('Barra alta: mai su DefiancePulse e ActionFlow Hub', () => {
+  it('l header si monta solo con pannello ricerca aperto e mai sulle pagine immersive', () => {
+    const source = read('src/App.jsx');
+
+    expect(source).toContain('const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;');
+    expect(source).toContain('{showSearchBarPanel && !isImmersivePage && (');
+  });
+
+  it('non c e piu il maniglione che richiama la barra in Defiance', () => {
+    const source = read('src/App.jsx');
+
+    expect(source).not.toContain('Mostra i comandi');
+    expect(source).not.toContain('isVideoHeaderVisible');
+  });
+});
+
 describe('Barra unica rotante delle pagine interne', () => {
   it('parte chiusa: c e solo la maniglia, non la fila delle voci', () => {
     const html = renderToString(

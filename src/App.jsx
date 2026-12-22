@@ -273,25 +273,6 @@ function Have2WantPlusMain() {
   const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;
   const [showSearchBarPanel, setShowSearchBarPanel] = useState(false);
   const [openMarketIntentCount, setOpenMarketIntentCount] = useState(0);
-  const [isVideoHeaderVisible, setIsVideoHeaderVisible] = useState(true);
-
-  useEffect(() => {
-    if (horizontalIndex !== 4) {
-      setIsVideoHeaderVisible(true);
-      return;
-    }
-    setIsVideoHeaderVisible(true);
-  }, [horizontalIndex]);
-
-  useEffect(() => {
-    if (horizontalIndex !== 4 || !isVideoHeaderVisible || showSearchBarPanel || showCategoryDropdown) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setIsVideoHeaderVisible(false);
-    }, 4200);
-    return () => clearTimeout(timer);
-  }, [horizontalIndex, isVideoHeaderVisible, showSearchBarPanel, showCategoryDropdown]);
 
   const handleHorizontalIndexChange = (nextIdx) => {
     const wrapped = wrapHorizontalIndex(nextIdx);
@@ -671,32 +652,10 @@ function Have2WantPlusMain() {
           Restano solo Stato, Pubblica e il pannello ricerca, e solo quando
           il pannello e' aperto.
           ================================================================= */}
-      {showSearchBarPanel && horizontalIndex === 4 && !isVideoHeaderVisible && !hasActiveModal && (
-        <button
-          type="button"
-          aria-label="Mostra i comandi"
-          onClick={() => setIsVideoHeaderVisible(true)}
-          onMouseEnter={() => setIsVideoHeaderVisible(true)}
-          className="fixed top-0 left-0 right-0 h-5 z-40 flex items-start justify-center pt-1 bg-transparent border-0 cursor-pointer focus:outline-none"
-        >
-          <span className="w-12 h-1 rounded-full bg-white/45" />
-        </button>
-      )}
-      {showSearchBarPanel && (
+      {showSearchBarPanel && !isImmersivePage && (
       <header
         id="main-app-header"
-        onMouseEnter={() => {
-          if (horizontalIndex === 4) setIsVideoHeaderVisible(true);
-        }}
-        className={`fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out ${
-          horizontalIndex === 4
-            ? 'bg-gradient-to-b from-black/85 via-black/55 to-transparent backdrop-blur-sm'
-            : 'bg-black/75 backdrop-blur-md'
-        } ${
-          horizontalIndex === 4 && !isVideoHeaderVisible && !showSearchBarPanel
-            ? '-translate-y-full opacity-0 pointer-events-none'
-            : 'translate-y-0 opacity-100 pointer-events-none'
-        }`}
+        className="fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out bg-black/75 backdrop-blur-md translate-y-0 opacity-100 pointer-events-none"
       >
           {/* Controlli essenziali: Stato + Pubblica */}
           <div className="pointer-events-auto flex items-center justify-end gap-3 shrink-0 px-3 pt-1.5 pb-1">
