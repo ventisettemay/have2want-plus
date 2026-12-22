@@ -20,7 +20,6 @@ import {
   UserPlus,
   UserCheck,
   Send,
-  PanelTop,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveCreatorMediaSource, publishSyncMessage } from '@/lib/freeServicesConfig';
@@ -247,14 +246,6 @@ export default function DefiancePulseHub({
     }, 4200);
     return () => clearTimeout(timer);
   }, [section, activeVideoIdx]);
-
-  useEffect(() => {
-    const onReveal = () => {
-      setIsHeaderVisible(true);
-    };
-    window.addEventListener('h2w:reveal-video-header', onReveal);
-    return () => window.removeEventListener('h2w:reveal-video-header', onReveal);
-  }, []);
 
   // Interazioni TikTok persistenti (Like, Commenti, Salva, Segui, Condivisioni)
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>(() =>
@@ -637,12 +628,6 @@ export default function DefiancePulseHub({
     }
   };
 
-  const handleRevealRotaryBar = () => {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('h2w:reveal-video-header'));
-    }
-  };
-
   if (!isOpen && !embedded) return null;
 
   const startTrackPlayback = (track: MusicTrack) => {
@@ -824,11 +809,8 @@ export default function DefiancePulseHub({
       {section === 'VIDEO' && !isHeaderVisible && (
         <button
           type="button"
-          aria-label="Mostra barra pagine DefiancePulse"
-          onClick={() => {
-            setIsHeaderVisible(true);
-            handleRevealRotaryBar();
-          }}
+          aria-label="Mostra i comandi di DefiancePulse"
+          onClick={() => setIsHeaderVisible(true)}
           onMouseEnter={() => setIsHeaderVisible(true)}
           className="absolute top-0 left-0 right-0 h-6 z-30 flex items-start justify-center pt-1 bg-transparent border-0 cursor-pointer focus:outline-none"
         >
@@ -848,16 +830,6 @@ export default function DefiancePulseHub({
         }
       >
         <div className="flex items-center gap-4 pointer-events-auto">
-          <button
-            type="button"
-            onClick={handleRevealRotaryBar}
-            className="bg-transparent border-0 p-0 text-zinc-200 hover:text-[#00ff66] flex items-center gap-1 text-[11px] font-bold cursor-pointer"
-            title="Mostra barra rotante pagine"
-          >
-            <PanelTop className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pagine</span>
-          </button>
-
           <button
             type="button"
             id="btn-pulse-tab-video"

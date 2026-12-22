@@ -272,6 +272,7 @@ function Have2WantPlusMain() {
   const [verticalLevel, setVerticalLevel] = useState(0);
 
   const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;
+  const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;
   const [showSearchBarPanel, setShowSearchBarPanel] = useState(false);
   const [openMarketIntentCount, setOpenMarketIntentCount] = useState(0);
   const [isVideoHeaderVisible, setIsVideoHeaderVisible] = useState(true);
@@ -293,14 +294,6 @@ function Have2WantPlusMain() {
     }, 4200);
     return () => clearTimeout(timer);
   }, [horizontalIndex, isVideoHeaderVisible, showSearchBarPanel, showCategoryDropdown]);
-
-  useEffect(() => {
-    const onReveal = () => {
-      setIsVideoHeaderVisible((prev) => !prev);
-    };
-    window.addEventListener('h2w:reveal-video-header', onReveal);
-    return () => window.removeEventListener('h2w:reveal-video-header', onReveal);
-  }, []);
 
   const handleHorizontalIndexChange = (nextIdx) => {
     const wrapped = wrapHorizontalIndex(nextIdx);
@@ -934,7 +927,7 @@ function Have2WantPlusMain() {
       </header>
       )}
 
-      {!isPureHome && (
+      {!isPureHome && !isImmersivePage && (
         <RotatingDockBar
           items={[
             {

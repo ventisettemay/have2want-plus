@@ -59,12 +59,22 @@ describe('Barra unica rotante delle pagine interne', () => {
     expect(source).toContain('setTimeout');
   });
 
-  it('e montata da App solo fuori dalla HOME pura', () => {
+  it('e montata da App solo fuori dalla HOME pura e dalle pagine immersive', () => {
     const app = read('src/App.jsx');
 
     expect(app).toContain('<RotatingDockBar');
-    expect(app).toMatch(/!isPureHome\s*&&/);
+    expect(app).toMatch(/!isPureHome\s*&&\s*!isImmersivePage\s*&&/);
     expect(app).toContain("const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;");
+    expect(app).toContain('const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;');
+  });
+
+  it('DefiancePulse non mostra la barra delle pagine', () => {
+    const hub = read('src/components/have2want/DefiancePulseHub.tsx');
+
+    expect(hub).not.toContain('reveal-video-header');
+    expect(hub).not.toContain('Mostra barra rotante pagine');
+    expect(hub).toContain('id="btn-pulse-tab-video"');
+    expect(hub).toContain('Crea Video Defiance');
   });
 });
 
