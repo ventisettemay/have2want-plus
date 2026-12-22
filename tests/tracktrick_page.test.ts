@@ -42,10 +42,13 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(container).toContain("className={horizontalIndex === 11 ?");
   });
 
-  it('è raggiungibile con un tocco diretto da HOME / Globo 3D', () => {
+  it('non copre la HOME pura: nessun pulsante al livello 0 del globo', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
     expect(container).toContain('id="btn-home-tracktrick"');
     expect(container).toMatch(
+      /horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel > 0[\s\S]{0,600}setHorizontal\(11\)/
+    );
+    expect(container).not.toMatch(
       /horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0[\s\S]{0,600}setHorizontal\(11\)/
     );
   });

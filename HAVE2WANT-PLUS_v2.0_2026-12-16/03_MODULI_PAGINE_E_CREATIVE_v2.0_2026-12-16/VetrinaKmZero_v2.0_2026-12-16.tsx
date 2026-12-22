@@ -3,7 +3,6 @@ import { useH2W } from '../../lib/h2wContext';
 import PiChatUnifiedHub from './PiChatUnifiedHub';
 import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 import DisappearingAdBanner from './DisappearingAdBanner';
-import PageHeader from './PageHeader';
 import { toast } from 'sonner';
 import { saveKmZeroProductToCloud, subscribeToCloudKmZeroProducts } from '@/lib/firestoreService';
 import { resolveApiUrl } from '@/lib/apiConfig';
@@ -195,7 +194,7 @@ export default function VetrinaKmZero({
         {/* Barra controlli senza cornici né bottoni ingombranti */}
         <div className="flex items-center justify-between px-4 py-2 bg-black shrink-0 border-0">
           {!embedded ? (
-            <PageHeader icon={<Sprout className="w-5 h-5" />} title="Filiera Agricola Locale (Km 0)" className="p-0" />
+            <span className="text-xs font-bold text-zinc-400">Filiera Agricola Locale (Km 0)</span>
           ) : (
             <span className="text-xs font-bold text-zinc-400">Filiera Agricola Locale · Ritiro diretto</span>
           )}

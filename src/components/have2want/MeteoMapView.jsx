@@ -23,7 +23,6 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import WeatherAtmosphereOverlay from './WeatherAtmosphereOverlay';
-import PageHeader from './PageHeader';
 import {
   getRealtimeWeather,
   getRealtimeMarineWeather,
@@ -566,7 +565,7 @@ export default function MeteoMapView({
       <div className="absolute top-14 left-2.5 right-3 z-25 pointer-events-auto flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/85 backdrop-blur-md text-[11px] font-bold overflow-x-auto no-scrollbar max-w-full">
-            <PageHeader icon={<CloudSun className="w-4 h-4" />} title="Meteo" className="p-0 pr-1" />
+            <span className="text-xs font-black text-white">Meteo</span>
             <button
               type="button"
               onClick={() => {

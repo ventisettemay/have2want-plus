@@ -31,7 +31,6 @@ import BachecaLavoroP2P from './BachecaLavoroP2P';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import { ListingDetailModal, ListingDetailItem } from './ListingDetailModal';
-import PageHeader from './PageHeader';
 import UniversalComparatorPanel from './UniversalComparatorPanel';
 import PriceComparator from './PriceComparator';
 import CommercialPlansModal from './CommercialPlansModal';
@@ -228,7 +227,7 @@ export function GlobalMarketplaceView({
       {/* Controlli superiori senza cornici né bottoni ingombranti */}
       <div className="flex items-center justify-between px-4 pt-2 pb-1">
         {!embedded ? (
-          <PageHeader icon={<ShoppingBag className="w-4 h-4" />} title="Mercato Globale" className="p-0" />
+          <span className="text-xs font-bold text-zinc-400">Mercato Globale</span>
         ) : (
           <span className="text-xs font-bold text-zinc-400">Market interno P2P &amp; Catalogo</span>
         )}

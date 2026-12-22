@@ -185,6 +185,7 @@ export default function Globo3D({
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
   isPaused = false,
+  showControls = true,
 }) {
   const containerRef = useRef(null);
   const isPausedRef = useRef(isPaused);
@@ -3064,7 +3065,8 @@ export default function Globo3D({
 
 
 
-      {/* DOCK VERTICALE ESSENZIALE (SOTTO LA MINI-BARRA TRASPARENTE, NERO/BIANCO/NEON) */}
+      {/* Controlli del globo: assenti a livello 0 (HOME puro), presenti ai livelli 1-3 */}
+      {showControls && (
       <div className="absolute top-14 right-3 sm:right-4 z-20 pointer-events-auto flex flex-col items-center gap-1.5 bg-black/90 p-1.5 rounded-xl border border-zinc-900 shadow-xl">
         {/* Toggle Espandi Schermo Intero / Allarga Cartina */}
         {onToggleFullscreen && (
@@ -3239,6 +3241,7 @@ export default function Globo3D({
           </>
         )}
       </div>
+      )}
 
       {/* Scheda Telemetria Orbitale Reale del Satellite Selezionato */}
       {selectedSatelliteId && (() => {

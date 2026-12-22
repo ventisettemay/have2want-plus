@@ -215,7 +215,7 @@ export default function TrackTrickPage({
       className={
         embedded
           ? 'w-full h-full bg-[#0a0800] text-white flex flex-col overflow-y-auto'
-          : 'fixed inset-0 z-50 pt-16 bg-zinc-950/95 backdrop-blur-md text-white flex flex-col overflow-y-auto'
+          : 'fixed inset-0 z-50 pt-0 bg-zinc-950/95 backdrop-blur-md text-white flex flex-col overflow-y-auto'
       }
     >
       {embedded && (

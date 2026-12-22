@@ -16,9 +16,11 @@ import GlobalCarpoolModal from '@/components/have2want/GlobalCarpoolModal';
 import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
+import RotatingDockBar from '@/components/have2want/RotatingDockBar';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import {
   HOME_HORIZONTAL_INDEX,
+  HORIZONTAL_PAGES,
   TRACKTRICK_HORIZONTAL_INDEX,
   getHorizontalPage,
   getVerticalLevelDef,
@@ -268,6 +270,8 @@ function Have2WantPlusMain() {
     return HOME_HORIZONTAL_INDEX;
   });
   const [verticalLevel, setVerticalLevel] = useState(0);
+
+  const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;
   const [showSearchBarPanel, setShowSearchBarPanel] = useState(false);
   const [openMarketIntentCount, setOpenMarketIntentCount] = useState(0);
   const [isVideoHeaderVisible, setIsVideoHeaderVisible] = useState(true);
@@ -677,7 +681,7 @@ function Have2WantPlusMain() {
           - DefiancePulse, Track & Trick e ActionFlow Hub con logo dedicato senza bottoni/cornici
           - Tutte le altre pagine mostrano il nome della pagina al posto del logo
           ================================================================= */}
-      {horizontalIndex === 4 && !isVideoHeaderVisible && !hasActiveModal && (
+      {showSearchBarPanel && horizontalIndex === 4 && !isVideoHeaderVisible && !hasActiveModal && (
         <button
           type="button"
           aria-label="Mostra barra rotante pagine"
@@ -688,6 +692,7 @@ function Have2WantPlusMain() {
           <span className="w-12 h-1 rounded-full bg-white/45" />
         </button>
       )}
+      {showSearchBarPanel && (
       <header
         id="main-app-header"
         onMouseEnter={() => {
@@ -927,6 +932,66 @@ function Have2WantPlusMain() {
           </div>
         )}
       </header>
+      )}
+
+      {!isPureHome && (
+        <RotatingDockBar
+          items={[
+            {
+              id: 'btn-brand-home',
+              label: 'Home',
+              icon: <Globe className="w-3.5 h-3.5" />,
+              onClick: () => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(HOME_HORIZONTAL_INDEX);
+                setVerticalLevel(0);
+                setViewMode('GLOBO');
+              },
+              active: horizontalIndex === HOME_HORIZONTAL_INDEX,
+              accentColor: '#00ff66',
+            },
+            ...HORIZONTAL_PAGES.filter((page) => page.index !== HOME_HORIZONTAL_INDEX).map((page) => ({
+              id: `dock-page-${page.index}`,
+              label: page.shortLabel,
+              icon: (
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: page.accentColor }}
+                />
+              ),
+              onClick: () => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(page.index);
+                setVerticalLevel(0);
+                setViewMode('GLOBO');
+              },
+              active: horizontalIndex === page.index,
+              accentColor: page.accentColor,
+            })),
+            {
+              id: 'btn-open-country-selector',
+              label: selectedCountry ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8) : 'Stato',
+              icon: <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>,
+              onClick: () => setShowCountrySelector(true),
+              accentColor: '#38bdf8',
+            },
+            {
+              id: 'btn-create-listing',
+              label: 'Pubblica',
+              icon: <Plus className="w-3.5 h-3.5 stroke-[3]" />,
+              onClick: () => setShowCreateModal(true),
+              accentColor: '#f59e0b',
+            },
+            {
+              id: 'btn-dock-search',
+              label: 'Cerca',
+              icon: <Search className="w-3.5 h-3.5" />,
+              onClick: () => setShowSearchBarPanel((prev) => !prev),
+              accentColor: '#a855f7',
+            },
+          ]}
+        />
+      )}
 
 
       {/* =================================================================

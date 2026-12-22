@@ -844,7 +844,7 @@ export default function DefiancePulseHub({
             ? `absolute top-0 left-0 right-0 z-20 px-3 sm:px-5 pt-2 pb-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent flex items-center justify-between gap-2 transition-all duration-300 ease-out ${
                 isHeaderVisible ? 'translate-y-0 opacity-100 pointer-events-auto' : '-translate-y-full opacity-0 pointer-events-none'
               }`
-            : 'relative z-20 px-4 pt-16 pb-2 bg-zinc-950 flex items-center justify-between gap-2 shrink-0'
+            : 'relative z-20 px-4 pt-2 pb-2 bg-zinc-950 flex items-center justify-between gap-2 shrink-0'
         }
       >
         <div className="flex items-center gap-4 pointer-events-auto">
