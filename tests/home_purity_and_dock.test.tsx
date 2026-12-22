@@ -68,6 +68,13 @@ describe('Barra unica rotante delle pagine interne', () => {
     expect(app).toContain('const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;');
   });
 
+  it('lo swipe orizzontale cambia pagina da ogni pagina, non solo in HOME', () => {
+    const src = read('src/components/have2want/InvertedTPages.tsx');
+
+    expect(src).toContain('id="inverted-t-band-bottom"');
+    expect(src).not.toMatch(/isHome\s*&&\s*\(\s*<div\s+id="inverted-t-band-bottom"/);
+  });
+
   it('DefiancePulse non mostra la barra delle pagine', () => {
     const hub = read('src/components/have2want/DefiancePulseHub.tsx');
 

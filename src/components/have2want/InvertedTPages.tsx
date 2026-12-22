@@ -574,19 +574,18 @@ export function InvertedTNavigatorOverlay({
         />
       )}
 
-      {/* Fascia inferiore in HOME: swipe verticale (UP/DOWN) e orizzontale nell'ultimo 20% */}
-      {isHome && (
-        <div
-          id="inverted-t-band-bottom"
-          data-swipe-zone="bottom-20-swipe"
-          onTouchStart={handleVerticalBandTouchStart}
-          onTouchEnd={handleVerticalBandTouchEnd}
-          onPointerDown={handleVerticalBandPointerDown}
-          onPointerUp={handleVerticalBandPointerUp}
-          className="absolute bottom-0 left-10 right-10 h-10 z-20 pointer-events-auto touch-none"
-          title="Scorri orizzontalmente per le pagine o su/giù per i livelli 3D"
-        />
-      )}
+      {/* Fascia inferiore su ogni pagina: swipe orizzontale per cambiare pagina
+          (verticale solo in HOME, dove cambia il livello 3D) */}
+      <div
+        id="inverted-t-band-bottom"
+        data-swipe-zone="bottom-20-swipe"
+        onTouchStart={handleVerticalBandTouchStart}
+        onTouchEnd={handleVerticalBandTouchEnd}
+        onPointerDown={handleVerticalBandPointerDown}
+        onPointerUp={handleVerticalBandPointerUp}
+        className="absolute bottom-0 left-10 right-10 h-10 z-20 pointer-events-auto touch-none"
+        title="Scorri orizzontalmente per cambiare pagina"
+      />
 
     </>
   );
