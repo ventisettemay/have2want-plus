@@ -75,6 +75,13 @@ describe('Barra unica rotante delle pagine interne', () => {
     expect(src).not.toMatch(/isHome\s*&&\s*\(\s*<div\s+id="inverted-t-band-bottom"/);
   });
 
+  it('la barra alta non mostra nomi di pagina', () => {
+    const app = read('src/App.jsx');
+
+    expect(app).not.toContain('getHorizontalPage(horizontalIndex).label');
+    expect(app).not.toContain('getVerticalLevelDef(verticalLevel).label');
+  });
+
   it('DefiancePulse non mostra la barra delle pagine', () => {
     const hub = read('src/components/have2want/DefiancePulseHub.tsx');
 

@@ -22,8 +22,6 @@ import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
   TRACKTRICK_HORIZONTAL_INDEX,
-  getHorizontalPage,
-  getVerticalLevelDef,
   wrapHorizontalIndex,
   wrapVerticalLevel,
 } from '@/lib/invertedTNavigation';
@@ -669,15 +667,14 @@ function Have2WantPlusMain() {
   return (
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
-          SEZIONE SUPERIORE: TESTATA PULITA SENZA CORNICI + BARRA ROTANTE PAGINE
-          - Logo HAVE2WANT PLUS visibile SOLO in HOME, Wallet (12) e Soccorso (0)
-          - DefiancePulse, Track & Trick e ActionFlow Hub con logo dedicato senza bottoni/cornici
-          - Tutte le altre pagine mostrano il nome della pagina al posto del logo
+          SEZIONE SUPERIORE: nessun nome di pagina, nessuna barra delle pagine.
+          Restano solo Stato, Pubblica e il pannello ricerca, e solo quando
+          il pannello e' aperto.
           ================================================================= */}
       {showSearchBarPanel && horizontalIndex === 4 && !isVideoHeaderVisible && !hasActiveModal && (
         <button
           type="button"
-          aria-label="Mostra barra rotante pagine"
+          aria-label="Mostra i comandi"
           onClick={() => setIsVideoHeaderVisible(true)}
           onMouseEnter={() => setIsVideoHeaderVisible(true)}
           className="fixed top-0 left-0 right-0 h-5 z-40 flex items-start justify-center pt-1 bg-transparent border-0 cursor-pointer focus:outline-none"
@@ -701,102 +698,8 @@ function Have2WantPlusMain() {
             : 'translate-y-0 opacity-100 pointer-events-none'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 px-3 pt-1.5 pb-1">
-          {/* Slot sinistra: Logo HAVE2WANT PLUS solo su HOME / Wallet / Soccorso; altrove nome pagina o logo dedicato */}
-          <button
-            type="button"
-            id="btn-brand-home"
-            onClick={() => {
-              ensureGlobeMountedForAction();
-              handleHorizontalIndexChange(HOME_HORIZONTAL_INDEX);
-              setVerticalLevel(0);
-              setViewMode('GLOBO');
-            }}
-            className="pointer-events-auto flex items-center gap-2 min-w-0 max-w-[56vw] sm:max-w-md cursor-pointer group text-left bg-transparent border-0 p-0 focus:outline-none"
-            title="Torna al centro HOME · Globo 3D"
-          >
-            {(horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0) ||
-            horizontalIndex === 0 ||
-            horizontalIndex === 1 ? (
-              <>
-                <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5] shrink-0" />
-                <span className="text-xs sm:text-sm font-black tracking-wider text-white group-hover:text-[#00ff66] transition-colors whitespace-nowrap shrink-0">
-                  HAVE2WANT <span className="text-[#00ff66]">PLUS</span>
-                </span>
-                {horizontalIndex !== HOME_HORIZONTAL_INDEX && (
-                  <span className="text-[11px] font-bold text-zinc-400 truncate">
-                    · {getHorizontalPage(horizontalIndex).label}
-                  </span>
-                )}
-              </>
-            ) : horizontalIndex === TRACKTRICK_HORIZONTAL_INDEX ? (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 text-amber-400" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.6" />
-                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-                  <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-                <span className="text-xs sm:text-sm font-black tracking-wide bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent truncate">
-                  Track <span className="text-amber-500">&</span> Trick
-                </span>
-              </span>
-            ) : horizontalIndex === 4 ? (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-4 h-4 shrink-0 text-pink-400"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 13h4l2.2-6 3.6 10 2.5-6.5L17 13h4"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="text-xs sm:text-sm font-black tracking-wide bg-gradient-to-r from-pink-400 via-rose-300 to-amber-300 bg-clip-text text-transparent truncate">
-                  DefiancePulse
-                </span>
-              </span>
-            ) : horizontalIndex === 12 ? (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-4 h-4 shrink-0 text-lime-400"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 3L4 7.5 12 12l8-4.5L12 3z"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="text-xs sm:text-sm font-black tracking-wide text-lime-300 truncate">
-                  ActionFlow <span className="text-white">Hub</span>
-                </span>
-              </span>
-            ) : (
-              <span className="text-xs sm:text-sm font-black tracking-wide text-white group-hover:text-[#00ff66] transition-colors truncate">
-                {horizontalIndex === HOME_HORIZONTAL_INDEX
-                  ? getVerticalLevelDef(verticalLevel).label
-                  : getHorizontalPage(horizontalIndex).label}
-              </span>
-            )}
-          </button>
-
-          {/* Controlli essenziali a destra senza cornici/bottoni: Stato + Pubblica */}
-          <div className="pointer-events-auto flex items-center gap-3 shrink-0">
+          {/* Controlli essenziali: Stato + Pubblica */}
+          <div className="pointer-events-auto flex items-center justify-end gap-3 shrink-0 px-3 pt-1.5 pb-1">
             <button
               type="button"
               id="btn-open-country-selector"
@@ -822,7 +725,6 @@ function Have2WantPlusMain() {
               <span>Pubblica</span>
             </button>
           </div>
-        </div>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}
         {showSearchBarPanel && (
