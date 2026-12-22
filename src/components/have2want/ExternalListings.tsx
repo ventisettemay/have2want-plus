@@ -16,9 +16,11 @@ const EXTERNAL_LISTING_PHOTOS = [
 export function ExternalListings({
   country,
   query,
+  onOpenExternal,
 }: {
   country: string;
   query: string;
+  onOpenExternal?: (url: string, storeName: string) => void;
 }) {
   const [list, setList] = useState<ExternalListing[]>([]);
   const [pendingExternalTarget, setPendingExternalTarget] = useState<{
@@ -83,10 +85,12 @@ export function ExternalListings({
             rel="noopener noreferrer"
             onClick={(e) => {
               e.preventDefault();
-              setPendingExternalTarget({
-                url: l.url,
-                storeName: l.marketplace || 'Marketplace esterno',
-              });
+              const storeName = l.marketplace || 'Marketplace esterno';
+              if (onOpenExternal) {
+                onOpenExternal(l.url, storeName);
+                return;
+              }
+              setPendingExternalTarget({ url: l.url, storeName });
             }}
             className="w-52 shrink-0 snap-start bg-zinc-900/60 hover:bg-zinc-900 border-0 overflow-hidden flex flex-col justify-between transition-colors"
           >

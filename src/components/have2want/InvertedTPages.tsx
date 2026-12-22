@@ -359,62 +359,54 @@ export function MarketEsterniPage({
         <ExternalListings
           country={externalCountryCode}
           query={externalSearchQuery || 'offerte'}
+          onOpenExternal={(url, storeName) => setPendingExternalTarget({ url, storeName })}
         />
       </div>
 
       {pendingExternalTarget && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+          className="fixed inset-0 z-[90] flex flex-col bg-black"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="market-esterni-confirm-title"
+          aria-label={`Market esterno: ${pendingExternalTarget.storeName}`}
         >
-          <div className="w-full max-w-md bg-zinc-950 p-5 text-white space-y-4 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 id="market-esterni-confirm-title" className="text-sm font-black text-white">
-                  Stai uscendo da HAVE2WANT PLUS
-                </h3>
-                <p className="text-[11px] text-amber-300 font-semibold">
-                  Store esterno: {pendingExternalTarget.storeName}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPendingExternalTarget(null)}
-                className="p-1.5 bg-transparent border-0 text-zinc-400 hover:text-white cursor-pointer"
-                aria-label="Chiudi conferma"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          <div className="flex items-center justify-between gap-3 px-3 py-2 bg-zinc-950 border-b border-zinc-800 shrink-0">
+            <div className="min-w-0">
+              <p className="text-xs font-black text-white truncate">{pendingExternalTarget.storeName}</p>
+              <p className="text-[10px] text-zinc-500 truncate">Aperto dentro HAVE2WANT PLUS</p>
             </div>
-
-            <p className="text-xs text-zinc-300 leading-relaxed">
-              Stai per aprire <strong className="text-white">{pendingExternalTarget.storeName}</strong> al di fuori di{' '}
-              <strong className="text-white">HAVE2WANT PLUS</strong>. L&apos;eventuale acquisto avviene fuori
-              dall&apos;app, direttamente sul sito terzo e alle condizioni del sito terzo.
-            </p>
-
-            <div className="flex items-center justify-end gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => setPendingExternalTarget(null)}
-                className="px-3 py-1.5 bg-zinc-900 text-zinc-200 text-xs font-bold cursor-pointer border-0"
-              >
-                Annulla
-              </button>
+            <div className="flex items-center gap-2 shrink-0">
               <a
                 href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setPendingExternalTarget(null)}
-                className="px-3.5 py-1.5 bg-[#00ff66] text-black text-xs font-black inline-flex items-center gap-1.5"
+                className="px-2.5 py-1 bg-zinc-900 text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1"
               >
-                <span>Apri sito esterno</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3 h-3" />
+                <span>Apri nel browser</span>
               </a>
+              <button
+                type="button"
+                onClick={() => setPendingExternalTarget(null)}
+                className="p-1.5 bg-transparent border-0 text-zinc-300 hover:text-white cursor-pointer"
+                aria-label="Chiudi market esterno"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
+
+          <iframe
+            src={toSafeExternalUrl(pendingExternalTarget.url) ?? 'about:blank'}
+            title={pendingExternalTarget.storeName}
+            className="flex-1 w-full bg-white"
+            referrerPolicy="no-referrer"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          />
+
+          <p className="px-3 py-1.5 text-[10px] text-zinc-500 bg-zinc-950 border-t border-zinc-800 shrink-0">
+            Se la pagina resta bianca, il sito esterno non permette la vista interna: usa &quot;Apri nel browser&quot;.
+          </p>
         </div>
       )}
     </div>
