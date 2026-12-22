@@ -33,6 +33,7 @@ import {
 } from '@/lib/verifiedReviewsService';
 import PageHeader from './PageHeader';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import TrackTrickCollageBackdrop from './TrackTrickCollageBackdrop';
 
 interface TrackTrickSectionBlock {
   headline: string;
@@ -210,14 +211,20 @@ export default function TrackTrickPage({
     }
   };
 
+  const isBackdropDimmed = Boolean(analysis || isAnalyzing);
+
   return (
     <div
       className={
         embedded
-          ? 'w-full h-full bg-[#0a0800] text-white flex flex-col overflow-y-auto'
-          : 'fixed inset-0 z-50 pt-0 bg-zinc-950/95 backdrop-blur-md text-white flex flex-col overflow-y-auto'
+          ? 'relative w-full h-full bg-[#0a0800] text-white overflow-hidden'
+          : 'fixed inset-0 z-50 pt-0 bg-zinc-950/95 backdrop-blur-md text-white overflow-hidden'
       }
     >
+      {/* Mosaico perimetrale di foto reali + badge vettoriali, attenuato durante l'analisi */}
+      <TrackTrickCollageBackdrop dimmed={isBackdropDimmed} />
+
+      <div className="relative z-10 w-full h-full overflow-y-auto overscroll-y-contain touch-pan-y">
       {embedded && (
         <div
           data-page="tracktrick"
@@ -567,6 +574,7 @@ export default function TrackTrickPage({
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
