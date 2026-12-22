@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ExternalLink, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { fetchExternal, ExternalListing } from '@/lib/externalMarketplaces';
 import { toSafeExternalUrl } from '@/lib/safeUrl';
+import { checkIsPiBrowser } from '@/lib/piSdkService';
 
 const EXTERNAL_LISTING_PHOTOS = [
   'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&auto=format&fit=crop&q=80',
@@ -35,6 +36,8 @@ export function ExternalListings({
   }, [country, query]);
 
   if (list.length === 0 || country === 'ALL') return null;
+  // Pi Browser: nessun rimando a marketplace esterni (eBay, AliExpress, Amazon).
+  if (checkIsPiBrowser()) return null;
 
   const rotate = (dir: -1 | 1) => {
     carouselRef.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });

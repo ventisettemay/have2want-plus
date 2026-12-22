@@ -7,6 +7,9 @@ import PageHeader from './PageHeader';
 import { toast } from 'sonner';
 import { saveKmZeroProductToCloud, subscribeToCloudKmZeroProducts } from '@/lib/firestoreService';
 import { resolveApiUrl } from '@/lib/apiConfig';
+import { getClientAuthHeaders } from '@/lib/clientAuthHeaders';
+import { executePiSdkPayment, checkIsPiBrowser } from '@/lib/piSdkService';
+import { fetchPricingQuote, type PricingQuote } from '@/lib/priceLockClient';
 import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 interface VetrinaKmZeroProps {
@@ -57,6 +60,7 @@ export default function VetrinaKmZero({
   });
 
   const [products, setProducts] = useState<any[]>([]);
+  const [liveQuote, setLiveQuote] = useState<PricingQuote | null>(null);
 
   useEffect(() => {
     const unsubscribe = subscribeToCloudKmZeroProducts((cloudProducts) => {
@@ -69,17 +73,44 @@ export default function VetrinaKmZero({
     localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
+  useEffect(() => {
+    if ((!isOpen && !embedded) || !showUploadForm) return;
+    const controller = new AbortController();
+    fetchPricingQuote('IT', 1, controller.signal)
+      .then((q) => setLiveQuote(q))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [isOpen, embedded, showUploadForm]);
+
+  const discountedDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
+  const localEquivalentLabel = liveQuote?.localEquivalent
+    ? `${liveQuote.localEquivalent.amount.toFixed(2)} ${liveQuote.localEquivalent.currency}`
+    : null;
+
   const toggleExpand = (id: string | number) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handlePayAndPublish = (e: React.FormEvent) => {
+  const handlePayAndPublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cost = acceptsPi ? 10 : 20;
-    const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
-    if (!success && merchantPiBalance < cost) {
-      toast.error("Saldo Pi insufficiente per pubblicare la locandina aziendale.");
-      return;
+    const cost = discountedDailyPi;
+    if (checkIsPiBrowser()) {
+      const payRes = await executePiSdkPayment({
+        amount: cost,
+        memo: `HAVE2WANT Km 0 24h: ${newProduct.name}`,
+        metadata: { channel: 'KM0', acceptsPi, amountPi: cost },
+        requireLivePiBrowser: true,
+      });
+      if (!payRes.success) {
+        toast.error(payRes.error || 'Pagamento Pi SDK non completato.');
+        return;
+      }
+    } else {
+      const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
+      if (!success && merchantPiBalance < cost) {
+        toast.error("Saldo Pi insufficiente per pubblicare la locandina aziendale.");
+        return;
+      }
     }
     const nowId = Date.now();
     const productToAdd = {
@@ -103,9 +134,10 @@ export default function VetrinaKmZero({
   const handleRunKm0MerchantAi = async () => {
     setIsMerchantAiRunning(true);
     try {
+      const authHeaders = await getClientAuthHeaders();
       const res = await fetch(resolveApiUrl('/api/merchant/ai'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           draft: {
             title: newProduct.name,
@@ -318,6 +350,9 @@ export default function VetrinaKmZero({
                   className="px-4 py-2 bg-[#00ff66] text-black font-black uppercase border-0 cursor-pointer hover:bg-[#00e65c]"
                 >
                   Pubblica Locandina
+                  <span className="block text-[9px] font-bold normal-case tracking-normal text-black/70">
+                    {discountedDailyPi} π{localEquivalentLabel ? ` · ${localEquivalentLabel}` : ''}
+                  </span>
                 </button>
               </div>
             </form>

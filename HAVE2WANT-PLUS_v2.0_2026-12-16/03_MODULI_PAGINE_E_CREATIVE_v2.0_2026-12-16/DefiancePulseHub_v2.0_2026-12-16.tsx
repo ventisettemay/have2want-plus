@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveCreatorMediaSource, publishSyncMessage } from '@/lib/freeServicesConfig';
+import { uploadMediaToCloudinary } from '@/lib/cloudinaryUpload';
+import { creditPiReward } from '@/lib/communityRewardsService';
 import {
   publishDefiancePostToCloud,
   subscribeToCloudDefiancePosts,
@@ -567,6 +569,11 @@ export default function DefiancePulseHub({
     } catch {
       toast.success(`Condivisione "${video.title}" registrata`);
     }
+
+    const res = creditPiReward('COMMUNITY_SHARING', `Condivisione video: ${video.title}`);
+    if (res.success) {
+      toast.info(`+${res.piEarned.toFixed(3)} π accreditati per condivisione`);
+    }
   };
 
   const handleSubmitComment = (e: React.FormEvent) => {
@@ -697,8 +704,18 @@ export default function DefiancePulseHub({
     if (!newVideoTitle.trim()) return;
 
     const resolved = resolveCreatorMediaSource(localMediaFile || remoteMediaUrl);
-    const mediaUrl = resolved?.url || '';
-    if (resolved?.kind === 'object_url' && mediaUrl) {
+    let mediaUrl = resolved?.url || '';
+    let persistedMediaUrl = resolved?.kind === 'object_url' ? '' : mediaUrl;
+
+    if (localMediaFile) {
+      const uploaded = await uploadMediaToCloudinary(localMediaFile).catch(() => null);
+      if (uploaded?.url) {
+        mediaUrl = uploaded.url;
+        persistedMediaUrl = uploaded.url;
+      } else if (resolved?.kind === 'object_url' && mediaUrl) {
+        createdObjectUrlsRef.current.push(mediaUrl);
+      }
+    } else if (resolved?.kind === 'object_url' && mediaUrl) {
       createdObjectUrlsRef.current.push(mediaUrl);
     }
 
@@ -728,7 +745,7 @@ export default function DefiancePulseHub({
       tag: 'Video',
       kind: 'reel',
       description: 'Pubblicato su Defiance Pulse',
-      mediaUrl: resolved?.kind === 'object_url' ? '' : mediaUrl,
+      mediaUrl: persistedMediaUrl,
       placement: placementTarget,
     });
 

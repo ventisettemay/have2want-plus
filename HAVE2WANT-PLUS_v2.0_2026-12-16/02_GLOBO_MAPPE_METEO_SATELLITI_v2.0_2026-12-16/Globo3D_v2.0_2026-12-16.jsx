@@ -714,15 +714,19 @@ export default function Globo3D({
     const starPos = new Float32Array(starsCount * 3);
     const starColors = new Float32Array(starsCount * 3);
 
+    const randStarBuf = new Uint32Array(starsCount * 4);
+    globalThis.crypto.getRandomValues(randStarBuf);
     for (let i = 0; i < starsCount; i++) {
-      const radius = 550 + Math.random() * 350;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(Math.random() * 2 - 1);
+      const r0 = randStarBuf[i * 4] / 4294967296;
+      const r1 = randStarBuf[i * 4 + 1] / 4294967296;
+      const r2 = randStarBuf[i * 4 + 2] / 4294967296;
+      const rand = randStarBuf[i * 4 + 3] / 4294967296;
+      const radius = 550 + r0 * 350;
+      const theta = r1 * Math.PI * 2;
+      const phi = Math.acos(r2 * 2 - 1);
       starPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
       starPos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
       starPos[i * 3 + 2] = radius * Math.cos(phi);
-
-      const rand = Math.random();
       if (rand > 0.6) {
         starColors[i * 3] = 0.2; starColors[i * 3 + 1] = 0.8; starColors[i * 3 + 2] = 1.0;
       } else if (rand > 0.3) {
@@ -1511,13 +1515,13 @@ export default function Globo3D({
       }
     });
 
-    ALL_COUNTRIES_DATA.forEach((country) => {
+    COUNTRIES.forEach((country) => {
       if (!isValidCoord(country.lat, country.lng)) return;
       const countryItems = countryListingsMap.get(country.id) || [];
       const listingsCount = countryItems.length;
 
-      // Mostriamo tutti i 195 paesi sovrani e microstati per selezione touch geografica a costo zero
-      const isKeyHub = true;
+      // Mostriamo la bandiera se ci sono annunci nel paese, oppure per i paesi pioniere principali
+      const isKeyHub = ['it', 'fr', 'es', 'de', 'gb', 'ch', 'us', 'jp', 'eg', 'za', 'ng', 'ke', 'ma', 'gh', 'ci', 'sn', 'dz', 'tn', 'cg', 'cd'].includes(country.id);
       if (listingsCount === 0 && !isKeyHub) return;
 
       const pos = convertiCoordinate(country.lat, country.lng, raggioGlobo);
@@ -1781,9 +1785,7 @@ export default function Globo3D({
     });
 
     // D) CANALE CHAT: UTENTI ATTIVI PIONEER CON SIMBOLI 👨 E 👩
-    // Mostra PIN geografici esclusivamente con consenso esplicito alla condivisione della posizione e online
-    const rawChatUsers = activeChatUsersRef.current || ACTIVE_CHAT_USERS || [];
-    const chatUsersList = rawChatUsers.filter((user) => user && user.isOnline && user.hasGeoConsent !== false);
+    const chatUsersList = activeChatUsersRef.current || ACTIVE_CHAT_USERS;
     chatUsersList.forEach((user) => {
       if (!isValidCoord(user.lat, user.lng)) return;
 
@@ -2949,29 +2951,8 @@ export default function Globo3D({
   }, []); // Dipendenze vuote: la scena Three.js e OrbitControls restano stabili senza MAI resettare la vista durante lo zoom
 
   // Sincronizzazione reattiva dei marker e dei cartellini flottanti sul globo 3D
-  // I satelliti orbitali in HOME escludono TOTALMENTE i PIN delle altre pagine quando la vista satelliti è attiva
+  // I PIN di nationalMarkersGroup (paesi, annunci, esercenti e utenti) restano SEMPRE visibili anche con satellite attivo.
   useEffect(() => {
-    const isSatelliteActive = Boolean(selectedSatelliteId || focusedSatelliteId || activeChannel === 'SATELLITE');
-
-    if (isSatelliteActive) {
-      if (nationalMarkersGroupRef.current) {
-        nationalMarkersGroupRef.current.visible = false;
-      }
-      globeListingEntriesRef.current.forEach(({ group, sprite }) => {
-        if (group) group.visible = false;
-        if (sprite) sprite.visible = false;
-      });
-      globeMerchantGroupsRef.current.forEach(({ group, sprite }) => {
-        if (group) group.visible = false;
-        if (sprite) sprite.visible = false;
-      });
-      globeChatGroupsRef.current.forEach(({ group, sprite }) => {
-        if (group) group.visible = false;
-        if (sprite) sprite.visible = false;
-      });
-      return;
-    }
-
     const allowedIds = new Set((listings || []).map((item) => item.id));
     const isChatOnly = activeChannel === 'CHAT';
     const isBusinessOnly =
@@ -3002,7 +2983,7 @@ export default function Globo3D({
       group.visible = true;
       if (sprite) sprite.visible = isChatOnly;
     });
-  }, [listings, activeChannel, selectedSatelliteId, focusedSatelliteId]);
+  }, [listings, activeChannel]);
 
   // Ascolta trigger esterno di reset al Mondo
   useEffect(() => {

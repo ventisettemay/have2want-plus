@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveApiUrl } from '@/lib/apiConfig';
+import { getClientAuthHeaders } from '@/lib/clientAuthHeaders';
 import {
   saveTrackTrickReportToCloud,
   subscribeToCloudKmZeroProducts,
@@ -166,9 +167,10 @@ export default function TrackTrickPage({
       };
       setRealPlatformEvidence(evidenceSummary);
 
+      const authHeaders = await getClientAuthHeaders();
       const res = await fetch(resolveApiUrl('/api/ai/assist'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           targetSection: 'TRACKTRICK',
           textPrompt: cleaned,

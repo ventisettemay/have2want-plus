@@ -63,6 +63,8 @@ interface GlobalMarketplaceViewProps {
   countryCode?: string;
   internalMerchants?: Record<string, any>[];
   embedded?: boolean;
+  focusedListingId?: string | null;
+  focusedListingTrigger?: number;
 }
 
 export function GlobalMarketplaceView({
@@ -78,6 +80,8 @@ export function GlobalMarketplaceView({
   countryCode = 'IT',
   internalMerchants = [],
   embedded = false,
+  focusedListingId = null,
+  focusedListingTrigger = 0,
 }: GlobalMarketplaceViewProps) {
   const [activeSection, setActiveSection] = useState<GlobalMarketSection>(initialSection);
   const [intentFilter, setIntentFilter] = useState<MarketIntentFilter>(() =>
@@ -92,6 +96,14 @@ export function GlobalMarketplaceView({
   const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [showOrdersModal, setShowOrdersModal] = useState(false);
   const [selectedListingDetail, setSelectedListingDetail] = useState<HaveWantListing | null>(null);
+  React.useEffect(() => {
+    if (!focusedListingId) return;
+    const hit = (listings || []).find((l: any) => l?.id === focusedListingId);
+    if (hit) {
+      setActiveSection('CATALOGO');
+      setSelectedListingDetail(hit);
+    }
+  }, [focusedListingId, focusedListingTrigger, listings]);
   const [selectedProductDetail, setSelectedProductDetail] = useState<GlobalProduct | null>(null);
   const [reportTargetListing, setReportTargetListing] = useState<HaveWantListing | null>(null);
   const [reportReason, setReportReason] = useState<AbuseReportPayload['reason']>('categoria_illegale_proibita');
