@@ -35,19 +35,41 @@ describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
     expect(weather).toBeNull();
   });
 
-  it('getRealtimeWeather decodifica dati Open-Meteo reali con quota neve, profondità neve e raffiche', async () => {
-    const mockData = {
-      timezone: 'Europe/Rome',
-      current_units: { temperature_2m: '°C', wind_speed_10m: 'km/h', relative_humidity_2m: '%', precipitation: 'mm', surface_pressure: 'hPa' },
-      current: { temperature_2m: 2, relative_humidity_2m: 85, apparent_temperature: -1, is_day: 1, precipitation: 4, weather_code: 71, cloud_cover: 90, wind_speed_10m: 25, wind_gusts_10m: 45, wind_direction_10m: 180, surface_pressure: 1008, snowfall: 2.5 },
-      hourly: { time: ['2026-01-01T10:00'], temperature_2m: [2], precipitation_probability: [80], wind_speed_10m: [25], cloud_cover: [90], weather_code: [71], freezing_level_height: [1450], snow_depth: [0.15] },
-      daily: { time: ['2026-01-01'], temperature_2m_max: [4], temperature_2m_min: [-2], precipitation_sum: [5], precipitation_probability_max: [80], wind_speed_10m_max: [35], weather_code: [71] },
+  it('getRealtimeWeather legge il proxy MET Norway e completa neve e raffiche con Open-Meteo', async () => {
+    const metnoPayload = {
+      temperature: 2,
+      symbolCode: 'snow',
+      isDay: true,
+      windDirectionDeg: 180,
+      windSpeedKmh: 25,
+      precipitationMm: 4,
+      precipitationType: 'snow',
+      humidity: 85,
+      pressure: 1008,
+      cloudCover: 90,
+      timeseries: [
+        {
+          time: '2026-01-01T10:00:00Z',
+          temperature: 2,
+          precipitation: 2.5,
+          probabilityOfPrecipitation: 80,
+          windSpeed: 6.9,
+          windDirectionDeg: 180,
+          cloudCover: 90,
+          symbolCode: 'snow',
+        },
+      ],
+    };
+    const openMeteoPayload = {
+      current: { snowfall: 2.5, snow_depth: 0.15, wind_gusts_10m: 45 },
+      hourly: { freezing_level_height: [1450] },
     };
 
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockData,
-    } as unknown as Response);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+      const url = String(input);
+      const body = url.includes('/api/weather/metno') ? metnoPayload : openMeteoPayload;
+      return { ok: true, json: async () => body } as unknown as Response;
+    });
 
     const weather = await getRealtimeWeather(45.0, 7.0);
     expect(weather).not.toBeNull();
@@ -56,7 +78,8 @@ describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
     expect(weather?.freezingLevelMeters).toBe(1450);
     expect(weather?.snowDepthCm).toBe(15);
     expect(weather?.windGusts).toBe(45);
-    expect(weather?.isRealData).toBe(true);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/api/weather/metno'))).toBe(true);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('open-meteo.com'))).toBe(true);
   });
 
   it('detectUserIpGeo rileva il Paese e le coordinate da /api/geo/ip senza forzare Roma', async () => {
