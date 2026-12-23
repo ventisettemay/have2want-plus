@@ -490,6 +490,144 @@ function isAllowedRainViewerUrl(rawUrl: string): boolean {
   }
 }
 
+const TRANSPARENT_1X1_PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+const METNO_USER_AGENT = 'HAVE2WANT-PLUS/2.0 (https://have2want.app; contact@have2want.app)';
+
+function transparentPngBytes(): Uint8Array {
+  const binary = atob(TRANSPARENT_1X1_PNG_BASE64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function isValidRasterImageBytes(bytes: Uint8Array): boolean {
+  if (!bytes || bytes.length < 8) return false;
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return true;
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return true;
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return true;
+  return (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  );
+}
+
+function isValidCoordinates(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
+async function respondWithEdgeCache(
+  cacheKeyUrl: string,
+  producer: () => Promise<Response>,
+  ctx?: WorkerExecutionContext
+): Promise<Response> {
+  const cache = getDefaultCache();
+  const key = new Request(cacheKeyUrl, { method: 'GET' });
+  if (cache) {
+    const cached = await cache.match(key);
+    if (cached) {
+      const headers = new Headers(cached.headers);
+      Object.entries(PUBLIC_CORS_HEADERS).forEach(([k, v]) => headers.set(k, v));
+      return new Response(cached.body, { status: cached.status, headers });
+    }
+  }
+  const response = await producer();
+  if (cache && response.status === 200) {
+    const putPromise = cache.put(key, response.clone());
+    if (ctx?.waitUntil) {
+      ctx.waitUntil(putPromise);
+    } else {
+      await putPromise;
+    }
+  }
+  return response;
+}
+
+function isPointInRing(lng: number, lat: number, ring: any[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = Number(ring[i]?.[0]);
+    const yi = Number(ring[i]?.[1]);
+    const xj = Number(ring[j]?.[0]);
+    const yj = Number(ring[j]?.[1]);
+    if (!Number.isFinite(xi) || !Number.isFinite(yi) || !Number.isFinite(xj) || !Number.isFinite(yj)) continue;
+    const intersect = yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi || 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getGeometryCenter(geom: any): { lat: number; lng: number } | null {
+  const coords =
+    geom?.type === 'Polygon'
+      ? geom.coordinates?.[0]
+      : geom?.type === 'MultiPolygon'
+      ? geom.coordinates?.[0]?.[0]
+      : null;
+  if (!Array.isArray(coords) || coords.length === 0) return null;
+  let sumLat = 0;
+  let sumLng = 0;
+  let n = 0;
+  for (const pt of coords) {
+    const lng = Number(pt?.[0]);
+    const lat = Number(pt?.[1]);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      sumLat += lat;
+      sumLng += lng;
+      n++;
+    }
+  }
+  return n > 0 ? { lat: sumLat / n, lng: sumLng / n } : null;
+}
+
+function pointMatchesGeometry(lat: number, lng: number, geom: any, radiusKm: number): boolean {
+  if (!geom) return false;
+  if (geom.type === 'Polygon' && Array.isArray(geom.coordinates?.[0])) {
+    if (isPointInRing(lng, lat, geom.coordinates[0])) return true;
+  } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+    for (const poly of geom.coordinates) {
+      if (Array.isArray(poly?.[0]) && isPointInRing(lng, lat, poly[0])) return true;
+    }
+  }
+  const center = getGeometryCenter(geom);
+  return center ? haversineKm(lat, lng, center.lat, center.lng) <= radiusKm : false;
+}
+
 async function parseJsonBody(request: Request): Promise<Record<string, any> | null> {
   try {
     const text = await request.text();
@@ -2121,6 +2259,401 @@ export async function handleWorkerRequest(
     } catch {
       return new Response(null, { status: 502, headers: PUBLIC_CORS_HEADERS });
     }
+  }
+
+  // 2b. GET /api/weather/metno (MET Norway Locationforecast 2.0, proxy server-side)
+  if (method === 'GET' && pathname === '/api/weather/metno') {
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng') ?? url.searchParams.get('lon'));
+    if (!isValidCoordinates(lat, lng)) {
+      return jsonResponse({ error: 'Coordinate lat/lng non valide' }, 400);
+    }
+
+    const roundLat = Number(lat.toFixed(4));
+    const roundLng = Number(lng.toFixed(4));
+
+    return respondWithEdgeCache(
+      `https://h2w-edge-cache.internal/weather/metno?lat=${roundLat}&lng=${roundLng}`,
+      async () => {
+        try {
+          const upstream = await fetch(
+            `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${roundLat}&lon=${roundLng}`,
+            {
+              headers: { 'User-Agent': METNO_USER_AGENT, Accept: 'application/json' },
+              redirect: 'error',
+              signal: AbortSignal.timeout(9000),
+            }
+          );
+          if (!upstream.ok) {
+            return jsonResponse({ error: `MET Norway HTTP ${upstream.status}` }, upstream.status);
+          }
+
+          const json: any = await upstream.json();
+          const rawSeries = Array.isArray(json?.properties?.timeseries) ? json.properties.timeseries : [];
+          const instant = rawSeries[0]?.data?.instant?.details || {};
+          const next1h = rawSeries[0]?.data?.next_1_hours || {};
+          const next6h = rawSeries[0]?.data?.next_6_hours || {};
+
+          const temp = typeof instant.air_temperature === 'number' ? instant.air_temperature : null;
+          const windSpeed = typeof instant.wind_speed === 'number' ? instant.wind_speed : null;
+          const windDir = typeof instant.wind_from_direction === 'number' ? instant.wind_from_direction : null;
+          const precip1h =
+            typeof next1h?.details?.precipitation_amount === 'number' ? next1h.details.precipitation_amount : 0;
+          const precipProb =
+            typeof next1h?.details?.probability_of_precipitation === 'number'
+              ? next1h.details.probability_of_precipitation
+              : typeof next6h?.details?.probability_of_precipitation === 'number'
+              ? next6h.details.probability_of_precipitation
+              : null;
+          const precipitationType = precip1h > 0 && temp !== null ? (temp <= 1.5 ? 'snow' : 'rain') : 'none';
+          const symbolCode = next1h?.summary?.symbol_code || next6h?.summary?.symbol_code || 'clearsky_day';
+
+          const payload = {
+            source: 'MET Norway Locationforecast 2.0 (CC BY 4.0)',
+            coordinates: { lat: roundLat, lng: roundLng },
+            temperature: temp !== null ? Math.round(temp * 10) / 10 : null,
+            humidity: typeof instant.relative_humidity === 'number' ? Math.round(instant.relative_humidity) : null,
+            pressure:
+              typeof instant.air_pressure_at_sea_level === 'number'
+                ? Math.round(instant.air_pressure_at_sea_level)
+                : null,
+            cloudCover: typeof instant.cloud_area_fraction === 'number' ? Math.round(instant.cloud_area_fraction) : null,
+            windSpeedKmh: windSpeed !== null ? Math.round(windSpeed * 3.6 * 10) / 10 : null,
+            windDirectionDeg: windDir !== null ? Math.round(windDir) : null,
+            precipitationMm: precip1h,
+            precipitationProbability: precipProb,
+            precipitationType,
+            symbolCode,
+            isDay: !symbolCode.includes('_night'),
+            timeseries: rawSeries.map((t: any) => ({
+              time: t.time,
+              temperature: t?.data?.instant?.details?.air_temperature ?? null,
+              humidity: t?.data?.instant?.details?.relative_humidity ?? null,
+              pressure: t?.data?.instant?.details?.air_pressure_at_sea_level ?? null,
+              cloudCover: t?.data?.instant?.details?.cloud_area_fraction ?? null,
+              precipitation:
+                t?.data?.next_1_hours?.details?.precipitation_amount ??
+                t?.data?.next_6_hours?.details?.precipitation_amount ??
+                0,
+              probabilityOfPrecipitation:
+                t?.data?.next_1_hours?.details?.probability_of_precipitation ??
+                t?.data?.next_6_hours?.details?.probability_of_precipitation ??
+                null,
+              windSpeed: t?.data?.instant?.details?.wind_speed ?? null,
+              windDirectionDeg: t?.data?.instant?.details?.wind_from_direction ?? null,
+              symbolCode:
+                t?.data?.next_1_hours?.summary?.symbol_code ||
+                t?.data?.next_6_hours?.summary?.symbol_code ||
+                'clearsky_day',
+            })),
+            lastUpdated: new Date().toISOString(),
+          };
+
+          return jsonResponse(payload, 200, { 'Cache-Control': 'public, max-age=1200' });
+        } catch (err: any) {
+          return jsonResponse({ error: err?.message || 'Errore upstream MET Norway' }, 502);
+        }
+      },
+      ctx
+    );
+  }
+
+  // 2c. GET /api/weather/metno-ocean (MET Norway Oceanforecast 2.0)
+  if (method === 'GET' && pathname === '/api/weather/metno-ocean') {
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng') ?? url.searchParams.get('lon'));
+    if (!isValidCoordinates(lat, lng)) {
+      return jsonResponse({ error: 'Coordinate non valide per MET Norway Oceanforecast' }, 400);
+    }
+
+    const roundLat = Number(lat.toFixed(4));
+    const roundLng = Number(lng.toFixed(4));
+
+    return respondWithEdgeCache(
+      `https://h2w-edge-cache.internal/weather/metno-ocean?lat=${roundLat}&lng=${roundLng}`,
+      async () => {
+        try {
+          const upstream = await fetch(
+            `https://api.met.no/weatherapi/oceanforecast/2.0/complete?lat=${roundLat}&lon=${roundLng}`,
+            {
+              headers: { 'User-Agent': METNO_USER_AGENT, Accept: 'application/json' },
+              redirect: 'error',
+              signal: AbortSignal.timeout(9000),
+            }
+          );
+
+          if (upstream.status === 422) {
+            return jsonResponse(
+              {
+                isCoastal: false,
+                source: 'MET Norway Oceanforecast 2.0 (CC BY 4.0)',
+                waveHeightMeters: null,
+                waveDirectionDeg: null,
+                seaWaterTemperature: null,
+                seaState: { label: 'Entroterra / Fuori griglia marina', badge: 'N/D', level: 0 },
+                note: "Località nell'entroterra o fuori dalla griglia oceanica coperta da MET Norway.",
+                lastUpdated: new Date().toISOString(),
+              },
+              200,
+              { 'Cache-Control': 'public, max-age=1200' }
+            );
+          }
+
+          if (!upstream.ok) {
+            return jsonResponse({ error: `MET Norway Ocean HTTP ${upstream.status}` }, upstream.status);
+          }
+
+          const json: any = await upstream.json();
+          const details = json?.properties?.timeseries?.[0]?.data?.instant?.details || {};
+          const waveHeight = typeof details.sea_surface_wave_height === 'number' ? details.sea_surface_wave_height : null;
+          const waveDir =
+            typeof details.sea_surface_wave_from_direction === 'number' ? details.sea_surface_wave_from_direction : null;
+          const waterTemp = typeof details.sea_water_temperature === 'number' ? details.sea_water_temperature : null;
+
+          const payload = {
+            isCoastal: waveHeight !== null || waterTemp !== null,
+            source: 'MET Norway Oceanforecast 2.0 (CC BY 4.0)',
+            waveHeightMeters: waveHeight !== null ? Math.round(waveHeight * 100) / 100 : null,
+            waveDirectionDeg: waveDir !== null ? Math.round(waveDir) : null,
+            seaWaterTemperature: waterTemp !== null ? Math.round(waterTemp * 10) / 10 : null,
+            seaState:
+              waveHeight === null
+                ? { label: 'Non rilevato', badge: 'N/D', level: 0 }
+                : waveHeight < 0.2
+                ? { label: 'Calmo / Piatto', badge: 'Forza 0', level: 0 }
+                : waveHeight < 0.6
+                ? { label: 'Quasi Calmo / Increspato', badge: 'Forza 1-2', level: 1 }
+                : waveHeight < 1.25
+                ? { label: 'Poco Mosso', badge: 'Forza 3', level: 2 }
+                : waveHeight < 2.5
+                ? { label: 'Mosso', badge: 'Forza 4', level: 3 }
+                : { label: 'Molto Mosso / Agitato', badge: 'Forza 5+', level: 4 },
+            lastUpdated: new Date().toISOString(),
+          };
+
+          return jsonResponse(payload, 200, { 'Cache-Control': 'public, max-age=1200' });
+        } catch (err: any) {
+          return jsonResponse({ error: err?.message || 'Errore upstream MET Norway Ocean' }, 502);
+        }
+      },
+      ctx
+    );
+  }
+
+  // 2d. GET /api/weather/dwd-radar (timeline frame precipitazioni DWD)
+  if (method === 'GET' && pathname === '/api/weather/dwd-radar') {
+    return respondWithEdgeCache(
+      'https://h2w-edge-cache.internal/weather/dwd-radar',
+      async () => {
+        const now = Date.now();
+        const baseTime = Math.floor(now / (10 * 60 * 1000)) * (10 * 60 * 1000);
+        const frames: any[] = [];
+        for (let i = 6; i >= 0; i -= 1) {
+          const timeMs = baseTime - i * 10 * 60 * 1000;
+          frames.push({
+            time: new Date(timeMs).toISOString(),
+            timestamp: timeMs,
+            isNowcast: false,
+            label: i === 0 ? 'Adesso' : `${i * 10} min fa`,
+            wmsLayer: 'dwd:Niederschlagsradar',
+          });
+        }
+        frames.push({
+          time: new Date(baseTime + 30 * 60 * 1000).toISOString(),
+          timestamp: baseTime + 30 * 60 * 1000,
+          isNowcast: true,
+          label: '+30 min Nowcast',
+          wmsLayer: 'dwd:RADOLAN-RY',
+        });
+
+        return jsonResponse(
+          {
+            source: 'DWD Deutscher Wetterdienst Open Data',
+            generated: new Date().toISOString(),
+            wmsBaseUrl: 'https://maps.dwd.de/geoserver/dwd/wms',
+            frames,
+            legend: {
+              rainColor: '#00c3ff',
+              heavyRainColor: '#ff0055',
+              snowColor: '#b366ff',
+              opacity: 0.65,
+            },
+          },
+          200,
+          { 'Cache-Control': 'public, max-age=180' }
+        );
+      },
+      ctx
+    );
+  }
+
+  // 2e. GET /api/weather/dwd-radar/tile (proxy WMS con validazione magic byte)
+  if (method === 'GET' && pathname === '/api/weather/dwd-radar/tile') {
+    const rawLayer = (url.searchParams.get('layers') || 'dwd:Niederschlagsradar').trim();
+    const layerMap: Record<string, string> = {
+      'dwd:Niederschlagsradar': 'dwd:Niederschlagsradar',
+      'dwd:RADOLAN-RY': 'dwd:RADOLAN-RY',
+      'dwd:Radarfilm_Aktuell': 'dwd:Niederschlagsradar',
+      'dwd:FX-Produkt': 'dwd:Niederschlagsradar',
+    };
+    const safeLayer = layerMap[rawLayer] || 'dwd:Niederschlagsradar';
+
+    const rawBbox = url.searchParams.get('bbox') || '';
+    const bboxParts = rawBbox.split(',').map((v) => Number(v.trim()));
+    if (bboxParts.length !== 4 || bboxParts.some((n) => !Number.isFinite(n))) {
+      return jsonResponse({ error: 'Parametro bbox non valido per tile DWD.' }, 400);
+    }
+
+    const reqWidth = Math.min(512, Math.max(64, Number(url.searchParams.get('width')) || 256));
+    const reqHeight = Math.min(512, Math.max(64, Number(url.searchParams.get('height')) || 256));
+
+    return respondWithEdgeCache(
+      `https://h2w-edge-cache.internal/weather/dwd-radar/tile?layer=${encodeURIComponent(
+        safeLayer
+      )}&bbox=${bboxParts.join(',')}&w=${reqWidth}&h=${reqHeight}`,
+      async () => {
+        try {
+          const targetUrl = `https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.3.0&request=GetMap&layers=${encodeURIComponent(
+            safeLayer
+          )}&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=${reqWidth}&height=${reqHeight}&bbox=${bboxParts.join(
+            ','
+          )}`;
+          const upstream = await fetch(targetUrl, { redirect: 'error', signal: AbortSignal.timeout(7000) });
+          const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
+          if (upstream.ok && contentType.startsWith('image/')) {
+            const bytes = new Uint8Array(await upstream.arrayBuffer());
+            if (isValidRasterImageBytes(bytes)) {
+              return new Response(bytes, {
+                status: 200,
+                headers: {
+                  'Content-Type': contentType,
+                  'Cache-Control': 'public, max-age=180',
+                  ...PUBLIC_CORS_HEADERS,
+                },
+              });
+            }
+          }
+        } catch {
+          // fallback trasparente: evita ServiceExceptionReport XML su createImageBitmap
+        }
+
+        return new Response(transparentPngBytes(), {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control': 'public, max-age=60',
+            ...PUBLIC_CORS_HEADERS,
+          },
+        });
+      },
+      ctx
+    );
+  }
+
+  // 2f. GET /api/weather/metalerts (MET Norway MetAlerts 2.0 / CAP)
+  if (method === 'GET' && pathname === '/api/weather/metalerts') {
+    const hasLat = url.searchParams.has('lat');
+    const hasLng = url.searchParams.has('lng') || url.searchParams.has('lon');
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng') ?? url.searchParams.get('lon'));
+    const rawRadius = Number(url.searchParams.get('radiusKm'));
+    const radiusKm = Number.isFinite(rawRadius) ? Math.min(800, Math.max(20, rawRadius)) : 180;
+
+    if ((hasLat || hasLng) && !isValidCoordinates(lat, lng)) {
+      return jsonResponse({ error: 'Coordinate lat/lng non valide per MetAlerts.' }, 400);
+    }
+
+    const cache = getDefaultCache();
+    const cacheKey = new Request('https://h2w-edge-cache.internal/weather/metalerts/current.json', {
+      method: 'GET',
+    });
+    let features: any[] | null = null;
+
+    if (cache) {
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        const data: any = await cached.json().catch(() => null);
+        if (Array.isArray(data?.features)) features = data.features;
+      }
+    }
+
+    if (!features) {
+      try {
+        const upstream = await fetch('https://api.met.no/weatherapi/metalerts/2.0/current.json?lang=en', {
+          headers: { 'User-Agent': METNO_USER_AGENT, Accept: 'application/json' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!upstream.ok) {
+          return jsonResponse(
+            { source: 'MET Norway MetAlerts 2.0 (CAP)', alerts: [], error: `MetAlerts HTTP ${upstream.status}` },
+            200,
+            { 'Cache-Control': 'public, max-age=60' }
+          );
+        }
+        const raw: any = await upstream.json();
+        features = Array.isArray(raw?.features) ? raw.features : [];
+        if (cache) {
+          const putPromise = cache.put(
+            cacheKey,
+            jsonResponse({ features }, 200, { 'Cache-Control': 'public, max-age=600' })
+          );
+          if (ctx?.waitUntil) {
+            ctx.waitUntil(putPromise);
+          } else {
+            await putPromise;
+          }
+        }
+      } catch (err: any) {
+        return jsonResponse(
+          {
+            source: 'MET Norway MetAlerts 2.0 (CAP)',
+            alerts: [],
+            error: err?.message || 'Errore upstream MET Norway MetAlerts',
+          },
+          502
+        );
+      }
+    }
+
+    const matched =
+      hasLat && hasLng
+        ? features.filter((f) => pointMatchesGeometry(lat, lng, f?.geometry, radiusKm))
+        : features.slice(0, 25);
+
+    const alerts = matched.slice(0, 15).map((f: any) => {
+      const p = f?.properties || {};
+      const center = getGeometryCenter(f?.geometry);
+      return {
+        id: String(p.id || f?.id || ''),
+        event: String(p.event || p.eventAwarenessName || 'Allerta meteo'),
+        title: String(p.title || p.eventAwarenessName || p.event || 'Allerta ufficiale'),
+        area: String(p.area || ''),
+        severity: String(p.severity || 'Moderate'),
+        certainty: String(p.certainty || ''),
+        awarenessLevel: String(p.awareness_level || ''),
+        color: String(p.riskMatrixColor || 'Yellow'),
+        description: String(p.description || ''),
+        instruction: String(p.instruction || ''),
+        onset: String(f?.when?.interval?.[0] || ''),
+        expires: String(f?.when?.interval?.[1] || ''),
+        lat: center?.lat ?? null,
+        lng: center?.lng ?? null,
+        geometry: f?.geometry || null,
+      };
+    });
+
+    return jsonResponse(
+      {
+        source: 'MET Norway MetAlerts 2.0 (CAP)',
+        totalActive: features.length,
+        filtered: hasLat && hasLng,
+        alerts,
+        lastUpdated: new Date().toISOString(),
+      },
+      200,
+      { 'Cache-Control': 'public, max-age=300' }
+    );
   }
 
   // 3b. GET /api/webcams/nearby (Windy Webcams API v3 proxy)
