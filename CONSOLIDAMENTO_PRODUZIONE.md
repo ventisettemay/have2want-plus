@@ -141,3 +141,56 @@ Vedi `ATTIVAZIONE_PRODUZIONE.md`.
 | Due host con due build | Fase E, punto 12 |
 | Build da albero sporco in produzione | `check-live` rifiuta `dirty: true` |
 | Perdita del lavoro esercente | è in locale, non committato: prima di ogni rebase va messo su un branch dedicato |
+
+---
+
+## 7. Esito del consolidamento locale (23 dicembre 2026)
+
+Eseguito in locale, senza push, senza deploy, senza attivazione del servizio.
+Ramo unico: `consolidato` (`dacafff`), costruito così:
+
+| Passo | Commit | Contenuto |
+|---|---|---|
+| base | `2af6c93` | `main` |
+| PR #4 | `1a62acb` | livello neve reale, barra meteo unica, voce guida |
+| PR #5 parte 1 | `63ab223` | moduli e asset nuovi, non ancora collegati (7 librerie, 3 componenti, 16 immagini, dati, 2 test) |
+| PR #5 parte 2 | `8d4e3a9` | collegamento alle pagine: App, dock, Globo 3D, satellite, market, Km0, Track&Trick, MeteoMapView riconciliato |
+| lavoro esercente | `dacafff` | registrazione gratuita, QR deterministico, pagina pubblica, marchio di versione |
+
+### Conflitto `MeteoMapView.jsx` — come è stato risolto
+
+Base PR #5 (sheet, satellite, selettore paese, `sheetState`) più la barra di
+PR #4 innestata sopra: `btn-meteo-toggle-controls`, conteggio `N strati attivi`,
+pulsante che chiude i controlli, striscia compatta con Radar / Neve / PIN /
+Effetti quando è chiusa, etichette leggibili su ogni strato.
+Nessuna funzione di PR #5 è stata rimossa.
+
+### Due difetti trovati e corretti durante la verifica
+
+| Difetto | Effetto | Correzione |
+|---|---|---|
+| `src/App.jsx` usava `<Search>` senza importarlo da `lucide-react` (presente già in PR #5) | l'app andava in errore al primo render: schermata "Recupero Sessione — Search is not defined" | aggiunto `Search` all'import |
+| deep link `/?negozio=<id>` puntava alla pagina 1 | la scheda commerciante vive nella pagina Vetrina PIN (indice 3) e non veniva montata: dal QR non si apriva nulla | il deep link segna visitata la pagina 3 e vi si sposta |
+
+### Verifiche eseguite sul ramo `consolidato`
+
+| Controllo | Esito |
+|---|---|
+| `npx tsc --noEmit` | 0 errori |
+| `npx vitest run` | 71 file, 621 test passati |
+| `npm run build` | ok |
+| `node scripts/verifica-integrita.mjs` | archivio allineato al manifest |
+| `node scripts/verifica-regole.mjs` | regole e pipeline integre |
+| `node scripts/verifica-segreti.mjs` | nessun segreto |
+| avvio app in browser (build reale + worker locale) | schermata principale, banner H2W/Pi Ads, tutor |
+| `/?negozio=biz-milano-1` | scheda "Tech & Green Circular Lab" con QR, Scarica QR, Stampa, Copia link, "Paga 0.5 π in Negozio" |
+| `GET /negozio/<id>` | 200, pagina pubblica |
+| `GET /api/shop/public/<id>/qr.svg` | 200, QR decodificato = `http://localhost:8099/negozio/<id>` |
+| `GET /api/version` | commit, ramo e ora di build |
+
+### Cosa resta da fare, e richiede te
+
+1. Rivedere il diff dei due commit di PR #5 sul ramo `consolidato`.
+2. Decidere se `consolidato` diventa `main` (fast-forward locale) e solo dopo
+   autorizzare push e deploy.
+3. Caricare `FIREBASE_SERVICE_ACCOUNT_JSON` e `APP_URL` nell'ambiente di produzione.
