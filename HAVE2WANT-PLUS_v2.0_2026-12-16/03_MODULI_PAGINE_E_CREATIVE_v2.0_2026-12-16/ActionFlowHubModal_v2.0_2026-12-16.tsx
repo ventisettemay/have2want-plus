@@ -9,6 +9,7 @@ import {
   isSafeExternalUrl,
 } from '@/lib/actionFlowAppsConfig';
 import PageHeader from './PageHeader';
+import PageLogo from './PageLogo';
 import TrackTrickPage from './TrackTrickPage';
 import DisappearingAdBanner from './DisappearingAdBanner';
 
@@ -73,29 +74,7 @@ export default function ActionFlowHubModal({ isOpen, onClose, embedded = false }
           {/* Testata dedicata ActionFlow Hub senza cornici né bottoni */}
           <div className="flex items-center justify-between px-4 py-2 border-0">
             <div className="flex items-center gap-2 min-w-0">
-              <svg
-                viewBox="0 0 24 24"
-                className="w-4 h-4 shrink-0 text-lime-400"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 3L4 7.5 12 12l8-4.5L12 3z"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span className="text-sm font-black tracking-wide text-lime-300 truncate">
-                ActionFlow <span className="text-white">Hub</span>
-              </span>
+              <PageLogo page="actionflow" />
               <span className="sr-only">ACTIONFLOW HUB</span>
             </div>
 

@@ -3,7 +3,7 @@
 - **Nome Applicazione (fisso):** `HAVE2WANT PLUS`
 - **Versione Ufficiale:** `Versione 2.0 (v2.0)`
 - **Data Snapshot & Verifica:** `2026-12-16`
-- **Totale File Archiviati in questa Cartella:** `213`
+- **Totale File Archiviati in questa Cartella:** `214`
 - **Stato Pulizia & Verifica:** Tutti i file morti/obsoleti e duplicati rimossi; build, TypeScript (`tsc --noEmit`) e tutti i `309` test Vitest (`32` file) superati prima del salvataggio.
 
 ## Identità e Principi Architetturali Non Negoziabili
@@ -30,28 +30,29 @@
 
 ## Mappa Completa File per File (Originale -> Snapshot v2.0)
 
-### 01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16 (16 file)
+### 01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16 (17 file)
 
 _Entry point applicazione, App principale, contesto stato, motore navigazione T rovesciata (11 pagine x 4 livelli verticali), header, UI base e tipi TypeScript._
 
 | # | File Originale nel Workspace | File Identificato in Versione 2.0 | Dimensione (byte) |
 |---:|---|---|---:|
 | 1 | `src/App.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/App_v2.0_2026-12-16.jsx` | 65653 |
-| 2 | `src/components/have2want/InvertedTPages.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/InvertedTPages_v2.0_2026-12-16.tsx` | 20843 |
+| 2 | `src/components/have2want/InvertedTPages.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/InvertedTPages_v2.0_2026-12-16.tsx` | 22714 |
 | 3 | `src/components/have2want/MapView3DContainer.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/MapView3DContainer_v2.0_2026-12-16.jsx` | 72694 |
 | 4 | `src/components/have2want/PageHeader.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/PageHeader_v2.0_2026-12-16.tsx` | 687 |
-| 5 | `src/index.css` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/index_v2.0_2026-12-16.css` | 2368 |
-| 6 | `index.html` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/index_v2.0_2026-12-16.html` | 1406 |
-| 7 | `src/lib/AuthContext.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/lib/AuthContext_v2.0_2026-12-16.jsx` | 3712 |
-| 8 | `src/lib/h2wContext.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/lib/h2wContext_v2.0_2026-12-16.tsx` | 12050 |
-| 9 | `src/lib/invertedTNavigation.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/lib/invertedTNavigation_v2.0_2026-12-16.ts` | 9631 |
-| 10 | `src/main.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/main_v2.0_2026-12-16.tsx` | 716 |
-| 11 | `src/types/global.d.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/types/global_v2.0_2026-12-16.d.ts` | 988 |
-| 12 | `src/types/pi-ads.d.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/types/pi-ads_v2.0_2026-12-16.d.ts` | 950 |
-| 13 | `src/types.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/types_v2.0_2026-12-16.ts` | 16824 |
-| 14 | `src/components/ui/button.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/ui/button_v2.0_2026-12-16.jsx` | 477 |
-| 15 | `src/components/ui/input.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/ui/input_v2.0_2026-12-16.jsx` | 469 |
-| 16 | `src/components/ui/switch.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/ui/switch_v2.0_2026-12-16.jsx` | 1009 |
+| 5 | `src/components/have2want/PageLogo.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/PageLogo_v2.0_2026-12-16.tsx` | 4349 |
+| 6 | `src/index.css` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/index_v2.0_2026-12-16.css` | 2368 |
+| 7 | `index.html` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/index_v2.0_2026-12-16.html` | 1406 |
+| 8 | `src/lib/AuthContext.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/lib/AuthContext_v2.0_2026-12-16.jsx` | 3712 |
+| 9 | `src/lib/h2wContext.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/lib/h2wContext_v2.0_2026-12-16.tsx` | 12050 |
+| 10 | `src/lib/invertedTNavigation.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/lib/invertedTNavigation_v2.0_2026-12-16.ts` | 9631 |
+| 11 | `src/main.tsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/main_v2.0_2026-12-16.tsx` | 716 |
+| 12 | `src/types/global.d.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/types/global_v2.0_2026-12-16.d.ts` | 988 |
+| 13 | `src/types/pi-ads.d.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/types/pi-ads_v2.0_2026-12-16.d.ts` | 950 |
+| 14 | `src/types.ts` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/types_v2.0_2026-12-16.ts` | 16824 |
+| 15 | `src/components/ui/button.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/ui/button_v2.0_2026-12-16.jsx` | 477 |
+| 16 | `src/components/ui/input.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/ui/input_v2.0_2026-12-16.jsx` | 469 |
+| 17 | `src/components/ui/switch.jsx` | `01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/ui/switch_v2.0_2026-12-16.jsx` | 1009 |
 
 ### 02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16 (26 file)
 
@@ -94,7 +95,7 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 |---:|---|---|---:|
 | 1 | `.runtime-ads.json` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/.runtime-ads_v2.0_2026-12-16.json` | 866 |
 | 2 | `.runtime-audit.json` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/.runtime-audit_v2.0_2026-12-16.json` | 4019 |
-| 3 | `src/components/have2want/ActionFlowHubModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/ActionFlowHubModal_v2.0_2026-12-16.tsx` | 8369 |
+| 3 | `src/components/have2want/ActionFlowHubModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/ActionFlowHubModal_v2.0_2026-12-16.tsx` | 9094 |
 | 4 | `src/components/have2want/AppTutorModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/AppTutorModal_v2.0_2026-12-16.tsx` | 21210 |
 | 5 | `src/components/AuthorshipCertificateModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/AuthorshipCertificateModal_v2.0_2026-12-16.tsx` | 39252 |
 | 6 | `src/components/have2want/AutoTutorPill.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/AutoTutorPill_v2.0_2026-12-16.jsx` | 8787 |
@@ -103,8 +104,8 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 9 | `src/components/CountrySelectorModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CountrySelectorModal_v2.0_2026-12-16.tsx` | 15751 |
 | 10 | `src/components/CreateListingModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CreateListingModal_v2.0_2026-12-16.tsx` | 28920 |
 | 11 | `src/components/have2want/CreativeStudio.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CreativeStudio_v2.0_2026-12-16.tsx` | 29271 |
-| 12 | `src/components/have2want/DefiancePulseHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DefiancePulseHub_v2.0_2026-12-16.tsx` | 30530 |
-| 13 | `src/components/have2want/DisappearingAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DisappearingAdBanner_v2.0_2026-12-16.tsx` | 19203 |
+| 12 | `src/components/have2want/DefiancePulseHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DefiancePulseHub_v2.0_2026-12-16.tsx` | 52339 |
+| 13 | `src/components/have2want/DisappearingAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DisappearingAdBanner_v2.0_2026-12-16.tsx` | 17065 |
 | 14 | `src/components/DiscreetAIAssistant.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DiscreetAIAssistant_v2.0_2026-12-16.tsx` | 22823 |
 | 15 | `src/components/DriveExporter.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DriveExporter_v2.0_2026-12-16.tsx` | 17683 |
 | 16 | `src/components/ErrorBoundary.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/ErrorBoundary_v2.0_2026-12-16.jsx` | 2020 |
@@ -113,20 +114,20 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 19 | `src/components/LegalWelcomeShield.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/LegalWelcomeShield_v2.0_2026-12-16.tsx` | 64670 |
 | 20 | `src/components/have2want/ListingDetailModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/ListingDetailModal_v2.0_2026-12-16.tsx` | 16813 |
 | 21 | `src/components/have2want/LocalCurrencyModal.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/LocalCurrencyModal_v2.0_2026-12-16.jsx` | 10369 |
-| 22 | `src/components/have2want/PiChatUnifiedHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/PiChatUnifiedHub_v2.0_2026-12-16.tsx` | 4696 |
+| 22 | `src/components/have2want/PiChatUnifiedHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/PiChatUnifiedHub_v2.0_2026-12-16.tsx` | 4965 |
 | 23 | `src/components/PiVerificationModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/PiVerificationModal_v2.0_2026-12-16.tsx` | 16364 |
 | 24 | `src/components/have2want/RadarProximityModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/RadarProximityModal_v2.0_2026-12-16.tsx` | 6982 |
 | 25 | `src/components/SalvavatuttoArchive.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/SalvavatuttoArchive_v2.0_2026-12-16.tsx` | 21740 |
 | 26 | `src/components/have2want/StrettaDiMano.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/StrettaDiMano_v2.0_2026-12-16.jsx` | 11253 |
 | 27 | `src/components/have2want/TerritorialAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TerritorialAdBanner_v2.0_2026-12-16.tsx` | 3788 |
 | 28 | `src/components/have2want/TextTailsBackdrop.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TextTailsBackdrop_v2.0_2026-12-16.tsx` | 1969 |
-| 29 | `src/components/have2want/TrackTrickPage.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TrackTrickPage_v2.0_2026-12-16.tsx` | 22342 |
-| 30 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 22297 |
+| 29 | `src/components/have2want/TrackTrickPage.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TrackTrickPage_v2.0_2026-12-16.tsx` | 22045 |
+| 30 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 27645 |
 | 31 | `src/components/have2want/VideoBannerAndPin.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoBannerAndPin_v2.0_2026-12-16.tsx` | 8849 |
 | 32 | `src/components/have2want/VideoChatModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoChatModal_v2.0_2026-12-16.tsx` | 17879 |
 | 33 | `src/components/have2want/VideoCreator.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoCreator_v2.0_2026-12-16.tsx` | 30704 |
 | 34 | `src/components/have2want/VoiceNoteChat.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VoiceNoteChat_v2.0_2026-12-16.jsx` | 24541 |
-| 35 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 10465 |
+| 35 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 10432 |
 | 36 | `src/categories.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/categories_v2.0_2026-12-16.ts` | 16696 |
 | 37 | `src/lib/satelliteTrackingService.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/lib/satelliteTrackingService_v2.0_2026-12-16.ts` | 20592 |
 | 38 | `src/vite-env.d.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/vite-env_v2.0_2026-12-16.d.ts` | 355 |
@@ -144,10 +145,10 @@ _Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Re
 | 5 | `src/components/have2want/ExternalPlaceDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ExternalPlaceDetailModal_v2.0_2026-12-16.tsx` | 8266 |
 | 6 | `src/components/have2want/GlobalMarketplaceView.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/GlobalMarketplaceView_v2.0_2026-12-16.tsx` | 33691 |
 | 7 | `src/components/have2want/MarketplaceOrderModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MarketplaceOrderModal_v2.0_2026-12-16.tsx` | 26449 |
-| 8 | `src/components/have2want/MerchantDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MerchantDetailModal_v2.0_2026-12-16.tsx` | 22019 |
+| 8 | `src/components/have2want/MerchantDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MerchantDetailModal_v2.0_2026-12-16.tsx` | 22510 |
 | 9 | `src/components/have2want/PiNetworkHub.jsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PiNetworkHub_v2.0_2026-12-16.jsx` | 8317 |
 | 10 | `src/components/have2want/PioneerRewardsHubModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PioneerRewardsHubModal_v2.0_2026-12-16.tsx` | 23826 |
-| 11 | `src/components/have2want/ProfileWalletModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ProfileWalletModal_v2.0_2026-12-16.tsx` | 29459 |
+| 11 | `src/components/have2want/ProfileWalletModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ProfileWalletModal_v2.0_2026-12-16.tsx` | 29734 |
 | 12 | `src/components/have2want/UniversalComparatorPanel.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/UniversalComparatorPanel_v2.0_2026-12-16.tsx` | 33269 |
 | 13 | `src/components/have2want/VerifiedReviewModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/VerifiedReviewModal_v2.0_2026-12-16.tsx` | 22268 |
 | 14 | `src/data/carpoolTrips.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/data/carpoolTrips_v2.0_2026-12-16.ts` | 2239 |
