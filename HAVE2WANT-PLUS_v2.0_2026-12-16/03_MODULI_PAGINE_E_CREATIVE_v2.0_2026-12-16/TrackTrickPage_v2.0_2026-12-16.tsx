@@ -35,6 +35,8 @@ import PageHeader from './PageHeader';
 import PageLogo from './PageLogo';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import TrackTrickCollageBackdrop from './TrackTrickCollageBackdrop';
+import UniversalComparatorPanel from './UniversalComparatorPanel';
+import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 
 interface TrackTrickSectionBlock {
   headline: string;
@@ -71,6 +73,7 @@ export default function TrackTrickPage({
   onOpenExternalMarket,
 }: TrackTrickPageProps) {
   const [queryText, setQueryText] = useState('');
+  const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<TrackTrickAnalysisData | null>(null);
   const [savedReports, setSavedReports] = useState<any[]>([]);
@@ -498,6 +501,9 @@ export default function TrackTrickPage({
           </div>
         )}
 
+        {/* Comparatore Universale: unica sede della piattaforma */}
+        <UniversalComparatorPanel initialQuery={queryText} onSelectOrderTarget={setOrderTarget} />
+
         {/* Archivio privato utente su Firestore */}
         {savedReports.length > 0 && (
           <div className="space-y-2 pt-2">
@@ -525,6 +531,14 @@ export default function TrackTrickPage({
         )}
       </div>
       </div>
+
+      {orderTarget && (
+        <MarketplaceOrderModal
+          isOpen={true}
+          targetItem={orderTarget}
+          onClose={() => setOrderTarget(null)}
+        />
+      )}
     </div>
   );
 }

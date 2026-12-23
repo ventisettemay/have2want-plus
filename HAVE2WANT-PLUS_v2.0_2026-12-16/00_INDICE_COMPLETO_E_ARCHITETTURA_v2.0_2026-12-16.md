@@ -3,7 +3,7 @@
 - **Nome Applicazione (fisso):** `HAVE2WANT PLUS`
 - **Versione Ufficiale:** `Versione 2.0 (v2.0)`
 - **Data Snapshot & Verifica:** `2026-12-16`
-- **Totale File Archiviati in questa Cartella:** `214`
+- **Totale File Archiviati in questa Cartella:** `215`
 - **Stato Pulizia & Verifica:** Tutti i file morti/obsoleti e duplicati rimossi; build, TypeScript (`tsc --noEmit`) e tutti i `309` test Vitest (`32` file) superati prima del salvataggio.
 
 ## Identità e Principi Architetturali Non Negoziabili
@@ -21,7 +21,7 @@
 
 - **`01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/`** (16 file): Entry point applicazione, App principale, contesto stato, motore navigazione T rovesciata (11 pagine x 4 livelli verticali), header, UI base e tipi TypeScript.
 - **`02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/`** (26 file): Globo 3D interattivo (195 Paesi, esclusione PIN in modalità satelliti), Mappa Urbana 3D MapLibre (`type: globe` + OpenFreeMap + HERE real traffic + radar DWD pioggia/neve semitrasparente), Meteo Live & Radar DWD con MET Norway (Location & Ocean), tracciamento reale 11 satelliti orbitali.
-- **`03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/`** (38 file): Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Defiance Pulse, Creative Studio, Video Creator, Chat/Video/Voce P2P, Km0, Lavoro P2P, Carpool, Soccorso, Guide, Shield Legale e Certificato Paternità.
+- **`03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/`** (39 file): Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Defiance Pulse, Creative Studio, Video Creator, Chat/Video/Voce P2P, Km0, Lavoro P2P, Carpool, Soccorso, Guide, Shield Legale e Certificato Paternità.
 - **`04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/`** (36 file): Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Recensioni verificate e antifrode, Piani BASE/VIP/PREMIUM, Identità Pi e KYC, Vetrina PIN commercianti, Market Esterni e prezzi pubblicitari locali.
 - **`05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/`** (19 file): Backend Express (server.ts), moduli server (Commerciante AI, AI multi-provider gratuita, proxy meteo/geoloc, testnet Pi, DB flat), Cloudflare Worker (worker.ts) e contratto OpenAPI.
 - **`06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/`** (24 file): Configurazione build/test/Firebase/Firestore, regole sicurezza firestore.rules, connettori Turso/Upstash/Cloudinary, variabili .env.example e script build asset.
@@ -87,7 +87,7 @@ _Globo 3D interattivo, Mappa Urbana 3D (OSM + Terrarium DEM + Three.js GLB), Met
 | 25 | `src/lib/worldAtlas.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/worldAtlas_v2.0_2026-12-16.ts` | 139528 |
 | 26 | `src/components/have2want/spacecraft3D/SpacecraftModelsBuilder.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/spacecraft3D/SpacecraftModelsBuilder_v2.0_2026-12-16.ts` | 35159 |
 
-### 03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16 (38 file)
+### 03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16 (39 file)
 
 _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Defiance Pulse, Creative Studio, Video Creator, Chat/Video/Voce P2P, Km0, Lavoro P2P, Carpool, Soccorso, Guide, Shield Legale e Certificato Paternità._
 
@@ -116,21 +116,22 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 21 | `src/components/have2want/LocalCurrencyModal.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/LocalCurrencyModal_v2.0_2026-12-16.jsx` | 10369 |
 | 22 | `src/components/have2want/PiChatUnifiedHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/PiChatUnifiedHub_v2.0_2026-12-16.tsx` | 4965 |
 | 23 | `src/components/PiVerificationModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/PiVerificationModal_v2.0_2026-12-16.tsx` | 16364 |
-| 24 | `src/components/have2want/RadarProximityModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/RadarProximityModal_v2.0_2026-12-16.tsx` | 6982 |
-| 25 | `src/components/SalvavatuttoArchive.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/SalvavatuttoArchive_v2.0_2026-12-16.tsx` | 21740 |
-| 26 | `src/components/have2want/StrettaDiMano.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/StrettaDiMano_v2.0_2026-12-16.jsx` | 11253 |
-| 27 | `src/components/have2want/TerritorialAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TerritorialAdBanner_v2.0_2026-12-16.tsx` | 3788 |
-| 28 | `src/components/have2want/TextTailsBackdrop.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TextTailsBackdrop_v2.0_2026-12-16.tsx` | 1969 |
-| 29 | `src/components/have2want/TrackTrickPage.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TrackTrickPage_v2.0_2026-12-16.tsx` | 22045 |
-| 30 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 27645 |
-| 31 | `src/components/have2want/VideoBannerAndPin.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoBannerAndPin_v2.0_2026-12-16.tsx` | 8849 |
-| 32 | `src/components/have2want/VideoChatModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoChatModal_v2.0_2026-12-16.tsx` | 17879 |
-| 33 | `src/components/have2want/VideoCreator.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoCreator_v2.0_2026-12-16.tsx` | 30704 |
-| 34 | `src/components/have2want/VoiceNoteChat.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VoiceNoteChat_v2.0_2026-12-16.jsx` | 24541 |
-| 35 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 10432 |
-| 36 | `src/categories.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/categories_v2.0_2026-12-16.ts` | 16696 |
-| 37 | `src/lib/satelliteTrackingService.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/lib/satelliteTrackingService_v2.0_2026-12-16.ts` | 20592 |
-| 38 | `src/vite-env.d.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/vite-env_v2.0_2026-12-16.d.ts` | 355 |
+| 24 | `src/components/have2want/ProductShowcase.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/ProductShowcase_v2.0_2026-12-16.tsx` | 2293 |
+| 25 | `src/components/have2want/RadarProximityModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/RadarProximityModal_v2.0_2026-12-16.tsx` | 6982 |
+| 26 | `src/components/SalvavatuttoArchive.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/SalvavatuttoArchive_v2.0_2026-12-16.tsx` | 21740 |
+| 27 | `src/components/have2want/StrettaDiMano.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/StrettaDiMano_v2.0_2026-12-16.jsx` | 11253 |
+| 28 | `src/components/have2want/TerritorialAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TerritorialAdBanner_v2.0_2026-12-16.tsx` | 3788 |
+| 29 | `src/components/have2want/TextTailsBackdrop.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TextTailsBackdrop_v2.0_2026-12-16.tsx` | 1969 |
+| 30 | `src/components/have2want/TrackTrickPage.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TrackTrickPage_v2.0_2026-12-16.tsx` | 22639 |
+| 31 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 27645 |
+| 32 | `src/components/have2want/VideoBannerAndPin.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoBannerAndPin_v2.0_2026-12-16.tsx` | 8849 |
+| 33 | `src/components/have2want/VideoChatModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoChatModal_v2.0_2026-12-16.tsx` | 17879 |
+| 34 | `src/components/have2want/VideoCreator.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoCreator_v2.0_2026-12-16.tsx` | 30704 |
+| 35 | `src/components/have2want/VoiceNoteChat.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VoiceNoteChat_v2.0_2026-12-16.jsx` | 24541 |
+| 36 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 10432 |
+| 37 | `src/categories.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/categories_v2.0_2026-12-16.ts` | 16696 |
+| 38 | `src/lib/satelliteTrackingService.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/lib/satelliteTrackingService_v2.0_2026-12-16.ts` | 20592 |
+| 39 | `src/vite-env.d.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/vite-env_v2.0_2026-12-16.d.ts` | 355 |
 
 ### 04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16 (36 file)
 
@@ -143,7 +144,7 @@ _Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Re
 | 3 | `src/components/have2want/CommercialPlansModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/CommercialPlansModal_v2.0_2026-12-16.tsx` | 12337 |
 | 4 | `src/components/have2want/ExternalListings.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ExternalListings_v2.0_2026-12-16.tsx` | 3004 |
 | 5 | `src/components/have2want/ExternalPlaceDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ExternalPlaceDetailModal_v2.0_2026-12-16.tsx` | 8266 |
-| 6 | `src/components/have2want/GlobalMarketplaceView.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/GlobalMarketplaceView_v2.0_2026-12-16.tsx` | 33691 |
+| 6 | `src/components/have2want/GlobalMarketplaceView.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/GlobalMarketplaceView_v2.0_2026-12-16.tsx` | 37466 |
 | 7 | `src/components/have2want/MarketplaceOrderModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MarketplaceOrderModal_v2.0_2026-12-16.tsx` | 26449 |
 | 8 | `src/components/have2want/MerchantDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MerchantDetailModal_v2.0_2026-12-16.tsx` | 22510 |
 | 9 | `src/components/have2want/PiNetworkHub.jsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PiNetworkHub_v2.0_2026-12-16.jsx` | 8317 |
