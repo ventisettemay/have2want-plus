@@ -17,6 +17,7 @@ import {
   getEmergencyServicesForCountry
 } from '@/lib/externalGatewayServices';
 import PageHeader from './PageHeader';
+import PageLogo from './PageLogo';
 import DisappearingAdBanner from './DisappearingAdBanner';
 
 interface WorldEmergencyModalProps {
@@ -69,6 +70,12 @@ export default function WorldEmergencyModal({
             : 'w-full max-w-lg bg-zinc-950 border-0 overflow-hidden flex flex-col max-h-[90vh]'
         }
       >
+        {embedded && (
+          <div className="px-4 pt-3 pb-1">
+            <PageLogo page="soccorso" />
+          </div>
+        )}
+
         {/* Header essenziale */}
         {!embedded && (
           <div className="px-4 py-3 border-0 flex items-center justify-between gap-2">

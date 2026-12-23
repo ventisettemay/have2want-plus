@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import PageLogo from './PageLogo';
 import { useH2W } from '../../lib/h2wContext';
 import PiChatUnifiedHub from './PiChatUnifiedHub';
 import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
@@ -220,11 +221,7 @@ export default function VetrinaKmZero({
       >
         {/* Barra controlli senza cornici né bottoni ingombranti */}
         <div className="flex items-center justify-between px-4 py-2 bg-black shrink-0 border-0">
-          {!embedded ? (
-            <span className="text-xs font-bold text-zinc-400">Filiera Agricola Locale (Km 0)</span>
-          ) : (
-            <span className="text-xs font-bold text-zinc-400">Filiera Agricola Locale · Ritiro diretto</span>
-          )}
+          <PageLogo page="km0" compact />
 
           <div className="flex items-center gap-4 shrink-0">
             <button

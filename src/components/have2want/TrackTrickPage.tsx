@@ -32,8 +32,11 @@ import {
   VerifiedReviewRecord,
 } from '@/lib/verifiedReviewsService';
 import PageHeader from './PageHeader';
+import PageLogo from './PageLogo';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import TrackTrickCollageBackdrop from './TrackTrickCollageBackdrop';
+import UniversalComparatorPanel from './UniversalComparatorPanel';
+import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 
 interface TrackTrickSectionBlock {
   headline: string;
@@ -70,6 +73,7 @@ export default function TrackTrickPage({
   onOpenExternalMarket,
 }: TrackTrickPageProps) {
   const [queryText, setQueryText] = useState('');
+  const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<TrackTrickAnalysisData | null>(null);
   const [savedReports, setSavedReports] = useState<any[]>([]);
@@ -232,13 +236,8 @@ export default function TrackTrickPage({
         >
           <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-amber-400/80">
-                Pagina 7 · Radar antifrode
-              </div>
-              <div className="text-sm sm:text-base font-black tracking-wide text-white truncate">
-                Track <span className="text-amber-400">&amp;</span> Trick
-              </div>
-              <div className="text-[10px] font-mono text-zinc-400 truncate">
+              <PageLogo page="tracktrick" />
+              <div className="text-[10px] font-mono text-zinc-400 truncate mt-1">
                 Tra Market interno e Market esterni · track, trick, act
               </div>
             </div>
@@ -308,7 +307,7 @@ export default function TrackTrickPage({
           </div>
         )}
 
-        <DisappearingAdBanner placement="tracktrick" showRewardBadge={false} />
+        <DisappearingAdBanner placement="tracktrick" />
 
         {/* Input ricerca / entità o documento */}
         <form onSubmit={handleAnalyze} className="flex flex-col sm:flex-row gap-2">
@@ -502,6 +501,9 @@ export default function TrackTrickPage({
           </div>
         )}
 
+        {/* Comparatore Universale: unica sede della piattaforma */}
+        <UniversalComparatorPanel initialQuery={queryText} onSelectOrderTarget={setOrderTarget} />
+
         {/* Archivio privato utente su Firestore */}
         {savedReports.length > 0 && (
           <div className="space-y-2 pt-2">
@@ -529,6 +531,14 @@ export default function TrackTrickPage({
         )}
       </div>
       </div>
+
+      {orderTarget && (
+        <MarketplaceOrderModal
+          isOpen={true}
+          targetItem={orderTarget}
+          onClose={() => setOrderTarget(null)}
+        />
+      )}
     </div>
   );
 }
