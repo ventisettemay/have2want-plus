@@ -7,7 +7,7 @@ import { WORLD_COUNTRIES, findNearestCountry, findCountryByNameOrCode, isValidCo
 import { createPoliticalGlobeTexture } from '@/lib/politicalGlobeTexture';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
-import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Eye, Sparkles, MapPin, ArrowRight, Layers, Plus, Minus, Disc, X, Maximize2, Minimize2, CloudRain, CloudSun, Satellite, AlertTriangle, Radio, SlidersHorizontal } from 'lucide-react';
+import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Sparkles, MapPin, ArrowRight, Plus, Minus, X, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { INITIAL_SATELLITES_CATALOG, satelliteEngine } from '@/lib/satelliteModularEngine';
@@ -172,8 +172,6 @@ export default function Globo3D({
   onZoomModeChange,
   onEnterUrban3D,
   isGeoMode = false,
-  isFullscreen = false,
-  onToggleFullscreen = null,
   onOpenSatellite = null,
   onInspectSatellite = null,
   onSelectSatellite = null,
@@ -206,7 +204,6 @@ export default function Globo3D({
   isRotatingRef.current = isRotating;
 
   // Controlli secondari globo nascosti di default dietro pulsante compatto
-  const [isGlobeToolsOpen, setIsGlobeToolsOpen] = useState(false);
 
   // Modalità filtro territori nella barra: 'ITALIA' o 'MONDO'
   const [territoryTab, setTerritoryTab] = useState('ITALIA');
@@ -325,24 +322,9 @@ export default function Globo3D({
     // Nome paese (Bianco puro su Nero)
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 15px system-ui, -apple-system, sans-serif';
-    const maxLen = listingsCount > 0 ? 8 : 11;
+    const maxLen = 11;
     const displayName = country.name.length > maxLen ? country.name.slice(0, maxLen - 1) + '…' : country.name;
     ctx.fillText(displayName, 46, 28);
-
-    // Badge con conteggio annunci presenti nel territorio (Nero su Verde Neon)
-    if (listingsCount > 0) {
-      const bx = 180, by = 28, br = 13;
-      ctx.fillStyle = '#00ff66';
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#000000';
-      ctx.font = '900 12px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(listingsCount), bx, by);
-    }
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.minFilter = THREE.LinearFilter;
@@ -729,15 +711,19 @@ export default function Globo3D({
     const starPos = new Float32Array(starsCount * 3);
     const starColors = new Float32Array(starsCount * 3);
 
+    const randStarBuf = new Uint32Array(starsCount * 4);
+    globalThis.crypto.getRandomValues(randStarBuf);
     for (let i = 0; i < starsCount; i++) {
-      const radius = 550 + Math.random() * 350;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(Math.random() * 2 - 1);
+      const r0 = randStarBuf[i * 4] / 4294967296;
+      const r1 = randStarBuf[i * 4 + 1] / 4294967296;
+      const r2 = randStarBuf[i * 4 + 2] / 4294967296;
+      const rand = randStarBuf[i * 4 + 3] / 4294967296;
+      const radius = 550 + r0 * 350;
+      const theta = r1 * Math.PI * 2;
+      const phi = Math.acos(r2 * 2 - 1);
       starPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
       starPos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
       starPos[i * 3 + 2] = radius * Math.cos(phi);
-
-      const rand = Math.random();
       if (rand > 0.6) {
         starColors[i * 3] = 0.2; starColors[i * 3 + 1] = 0.8; starColors[i * 3 + 2] = 1.0;
       } else if (rand > 0.3) {
@@ -765,20 +751,29 @@ export default function Globo3D({
 
     const raggioGlobo = 60;
     const textureLoader = new THREE.TextureLoader();
+    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+    const loadSafeTexture = (url, isSrgb = false) => {
+      const tex = textureLoader.load(
+        url,
+        undefined,
+        undefined,
+        () => {
+          console.warn(`[Globo3D] Texture non disponibile o non decodificabile: ${url}`);
+        }
+      );
+      if (isSrgb) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+      }
+      tex.anisotropy = maxAnisotropy;
+      return tex;
+    };
 
     // Sfera base con texture terrestre ad alta definizione
     const globoGeo = new THREE.SphereGeometry(raggioGlobo, 64, 64);
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
-    const earthTexture = textureLoader.load('/textures/earth_atmos_2048.jpg');
-    earthTexture.colorSpace = THREE.SRGBColorSpace;
-    earthTexture.anisotropy = maxAnisotropy;
-    const earthNight = textureLoader.load('/textures/earth_night.jpg');
-    earthNight.colorSpace = THREE.SRGBColorSpace;
-    earthNight.anisotropy = maxAnisotropy;
-    const earthNormal = textureLoader.load('/textures/earth_normal_2048.jpg');
-    earthNormal.anisotropy = maxAnisotropy;
-    const earthSpecular = textureLoader.load('/textures/earth_specular_2048.jpg');
-    earthSpecular.anisotropy = maxAnisotropy;
+    const earthTexture = loadSafeTexture('/textures/earth_atmos_2048.jpg', true);
+    const earthNight = loadSafeTexture('/textures/earth_night.jpg', true);
+    const earthNormal = loadSafeTexture('/textures/earth_normal_2048.jpg', false);
+    const earthSpecular = loadSafeTexture('/textures/earth_specular_2048.jpg', false);
 
     const sunNormalizedDir = sunLight.position.clone().normalize();
 
@@ -988,11 +983,9 @@ export default function Globo3D({
     let timelineFramesCache = [];
 
     // Strato nuvoloso atmosferico morbido e privo di artefatti/quadratini (5-tap blur + soglia smoothstep)
-    const staticCloudsTexture = textureLoader.load('/textures/earth_clouds_1024.png');
-    staticCloudsTexture.colorSpace = THREE.SRGBColorSpace;
+    const staticCloudsTexture = loadSafeTexture('/textures/earth_clouds_1024.png', true);
     staticCloudsTexture.minFilter = THREE.LinearFilter;
     staticCloudsTexture.magFilter = THREE.LinearFilter;
-    staticCloudsTexture.anisotropy = maxAnisotropy;
     const staticCloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.48, 64, 48);
     const staticCloudsMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -3068,181 +3061,6 @@ export default function Globo3D({
 
 
 
-      {/* DOCK VERTICALE ESSENZIALE (SOTTO LA MINI-BARRA TRASPARENTE, NERO/BIANCO/NEON) */}
-      <div className="absolute top-14 right-3 sm:right-4 z-20 pointer-events-auto flex flex-col items-center gap-1.5 bg-black/90 p-1.5 rounded-xl border border-zinc-900 shadow-xl">
-        {/* Toggle Espandi Schermo Intero / Allarga Cartina */}
-        {onToggleFullscreen && (
-          <button
-            id="btn-globe-toggle-fullscreen"
-            onClick={onToggleFullscreen}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
-              isFullscreen
-                ? 'bg-[#00ff66] text-black font-black border-[#00ff66]'
-                : 'bg-zinc-950 text-[#00ff66] hover:bg-zinc-900 border-zinc-800'
-            }`}
-            title={isFullscreen ? 'Riduci cartina alla vista standard' : 'Allarga cartina a schermo intero (100% display)'}
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-        )}
-
-        {/* Vista Urbana 3D Edifici & Verifica Sponsor sul Posto */}
-        <button
-          id="btn-globe-to-urban-3d"
-          onClick={() => {
-            if (onEnterUrban3DRef.current) {
-              const target = resolveGlobeUrbanTarget({
-                activeZone: activeZone || activeZoneRef.current,
-                selectedCountryId: selectedCountryId || selectedCountryIdRef.current,
-              });
-              if (!target) {
-                toast.info('🌍 Seleziona prima un Paese o tocca un punto sul globo per aprire gli edifici 3D');
-                return;
-              }
-              toast.info(`🏙️ Apertura Vista Edifici 3D su ${target.name}...`);
-              onEnterUrban3DRef.current(target);
-            }
-          }}
-          className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-amber-400/20 text-amber-400 hover:text-amber-300 border border-zinc-800 hover:border-amber-400 flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95 shadow-md shadow-amber-500/10"
-          title="Vista Edifici 3D: guarda i palazzi volumetrici a livello strada e verifica gli sponsor sul luogo"
-        >
-          <span>🏙️</span>
-        </button>
-
-        {/* Pulsante compatto Strumenti (espande/nasconde i controlli extra del globo) */}
-        <button
-          id="btn-globe-toggle-tools"
-          type="button"
-          onClick={() => setIsGlobeToolsOpen((prev) => !prev)}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
-            isGlobeToolsOpen
-              ? 'bg-[#00ff66] text-black border-[#00ff66]'
-              : 'bg-zinc-950 text-zinc-300 hover:text-white border-zinc-800'
-          }`}
-          title={isGlobeToolsOpen ? 'Chiudi strumenti secondari' : 'Apri strumenti mappa (Italia, Mondo, Geopolitica, Meteo, Rotazione)'}
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-        </button>
-
-        {isGlobeToolsOpen && (
-          <>
-            {/* Centra Italia */}
-            <button
-              id="btn-globe-flyto-italy"
-              onClick={() => {
-                const italy = COUNTRIES.find((c) => c.id === 'it');
-                if (italy && flyToCountryRef.current) {
-                  flyToCountryRef.current(italy);
-                }
-              }}
-              className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-[#00ff66]/20 text-white flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95"
-              title="Centra istantaneamente sull'Italia e le sue 20 Regioni"
-            >
-              <span>🇮🇹</span>
-            </button>
-
-            {/* Vista Macro Mondo */}
-            <button
-              id="btn-globe-flyto-world"
-              onClick={() => {
-                if (flyToResetRef.current) {
-                  flyToResetRef.current(true);
-                }
-              }}
-              className="w-8 h-8 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white flex items-center justify-center text-sm transition-colors cursor-pointer active:scale-95"
-              title="Reset telecamera: Torna alla vista macro globale intera"
-            >
-              <span>🌍</span>
-            </button>
-
-            {/* Pulsante Selettore Mappa: Fotografica vs Geopolitica (Sulla stessa identica sfera) */}
-            <button
-              id="btn-globe-toggle-political-layer"
-              onClick={() => {
-                if (togglePoliticalRevealRef.current) {
-                  const active = togglePoliticalRevealRef.current();
-                  if (active) {
-                    toast.success("🗺️ Mappa Geopolitica attivata", {
-                      description: "Confini degli Stati e territori mondiali",
-                      duration: 2000,
-                    });
-                  } else {
-                    toast.info("🌍 Mappa Fotografica 3D ripristinata", {
-                      description: "Superficie fotorealistica attiva",
-                      duration: 2000,
-                    });
-                  }
-                }
-              }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
-                isPoliticalRevealed
-                  ? 'bg-[#00ff66] text-black font-black border-[#00ff66]'
-                  : 'bg-zinc-950 text-zinc-300 hover:text-white border-zinc-800'
-              }`}
-              title={isPoliticalRevealed ? 'Torna a Mappa Fotografica 3D' : 'Attiva Mappa Geopolitica (Stati e territori)'}
-            >
-              <Layers className="w-4 h-4" />
-            </button>
-
-            {/* Toggle Meteo Dinamico: Nuvole & Pioggia 3D (Satellite 1) */}
-            <button
-              id="btn-globe-toggle-weather"
-              onClick={() => {
-                if (toggleWeatherRef.current) {
-                  const active = toggleWeatherRef.current();
-                  if (active) {
-                    toast.success("⛅ Meteo Dinamico Attivato", {
-                      description: "Nuvole troposferiche e precipitazioni 3D attive",
-                      duration: 2500,
-                    });
-                  } else {
-                    toast.info("☀️ Meteo Disabilitato", {
-                      description: "Cielo limpido e superficie visibile al 100%",
-                      duration: 2000,
-                    });
-                  }
-                }
-              }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 border ${
-                isWeatherActive
-                  ? 'bg-sky-500 text-white font-black border-sky-400'
-                  : 'bg-zinc-950 text-zinc-400 hover:text-white border-zinc-800'
-              }`}
-              title={isWeatherActive ? "Disabilita Nuvole & Pioggia Dinamica" : "Attiva Nuvole & Pioggia Dinamica"}
-            >
-              {isWeatherActive ? <CloudRain className="w-4 h-4" /> : <CloudSun className="w-4 h-4" />}
-            </button>
-
-            {/* Pausa / Attiva Rotazione Asse Terrestre Reale (Inclinazione 23.44°) */}
-            <button
-              id="btn-globe-toggle-rotation"
-              onClick={() => {
-                const next = !isRotating;
-                setIsRotating(next);
-                if (next) {
-                  toast.success("🌍 Rotazione Asse Terrestre Attiva", {
-                    description: "Inclinazione astronomica reale di 23.44°",
-                    duration: 2500,
-                  });
-                } else {
-                  toast.info("⏸️ Rotazione Terrestre in Pausa", {
-                    description: "Visuale fissa per esplorazione statica",
-                    duration: 2000,
-                  });
-                }
-              }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 ${
-                isRotating
-                  ? 'bg-[#00ff66] text-black font-black'
-                  : 'bg-zinc-950 text-zinc-400 hover:text-white'
-              }`}
-              title={isRotating ? 'Pausa rotazione asse terrestre (23.44°)' : 'Attiva rotazione naturale asse terrestre (23.44°)'}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRotating ? 'animate-spin' : ''}`} style={{ animationDuration: '8s' }} />
-            </button>
-          </>
-        )}
-      </div>
 
       {/* Scheda Telemetria Orbitale Reale del Satellite Selezionato */}
       {selectedSatelliteId && (() => {

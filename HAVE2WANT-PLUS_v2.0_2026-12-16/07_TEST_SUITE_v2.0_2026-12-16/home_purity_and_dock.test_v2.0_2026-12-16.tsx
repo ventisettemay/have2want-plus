@@ -1,0 +1,93 @@
+import React from 'react';
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { renderToString } from 'react-dom/server';
+import App from '../src/App';
+import { H2WProvider } from '../src/lib/h2wContext';
+import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
+
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
+
+describe('HOME pura: nessuna barra, nessun bottone, nessuna cornice', () => {
+  it('la HOME non renderizza alcun <button> e alcun <header>', () => {
+    const html = renderToString(
+      React.createElement(H2WProvider, null, React.createElement(App))
+    );
+
+    expect(html.match(/<button/g) || []).toHaveLength(0);
+    expect(html.match(/<header/g) || []).toHaveLength(0);
+  });
+
+  it('restano solo il globo e le due fasce gestuali invisibili', () => {
+    const html = renderToString(
+      React.createElement(H2WProvider, null, React.createElement(App))
+    );
+    const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
+
+    expect(ids).toEqual([
+      'inverted-t-page-home',
+      'inverted-t-globo-persistent-layer',
+      'inverted-t-band-top',
+      'inverted-t-band-bottom',
+    ]);
+  });
+});
+
+describe('Barra unica rotante delle pagine interne', () => {
+  it('parte chiusa: c e solo la maniglia, non la fila delle voci', () => {
+    const html = renderToString(
+      React.createElement(RotatingDockBar, {
+        items: [
+          { id: 'voce-a', label: 'A', icon: null, onClick: () => undefined },
+          { id: 'voce-b', label: 'B', icon: null, onClick: () => undefined },
+        ],
+      })
+    );
+
+    expect(html).toContain('id="rotating-dock-handle"');
+    expect(html).not.toContain('id="rotating-dock-track"');
+    expect(html).toContain('aria-expanded="false"');
+  });
+
+  it('ruota da sola e si richiude dopo un periodo di inattivita', () => {
+    const source = read('src/components/have2want/RotatingDockBar.tsx');
+
+    expect(source).toContain('setInterval');
+    expect(source).toContain('scrollTo');
+    expect(source).toContain('hideAfterMs');
+    expect(source).toContain('setTimeout');
+  });
+
+  it('e montata da App solo fuori dalla HOME pura', () => {
+    const app = read('src/App.jsx');
+
+    expect(app).toContain('<RotatingDockBar');
+    expect(app).toMatch(/!isPureHome\s*&&/);
+    expect(app).toContain("const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;");
+  });
+});
+
+describe('Pagine interne senza header duplicati', () => {
+  it('nessuna pagina monta piu PageHeader', () => {
+    for (const file of [
+      'src/components/have2want/GlobalMarketplaceView.tsx',
+      'src/components/have2want/VetrinaKmZero.tsx',
+      'src/components/have2want/MeteoMapView.jsx',
+    ]) {
+      expect(read(file)).not.toContain('<PageHeader');
+    }
+  });
+
+  it('i pulsanti del globo che duplicavano voci esistenti sono stati rimossi', () => {
+    const globo = read('src/components/have2want/Globo3D.jsx');
+    const container = read('src/components/have2want/MapView3DContainer.jsx');
+
+    expect(globo).not.toContain('btn-globe-to-urban-3d');
+    expect(globo).not.toContain('btn-globe-toggle-political-layer');
+    expect(globo).not.toContain('btn-globe-toggle-weather');
+    expect(globo).not.toContain('btn-globe-toggle-tools');
+    expect(globo).not.toContain('btn-globe-toggle-fullscreen');
+    expect(container).not.toContain('btn-home-tracktrick');
+  });
+});

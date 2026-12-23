@@ -30,6 +30,7 @@ import {
   wrapVerticalLevel,
   SWIPE_THRESHOLD_PX,
 } from '@/lib/invertedTNavigation';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 /* ============================================================================
    PAGINA 2: PUBBLICITÀ (Schermata iniziale scura 2 scelte: Crea creatività | Promuovi attività)
@@ -184,7 +185,7 @@ export function DefiancePage({
   return (
     <div className="w-full h-full flex flex-col bg-black text-white overflow-hidden">
       {subTab === 'VIDEO_CREATOR' && (
-        <div className="shrink-0 px-4 pt-16 pb-2 bg-zinc-950 flex items-center justify-between gap-4">
+        <div className="shrink-0 px-4 pt-2 pb-2 bg-zinc-950 flex items-center justify-between gap-4">
           <button
             type="button"
             id="btn-defiance-tab-hub"
@@ -403,7 +404,7 @@ export function MarketEsterniPage({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}
@@ -587,53 +588,6 @@ export function InvertedTNavigatorOverlay({
         />
       )}
 
-      {/* Menu verticale cliccabile lato sinistro (font monospace compatto, pallini colorati, barra verde #22c55e lampeggiante) */}
-      {isHome && (
-        <nav
-          id="inverted-t-vertical-rail"
-          aria-label="Livelli verticali da HOME"
-          className="absolute left-2 top-28 z-25 pointer-events-auto flex flex-col items-start gap-1.5 select-none font-mono"
-        >
-          {[...VERTICAL_GLOBE_LEVELS].reverse().map((lvl) => {
-            const active = verticalLevel === lvl.level;
-            const shortText =
-              lvl.level === 3
-                ? 'Meteo'
-                : lvl.level === 2
-                ? 'Map'
-                : lvl.level === 1
-                ? 'Geo'
-                : 'Globo';
-            return (
-              <button
-                key={lvl.level}
-                type="button"
-                id={`btn-left-vert-${lvl.level}`}
-                onClick={() => onVerticalChange(lvl.level)}
-                title={`${lvl.label} (Livello +${lvl.level})`}
-                className="group flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-black/45 hover:bg-black/75 text-left cursor-pointer transition-colors"
-              >
-                <span
-                  className={`w-1 h-3.5 rounded-full shrink-0 ${
-                    active ? 'bg-[#22c55e] animate-pulse' : 'bg-transparent'
-                  }`}
-                />
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: lvl.accentColor }}
-                />
-                <span
-                  className={`text-[11px] font-mono leading-none tracking-tight ${
-                    active ? 'text-white font-bold' : 'text-zinc-300/80'
-                  }`}
-                >
-                  {shortText}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-      )}
     </>
   );
 }

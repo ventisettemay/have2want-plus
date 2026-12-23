@@ -185,48 +185,35 @@ describe('Servizio Routing Reale OSRM & Meteorologia Avanzata', () => {
       expect(weather).toBeNull();
     });
 
-    it('getRouteWeatherForecast interroga Open-Meteo lungo partenza, punto intermedio e arrivo', async () => {
-      const mockWeatherPayload = (temp: number) => ({
-        timezone: 'Europe/Rome',
-        current: {
-          temperature_2m: temp,
-          relative_humidity_2m: 60,
-          apparent_temperature: temp,
-          is_day: 1,
-          precipitation: 0,
-          weather_code: 1,
-          cloud_cover: 20,
-          surface_pressure: 1015,
-          wind_speed_10m: 8,
-          wind_direction_10m: 180,
-          wind_gusts_10m: 12,
-        },
-        hourly: {
-          time: ['2026-01-01T10:00'],
-          temperature_2m: [temp],
-          precipitation_probability: [10],
-          precipitation: [0],
-          weather_code: [1],
-          wind_speed_10m: [8],
-          visibility: [10000],
-        },
-        daily: {
-          time: ['2026-01-01'],
-          weather_code: [1],
-          temperature_2m_max: [temp + 2],
-          temperature_2m_min: [temp - 4],
-          precipitation_sum: [0],
-        },
-      });
+    it('getRouteWeatherForecast interroga il proxy MET Norway lungo partenza, punto intermedio e arrivo', async () => {
+      const tempByLat: Record<string, number> = { '45.07': 14, '45.46': 16, '41.89': 18 };
 
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          mockWeatherPayload(14),
-          mockWeatherPayload(16),
-          mockWeatherPayload(18),
-        ],
-      } as unknown as Response);
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+        const url = String(input);
+        if (url.includes('/api/weather/metno')) {
+          const lat = new URL(url, 'http://localhost').searchParams.get('lat') || '';
+          const temp = tempByLat[lat] ?? 0;
+          return {
+            ok: true,
+            json: async () => ({
+              temperature: temp,
+              symbolCode: 'fair_day',
+              isDay: true,
+              windDirectionDeg: 180,
+              windSpeedKmh: 8,
+              precipitationMm: 0,
+              timeseries: [],
+            }),
+          } as unknown as Response;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            current: { snowfall: 0, snow_depth: 0, wind_gusts_10m: 12 },
+            hourly: { freezing_level_height: [2800] },
+          }),
+        } as unknown as Response;
+      });
 
       const routeForecast = await getRouteWeatherForecast([
         [7.68, 45.07],

@@ -133,8 +133,15 @@ export function createPoliticalGlobeTexture(): THREE.Texture {
   if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (ctx) {
+    img.onload = async () => {
+      if (!ctx) return;
+      try {
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        }
+        if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+          return;
+        }
         if (typeof ctx.createLinearGradient === 'function') {
           const grad = ctx.createLinearGradient(0, 0, 0, height);
           grad.addColorStop(0, '#040b14');
@@ -158,7 +165,12 @@ export function createPoliticalGlobeTexture(): THREE.Texture {
         drawGeographicGraticule(ctx, width, height);
 
         texture.needsUpdate = true;
+      } catch {
+        // Mantiene oceano + reticolo cartografico se il browser non riesce a decodificare l'SVG
       }
+    };
+    img.onerror = () => {
+      // Mantiene lo sfondo oceanico + reticolo senza generare errori non gestiti
     };
     img.src = '/textures/earth_political.svg';
   }

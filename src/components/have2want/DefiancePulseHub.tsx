@@ -20,10 +20,10 @@ import {
   UserPlus,
   UserCheck,
   Send,
-  PanelTop,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveCreatorMediaSource, publishSyncMessage } from '@/lib/freeServicesConfig';
+import { uploadMediaToCloudinary } from '@/lib/cloudinaryUpload';
 import { creditPiReward } from '@/lib/communityRewardsService';
 import {
   publishDefiancePostToCloud,
@@ -246,14 +246,6 @@ export default function DefiancePulseHub({
     }, 4200);
     return () => clearTimeout(timer);
   }, [section, activeVideoIdx]);
-
-  useEffect(() => {
-    const onReveal = () => {
-      setIsHeaderVisible(true);
-    };
-    window.addEventListener('h2w:reveal-video-header', onReveal);
-    return () => window.removeEventListener('h2w:reveal-video-header', onReveal);
-  }, []);
 
   // Interazioni TikTok persistenti (Like, Commenti, Salva, Segui, Condivisioni)
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>(() =>
@@ -636,12 +628,6 @@ export default function DefiancePulseHub({
     }
   };
 
-  const handleRevealRotaryBar = () => {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('h2w:reveal-video-header'));
-    }
-  };
-
   if (!isOpen && !embedded) return null;
 
   const startTrackPlayback = (track: MusicTrack) => {
@@ -703,8 +689,18 @@ export default function DefiancePulseHub({
     if (!newVideoTitle.trim()) return;
 
     const resolved = resolveCreatorMediaSource(localMediaFile || remoteMediaUrl);
-    const mediaUrl = resolved?.url || '';
-    if (resolved?.kind === 'object_url' && mediaUrl) {
+    let mediaUrl = resolved?.url || '';
+    let persistedMediaUrl = resolved?.kind === 'object_url' ? '' : mediaUrl;
+
+    if (localMediaFile) {
+      const uploaded = await uploadMediaToCloudinary(localMediaFile).catch(() => null);
+      if (uploaded?.url) {
+        mediaUrl = uploaded.url;
+        persistedMediaUrl = uploaded.url;
+      } else if (resolved?.kind === 'object_url' && mediaUrl) {
+        createdObjectUrlsRef.current.push(mediaUrl);
+      }
+    } else if (resolved?.kind === 'object_url' && mediaUrl) {
       createdObjectUrlsRef.current.push(mediaUrl);
     }
 
@@ -734,7 +730,7 @@ export default function DefiancePulseHub({
       tag: 'Video',
       kind: 'reel',
       description: 'Pubblicato su Defiance Pulse',
-      mediaUrl: resolved?.kind === 'object_url' ? '' : mediaUrl,
+      mediaUrl: persistedMediaUrl,
       placement: placementTarget,
     });
 
@@ -813,11 +809,8 @@ export default function DefiancePulseHub({
       {section === 'VIDEO' && !isHeaderVisible && (
         <button
           type="button"
-          aria-label="Mostra barra pagine DefiancePulse"
-          onClick={() => {
-            setIsHeaderVisible(true);
-            handleRevealRotaryBar();
-          }}
+          aria-label="Mostra i comandi di DefiancePulse"
+          onClick={() => setIsHeaderVisible(true)}
           onMouseEnter={() => setIsHeaderVisible(true)}
           className="absolute top-0 left-0 right-0 h-6 z-30 flex items-start justify-center pt-1 bg-transparent border-0 cursor-pointer focus:outline-none"
         >
@@ -833,20 +826,10 @@ export default function DefiancePulseHub({
             ? `absolute top-0 left-0 right-0 z-20 px-3 sm:px-5 pt-2 pb-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent flex items-center justify-between gap-2 transition-all duration-300 ease-out ${
                 isHeaderVisible ? 'translate-y-0 opacity-100 pointer-events-auto' : '-translate-y-full opacity-0 pointer-events-none'
               }`
-            : 'relative z-20 px-4 pt-16 pb-2 bg-zinc-950 flex items-center justify-between gap-2 shrink-0'
+            : 'relative z-20 px-4 pt-2 pb-2 bg-zinc-950 flex items-center justify-between gap-2 shrink-0'
         }
       >
         <div className="flex items-center gap-4 pointer-events-auto">
-          <button
-            type="button"
-            onClick={handleRevealRotaryBar}
-            className="bg-transparent border-0 p-0 text-zinc-200 hover:text-[#00ff66] flex items-center gap-1 text-[11px] font-bold cursor-pointer"
-            title="Mostra barra rotante pagine"
-          >
-            <PanelTop className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pagine</span>
-          </button>
-
           <button
             type="button"
             id="btn-pulse-tab-video"

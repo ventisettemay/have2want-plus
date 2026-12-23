@@ -16,13 +16,12 @@ import GlobalCarpoolModal from '@/components/have2want/GlobalCarpoolModal';
 import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
+import RotatingDockBar from '@/components/have2want/RotatingDockBar';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import {
   HOME_HORIZONTAL_INDEX,
-  TRACKTRICK_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
-  getHorizontalPage,
-  getVerticalLevelDef,
+  TRACKTRICK_HORIZONTAL_INDEX,
   wrapHorizontalIndex,
   wrapVerticalLevel,
 } from '@/lib/invertedTNavigation';
@@ -74,8 +73,6 @@ import {
   Wrench,
   ExternalLink,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Radar,
 } from 'lucide-react';
 
@@ -271,43 +268,11 @@ function Have2WantPlusMain() {
     return HOME_HORIZONTAL_INDEX;
   });
   const [verticalLevel, setVerticalLevel] = useState(0);
+
+  const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;
+  const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;
   const [showSearchBarPanel, setShowSearchBarPanel] = useState(false);
   const [openMarketIntentCount, setOpenMarketIntentCount] = useState(0);
-  const rotaryBarRef = useRef(null);
-  const [isVideoHeaderVisible, setIsVideoHeaderVisible] = useState(true);
-
-  useEffect(() => {
-    const activeBtn = rotaryBarRef.current?.querySelector(`[data-rotary-index="${horizontalIndex}"]`);
-    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [horizontalIndex]);
-
-  useEffect(() => {
-    if (horizontalIndex !== 3) {
-      setIsVideoHeaderVisible(true);
-      return;
-    }
-    setIsVideoHeaderVisible(true);
-  }, [horizontalIndex]);
-
-  useEffect(() => {
-    if (horizontalIndex !== 3 || !isVideoHeaderVisible || showSearchBarPanel || showCategoryDropdown) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setIsVideoHeaderVisible(false);
-    }, 4200);
-    return () => clearTimeout(timer);
-  }, [horizontalIndex, isVideoHeaderVisible, showSearchBarPanel, showCategoryDropdown]);
-
-  useEffect(() => {
-    const onReveal = () => {
-      setIsVideoHeaderVisible((prev) => !prev);
-    };
-    window.addEventListener('h2w:reveal-video-header', onReveal);
-    return () => window.removeEventListener('h2w:reveal-video-header', onReveal);
-  }, []);
 
   const handleHorizontalIndexChange = (nextIdx) => {
     const wrapped = wrapHorizontalIndex(nextIdx);
@@ -558,9 +523,9 @@ function Have2WantPlusMain() {
   const [isAutoTutorActive, setIsAutoTutorActive] = useState(() => {
     try {
       const saved = localStorage.getItem('h2w_auto_tutor_enabled');
-      return saved === null ? true : JSON.parse(saved) === true;
+      return saved === null ? false : JSON.parse(saved) === true;
     } catch {
-      return true;
+      return false;
     }
   });
   useEffect(() => {
@@ -592,7 +557,7 @@ function Have2WantPlusMain() {
   };
   const handleOpenVoiceChat = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(4);
+    handleHorizontalIndexChange(5);
     setOpenVoiceChatCount((prev) => prev + 1);
   };
   const handleOpenCreativeStudio = () => {
@@ -602,7 +567,7 @@ function Have2WantPlusMain() {
   };
   const handleOpenVideoCreator = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(3);
+    handleHorizontalIndexChange(4);
     setOpenVideoCreatorCount((prev) => prev + 1);
   };
   const handleOpenZoneListings = () => {
@@ -659,7 +624,7 @@ function Have2WantPlusMain() {
 
   const handleOpenAdHub = () => {
     ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(11);
+    handleHorizontalIndexChange(1);
     setActiveSatelliteChannel('PI_ADS');
   };
 
@@ -683,158 +648,17 @@ function Have2WantPlusMain() {
   return (
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
-          SEZIONE SUPERIORE: TESTATA PULITA SENZA CORNICI + BARRA ROTANTE PAGINE
-          - Logo HAVE2WANT PLUS visibile SOLO in HOME, Wallet (11) e Soccorso (0)
-          - DefiancePulse, Track & Trick e ActionFlow Hub con logo dedicato senza bottoni/cornici
-          - Tutte le altre pagine mostrano il nome della pagina al posto del logo
+          SEZIONE SUPERIORE: nessun nome di pagina, nessuna barra delle pagine.
+          Restano solo Stato, Pubblica e il pannello ricerca, e solo quando
+          il pannello e' aperto.
           ================================================================= */}
-      {horizontalIndex === 3 && !isVideoHeaderVisible && !hasActiveModal && (
-        <button
-          type="button"
-          aria-label="Mostra barra rotante pagine"
-          onClick={() => setIsVideoHeaderVisible(true)}
-          onMouseEnter={() => setIsVideoHeaderVisible(true)}
-          className="fixed top-0 left-0 right-0 h-5 z-40 flex items-start justify-center pt-1 bg-transparent border-0 cursor-pointer focus:outline-none"
-        >
-          <span className="w-12 h-1 rounded-full bg-white/45" />
-        </button>
-      )}
+      {showSearchBarPanel && !isImmersivePage && (
       <header
         id="main-app-header"
-        onMouseEnter={() => {
-          if (horizontalIndex === 3) setIsVideoHeaderVisible(true);
-        }}
-        className={`fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out ${
-          horizontalIndex === 3
-            ? 'bg-gradient-to-b from-black/85 via-black/55 to-transparent backdrop-blur-sm'
-            : 'bg-black/75 backdrop-blur-md'
-        } ${
-          horizontalIndex === 3 && !isVideoHeaderVisible && !showSearchBarPanel
-            ? '-translate-y-full opacity-0 pointer-events-none'
-            : 'translate-y-0 opacity-100 pointer-events-none'
-        }`}
+        className="fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out bg-black/75 backdrop-blur-md translate-y-0 opacity-100 pointer-events-none"
       >
-        <div className="flex items-center justify-between gap-2 px-3 pt-1.5 pb-1">
-          {/* Slot sinistra: Logo HAVE2WANT PLUS solo su HOME / Wallet / Soccorso; altrove nome pagina o logo dedicato */}
-          <button
-            type="button"
-            id="btn-brand-home"
-            onClick={() => {
-              ensureGlobeMountedForAction();
-              handleHorizontalIndexChange(HOME_HORIZONTAL_INDEX);
-              setVerticalLevel(0);
-              setViewMode('GLOBO');
-            }}
-            className="pointer-events-auto flex items-center gap-2 min-w-0 max-w-[56vw] sm:max-w-md cursor-pointer group text-left bg-transparent border-0 p-0 focus:outline-none"
-            title="Torna al centro HOME · Globo 3D"
-          >
-            {(horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0) ||
-            horizontalIndex === 0 ||
-            horizontalIndex === 11 ? (
-              <>
-                <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5] shrink-0" />
-                <span className="text-xs sm:text-sm font-black tracking-wider text-white group-hover:text-[#00ff66] transition-colors whitespace-nowrap shrink-0">
-                  HAVE2WANT <span className="text-[#00ff66]">PLUS</span>
-                </span>
-                {horizontalIndex !== HOME_HORIZONTAL_INDEX && (
-                  <span className="text-[11px] font-bold text-zinc-400 truncate">
-                    · {getHorizontalPage(horizontalIndex).label}
-                  </span>
-                )}
-              </>
-            ) : horizontalIndex === 7 ? (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 text-amber-400" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.6" />
-                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-                  <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-                <span className="text-xs sm:text-sm font-black tracking-wide bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent truncate">
-                  Track <span className="text-amber-500">&</span> Trick
-                </span>
-              </span>
-            ) : horizontalIndex === 3 ? (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-4 h-4 shrink-0 text-pink-400"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 13h4l2.2-6 3.6 10 2.5-6.5L17 13h4"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="text-xs sm:text-sm font-black tracking-wide bg-gradient-to-r from-pink-400 via-rose-300 to-amber-300 bg-clip-text text-transparent truncate">
-                  DefiancePulse
-                </span>
-              </span>
-            ) : horizontalIndex === 10 ? (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-4 h-4 shrink-0 text-lime-400"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 3L4 7.5 12 12l8-4.5L12 3z"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="text-xs sm:text-sm font-black tracking-wide text-lime-300 truncate">
-                  ActionFlow <span className="text-white">Hub</span>
-                </span>
-              </span>
-            ) : (
-              <span className="text-xs sm:text-sm font-black tracking-wide text-white group-hover:text-[#00ff66] transition-colors truncate">
-                {horizontalIndex === HOME_HORIZONTAL_INDEX
-                  ? getVerticalLevelDef(verticalLevel).label
-                  : getHorizontalPage(horizontalIndex).label}
-              </span>
-            )}
-          </button>
-
-          {/* Controlli essenziali a destra senza cornici/bottoni: Logo TrackTrick + Stato + Pubblica */}
-          <div className="pointer-events-auto flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              id="btn-header-tracktrick"
-              onClick={() => {
-                ensureGlobeMountedForAction();
-                handleHorizontalIndexChange(7);
-              }}
-              className="flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs font-black cursor-pointer group focus:outline-none"
-              title="Track & Trick — Radar antifrode, svelamento trucchi e costi nascosti"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-4 h-4 shrink-0 text-amber-400"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" opacity="0.65" />
-                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-                <path d="M12 12l6-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-              <span className="font-mono tracking-tight font-black text-white group-hover:text-amber-300 hidden xs:inline">
-                Track<span className="text-amber-400">&amp;Trick</span>
-              </span>
-            </button>
-
+          {/* Controlli essenziali: Stato + Pubblica */}
+          <div className="pointer-events-auto flex items-center justify-end gap-3 shrink-0 px-3 pt-1.5 pb-1">
             <button
               type="button"
               id="btn-open-country-selector"
@@ -860,69 +684,6 @@ function Have2WantPlusMain() {
               <span>Pubblica</span>
             </button>
           </div>
-        </div>
-
-        {/* Barra superiore rotante senza cornici né bottoni: tutte le pagine scorrono in alto */}
-        <nav
-          id="top-pages-rotary-bar"
-          aria-label="Barra pagine rotante"
-          className="pointer-events-auto flex items-center gap-1 px-2 pb-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              ensureGlobeMountedForAction();
-              handleHorizontalIndexChange(wrapHorizontalIndex(horizontalIndex - 1));
-            }}
-            aria-label="Ruota pagina precedente"
-            className="p-0.5 text-zinc-400 hover:text-[#00ff66] bg-transparent border-0 cursor-pointer shrink-0"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-
-          <div
-            ref={rotaryBarRef}
-            className="flex-1 flex items-center gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory px-1"
-          >
-            {HORIZONTAL_PAGES.map((page) => {
-              const isActive = horizontalIndex === page.index;
-              return (
-                <button
-                  key={page.id}
-                  type="button"
-                  data-rotary-index={page.index}
-                  onClick={() => {
-                    ensureGlobeMountedForAction();
-                    handleHorizontalIndexChange(page.index);
-                    if (page.index === HOME_HORIZONTAL_INDEX) {
-                      setViewMode('GLOBO');
-                    }
-                  }}
-                  className={`snap-center shrink-0 bg-transparent border-0 p-0 pb-0.5 text-[11px] tracking-wide whitespace-nowrap cursor-pointer transition-colors border-b-2 ${
-                    isActive
-                      ? 'font-black text-white'
-                      : 'font-semibold text-zinc-400 hover:text-zinc-200 border-transparent'
-                  }`}
-                  style={isActive ? { borderBottomColor: page.accentColor, color: page.accentColor } : undefined}
-                >
-                  {page.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              ensureGlobeMountedForAction();
-              handleHorizontalIndexChange(wrapHorizontalIndex(horizontalIndex + 1));
-            }}
-            aria-label="Ruota pagina successiva"
-            className="p-0.5 text-zinc-400 hover:text-[#00ff66] bg-transparent border-0 cursor-pointer shrink-0"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </nav>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}
         {showSearchBarPanel && (
@@ -1025,6 +786,66 @@ function Have2WantPlusMain() {
           </div>
         )}
       </header>
+      )}
+
+      {!isPureHome && !isImmersivePage && (
+        <RotatingDockBar
+          items={[
+            {
+              id: 'btn-brand-home',
+              label: 'Home',
+              icon: <Globe className="w-3.5 h-3.5" />,
+              onClick: () => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(HOME_HORIZONTAL_INDEX);
+                setVerticalLevel(0);
+                setViewMode('GLOBO');
+              },
+              active: horizontalIndex === HOME_HORIZONTAL_INDEX,
+              accentColor: '#00ff66',
+            },
+            ...HORIZONTAL_PAGES.filter((page) => page.index !== HOME_HORIZONTAL_INDEX).map((page) => ({
+              id: `dock-page-${page.index}`,
+              label: page.shortLabel,
+              icon: (
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: page.accentColor }}
+                />
+              ),
+              onClick: () => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(page.index);
+                setVerticalLevel(0);
+                setViewMode('GLOBO');
+              },
+              active: horizontalIndex === page.index,
+              accentColor: page.accentColor,
+            })),
+            {
+              id: 'btn-open-country-selector',
+              label: selectedCountry ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8) : 'Stato',
+              icon: <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>,
+              onClick: () => setShowCountrySelector(true),
+              accentColor: '#38bdf8',
+            },
+            {
+              id: 'btn-create-listing',
+              label: 'Pubblica',
+              icon: <Plus className="w-3.5 h-3.5 stroke-[3]" />,
+              onClick: () => setShowCreateModal(true),
+              accentColor: '#f59e0b',
+            },
+            {
+              id: 'btn-dock-search',
+              label: 'Cerca',
+              icon: <Search className="w-3.5 h-3.5" />,
+              onClick: () => setShowSearchBarPanel((prev) => !prev),
+              accentColor: '#a855f7',
+            },
+          ]}
+        />
+      )}
 
 
       {/* =================================================================
@@ -1083,7 +904,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('VENDO');
-                  handleHorizontalIndexChange(6);
+                  handleHorizontalIndexChange(7);
                   setOpenMarketIntentCount((prev) => prev + 1);
                   toast.success(`🟢 Market Interno · VENDO: ${vendoCount} annunci`);
                 }}
@@ -1117,7 +938,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('SCAMBIO');
-                  handleHorizontalIndexChange(6);
+                  handleHorizontalIndexChange(7);
                   setOpenMarketIntentCount((prev) => prev + 1);
                   toast.success(`🟡 Market Interno · SCAMBIO: ${scambioCount} annunci`);
                 }}
@@ -1151,7 +972,7 @@ function Have2WantPlusMain() {
                 type="button"
                 onClick={() => {
                   setActiveFilter('CERCO');
-                  handleHorizontalIndexChange(6);
+                  handleHorizontalIndexChange(7);
                   setOpenMarketIntentCount((prev) => prev + 1);
                   toast.success(`🔵 Market Interno · CERCO: ${cercoCount} annunci`);
                 }}
@@ -1193,7 +1014,7 @@ function Have2WantPlusMain() {
                     type="button"
                     onClick={() => {
                       ensureGlobeMountedForAction();
-                      handleHorizontalIndexChange(6);
+                      handleHorizontalIndexChange(7);
                     }}
                     className="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-[#00ff66] border border-emerald-500/50 text-[11px] font-black flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
@@ -1567,7 +1388,7 @@ function Have2WantPlusMain() {
         onOpenTrackTrickPage={() => {
           setShowProfileWalletModal(false);
           ensureGlobeMountedForAction();
-          handleHorizontalIndexChange(7);
+          handleHorizontalIndexChange(TRACKTRICK_HORIZONTAL_INDEX);
         }}
         savedCity={savedUserCity}
         onSaveCity={handleSaveUserCity}
@@ -1638,6 +1459,18 @@ function Have2WantPlusMain() {
           } else if (action === 'reset_world') {
             setShowTutorModal(false);
             handleResetToWorld();
+          } else if (action === 'agent_search_trade') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(7);
+          } else if (action === 'agent_creator_ads') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(2);
+          } else if (action === 'agent_tracktrick') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(TRACKTRICK_HORIZONTAL_INDEX);
+          } else if (action === 'agent_actionflow') {
+            setShowTutorModal(false);
+            handleHorizontalIndexChange(12);
           }
         }}
       />

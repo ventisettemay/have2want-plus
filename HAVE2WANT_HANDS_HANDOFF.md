@@ -1,8 +1,41 @@
 # HAVE2WANT PLUS — HANDOFF PER HANDS
 
+## 0. STATO ATTUALE — leggere prima di tutto
+
+**Aggiornato:** 21/12/2026. Verificato su GitHub, non a memoria.
+
+| Voce | Valore verificato |
+|---|---|
+| Cartella di lavoro unica | `/workspace/project` |
+| Repository | `ventisettemay/have2want-plus` |
+| Ramo base | `main` |
+| HEAD di `main` | `2af6c93` — `fix(tutor): niente banner tutor in Track&Trick` |
+| Rami esistenti | `main` = `2af6c93`; `fix/security-completo` = `2af6c93` (identico); `feat/meteo-neve-barra` = `5d7cf95` (avanti, non mergiato) |
+| Pubblicazione | Cloudflare Worker `urbano3d-api`, asset da `./dist`, deploy manuale: `build` poi `wrangler deploy` |
+| Deploy automatico da GitHub | nessuno: `.github/workflows` non esiste |
+
+### Superato, non più valido
+- Il ramo `kilo/turbo-lark-8wz` **non esiste più** (404). Ogni riferimento più sotto è storico.
+- La cartella `/workspace/app` non esiste e non va creata.
+- `specifiche_tecniche_progetto.md` (citato al §10) non è nel repository.
+
+### Regole vincolanti
+1. Una sola cartella: `/workspace/project`. **Vietato** creare `/workspace/repos/*`, copie o cloni paralleli del progetto.
+2. Un solo ramo di lavoro, sempre lo stesso, per tutti: `lavoro`. Nessun ramo nuovo per agente, nessun albero di rami. Chi arriva entra in `lavoro`.
+3. `main` non riceve push: è la versione ufficiale. Si manda su GitHub da `lavoro`, che rende il lavoro visibile.
+4. Nessun merge su `main` senza ordine esplicito del proprietario.
+5. L'app è pubblicata. Un push sul ramo che Cloudflare compila arriva online. Trattare `main` come produzione.
+6. Ogni sessione termina con: push del ramo, PR, aggiornamento di questa sezione con commit e stato reale.
+7. Nessun dato simulato spacciato per reale (§7 resta valido).
+
+### Aperto
+- PR #4 `feat/meteo-neve-barra` → `main` (`5d7cf95`): aperta, non verificata, non mergiata.
+
+---
+
 **Data:** 21/11/2026
 **Repository ufficiale:** https://github.com/ventisettemay/have2want-plus.git
-**Branch di lavoro:** `kilo/turbo-lark-8wz`
+**Branch di lavoro:** `main` (il ramo `kilo/turbo-lark-8wz` non esiste più)
 **Commit precedenti:** `058f4ce` — `feat: consolida il progetto sul territorio 3D e attiva economia e servizi reali`
 **Merge:** `8e8c827` — integra il commit remoto `573004a` (rinomina `SalvavatuttoArchive`, `SATELLITE_TO_CHANNEL`)
 **Blocco pagamenti:** `c1d7266` — pagamenti Pi fail-closed, prelievo su conferma server
@@ -12,9 +45,9 @@
 **Blocco marketplace:** `0340cb9` — marketplace interno con ordini, regali e distinzione prodotti esterni
 **Blocco VIEW/webcam:** `64f76fb` — completa VIEW/webcam e meteo lungo il percorso
 **HEAD del branch:** `64f76fb`
-**Branch base:** `kilo/turbo-lark-8wz` (non creare repository paralleli)
+**Branch base:** `main` (non creare repository paralleli)
 
-> **Istruzione operativa per HANDS:** aggiornare il progetto esistente a partire da questo repository GitHub. **Non ricaricare, duplicare o ricreare file già presenti.** Importare solo ciò che manca, lavorando su un branch dedicato e aprendo una PR verso `kilo/turbo-lark-8wz`.
+> **Istruzione operativa per HANDS:** aggiornare il progetto esistente a partire da questo repository GitHub. **Non ricaricare, duplicare o ricreare file già presenti.** Importare solo ciò che manca, lavorando su un branch dedicato e aprendo una PR verso `main`.
 
 ---
 
@@ -22,7 +55,7 @@
 
 | Voce | Valore |
 |---|---|
-| Cartella progetto | `/workspace/app` |
+| Cartella progetto | `/workspace/project` |
 | Stack | React 19, Vite 6, TypeScript, Three.js, MapLibre GL |
 | Entry point | `src/main.tsx` → `src/App.jsx` |
 | Backend | `server.ts` (Express), build `dist/server.cjs` |
