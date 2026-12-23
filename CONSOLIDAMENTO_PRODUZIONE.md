@@ -194,3 +194,72 @@ Nessuna funzione di PR #5 è stata rimossa.
 2. Decidere se `consolidato` diventa `main` (fast-forward locale) e solo dopo
    autorizzare push e deploy.
 3. Caricare `FIREBASE_SERVICE_ACCOUNT_JSON` e `APP_URL` nell'ambiente di produzione.
+
+---
+
+## 8. Revisione finale del ramo `consolidato` (23 dicembre 2026)
+
+Revisione eseguita su `consolidato` = `e58f664`. Nessun push, nessun merge
+remoto, nessun deploy.
+
+### 8.1 Cosa è stato trovato e corretto
+
+La prima integrazione aveva un difetto di metodo: copiando i file di PR #5 uno
+per uno, tre file che PR #5 **non aveva mai toccato** sono tornati alla versione
+di `main`, cancellando contributi di PR #4.
+
+| File | Cosa era sparito | Stato |
+|---|---|---|
+| `src/components/have2want/Urbano3D.jsx` | voce guida localizzata: `buildNextTurnBanner(route, lat, lng, language)`, `buildLocalizedInstruction`, `resolveGuidanceLanguage` | ripristinato, ora identico a PR #4 |
+| `src/lib/routingService.ts` | `RouteStep.exitNumber` e la mappatura OSRM (`maneuver.exit`) usata dalla voce guida per le rotatorie | ripristinato, ora identico a PR #4 |
+| `tests/meteo_navigazione.test.ts` | test di PR #4 su griglia neve e `getSnowGridSnapshots` | uniti ai test di PR #5 |
+
+Commit di correzione: `e58f664`.
+
+### 8.2 Copertura dei rami, misurata sul file
+
+| Ramo | File | Esito |
+|---|---|---|
+| PR #4 | 8 | 4 identici, 4 estesi (MeteoMapView riconciliato, weatherService sovrainsieme, test uniti) — nessuna perdita |
+| PR #5 | 108 | 97 identici, 11 diversi e tutti giustificati: `App.jsx` (import `Search`), `InvertedTPages.tsx` (tipo prop esercente), `MapView3DContainer.jsx` (deep link + handler esercente), `MeteoMapView.jsx` (barra PR #4), `MANIFEST`, più i rispettivi specchi d'archivio e il test meteo |
+| `main` | — | nessun file di `main` sparito dal ramo |
+
+Suddivisione di PR #5: parte 1 = 45 file, nessuna pagina esistente toccata,
+verde da sola in worktree isolato (tsc 0 errori, 62 file di test); parte 2 =
+69 file; insieme coprono 108/108 file di PR #5, senza sovrapposizioni.
+
+### 8.3 Rischio aperto, sul host scelto (Cloudflare Workers)
+
+PR #5 sposta il meteo su due proxy MET Norway che esistono **solo** in
+`server.ts` (Node):
+
+- `GET /api/weather/metno`
+- `GET /api/weather/metno-ocean`
+
+Sul Worker quelle rotte rispondono **404** (verificato sul worker locale:
+`status=404`, JSON). Conseguenza: su Workers `getRealtimeWeather` restituisce
+`null` e la griglia neve `[]`, quindi il meteo si presenta vuoto. Non è una
+perdita introdotta dal consolidamento: è una lacuna di PR #5, ma diventa un
+problema reale perché l'host definitivo è Workers (PR #4 su Workers funzionava,
+perché leggeva Open-Meteo direttamente).
+
+Due strade, entrambe da autorizzare:
+
+1. Portare le due rotte da `server.ts` a `worker.ts` (circa 80 righe, stessa
+   logica di cache, nessuna dipendenza nuova). Preferibile: un solo host.
+2. Tenere il Worker come frontend e inoltrare `/api/weather/*` al server Node.
+   Più pezzi da mantenere accesi.
+
+### 8.4 Comando per il fast-forward locale (non eseguito)
+
+```
+git checkout main
+git merge --ff-only consolidato
+```
+
+`main` (`2af6c93`) è antenato di `consolidato`: il fast-forward è possibile e non
+crea commit di merge. In alternativa, senza spostarsi di ramo:
+
+```
+git branch -f main consolidato
+```
