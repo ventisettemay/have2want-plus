@@ -198,7 +198,7 @@ _Backend Express (server.ts), moduli server (Commerciante AI, AI multi-provider 
 | 16 | `server/testnetFlatDb.ts` | `05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/server/testnetFlatDb_v2.0_2026-12-16.ts` | 9703 |
 | 17 | `server.ts` | `05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/server_v2.0_2026-12-16.ts` | 153069 |
 | 18 | `worker.ts` | `05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/worker_v2.0_2026-12-16.ts` | 165216 |
-| 19 | `wrangler.toml` | `05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/wrangler_v2.0_2026-12-16.toml` | 879 |
+| 19 | `wrangler.toml` | `05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/wrangler_v2.0_2026-12-16.toml` | 2543 |
 
 ### 06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16 (24 file)
 
@@ -231,7 +231,7 @@ _Configurazione build/test/Firebase/Firestore, regole sicurezza firestore.rules,
 | 23 | `vite.config.ts` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/vite.config_v2.0_2026-12-16.ts` | 9926 |
 | 24 | `vitest.config.ts` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/vitest.config_v2.0_2026-12-16.ts` | 773 |
 
-### 07_TEST_SUITE_v2.0_2026-12-16 (35 file)
+### 07_TEST_SUITE_v2.0_2026-12-16 (36 file)
 
 _Suite completa Vitest (32 suite / 309 test superati) di verifica unità, integrazione API, sicurezza Firestore, navigazione ⊥, satelliti 3D, comparatore universale e completamento piattaforma._
 
@@ -272,6 +272,7 @@ _Suite completa Vitest (32 suite / 309 test superati) di verifica unità, integr
 | 33 | `tests/urbano3d_architecture_assets.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/urbano3d_architecture_assets.test_v2.0_2026-12-16.ts` | 5109 |
 | 34 | `tests/urbano3d_merchants_nav.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/urbano3d_merchants_nav.test_v2.0_2026-12-16.ts` | 3157 |
 | 35 | `tests/worker_weather_routes.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/worker_weather_routes.test_v2.0_2026-12-16.ts` | 8687 |
+| 36 | `tests/wrangler_redirect_compat.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/wrangler_redirect_compat.test_v2.0_2026-12-16.ts` | 933 |
 
 ### 08_ASSET_PUBBLICI_E_DOCUMENTI_v2.0_2026-12-16 (20 file)
 

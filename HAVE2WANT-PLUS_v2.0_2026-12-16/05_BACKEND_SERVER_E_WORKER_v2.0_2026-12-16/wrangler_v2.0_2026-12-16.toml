@@ -1,13 +1,36 @@
 name = "urbano3d-api"
 main = "worker.ts"
 compatibility_date = "2025-03-01"
+# Il Worker usa redirect: 'error' per non seguire i redirect degli upstream.
+# Senza questo flag il runtime rifiuta il valore e ogni fetch così configurata
+# fallisce: meteo, webcams e chiamate Pi/Firebase.
+compatibility_flags = ["fetch_redirect_error"]
 workers_dev = true
+
+# Asset statici compilati da Vite: il Worker serve l'app HTML e lascia a lui
+# solo le rotte /api/*. `run_worker_first` mantiene il Worker come entrypoint
+# per tutte le richieste, che delega a ASSETS tutto ciò che non è /api/*.
+# Prerequisito: `npm run build` (o `bun run build`) prima di `wrangler deploy`.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
 
 [vars]
 # Impostare "true" solo in Pi Sandbox / Testnet; "false" per Mainnet
 VITE_PI_SANDBOX = "false"
 # Opzionale in produzione per restringere CORS sulle API /api/pi/* (es. "https://urbano3d.pages.dev,https://sandbox.minepi.com")
 ALLOWED_ORIGINS = ""
+
+# APP_URL: dominio pubblico canonico dell'app (variabile semplice, NON segreto).
+# Usato dalle pagine pubbliche dei negozi e dai QR per generare indirizzi stabili.
+# Va configurata nella console Cloudflare (Settings > Variables and Secrets) come
+# variabile di testo, non come segreto, perche' il valore e' pubblico:
+#   APP_URL = https://have2want-plus.ventisettemay.workers.dev
+# Se assente, il Worker ripiega sull'origine della richiesta: gli indirizzi restano
+# validi, ma un QR generato da un altro dominio punterebbe a quel dominio.
+# APP_URL = "https://have2want-plus.ventisettemay.workers.dev"
 
 # NON inserire mai segreti qui dentro (PI_API_KEY, PI_WALLET_SEED, FIREBASE_SERVICE_ACCOUNT_JSON).
 # Configura i segreti dal terminale con:
@@ -16,7 +39,14 @@ ALLOWED_ORIGINS = ""
 #   npx wrangler secret put PI_WALLET_SEED
 #   npx wrangler secret put PI_WALLET_PUBLIC_KEY
 #
-# Opzionale (tier gratuito D1 per idempotenza atomica edge senza Firebase Admin):
+# D1: idempotenza atomica edge e PRICE_LOCKED persistente.
+# Il Worker NON emette blocchi prezzo senza questo binding (risposta 503 fail-closed),
+# perche' il consumo del blocco deve essere persistente e non riutilizzabile.
+# Setup:
+#   npx wrangler d1 create urbano3d-idempotency
+#   npx wrangler d1 execute urbano3d-idempotency --remote --file=server/migrations/0001_price_locks.sql
+#   npx wrangler secret put PRICE_LOCK_HMAC_SECRET
+# Poi decommentare:
 # [[d1_databases]]
 # binding = "DB"
 # database_name = "urbano3d-idempotency"
