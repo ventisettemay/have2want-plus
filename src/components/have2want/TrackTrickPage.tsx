@@ -308,7 +308,7 @@ export default function TrackTrickPage({
           </div>
         )}
 
-        <DisappearingAdBanner placement="tracktrick" />
+        <DisappearingAdBanner placement="tracktrick" showRewardBadge={false} />
 
         {/* Input ricerca / entità o documento */}
         <form onSubmit={handleAnalyze} className="flex flex-col sm:flex-row gap-2">
@@ -332,53 +332,6 @@ export default function TrackTrickPage({
             <span>{isAnalyzing ? 'Scansione in corso...' : 'Scansiona Trucco'}</span>
           </button>
         </form>
-
-        {/* Canali di Soluzione Diretti: Offerte Locali Pi Coin vs Cataloghi Esteri Affiliati */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              if (onOpenLocalMarket) onOpenLocalMarket();
-              else if (onClose) onClose();
-            }}
-            className="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/60 to-zinc-900 border border-emerald-500/30 hover:border-[#fbbf24] flex items-center justify-between text-left group transition-all cursor-pointer"
-          >
-            <div className="space-y-0.5">
-              <span className="text-[10px] font-mono text-[#fbbf24] uppercase font-bold block">
-                Circuito Interno Pi Network
-              </span>
-              <span className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors">
-                Negozi Locali &amp; Annunci P2P (π)
-              </span>
-              <p className="text-[10px] text-zinc-400">Prezzi trasparenti in Pi Coin sul Globo e Km0</p>
-            </div>
-            <span className="text-xs font-bold text-[#fbbf24] group-hover:translate-x-1 transition-transform">
-              →
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (onOpenExternalMarket) onOpenExternalMarket();
-              else if (onClose) onClose();
-            }}
-            className="p-3 rounded-2xl bg-gradient-to-r from-purple-950/40 to-zinc-900 border border-purple-500/30 hover:border-purple-400 flex items-center justify-between text-left group transition-all cursor-pointer"
-          >
-            <div className="space-y-0.5">
-              <span className="text-[10px] font-mono text-purple-300 uppercase font-bold block">
-                Canale Esterno Tracciato
-              </span>
-              <span className="text-xs font-black text-white group-hover:text-purple-300 transition-colors">
-                Cataloghi Affiliati Mondiali
-              </span>
-              <p className="text-[10px] text-zinc-400">Verifica offerta sui marketplace internazionali</p>
-            </div>
-            <span className="text-xs font-bold text-purple-300 group-hover:translate-x-1 transition-transform">
-              →
-            </span>
-          </button>
-        </div>
 
         {/* Scheda Analisi 6 Pilastri */}
         {analysis && (

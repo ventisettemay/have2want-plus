@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { Sparkles, X, Zap, Video, Play, Pause, Tv } from 'lucide-react';
+import { creditPiReward, REWARDS_CONFIG } from '@/lib/communityRewardsService';
 import { checkIsPiBrowser } from '@/lib/piSdkService';
 import { subscribeSyncMessages, publishSyncMessage, resolveCreatorMediaSource } from '@/lib/freeServicesConfig';
 import { SPONSORED_BUSINESSES } from '@/data/regions';
@@ -26,7 +27,7 @@ const DEFAULT_AD_PAIR: [AdPairSlot, AdPairSlot] = [
     badge: 'H2W ADS · SPOT LOCALE',
     title: 'Vetrina Territoriale Pi Coin (π)',
     subtitle: 'Offerte locali, botteghe e Km 0 in π',
-    rewardPi: 0,
+    rewardPi: REWARDS_CONFIG.PI_REWARDS.BANNER_CLICK,
   },
   {
     id: 'ad_slot_pi_ads',
@@ -34,7 +35,7 @@ const DEFAULT_AD_PAIR: [AdPairSlot, AdPairSlot] = [
     badge: 'PI ADS · NETWORK',
     title: 'Pi Network Ads · Supporto App',
     subtitle: 'Spot Pi Browser per funzioni gratuite',
-    rewardPi: 0,
+    rewardPi: REWARDS_CONFIG.PI_REWARDS.QUICK_SPONSOR_AD,
   },
 ];
 
@@ -54,7 +55,7 @@ function collectDynamicH2wSlots(): AdPairSlot[] {
               badge: 'H2W ADS · VIDEO/BANNER',
               title: String(item.title),
               subtitle: item.city ? `${item.city} · Campagna H2W` : 'Campagna commerciale H2W',
-              rewardPi: 0,
+              rewardPi: REWARDS_CONFIG.PI_REWARDS.BANNER_CLICK,
               videoUrl: item.videoUrl || undefined,
               posterUrl: item.mediaUrl || item.flyerUrl || undefined,
               city: item.city || undefined,
@@ -76,7 +77,7 @@ function collectDynamicH2wSlots(): AdPairSlot[] {
         badge: bizAny.videoAdUrl ? 'H2W ADS · VIDEO SPOT' : 'H2W ADS · LOCALE',
         title: bizAny.name,
         subtitle: bizAny.adHeadline || bizAny.promo || `${bizAny.city} · Vetrina Pi`,
-        rewardPi: 0,
+        rewardPi: REWARDS_CONFIG.PI_REWARDS.BANNER_CLICK,
         videoUrl: bizAny.videoAdUrl || undefined,
         posterUrl: bizAny.flyerUrl || undefined,
         city: bizAny.city,
@@ -107,7 +108,7 @@ export function useCommandAdPair(disappearAfterMs = 12000, reappearAfterMs = 900
             badge: 'H2W ADS · LIVE',
             title: String(msg.payload?.title || 'Spot Creator H2W'),
             subtitle: 'Nuovo spot pubblicato su HAVE2WANT PLUS',
-            rewardPi: 0,
+            rewardPi: REWARDS_CONFIG.PI_REWARDS.BANNER_CLICK,
             videoUrl: isVideo ? media : undefined,
             posterUrl: !isVideo && media ? media : undefined,
           },
@@ -183,6 +184,7 @@ interface DisappearingAdBannerProps {
   className?: string;
   placement?: string;
   sizeMode?: AdaptiveAdSizeMode;
+  showRewardBadge?: boolean;
 }
 
 export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
@@ -192,6 +194,7 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
   className = '',
   placement = 'general',
   sizeMode = 'auto',
+  showRewardBadge = true,
 }) => {
   const { visible, isLeaving, activePair, cycleIndex, dismissCommandAdPair } = useCommandAdPair(
     disappearAfterMs,
@@ -283,8 +286,11 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
     });
 
     if (!claimedIds[slot.id]) {
+      const res = creditPiReward('BANNER_CLICK', `${slot.badge}: ${slot.title}`);
       setClaimedIds((prev) => ({ ...prev, [slot.id]: true }));
-      toast.info(`Sponsor locale: ${slot.title}`);
+      if (res.success) {
+        toast.success(`+${res.piEarned.toFixed(3)} π · H2W Ads (${slot.title})`);
+      }
     } else if (onOpenRewardsHub) {
       onOpenRewardsHub();
     }
@@ -375,29 +381,31 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              disabled={isRunningPiAd}
-              onClick={() => void handleSlotClick(activeMiniSlot)}
-              className={`px-2 py-1 text-[10px] font-black cursor-pointer border-0 flex items-center gap-1 ${
-                activeMiniSlot.source === 'PI_ADS'
-                  ? 'bg-amber-400 text-black'
-                  : claimedIds[activeMiniSlot.id]
-                    ? 'bg-zinc-800 text-zinc-200'
-                    : 'bg-[#00ff66] text-black'
-              }`}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>
-                {activeMiniSlot.source === 'PI_ADS'
-                  ? isRunningPiAd
-                    ? '...'
-                    : 'Pi Ads'
-                  : claimedIds[activeMiniSlot.id]
-                    ? 'Visto'
-                    : 'Scopri'}
-              </span>
-            </button>
+            {showRewardBadge && (
+              <button
+                type="button"
+                disabled={isRunningPiAd}
+                onClick={() => void handleSlotClick(activeMiniSlot)}
+                className={`px-2 py-1 text-[10px] font-black cursor-pointer border-0 flex items-center gap-1 ${
+                  activeMiniSlot.source === 'PI_ADS'
+                    ? 'bg-amber-400 text-black'
+                    : claimedIds[activeMiniSlot.id]
+                      ? 'bg-zinc-800 text-zinc-200'
+                      : 'bg-[#00ff66] text-black'
+                }`}
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>
+                  {activeMiniSlot.source === 'PI_ADS'
+                    ? isRunningPiAd
+                      ? '...'
+                      : 'Pi Ads'
+                    : claimedIds[activeMiniSlot.id]
+                      ? 'Attivo'
+                      : `+${activeMiniSlot.rewardPi} π`}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={dismissCommandAdPair}
@@ -486,26 +494,28 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
                   </div>
                 </div>
 
-                <span
-                  className={`px-2 py-1 text-[10px] font-black shrink-0 flex items-center gap-1 ${
-                    slot.source === 'PI_ADS'
-                      ? 'bg-amber-400 text-black'
-                      : isClaimed
-                        ? 'bg-zinc-800 text-zinc-300'
-                        : 'bg-[#00ff66] text-black'
-                  }`}
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>
-                    {slot.source === 'PI_ADS'
-                      ? isRunningPiAd
-                        ? 'Carico...'
-                        : 'Pi Ads'
-                      : isClaimed
-                        ? 'Visto'
-                        : 'Scopri'}
+                {showRewardBadge && (
+                  <span
+                    className={`px-2 py-1 text-[10px] font-black shrink-0 flex items-center gap-1 ${
+                      slot.source === 'PI_ADS'
+                        ? 'bg-amber-400 text-black'
+                        : isClaimed
+                          ? 'bg-zinc-800 text-zinc-300'
+                          : 'bg-[#00ff66] text-black'
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>
+                      {slot.source === 'PI_ADS'
+                        ? isRunningPiAd
+                          ? 'Carico...'
+                          : 'Pi Ads'
+                        : isClaimed
+                          ? 'Attivo'
+                          : `+${slot.rewardPi} π`}
+                    </span>
                   </span>
-                </span>
+                )}
               </button>
             );
           })}
