@@ -42,11 +42,11 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(container).toContain("className={horizontalIndex === 11 ?");
   });
 
-  it('non ha pulsanti dedicati: la pagina è raggiungibile dalla voce del dock', () => {
+  it('non ha pulsanti dedicati: la pagina è raggiungibile dallo swipe orizzontale', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
     const app = read('src/App.jsx');
     expect(container).not.toContain('btn-home-tracktrick');
-    expect(app).toContain('HORIZONTAL_PAGES.filter');
+    expect(app).toContain('handleHorizontalIndexChange(TRACKTRICK_HORIZONTAL_INDEX)');
   });
 
   it('non duplica il pulsante in testata: la pagina resta raggiungibile dalla navigazione', () => {
@@ -73,9 +73,9 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(container).toMatch(/onOpenExternalMarket=\{\(\) => setHorizontal\(10\)\}/);
   });
 
-  it('la flotta degli 11 satelliti non è più orfana: è collegata al livello METEO', () => {
+  it('il livello METEO non monta il dock satelliti sovrapposto alla mappa', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
-    expect(container).toContain("import OrbitalSatellitesHub from './OrbitalSatellitesHub';");
-    expect(container).toMatch(/id="inverted-t-level-meteo"[\s\S]{0,2000}<OrbitalSatellitesHub/);
+    expect(container).not.toContain("import OrbitalSatellitesHub from './OrbitalSatellitesHub';");
+    expect(container).not.toContain('<OrbitalSatellitesHub');
   });
 });

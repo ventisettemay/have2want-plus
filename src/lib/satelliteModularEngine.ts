@@ -54,7 +54,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'MAP_SAT',
     name: 'MAPPA 3D — Navigazione & Territorio',
-    codeName: 'Landsat 9',
+    codeName: 'Mappa 3D',
     category: 'TERRITORIO',
     icon: '🗺️',
     color: '#06b6d4',
@@ -74,7 +74,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'METEO_SAT',
     name: 'METEO LIVE — Globo Mondiale',
-    codeName: 'GOES-18',
+    codeName: 'Meteo',
     category: 'METEO',
     icon: '🌦️',
     color: '#38bdf8',
@@ -94,7 +94,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'KM0_SAT',
     name: 'KM 0 — Filiera Corta',
-    codeName: 'SMAP',
+    codeName: 'Km0',
     category: 'TERRITORIO',
     icon: '🌾',
     color: '#10b981',
@@ -114,7 +114,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'GLOBAL_MARKET_SAT',
     name: 'PRODOTTI DEL MONDO — Marketplace Interno',
-    codeName: 'TDRS-13',
+    codeName: 'Marketplace',
     category: 'MERCATI',
     icon: '🌍',
     color: '#a855f7',
@@ -134,7 +134,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'PI_CHAT_SAT',
     name: 'CHAT & VIDEOCHAT — Comunicazione Diretta',
-    codeName: 'TDRS-12',
+    codeName: 'Chat',
     category: 'COMUNICAZIONE',
     icon: '💬',
     color: '#22c55e',
@@ -154,7 +154,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'SOCCORSO_SAT',
     name: 'SOCCORSO — Emergenze & Mutuo Aiuto',
-    codeName: 'NOAA-20',
+    codeName: 'Soccorso',
     category: 'COMUNITA',
     icon: '🆘',
     color: '#ef4444',
@@ -174,7 +174,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'DEFIANCE_PULSE_SAT',
     name: 'DEFIANCE PULSE — Multimedia AI (Creator, Music, Video)',
-    codeName: 'ISS (Zarya)',
+    codeName: 'DefiancePulse',
     category: 'COMUNICAZIONE',
     icon: '⚡',
     color: '#ec4899',
@@ -194,7 +194,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'ACTIONFLOW_SAT',
     name: 'ACTIONFLOW HUB — Portal Applicazioni Esterne',
-    codeName: 'TDRS-11',
+    codeName: 'ActionFlow Hub',
     category: 'COMUNITA',
     icon: '🎮',
     color: '#8b5cf6',
@@ -214,7 +214,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'EXTERNAL_MARKET_SAT',
     name: 'MARKETPLACE ESTERNI — Canali Esterni',
-    codeName: 'AQUA',
+    codeName: 'Market Esterni',
     category: 'MERCATI',
     icon: '🛒',
     color: '#f97316',
@@ -234,7 +234,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'CREATOR_ADS_SAT',
     name: 'CREATOR ADS — Pubblicità VIP a Pagamento',
-    codeName: 'TERRA',
+    codeName: 'Pubblicità',
     category: 'TERRITORIO',
     icon: '📢',
     color: '#ffd700',
@@ -254,7 +254,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'PUBLISH_STORE_SAT',
     name: 'PUBLISH & STORE — Vetrina Pubblica',
-    codeName: 'ICESAT-2',
+    codeName: 'Vetrina PIN',
     category: 'TERRITORIO',
     icon: '🏪',
     color: '#8b5cf6',
@@ -274,7 +274,7 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
   {
     id: 'WORLD_PRODUCTS_SAT',
     name: 'PRODOTTI DEL MONDO — Catalogo Globale',
-    codeName: 'SENTINEL-2A',
+    codeName: 'Prodotti del Mondo',
     category: 'MERCATI',
     icon: '📦',
     color: '#f59e0b',
