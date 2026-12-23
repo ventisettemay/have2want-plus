@@ -44,6 +44,7 @@ import {
 } from '@/lib/worldAtlas';
 import { filterVisibleListings, setDefaultTerritoryCoordinates } from '@/lib/geoPrivacy';
 import { publishShopToCloud, subscribeToCloudShops } from '@/lib/firestoreService';
+import { clearShopDeepLinkParam, readShopDeepLinkId } from '@/lib/shopDeepLink';
 import {
   HOME_HORIZONTAL_INDEX,
   TRACKTRICK_HORIZONTAL_INDEX,
@@ -441,6 +442,26 @@ export default function MapView3DContainer({
   // Inserzionisti, Modali accessori, Stato Satelliti
   const [sponsoredBusinesses, setSponsoredBusinesses] = useState(SPONSORED_BUSINESSES);
   const [selectedMerchantModal, setSelectedMerchantModal] = useState(null);
+
+  // Apertura diretta del negozio da QR / pagina pubblica: /?negozio=<shopId>
+  const shopDeepLinkHandledRef = useRef('');
+  useEffect(() => {
+    const shopId = readShopDeepLinkId();
+    if (!shopId || shopDeepLinkHandledRef.current === shopId) return;
+    const found = sponsoredBusinesses.find((biz) => String(biz?.id || '') === shopId);
+    if (!found) return;
+    shopDeepLinkHandledRef.current = shopId;
+    setSelectedMerchantModal(found);
+    // La scheda commerciante vive nella pagina Vetrina PIN (indice 3): va resa
+    // visitata, altrimenti il render differito non la monta su apertura da QR.
+    setVisitedPages((prev) => {
+      const next = new Set(prev);
+      next.add(3);
+      return next;
+    });
+    setHorizontal(3);
+    clearShopDeepLinkParam();
+  }, [sponsoredBusinesses, setHorizontal]);
   const [isPiHubOpen, setIsPiHubOpen] = useState(false);
   const [isRewardsHubOpen, setIsRewardsHubOpen] = useState(false);
   const [isCarpoolModalOpen, setIsCarpoolModalOpen] = useState(false);
@@ -708,9 +729,16 @@ export default function MapView3DContainer({
     setHorizontal(5);
   };
 
-  const handleAddSponsoredBusiness = (newBiz) => {
-    setSponsoredBusinesses((prev) => [newBiz, ...prev]);
-    publishShopToCloud(newBiz).catch(() => {});
+  // Salva la scheda sul cloud e solo dopo la mostra in elenco, sostituendo
+  // l'eventuale voce con lo stesso id: un esercente = un negozio.
+  const handleAddSponsoredBusiness = async (newBiz) => {
+    const saved = await publishShopToCloud(newBiz).catch(() => false);
+    if (!saved) return false;
+    setSponsoredBusinesses((prev) => [
+      newBiz,
+      ...prev.filter((biz) => String(biz?.id || '') !== String(newBiz?.id || '')),
+    ]);
+    return true;
   };
 
   // Fullscreen cartina 3D

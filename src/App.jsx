@@ -74,6 +74,7 @@ import {
   ExternalLink,
   ChevronDown,
   Radar,
+  Search,
 } from 'lucide-react';
 
 // Le funzioni geoPrivacy e Visibility Manager sono centralizzate e re-esportate da @/lib/geoPrivacy.

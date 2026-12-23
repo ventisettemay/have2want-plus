@@ -7,6 +7,9 @@ import { H2WProvider } from './lib/h2wContext';
 import { firebaseConfigError, initFirebase, resolveFirebaseApiKey } from './lib/firebase';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './index.css';
+import { logBuildInfo } from './lib/buildInfo';
+
+logBuildInfo();
 
 if (typeof maplibregl.setWorkerUrl === 'function' && mapLibreWorkerUrl) {
   maplibregl.setWorkerUrl(mapLibreWorkerUrl);

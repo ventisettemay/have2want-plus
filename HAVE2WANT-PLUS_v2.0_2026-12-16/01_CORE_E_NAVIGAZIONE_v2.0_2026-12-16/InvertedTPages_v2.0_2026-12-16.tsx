@@ -21,6 +21,7 @@ import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import { ExternalListings } from './ExternalListings';
 import { getMarketplaces } from '@/lib/externalMarketplaces';
+import { pickPhoto } from '@/lib/categoryPhotos';
 import { WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import {
   HOME_HORIZONTAL_INDEX,
@@ -43,7 +44,7 @@ export function PubblicitaPage({
   currentUserId = 'current_user',
   initialSubTab = 'HOME',
 }: {
-  onAddSponsoredBusiness: (biz: any) => void;
+  onAddSponsoredBusiness: (biz: any) => boolean | Promise<boolean> | void;
   h2wCommercialAds?: Array<{ id: string; title: string; mediaUrl: string; placement?: string }>;
   onAddCommercialAd: (ad: { id: string; title: string; mediaUrl: string; placement?: string }) => void;
   currentLocation?: { lat?: number | null; lng?: number | null; city?: string; region?: string; countryCode?: string };
@@ -250,15 +251,6 @@ export function DefiancePage({
   );
 }
 
-const EXTERNAL_QUICK_PHOTOS = [
-  'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1586880244406-556ebe35f282?w=600&auto=format&fit=crop&q=80',
-];
-
 /* ============================================================================
    PAGINA 7: MARKET ESTERNI (Layout fotografico senza cornici + testo sotto foto)
    ============================================================================ */
@@ -309,12 +301,12 @@ export function MarketEsterniPage({
 
         {quickMarketplaces.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {quickMarketplaces.slice(0, 6).map((mp, idx) => {
+            {quickMarketplaces.slice(0, 6).map((mp) => {
               const searchUrl = mp.url.replace(
                 '{query}',
                 encodeURIComponent((externalSearchQuery || 'offerte').trim())
               );
-              const photoUrl = EXTERNAL_QUICK_PHOTOS[idx % EXTERNAL_QUICK_PHOTOS.length];
+              const photoUrl = pickPhoto(mp.id);
               return (
                 <a
                   key={mp.id}
@@ -574,19 +566,18 @@ export function InvertedTNavigatorOverlay({
         />
       )}
 
-      {/* Fascia inferiore in HOME: swipe verticale (UP/DOWN) e orizzontale nell'ultimo 20% */}
-      {isHome && (
-        <div
-          id="inverted-t-band-bottom"
-          data-swipe-zone="bottom-20-swipe"
-          onTouchStart={handleVerticalBandTouchStart}
-          onTouchEnd={handleVerticalBandTouchEnd}
-          onPointerDown={handleVerticalBandPointerDown}
-          onPointerUp={handleVerticalBandPointerUp}
-          className="absolute bottom-0 left-10 right-10 h-10 z-20 pointer-events-auto touch-none"
-          title="Scorri orizzontalmente per le pagine o su/giù per i livelli 3D"
-        />
-      )}
+      {/* Fascia inferiore su ogni pagina: swipe orizzontale per cambiare pagina
+          (verticale solo in HOME, dove cambia il livello 3D) */}
+      <div
+        id="inverted-t-band-bottom"
+        data-swipe-zone="bottom-20-swipe"
+        onTouchStart={handleVerticalBandTouchStart}
+        onTouchEnd={handleVerticalBandTouchEnd}
+        onPointerDown={handleVerticalBandPointerDown}
+        onPointerUp={handleVerticalBandPointerUp}
+        className="absolute bottom-0 left-10 right-10 h-10 z-20 pointer-events-auto touch-none"
+        title="Scorri orizzontalmente per cambiare pagina"
+      />
 
     </>
   );

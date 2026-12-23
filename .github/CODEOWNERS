@@ -1,0 +1,12 @@
+# Ogni modifica richiede la revisione del proprietario quando la protezione del ramo è attiva.
+* @ventisettemay
+
+# File di governo e pubblicazione: sempre al proprietario.
+/AGENTS.md @ventisettemay
+/PROJECT_MASTER.md @ventisettemay
+/STATUS.md @ventisettemay
+/CHIAVI.md @ventisettemay
+/.github/ @ventisettemay
+/.security/ @ventisettemay
+/scripts/ @ventisettemay
+/wrangler.toml @ventisettemay

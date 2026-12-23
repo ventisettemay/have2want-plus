@@ -20,6 +20,16 @@ import {
 } from './server/idempotencyStore';
 import { buildIntegrationsStatus } from './server/integrationsStatus';
 import {
+  buildAppUrl,
+  buildShopQrUrl,
+  buildShopUrl,
+  fetchPublicShop,
+  isValidShopId,
+  renderShopNotFoundPage,
+  renderShopPage,
+} from './server/shopPublicPage';
+import { isQrPayloadAcceptable, renderQrSvg } from './server/shopQr';
+import {
   createPriceLock,
   getPriceLock,
   PriceLockError,
@@ -58,6 +68,7 @@ export interface WorkerEnv
     WalletSyncEnv,
     AiAssistEnv {
   PI_API_KEY?: string;
+  APP_URL?: string;
   VITE_PI_SANDBOX?: string;
   ALLOWED_ORIGINS?: string;
   WINDY_WEBCAMS_API_KEY?: string;
@@ -508,6 +519,39 @@ function extractBearerToken(request: Request, body: Record<string, any>): string
   }
   return typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
 }
+
+// Dominio pubblico delle pagine negozio: APP_URL è la fonte autorevole
+// (dominio definitivo), l'origine della richiesta è solo il ripiego.
+function resolvePublicOrigin(request: Request, env: WorkerEnv): string {
+  const configured = (env.APP_URL || '').trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  try {
+    return new URL(request.url).origin;
+  } catch {
+    return '';
+  }
+}
+
+const SHOP_PAGE_HEADERS: Record<string, string> = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 'public, max-age=300, s-maxage=600',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy':
+    "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+};
+
+const SHOP_JSON_HEADERS: Record<string, string> = {
+  'Cache-Control': 'public, max-age=120, s-maxage=300',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+const SHOP_QR_HEADERS: Record<string, string> = {
+  'Content-Type': 'image/svg+xml; charset=utf-8',
+  'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+  'X-Content-Type-Options': 'nosniff',
+};
 
 export async function handleWorkerRequest(
   request: Request,
@@ -3531,6 +3575,113 @@ export async function handleWorkerRequest(
   if (method === 'GET' && pathname === '/api/firebase-config') {
     const apiKey = (env.FIREBASE_WEB_API_KEY || env.VITE_FIREBASE_API_KEY || '').trim();
     return jsonResponse({ apiKey }, 200, { 'Cache-Control': 'no-store' });
+  }
+
+  // Pagina pubblica del negozio + QR automatico dell'esercente.
+  // Il QR è l'indirizzo della pagina, derivato da shop.id: nessun provisioning,
+  // nessun duplicato, nessun dato personale dentro il codice.
+  if (method === 'GET') {
+    const shopPageMatch = /^\/negozio\/([^/]+)$/.exec(pathname);
+    if (shopPageMatch) {
+      const shopId = decodeURIComponent(shopPageMatch[1] || '');
+      const origin = resolvePublicOrigin(request, env);
+      const appUrl = buildAppUrl(origin, isValidShopId(shopId) ? shopId : undefined);
+      if (!isValidShopId(shopId)) {
+        return new Response(renderShopNotFoundPage(appUrl, 'invalid_id'), {
+          status: 404,
+          headers: SHOP_PAGE_HEADERS,
+        });
+      }
+      const result = await fetchPublicShop(env, shopId);
+      if (result.ok === false) {
+        const status = result.reason === 'not_found' ? 404 : result.reason === 'invalid_id' ? 404 : 503;
+        return new Response(renderShopNotFoundPage(appUrl, result.reason), {
+          status,
+          headers: SHOP_PAGE_HEADERS,
+        });
+      }
+      const html = renderShopPage({
+        shop: result.shop,
+        pageUrl: buildShopUrl(origin, shopId),
+        qrUrl: buildShopQrUrl(origin, shopId),
+        appUrl: buildAppUrl(origin, shopId),
+      });
+      return new Response(html, { status: 200, headers: SHOP_PAGE_HEADERS });
+    }
+
+    const shopQrMatch = /^\/api\/shop\/public\/([^/]+)\/qr\.svg$/.exec(pathname);
+    if (shopQrMatch) {
+      const shopId = decodeURIComponent(shopQrMatch[1] || '');
+      const origin = resolvePublicOrigin(request, env);
+      if (!isValidShopId(shopId)) {
+        return jsonResponse({ success: false, error: 'Identificativo negozio non valido.' }, 400, SHOP_JSON_HEADERS);
+      }
+      const payload = buildShopUrl(origin, shopId);
+      if (!isQrPayloadAcceptable(payload)) {
+        return jsonResponse({ success: false, error: 'Contenuto QR non valido.' }, 400, SHOP_JSON_HEADERS);
+      }
+      return new Response(renderQrSvg(payload, { title: `Negozio ${shopId}` }), {
+        status: 200,
+        headers: SHOP_QR_HEADERS,
+      });
+    }
+
+    const shopPublicMatch = /^\/api\/shop\/public\/([^/]+)$/.exec(pathname);
+    if (shopPublicMatch) {
+      const shopId = decodeURIComponent(shopPublicMatch[1] || '');
+      const origin = resolvePublicOrigin(request, env);
+      if (!isValidShopId(shopId)) {
+        return jsonResponse({ success: false, error: 'Identificativo negozio non valido.' }, 400, SHOP_JSON_HEADERS);
+      }
+      const result = await fetchPublicShop(env, shopId);
+      if (result.ok === false) {
+        const status = result.reason === 'not_found' || result.reason === 'invalid_id' ? 404 : 503;
+        return jsonResponse({ success: false, error: 'Negozio non disponibile.' }, status, SHOP_JSON_HEADERS);
+      }
+      return jsonResponse(
+        {
+          success: true,
+          shop: result.shop,
+          pageUrl: buildShopUrl(origin, shopId),
+          qrUrl: buildShopQrUrl(origin, shopId),
+          appUrl: buildAppUrl(origin, shopId),
+        },
+        200,
+        SHOP_JSON_HEADERS
+      );
+    }
+  }
+
+  // Identità della build servita: legge version.json dagli asset statici.
+  // Se manca, la build è precedente al marchio e la risposta lo dichiara.
+  if (method === 'GET' && pathname === '/api/version') {
+    if (!env.ASSETS) {
+      return jsonResponse(
+        { success: false, error: 'Asset statici non disponibili su questo runtime.' },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const versionUrl = new URL('/version.json', request.url).toString();
+    const assetResponse = await env.ASSETS.fetch(new Request(versionUrl, { method: 'GET' }));
+    if (!assetResponse.ok) {
+      return jsonResponse(
+        { success: false, error: 'version.json assente: build precedente al marchio di versione.' },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
+    const raw = await assetResponse.text();
+    try {
+      const info = JSON.parse(raw);
+      return jsonResponse({ success: true, ...info }, 200, NO_CACHE_HEADERS);
+    } catch {
+      return jsonResponse(
+        { success: false, error: 'version.json non leggibile.' },
+        503,
+        NO_CACHE_HEADERS
+      );
+    }
   }
 
   // Tutto ciò che non è /api/* è l'app web: la servono gli asset statici di

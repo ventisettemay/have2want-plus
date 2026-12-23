@@ -1,0 +1,40 @@
+name: Verifica
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifica-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifica:
+    name: Verifica
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Dipendenze
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+      - name: Segreti
+        run: node scripts/verifica-segreti.mjs
+      - name: Regole e pipeline
+        run: node scripts/verifica-regole.mjs
+      - name: Integrita archivio
+        run: node scripts/verifica-integrita.mjs
+      - name: Tipi
+        run: npx tsc --noEmit
+      - name: Test
+        run: npx vitest run
+      - name: Build
+        run: npm run build

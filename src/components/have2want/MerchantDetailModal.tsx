@@ -23,6 +23,7 @@ import VideoBannerAndPin from './VideoBannerAndPin';
 import PageHeader from './PageHeader';
 import VerifiedReviewModal from './VerifiedReviewModal';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import MerchantQrCard from './MerchantQrCard';
 
 export interface MerchantBusinessItem {
   id: string;
@@ -307,6 +308,8 @@ export default function MerchantDetailModal({
                 </div>
               )}
             </div>
+
+            <MerchantQrCard shopId={selectedBusiness.id} shopName={selectedBusiness.name} />
           </div>
 
           {/* Footer azioni */}
