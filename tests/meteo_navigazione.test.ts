@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { calculateRealRoute } from '../src/lib/routingService';
-import { getRealtimeWeather, buildSnowSampleGrid } from '../src/lib/weatherService';
+import {
+  getRealtimeWeather,
+  getSnowGridSnapshots,
+  buildSnowSampleGrid,
+} from '../src/lib/weatherService';
 
 describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
   beforeEach(() => {
@@ -131,5 +135,57 @@ describe('Livello neve — griglia di campionamento', () => {
     expect(buildSnowSampleGrid(null)).toEqual([]);
     expect(buildSnowSampleGrid({ west: 11, south: 44, east: 10, north: 45 })).toEqual([]);
     expect(buildSnowSampleGrid({ west: 10, south: 45, east: 11, north: 44 })).toEqual([]);
+  });
+});
+
+describe('MeteoMapView — Livello Neve', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('buildSnowSampleGrid genera una griglia dentro i limiti della cartina', () => {
+    const points = buildSnowSampleGrid({ west: 6, south: 36, east: 18, north: 47 });
+
+    expect(points.length).toBeGreaterThan(0);
+    expect(points.length).toBeLessThanOrEqual(42);
+    for (const point of points) {
+      expect(point.lat).toBeGreaterThan(36);
+      expect(point.lat).toBeLessThan(47);
+      expect(point.lng).toBeGreaterThan(6);
+      expect(point.lng).toBeLessThan(18);
+    }
+  });
+
+  it('buildSnowSampleGrid ignora limiti assenti o invertiti', () => {
+    expect(buildSnowSampleGrid(null)).toEqual([]);
+    expect(buildSnowSampleGrid({ west: 10, south: 40, east: 5, north: 45 })).toEqual([]);
+  });
+
+  it('getSnowGridSnapshots tiene solo i punti con neve reale e calcola l intensità', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => [
+        { current: { temperature_2m: -1, snowfall: 2.5, snow_depth: 0.15, weather_code: 71 } },
+        { current: { temperature_2m: 12, snowfall: 0, snow_depth: 0, weather_code: 0 } },
+      ],
+    } as unknown as Response);
+
+    const snapshots = await getSnowGridSnapshots([
+      { lat: 46.41, lng: 10.11 },
+      { lat: 46.42, lng: 10.12 },
+    ]);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].snowDepthCm).toBe(15);
+    expect(snapshots[0].snowfallCm).toBe(2.5);
+    expect(snapshots[0].temperature).toBe(-1);
+    expect(snapshots[0].intensity).toBeGreaterThan(0.5);
+  });
+
+  it('getSnowGridSnapshots restituisce lista vuota se la rete non risponde', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network error'));
+
+    const snapshots = await getSnowGridSnapshots([{ lat: 45.13, lng: 7.21 }]);
+    expect(snapshots).toEqual([]);
   });
 });
