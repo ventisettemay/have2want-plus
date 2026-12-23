@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageLogo from './PageLogo';
 import { MessageCircle, Video, X } from 'lucide-react';
 import VoiceNoteChat from './VoiceNoteChat';
 import { VideoChatModal } from './VideoChatModal';
@@ -68,6 +69,9 @@ export default function PiChatUnifiedHub({
     >
       {/* Barra superiore unificata Chat / Videochiamata senza bottoni né cornici */}
       <div className="relative z-[60] w-full max-w-2xl mx-auto mt-2 px-3 space-y-2">
+        <div>
+          <PageLogo page="chat" compact />
+        </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-5">
             <button

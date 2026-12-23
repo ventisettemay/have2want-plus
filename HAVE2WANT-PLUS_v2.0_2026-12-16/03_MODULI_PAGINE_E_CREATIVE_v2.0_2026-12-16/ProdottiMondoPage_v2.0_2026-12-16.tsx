@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import PageLogo from './PageLogo';
 import {
-  Package,
   Search,
   ExternalLink,
   ShieldCheck,
@@ -79,18 +79,11 @@ export default function ProdottiMondoPage({
     <div className="w-full h-full overflow-y-auto bg-zinc-950 text-white p-4 sm:p-6">
       <div className="max-w-5xl mx-auto space-y-4 pb-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
-              <Package className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-white">
-                Prodotti del Mondo
-              </h2>
-              <p className="text-[11px] text-zinc-400">
-                Catalogo prodotti fisici verificabili con SKU/EAN/Part Number e pagamento diretto Pi (π)
-              </p>
-            </div>
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <PageLogo page="prodotti_mondo" />
+            <p className="text-[11px] text-zinc-400">
+              Catalogo prodotti fisici verificabili con SKU/EAN/Part Number e pagamento diretto Pi (π)
+            </p>
           </div>
 
           <div className="flex items-center gap-2">

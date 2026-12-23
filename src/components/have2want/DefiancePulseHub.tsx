@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import PageLogo from './PageLogo';
 import {
   Music,
   Video,
@@ -830,6 +831,7 @@ export default function DefiancePulseHub({
         }
       >
         <div className="flex items-center gap-4 pointer-events-auto">
+          <PageLogo page="defiance" compact className="shrink-0" />
           <button
             type="button"
             id="btn-pulse-tab-video"

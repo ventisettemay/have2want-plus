@@ -6,12 +6,12 @@ import React, { useState, useRef } from 'react';
 import {
   Megaphone,
   Palette,
-  Video,
   ExternalLink,
   ArrowLeft,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import PageLogo from './PageLogo';
 import BusinessSponsorModal from './BusinessSponsorModal';
 import CreativeStudio from './CreativeStudio';
 import DefiancePulseHub from './DefiancePulseHub';
@@ -59,18 +59,19 @@ export function PubblicitaPage({
 
   return (
     <div className="w-full h-full flex flex-col bg-zinc-950 text-white overflow-hidden">
-      {selectedFlow !== 'HOME' && (
-        <div className="flex items-center justify-end px-4 py-1.5 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-1 shrink-0">
+        <PageLogo page="pubblicita" />
+        {selectedFlow !== 'HOME' && (
           <button
             type="button"
             onClick={() => setSelectedFlow('HOME')}
-            className="bg-transparent border-0 p-0 text-xs font-bold text-zinc-300 hover:text-[#00ff66] flex items-center gap-1 cursor-pointer"
+            className="bg-transparent border-0 p-0 text-xs font-bold text-zinc-300 hover:text-[#00ff66] flex items-center gap-1 cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Indietro</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="flex-1 min-h-0 overflow-hidden relative">
         {selectedFlow === 'HOME' && (
@@ -197,9 +198,8 @@ export function DefiancePage({
             <span>Torna a DefiancePulse Video</span>
           </button>
 
-          <span className="text-xs font-black text-rose-400 flex items-center gap-1">
-            <Video className="w-3.5 h-3.5" />
-            <span>Video AI</span>
+          <span className="shrink-0">
+            <PageLogo page="defiance" compact />
           </span>
         </div>
       )}
@@ -275,6 +275,8 @@ export function MarketEsterniPage({
   return (
     <div className="w-full h-full overflow-y-auto bg-zinc-950 text-white p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5 pb-16">
+        <PageLogo page="market_esterni" />
+
         <DisappearingAdBanner placement="market_esterni" />
 
         <div className="flex flex-col sm:flex-row gap-2">

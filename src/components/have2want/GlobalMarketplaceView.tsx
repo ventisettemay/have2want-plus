@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import PageLogo from './PageLogo';
 import {
   Search,
   ShoppingBag,
@@ -226,11 +227,7 @@ export function GlobalMarketplaceView({
     >
       {/* Controlli superiori senza cornici né bottoni ingombranti */}
       <div className="flex items-center justify-between px-4 pt-2 pb-1">
-        {!embedded ? (
-          <span className="text-xs font-bold text-zinc-400">Mercato Globale</span>
-        ) : (
-          <span className="text-xs font-bold text-zinc-400">Market interno P2P &amp; Catalogo</span>
-        )}
+        <PageLogo page="marketplace" compact />
         <div className="flex items-center gap-3.5">
           <button
             type="button"
