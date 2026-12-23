@@ -7,13 +7,11 @@ import { WORLD_COUNTRIES, findNearestCountry, findCountryByNameOrCode, isValidCo
 import { createPoliticalGlobeTexture } from '@/lib/politicalGlobeTexture';
 import { classifyMerchantPin } from '@/lib/merchantPinClassifier';
 import { ACTIVE_CHAT_USERS } from '@/data/chatUsers';
-import { Globe, RefreshCw, Compass, ZoomIn, ZoomOut, Sparkles, MapPin, ArrowRight, Plus, Minus, X, AlertTriangle } from 'lucide-react';
+import { Globe, Compass, ZoomIn, ZoomOut, Sparkles, MapPin, ArrowRight, Plus, Minus, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { INITIAL_SATELLITES_CATALOG, satelliteEngine } from '@/lib/satelliteModularEngine';
 import { buildEngineeredSpacecraft, createSharedAerospaceMaterials } from '@/components/have2want/spacecraft3D/SpacecraftModelsBuilder';
-import { collectRainViewerTimelineFrames, composeRainViewerFrameCanvas } from '@/lib/rainViewerGlobeLayer';
-import { getGlobalHubWeatherSnapshots, getRainViewerRadarData } from '@/lib/weatherService';
 import {
   satelliteTelemetryStore,
   computeInstantaneousOrbitTrack,
@@ -247,7 +245,7 @@ export default function Globo3D({
   const onSelectSatelliteRef = useRef(onSelectSatellite);
   onSelectSatelliteRef.current = onSelectSatellite;
 
-  // Stato selezione e telemetria reale dei satelliti CelesTrak GP/OMM
+  // Stato di selezione dei satelliti e fly-to orbitale
   const [selectedSatelliteId, setSelectedSatelliteId] = useState(null);
   const selectedSatelliteIdRef = useRef(null);
   const setSelectedSatelliteSynced = (satId) => {
@@ -257,10 +255,6 @@ export default function Globo3D({
       onSelectSatelliteRef.current(satId);
     }
   };
-  const [satelliteTelemetryMap, setSatelliteTelemetryMap] = useState(() =>
-    satelliteTelemetryStore.getSnapshot(new Date())
-  );
-  const [isRefreshingSatellites, setIsRefreshingSatellites] = useState(false);
 
   // Ref to hold the fly-to reset function to be called from triggers or buttons
   const flyToResetRef = useRef(null);
@@ -269,18 +263,7 @@ export default function Globo3D({
   const zoomInRef = useRef(null);
   const zoomOutRef = useRef(null);
   const togglePoliticalRevealRef = useRef(null);
-  const toggleWeatherRef = useRef(null);
   const [isPoliticalRevealed, setIsPoliticalRevealed] = useState(false);
-  const [isWeatherActive, setIsWeatherActive] = useState(true);
-  const [radarMeta, setRadarMeta] = useState({
-    status: 'loading',
-    source: 'RainViewer • Open-Meteo',
-    updatedAt: null,
-    frames: [],
-    frameIdx: 0,
-    isPlaying: false,
-  });
-  const radarStepRef = useRef(null);
   const globeListingEntriesRef = useRef([]);
   const globeMerchantGroupsRef = useRef([]);
   const globeChatGroupsRef = useRef([]);
@@ -526,85 +509,6 @@ export default function Globo3D({
     const sprite = new THREE.Sprite(spriteMat);
     sprite.scale.set(2.9, 0.80, 1);
     sprite.userData = { isChatUserPin: true, user, name: user.displayName, lat: user.lat, lng: user.lng };
-    return { sprite, texture, material: spriteMat };
-  };
-
-  // Helper per creare badge meteo live leggibile sul globo (Sole, Nubi, Pioggia, Neve, Temporale)
-  const createWeatherHubSprite = (snap) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 72;
-    const ctx = canvas.getContext('2d');
-
-    const borderColor =
-      snap.badgeType === 'storm'
-        ? '#a855f7'
-        : snap.badgeType === 'snow'
-          ? '#e0f2fe'
-          : snap.badgeType === 'rain'
-            ? '#38bdf8'
-            : snap.badgeType === 'cloudy'
-              ? '#94a3b8'
-              : '#f59e0b';
-
-    ctx.fillStyle = 'rgba(6, 11, 20, 0.94)';
-    ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 3.2;
-
-    const x = 4, y = 4, w = 312, h = 64, r = 14;
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.font = '30px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(snap.icon || '🌤️', 14, 36);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    const cityName = (snap.name || '').length > 11 ? snap.name.slice(0, 10) + '…' : (snap.name || '');
-    ctx.fillText(cityName, 58, 25);
-
-    ctx.fillStyle = borderColor;
-    ctx.font = '900 20px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'right';
-    const tempDisplay = typeof snap.temp === 'number' && !Number.isNaN(snap.temp) ? `${snap.temp}°` : '--°';
-    ctx.fillText(tempDisplay, 302, 25);
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = borderColor;
-    ctx.font = 'bold 15px system-ui, -apple-system, sans-serif';
-    ctx.fillText(snap.shortLabel || 'Meteo', 58, 50);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.minFilter = THREE.LinearFilter;
-    const spriteMat = new THREE.SpriteMaterial({
-      map: texture,
-      transparent: true,
-      depthTest: true,
-      depthWrite: false,
-      opacity: 0.96,
-    });
-    const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(6.4, 1.6, 1);
-    sprite.userData = {
-      isWeatherMarker: true,
-      weather: snap,
-      name: snap.name,
-      lat: snap.lat,
-      lng: snap.lng,
-    };
     return { sprite, texture, material: spriteMat };
   };
 
@@ -968,200 +872,6 @@ export default function Globo3D({
     }
     globeGroup.add(atmosMesh);
 
-    // 9. RADAR METEOROLOGICO REALE RAINVIEWER (DOPPLER + SATELLITE IR, ZERO NUVOLE STATICHE FITTIZIE)
-    const radarCanvas = document.createElement('canvas');
-    radarCanvas.width = 1024;
-    radarCanvas.height = 512;
-    const radarTexture = new THREE.CanvasTexture(radarCanvas);
-    radarTexture.colorSpace = THREE.SRGBColorSpace;
-    radarTexture.minFilter = THREE.LinearFilter;
-    radarTexture.magFilter = THREE.LinearFilter;
-
-    let hasRadarTiles = false;
-    let latestRadarPayload = null;
-    let latestSatelliteFrame = null;
-    let timelineFramesCache = [];
-
-    // Strato nuvoloso atmosferico morbido e privo di artefatti/quadratini (5-tap blur + soglia smoothstep)
-    const staticCloudsTexture = loadSafeTexture('/textures/earth_clouds_1024.png', true);
-    staticCloudsTexture.minFilter = THREE.LinearFilter;
-    staticCloudsTexture.magFilter = THREE.LinearFilter;
-    const staticCloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.48, 64, 48);
-    const staticCloudsMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uCloudTexture: { value: staticCloudsTexture },
-        uSunDirection: { value: sunNormalizedDir },
-        uOpacity: { value: initialGeo ? 0.0 : 0.46 },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vWorldNormal;
-        void main() {
-          vUv = uv;
-          vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        precision highp float;
-        uniform sampler2D uCloudTexture;
-        uniform vec3 uSunDirection;
-        uniform float uOpacity;
-        varying vec2 vUv;
-        varying vec3 vWorldNormal;
-
-        void main() {
-          vec2 texel = vec2(1.0 / 1024.0, 1.0 / 512.0) * 2.4;
-          float c0 = texture2D(uCloudTexture, vUv).r;
-          float c1 = texture2D(uCloudTexture, vUv + vec2(texel.x, 0.0)).r;
-          float c2 = texture2D(uCloudTexture, vUv - vec2(texel.x, 0.0)).r;
-          float c3 = texture2D(uCloudTexture, vUv + vec2(0.0, texel.y)).r;
-          float c4 = texture2D(uCloudTexture, vUv - vec2(0.0, texel.y)).r;
-          float c5 = texture2D(uCloudTexture, vUv + vec2(texel.x, texel.y)).r;
-          float c6 = texture2D(uCloudTexture, vUv + vec2(-texel.x, texel.y)).r;
-          float c7 = texture2D(uCloudTexture, vUv + vec2(texel.x, -texel.y)).r;
-          float c8 = texture2D(uCloudTexture, vUv + vec2(-texel.x, -texel.y)).r;
-          float avgCloud = (c0 * 4.0 + (c1 + c2 + c3 + c4) * 2.0 + (c5 + c6 + c7 + c8)) / 16.0;
-
-          // Elimina al 100% ogni quadratino/artefatto di compressione della texture (< 0.42 -> trasparente)
-          float cloudAlpha = smoothstep(0.42, 0.92, avgCloud);
-          if (cloudAlpha < 0.01) discard;
-
-          float sunDot = dot(normalize(vWorldNormal), uSunDirection);
-          float dayLight = mix(0.30, 1.0, smoothstep(-0.22, 0.30, sunDot));
-          vec3 cloudColor = mix(vec3(0.55, 0.68, 0.88), vec3(0.97, 0.99, 1.0), dayLight);
-
-          gl_FragColor = vec4(cloudColor, cloudAlpha * uOpacity);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-    });
-    const staticCloudsMesh = new THREE.Mesh(staticCloudsGeo, staticCloudsMat);
-    staticCloudsMesh.visible = !initialGeo;
-    globeGroup.add(staticCloudsMesh);
-
-    const cloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.65, 64, 48);
-    const cloudsMat = new THREE.MeshStandardMaterial({
-      map: radarTexture,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.NormalBlending,
-      depthWrite: false,
-    });
-    const cloudsMesh = new THREE.Mesh(cloudsGeo, cloudsMat);
-    cloudsMesh.visible = false;
-    globeGroup.add(cloudsMesh);
-
-    const renderRadarFrameAtIndex = async (idx, payloadOverride = null) => {
-      const payload = payloadOverride || latestRadarPayload;
-      if (!payload || !isAlive) return;
-      const frames = collectRainViewerTimelineFrames(payload).slice(-6);
-      timelineFramesCache = frames;
-      if (frames.length === 0) {
-        hasRadarTiles = false;
-        cloudsMesh.visible = false;
-        setRadarMeta((prev) => ({
-          ...prev,
-          status: 'unavailable',
-          frames: [],
-          isPlaying: false,
-        }));
-        return;
-      }
-      const safeIdx = ((idx % frames.length) + frames.length) % frames.length;
-      const frame = frames[safeIdx];
-      try {
-        const result = await composeRainViewerFrameCanvas(radarCanvas, payload, frame, latestSatelliteFrame);
-        if (!isAlive) return;
-        if (result && result.tilesLoaded > 0) {
-          hasRadarTiles = true;
-          cloudsMat.map = radarTexture;
-          cloudsMat.opacity = 0.72;
-          cloudsMesh.visible = weatherEnabled && !isPoliticalActiveRef.current;
-          radarTexture.needsUpdate = true;
-          cloudsMat.needsUpdate = true;
-          setRadarMeta((prev) => ({
-            ...prev,
-            status: 'live',
-            source: result.source || 'RainViewer Doppler Radar + Open-Meteo',
-            updatedAt: result.radarTimestamp || result.satelliteTimestamp || frame.time || null,
-            frames,
-            frameIdx: safeIdx,
-          }));
-        } else {
-          hasRadarTiles = false;
-          cloudsMesh.visible = false;
-          setRadarMeta((prev) => ({ ...prev, status: 'unavailable', isPlaying: false }));
-        }
-      } catch {
-        hasRadarTiles = false;
-        cloudsMesh.visible = false;
-        setRadarMeta((prev) => ({ ...prev, status: 'unavailable', isPlaying: false }));
-      }
-    };
-
-    radarStepRef.current = renderRadarFrameAtIndex;
-
-    const refreshRealRadarOverlay = async () => {
-      try {
-        const payload = await getRainViewerRadarData();
-        if (!isAlive) return;
-        if (!payload) {
-          hasRadarTiles = false;
-          cloudsMesh.visible = false;
-          setRadarMeta((prev) => ({ ...prev, status: 'unavailable', frames: [], isPlaying: false }));
-          return;
-        }
-        latestRadarPayload = payload;
-        latestSatelliteFrame =
-          payload.satelliteFrames && payload.satelliteFrames.length > 0
-            ? payload.satelliteFrames[payload.satelliteFrames.length - 1]
-            : null;
-        const frames = collectRainViewerTimelineFrames(payload).slice(-6);
-        timelineFramesCache = frames;
-        await renderRadarFrameAtIndex(Math.max(0, frames.length - 1), payload);
-      } catch {
-        if (!isAlive) return;
-        hasRadarTiles = false;
-        cloudsMesh.visible = false;
-        setRadarMeta((prev) => ({ ...prev, status: 'unavailable', frames: [], isPlaying: false }));
-      }
-    };
-    const radarInitTimeout = setTimeout(refreshRealRadarOverlay, 600);
-    const radarRefreshInterval = setInterval(refreshRealRadarOverlay, 5 * 60 * 1000);
-
-    // Gruppo badge meteo live (☀️ Sole, ☁️ Nubi, 🌧️ Pioggia, ❄️ Neve, ⛈️ Temporale) + flussi vento e particelle 3D
-    const weatherMarkersGroup = new THREE.Group();
-    const windStreamGroup = new THREE.Group();
-    const precipParticlesGroup = new THREE.Group();
-    if (initialGeo) {
-      weatherMarkersGroup.visible = false;
-      windStreamGroup.visible = false;
-      precipParticlesGroup.visible = false;
-    }
-    globeGroup.add(weatherMarkersGroup);
-    globeGroup.add(windStreamGroup);
-    globeGroup.add(precipParticlesGroup);
-
-    // Weather state reference inside Three.js
-    let weatherEnabled = true;
-    toggleWeatherRef.current = (forceValue) => {
-      const next = typeof forceValue === 'boolean' ? forceValue : !weatherEnabled;
-      weatherEnabled = next;
-      setIsWeatherActive(next);
-      if (!isPoliticalActiveRef.current) {
-        staticCloudsMesh.visible = next;
-        cloudsMesh.visible = next && hasRadarTiles;
-        weatherMarkersGroup.visible = next;
-        windStreamGroup.visible = next;
-        precipParticlesGroup.visible = next;
-        if (globoMat.uniforms?.uWeatherActive) {
-          globoMat.uniforms.uWeatherActive.value = next ? 1.0 : 0.0;
-        }
-      }
-      return next;
-    };
 
     // 7B. DISSOLVENZA STANDARD ↔ GEOPOLITICO (2 MESH SEPARATI, RAGGIO 60 vs 60.02 ANTI Z-FIGHTING)
     const politicalTexture = createPoliticalGlobeTexture();
@@ -1181,11 +891,6 @@ export default function Globo3D({
     globeGroup.add(globoPoliticoMesh);
 
     if (initialGeo) {
-      staticCloudsMesh.visible = false;
-      cloudsMesh.visible = false;
-      weatherMarkersGroup.visible = false;
-      windStreamGroup.visible = false;
-      precipParticlesGroup.visible = false;
       atmosMesh.visible = false;
       sunLight.intensity = 0.95;
       spaceAmbient.intensity = 0.85;
@@ -1249,23 +954,11 @@ export default function Globo3D({
           globoMesh.visible = !nextActive;
           atmosMesh.visible = !nextActive;
           if (nextActive) {
-            staticCloudsMesh.visible = false;
-            cloudsMesh.visible = false;
-            weatherMarkersGroup.visible = false;
-            windStreamGroup.visible = false;
-            precipParticlesGroup.visible = false;
-            if (globoMat.uniforms?.uWeatherActive) globoMat.uniforms.uWeatherActive.value = 0.0;
             atmosMesh.visible = false;
             sunLight.intensity = 0.95;
             spaceAmbient.intensity = 0.85;
             cyanRimLight.intensity = 0.15;
           } else {
-            staticCloudsMesh.visible = weatherEnabled;
-            cloudsMesh.visible = weatherEnabled && hasRadarTiles;
-            weatherMarkersGroup.visible = weatherEnabled;
-            windStreamGroup.visible = weatherEnabled;
-            precipParticlesGroup.visible = weatherEnabled;
-            if (globoMat.uniforms?.uWeatherActive) globoMat.uniforms.uWeatherActive.value = weatherEnabled ? 1.0 : 0.0;
             atmosMesh.visible = true;
             sunLight.intensity = 1.25;
             spaceAmbient.intensity = 0.75;
@@ -1302,8 +995,6 @@ export default function Globo3D({
     const pulsingRings = [];
     const piBlinkingMaterials = [];
     const adPulsePins = [];
-    const windStreamEntries = [];
-    const precipParticleEntries = [];
     const createdResources = [];
     // 🛰️ COSTRUZIONE DELLA FLOTTA SPAZIALE INGEGNERISTICA (10 SATELLITI AUTONOMI 3D)
     // Ciascun veicolo spaziale possiede geometrie PBR dedicate (MLI oro/argento, celle solari blu, pannelli radar SAR, specchi Cassegrain, antenne a tromba)
@@ -1363,7 +1054,7 @@ export default function Globo3D({
     };
 
     satellitesData.forEach((sat) => {
-      // 1. Traiettoria orbitale (reale da CelesTrak OMM per NORAD live o orbita relay calibrata per nodi logici)
+      // 1. Traiettoria orbitale (orbita reale quando disponibile o relay calibrato per i nodi logici)
       const orbitGeo = new THREE.BufferGeometry();
       const orbitMat = new THREE.LineBasicMaterial({
         color: new THREE.Color(sat.color),
@@ -1443,7 +1134,6 @@ export default function Globo3D({
     const syncSatellitesRealState = () => {
       const nowDate = new Date();
       const snap = satelliteTelemetryStore.getSnapshot(nowDate);
-      setSatelliteTelemetryMap(snap);
 
       activeSatellites.forEach((sat) => {
         const engineActive = satelliteEngine.isSatelliteActive(sat.id);
@@ -1484,20 +1174,14 @@ export default function Globo3D({
     const unsubscribeEngine = satelliteEngine.subscribe(() => {
       syncSatellitesRealState();
     });
-    const unsubscribeTelemetry = satelliteTelemetryStore.subscribe((snap) => {
+    const unsubscribeTelemetry = satelliteTelemetryStore.subscribe(() => {
       if (!isAlive) return;
-      setSatelliteTelemetryMap(snap);
       syncSatellitesRealState();
     });
     satelliteTelemetryStore.refreshAll().catch(() => {});
     const telemetryOmmRefreshInterval = setInterval(() => {
       satelliteTelemetryStore.refreshAll(true).catch(() => {});
     }, 15 * 60 * 1000);
-    const telemetryHudTicker = setInterval(() => {
-      if (isAlive) {
-        setSatelliteTelemetryMap(satelliteTelemetryStore.getSnapshot(new Date()));
-      }
-    }, 1000);
 
     // A) BANDIERE E INDICATORI DEI PAESI (Sempre visibili sul globo per capire dove si trovano gli annunci)
     const sourceListings = (allListings && allListings.length > 0) ? allListings : (listings || []);
@@ -1832,101 +1516,6 @@ export default function Globo3D({
       globeChatGroupsRef.current.push({ group: chatGroup, sprite });
     });
 
-    // E) BADGE METEO LIVE + FLUSSI VENTI & PRECIPITAZIONI 3D (☀️, ☁️, 🌧️, ❄️, ⛈️)
-    getGlobalHubWeatherSnapshots().then((snapshots) => {
-      if (!isAlive || !Array.isArray(snapshots)) return;
-      snapshots.forEach((snap, sIdx) => {
-        if (!isValidCoord(snap.lat, snap.lng)) return;
-        const pos = convertiCoordinate(snap.lat, snap.lng, raggioGlobo);
-        const normal = pos.clone().normalize();
-        const { sprite, texture, material } = createWeatherHubSprite(snap);
-        sprite.position.copy(pos.clone().add(normal.clone().multiplyScalar(2.4)));
-        weatherMarkersGroup.add(sprite);
-        clickableNodes.push(sprite);
-        createdResources.push({ texture, mat: material });
-
-        // Flusso vento 3D direzionale lungo l'arco locale
-        const windDirRad = ((snap.windDirectionDeg ?? (sIdx * 45)) * Math.PI) / 180;
-        const eastVec = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
-        const northVec = normal.clone().cross(eastVec).normalize();
-        const flowDir = eastVec
-          .clone()
-          .multiplyScalar(Math.sin(windDirRad))
-          .add(northVec.clone().multiplyScalar(Math.cos(windDirRad)))
-          .normalize();
-        const windArcPts = [];
-        for (let step = 0; step <= 8; step++) {
-          const t = (step / 8 - 0.5) * 6.5;
-          const arcPt = pos
-            .clone()
-            .add(flowDir.clone().multiplyScalar(t))
-            .normalize()
-            .multiplyScalar(raggioGlobo + 1.35 + Math.sin((step / 8) * Math.PI) * 0.45);
-          windArcPts.push(arcPt);
-        }
-        const windGeo = new THREE.BufferGeometry().setFromPoints(windArcPts);
-        const windSpeedNorm = Math.min(1, Math.max(0.25, (snap.windSpeed || 14) / 45));
-        const windMat = new THREE.LineBasicMaterial({
-          color: snap.isStorm ? 0xa855f7 : 0x38bdf8,
-          transparent: true,
-          opacity: 0.42 + windSpeedNorm * 0.35,
-        });
-        const windLine = new THREE.Line(windGeo, windMat);
-        windStreamGroup.add(windLine);
-        windStreamEntries.push({
-          mat: windMat,
-          phase: sIdx * 0.7,
-          speed: 1.5 + windSpeedNorm * 2.5,
-          baseOpacity: 0.35 + windSpeedNorm * 0.35,
-        });
-        createdResources.push({ geo: windGeo, mat: windMat });
-
-        // Particelle 3D di pioggia / temporale / neve sopra gli hub perturbati
-        if (snap.isRain || snap.isStorm || snap.isSnow) {
-          const particleCount = 18;
-          const pPositions = new Float32Array(particleCount * 3);
-          const pOffsets = [];
-          for (let p = 0; p < particleCount; p++) {
-            const offE = ((p % 5) - 2) * 0.7;
-            const offN = (Math.floor(p / 5) - 1.5) * 0.7;
-            const alt = 0.9 + ((p * 0.37) % 2.8);
-            pOffsets.push({ offE, offN, alt });
-            const worldPt = pos
-              .clone()
-              .add(eastVec.clone().multiplyScalar(offE))
-              .add(northVec.clone().multiplyScalar(offN))
-              .normalize()
-              .multiplyScalar(raggioGlobo + alt);
-            pPositions[p * 3] = worldPt.x;
-            pPositions[p * 3 + 1] = worldPt.y;
-            pPositions[p * 3 + 2] = worldPt.z;
-          }
-          const pGeo = new THREE.BufferGeometry();
-          pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-          const pMat = new THREE.PointsMaterial({
-            color: snap.isSnow ? 0xe0f2fe : snap.isStorm ? 0xc084fc : 0x38bdf8,
-            size: snap.isSnow ? 0.55 : 0.45,
-            transparent: true,
-            opacity: 0.88,
-            depthWrite: false,
-          });
-          const pPoints = new THREE.Points(pGeo, pMat);
-          precipParticlesGroup.add(pPoints);
-          precipParticleEntries.push({
-            geo: pGeo,
-            mat: pMat,
-            basePos: pos.clone(),
-            eastVec: eastVec.clone(),
-            northVec: northVec.clone(),
-            offsets: pOffsets,
-            fallSpeed: snap.isSnow ? 0.015 : 0.045,
-            isStorm: Boolean(snap.isStorm),
-          });
-          createdResources.push({ geo: pGeo, mat: pMat });
-        }
-      });
-    }).catch(() => {});
-
     // 11B. RETICOLO VISIVO 3D DI INDIVIDUAZIONE ZONA (Target Reticle)
     const zoneReticleGroup = new THREE.Group();
     zoneReticleGroup.visible = false;
@@ -2069,7 +1658,7 @@ export default function Globo3D({
     };
     flyToCountryRef.current = flyToCountry;
 
-    // Funzione Fly-To su un satellite specifico nello spazio (live CelesTrak o nodo orbitale logico)
+    // Funzione Fly-To su un satellite specifico nello spazio
     const flyToSatellite = (satIdOrType, launchChannelOnArrive = false) => {
       const sat = activeSatellites.find((s) => s.id === satIdOrType || s.type === satIdOrType || s.legacyType === satIdOrType);
       if (!sat || !sat.craftGroup) return;
@@ -2109,8 +1698,8 @@ export default function Globo3D({
             duration: 3000,
           });
         } else {
-          toast.info(`🛰️ ${sat.name} (${sat.codeName})`, {
-            description: telemetry.unavailableReason || 'Canale logico HAVE2WANT in orbita sul Globo 3D.',
+          toast.info(`🛰️ ${sat.name}`, {
+            description: telemetry.unavailableReason || 'Canale HAVE2WANT in orbita sul Globo 3D.',
             duration: 3000,
           });
         }
@@ -2324,21 +1913,6 @@ export default function Globo3D({
             return;
           }
 
-          // Se è un badge meteo live sul globo
-          if (markerObj.userData && markerObj.userData.isWeatherMarker && markerObj.userData.weather) {
-            const snap = markerObj.userData.weather;
-            toast.info(`${snap.icon} ${snap.name}: ${snap.shortLabel} (${snap.temp}°C)`, {
-              description: 'Condizioni meteo reali rilevate in diretta da Open-Meteo',
-            });
-            flyToCountry({
-              lat: snap.lat,
-              lng: snap.lng,
-              name: snap.name,
-              flag: snap.icon,
-              description: `Meteo Live: ${snap.shortLabel} • ${snap.temp}°C`,
-            }, null, false);
-            return;
-          }
 
           const countryData = markerObj.userData;
           if (countryData && countryData.name) {
@@ -2564,23 +2138,6 @@ export default function Globo3D({
         globeGroup.rotation.y += 0.0007; // Rotazione cinematografica lenta e morbida
       }
 
-      // Dissolvenza morbida del radar allo zoom ravvicinato per evitare blocchi pixelati giganti
-      const radarZoomFade = THREE.MathUtils.clamp((currentCameraDist - 85) / 35, 0.14, 1.0);
-      if (weatherEnabled && !isPoliticalActiveRef.current) {
-        staticCloudsMesh.rotation.y += 0.00018;
-        if (staticCloudsMat.uniforms?.uSunDirection) {
-          staticCloudsMat.uniforms.uSunDirection.value.copy(liveSunDir);
-        }
-        if (staticCloudsMat.uniforms?.uOpacity) {
-          staticCloudsMat.uniforms.uOpacity.value = 0.48 * (0.45 + 0.55 * radarZoomFade);
-        }
-        if (hasRadarTiles) {
-          cloudsMat.opacity = 0.72 * radarZoomFade;
-        }
-      }
-
-      // Lo strato radar reale RainViewer resta ancorato alle coordinate geografiche di globeGroup
-
       // Animazione pulsazione del reticolo di individuazione zona
       if (zoneReticleGroup.visible) {
         const timeNow = Date.now() * 0.004;
@@ -2621,35 +2178,6 @@ export default function Globo3D({
         globoMat.uniforms.uTime.value = elapsedSec % 1000.0;
       }
 
-      if (weatherEnabled && !isPoliticalActiveRef.current) {
-        for (let wIdx = 0; wIdx < windStreamEntries.length; wIdx++) {
-          const w = windStreamEntries[wIdx];
-          w.mat.opacity = Math.max(0.18, w.baseOpacity + Math.sin(elapsedSec * w.speed + w.phase) * 0.25);
-        }
-        for (let pIdx = 0; pIdx < precipParticleEntries.length; pIdx++) {
-          const pe = precipParticleEntries[pIdx];
-          const posAttr = pe.geo.getAttribute('position');
-          if (posAttr) {
-            for (let j = 0; j < pe.offsets.length; j++) {
-              const off = pe.offsets[j];
-              off.alt -= pe.fallSpeed;
-              if (off.alt < 0.7) off.alt = 3.6;
-              const worldPt = pe.basePos
-                .clone()
-                .add(pe.eastVec.clone().multiplyScalar(off.offE))
-                .add(pe.northVec.clone().multiplyScalar(off.offN))
-                .normalize()
-                .multiplyScalar(raggioGlobo + off.alt);
-              posAttr.setXYZ(j, worldPt.x, worldPt.y, worldPt.z);
-            }
-            posAttr.needsUpdate = true;
-          }
-          if (pe.isStorm) {
-            pe.mat.opacity = Math.sin(elapsedSec * 9.0) > 0.85 ? 1.0 : 0.72;
-          }
-        }
-      }
-
       // Animazione periodica di ingrandimento temporaneo e ritorno normale per pin inserzionisti paganti
       if (adPulsePins.length > 0) {
         for (let i = 0; i < adPulsePins.length; i++) {
@@ -2667,7 +2195,7 @@ export default function Globo3D({
         }
       }
 
-      // Movimento orbitale dei 10 satelliti (telemetria reale CelesTrak + orbite calibrate per canali logici)
+      // Movimento orbitale dei satelliti
       const strobeTime = Date.now() * 0.007;
       const strobeOn = Math.sin(strobeTime) > 0;
       const nowDate = new Date();
@@ -2886,10 +2414,7 @@ export default function Globo3D({
     // 16. CLEANUP UNMOUNT
     return () => {
       isAlive = false;
-      clearTimeout(radarInitTimeout);
-      clearInterval(radarRefreshInterval);
       clearInterval(telemetryOmmRefreshInterval);
-      clearInterval(telemetryHudTicker);
       cancelAnimationFrame(animationId);
       if (flyAnimationId) cancelAnimationFrame(flyAnimationId);
       if (crossfadeAnimationId) cancelAnimationFrame(crossfadeAnimationId);
@@ -2917,12 +2442,6 @@ export default function Globo3D({
       globoPoliticoGeo.dispose();
       globoPoliticoMat.dispose();
       politicalTexture.dispose();
-      staticCloudsGeo.dispose();
-      staticCloudsMat.dispose();
-      staticCloudsTexture.dispose();
-      cloudsGeo.dispose();
-      cloudsMat.dispose();
-      radarTexture.dispose();
       starsGeo.dispose();
       starsMat.dispose();
 
@@ -3030,19 +2549,6 @@ export default function Globo3D({
     }
   }, [focusedSatelliteId, focusSatelliteTrigger]);
 
-  // Animazione temporale dei frame reali RainViewer sul globo 3D
-  useEffect(() => {
-    if (!radarMeta.isPlaying || !isWeatherActive || isPoliticalRevealed || radarMeta.frames.length <= 1) {
-      return;
-    }
-    const timer = setInterval(() => {
-      if (radarStepRef.current) {
-        radarStepRef.current(radarMeta.frameIdx + 1);
-      }
-    }, 1800);
-    return () => clearInterval(timer);
-  }, [radarMeta.isPlaying, radarMeta.frameIdx, radarMeta.frames.length, isWeatherActive, isPoliticalRevealed]);
-
   return (
     <div className="w-full h-full relative overflow-hidden bg-black select-none">
       {/* 3D Canvas Contenitore Sfera Wireframe Blu/Verde */}
@@ -3062,144 +2568,6 @@ export default function Globo3D({
 
 
 
-      {/* Scheda Telemetria Orbitale Reale del Satellite Selezionato */}
-      {selectedSatelliteId && (() => {
-        const satCfg = INITIAL_SATELLITES_CATALOG.find((s) => s.id === selectedSatelliteId);
-        const telemetry = satelliteTelemetryMap[selectedSatelliteId];
-        if (!satCfg || !telemetry) return null;
-        return (
-          <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-30 pointer-events-auto animate-in fade-in slide-in-from-bottom-3 duration-200">
-            <div
-              className="rounded-2xl bg-black/92 backdrop-blur-md border p-3.5 text-white shadow-2xl space-y-2.5"
-              style={{ borderColor: `${satCfg.color}65` }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-xl shrink-0">{satCfg.icon}</span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-black text-white truncate">{satCfg.name}</span>
-                      <span
-                        className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800"
-                        style={{ color: satCfg.color }}
-                      >
-                        {satCfg.codeName}
-                      </span>
-                      {telemetry.noradId && (
-                        <span className="text-[9px] font-mono text-zinc-400">NORAD {telemetry.noradId}</span>
-                      )}
-                    </div>
-                    <div className="text-[10px] text-zinc-400 truncate">
-                      {telemetry.objectName || satCfg.officialDesignation}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedSatelliteSynced(null)}
-                  className="p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer shrink-0"
-                  title="Chiudi telemetria satellite"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {telemetry.status === 'live' ? (
-                <div className="grid grid-cols-3 gap-2 text-[10px] font-mono bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5">
-                  <div>
-                    <div className="text-zinc-500 uppercase">Lat / Lng Reali</div>
-                    <div className="text-[#00ff66] font-black mt-0.5">
-                      {formatCoordLat(telemetry.lat)}
-                    </div>
-                    <div className="text-[#00ff66] font-black">
-                      {formatCoordLng(telemetry.lng)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-zinc-500 uppercase">Quota & Vel.</div>
-                    <div className="text-sky-300 font-black mt-0.5">
-                      {telemetry.altitudeKm !== null ? `${telemetry.altitudeKm.toFixed(1)} km` : 'N/D'}
-                    </div>
-                    <div className="text-white font-bold">
-                      {telemetry.velocityKms !== null ? `${telemetry.velocityKms.toFixed(2)} km/s` : 'N/D'}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-zinc-500 uppercase">Fonte & Propagatore</div>
-                    <div className="text-emerald-300 font-bold mt-0.5 truncate">
-                      {telemetry.propagationModel || 'SGP4/SDP4'}
-                    </div>
-                    <div className="text-zinc-400">
-                      CelesTrak GP •{' '}
-                      {telemetry.computedAtIso
-                        ? new Date(telemetry.computedAtIso).toLocaleTimeString('it-IT')
-                        : 'Live'}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-start gap-2 text-[11px] text-zinc-300">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-white">
-                      {telemetry.status === 'logical_channel'
-                        ? 'Canale Logico (Nessun Satellite Fisico)'
-                        : telemetry.status === 'loading'
-                          ? 'Caricamento CelesTrak GP/OMM...'
-                          : 'Dati orbitali reali non disponibili'}
-                    </div>
-                    <p className="text-[10px] text-zinc-400 mt-0.5">{telemetry.unavailableReason}</p>
-                    {telemetry.status === 'unavailable' && (
-                      <button
-                        type="button"
-                        disabled={isRefreshingSatellites}
-                        onClick={async () => {
-                          setIsRefreshingSatellites(true);
-                          try {
-                            await satelliteTelemetryStore.refreshAll(true);
-                          } finally {
-                            setIsRefreshingSatellites(false);
-                          }
-                        }}
-                        className="mt-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <RefreshCw className={`w-3 h-3 ${isRefreshingSatellites ? 'animate-spin' : ''}`} />
-                        <span>Riprova CelesTrak</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                {telemetry.status === 'live' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (flyToSatelliteRef.current) flyToSatelliteRef.current(satCfg.id, false);
-                    }}
-                    className="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
-                  >
-                    <MapPin className="w-3.5 h-3.5 text-[#00ff66]" />
-                    <span>Centra</span>
-                  </button>
-                )}
-                {onOpenSatelliteRef.current && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenSatelliteRef.current(satCfg.id)}
-                    className="flex-1 px-3 py-1.5 rounded-xl text-[11px] font-black text-black flex items-center justify-center gap-1 cursor-pointer"
-                    style={{ backgroundColor: satCfg.color }}
-                  >
-                    <span>Apri Canale</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Scheda Territoriale Fluttuante con Ingresso Diretto (Spostata sotto la mini-barra superiore) */}
       {activeZone && (
