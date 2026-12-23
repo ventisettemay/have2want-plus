@@ -21,6 +21,9 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
+  Layers,
+  SlidersHorizontal,
+  Loader2,
 } from 'lucide-react';
 import WeatherAtmosphereOverlay from './WeatherAtmosphereOverlay';
 import PageHeader from './PageHeader';
@@ -28,6 +31,8 @@ import {
   getRealtimeWeather,
   getRealtimeMarineWeather,
   getRainViewerRadarData,
+  getSnowGridSnapshots,
+  buildSnowSampleGrid,
 } from '@/lib/weatherService';
 import {
   collectRainViewerTimelineFrames,
@@ -103,6 +108,11 @@ export default function MeteoMapView({
   const [localEffectsEnabled, setLocalEffectsEnabled] = useState(true);
   const [bottomSheetExpanded, setBottomSheetExpanded] = useState(false);
   const [showForecast14, setShowForecast14] = useState(false);
+  const [snowEnabled, setSnowEnabled] = useState(false);
+  const [snowPoints, setSnowPoints] = useState([]);
+  const [isLoadingSnow, setIsLoadingSnow] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const snowRequestRef = useRef(0);
 
   const effectsEnabled =
     typeof controlledEffectsEnabled === 'boolean'
@@ -366,6 +376,106 @@ export default function MeteoMapView({
     applyRadarTile();
   }, [radarEnabled, radarHost, radarFrames, radarFrameIdx]);
 
+  // Livello neve: campiona Open-Meteo sulla griglia visibile, ricalcola a ogni spostamento
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!snowEnabled) {
+      setSnowPoints([]);
+      setIsLoadingSnow(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadSnow = () => {
+      const bounds = map.getBounds();
+      if (!bounds) return;
+      const grid = buildSnowSampleGrid({
+        west: bounds.getWest(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        north: bounds.getNorth(),
+      });
+      if (grid.length === 0) return;
+
+      const requestId = snowRequestRef.current + 1;
+      snowRequestRef.current = requestId;
+      setIsLoadingSnow(true);
+      getSnowGridSnapshots(grid)
+        .then((points) => {
+          if (!cancelled && snowRequestRef.current === requestId) setSnowPoints(points);
+        })
+        .finally(() => {
+          if (!cancelled && snowRequestRef.current === requestId) setIsLoadingSnow(false);
+        });
+    };
+
+    loadSnow();
+    map.on('moveend', loadSnow);
+
+    return () => {
+      cancelled = true;
+      map.off('moveend', loadSnow);
+    };
+  }, [snowEnabled]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const sourceId = 'meteo-snow-source';
+    const layerId = 'meteo-snow-layer';
+
+    const applySnowLayer = () => {
+      try {
+        if (map.getLayer(layerId)) map.removeLayer(layerId);
+        if (map.getSource(sourceId)) map.removeSource(sourceId);
+        if (!snowEnabled || snowPoints.length === 0) return;
+
+        map.addSource(sourceId, {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: snowPoints.map((point) => ({
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [point.lng, point.lat] },
+              properties: {
+                intensity: point.intensity,
+                depth: point.snowDepthCm,
+                label: point.label,
+              },
+            })),
+          },
+        });
+
+        map.addLayer({
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            'circle-color': '#e0f2fe',
+            'circle-radius': ['interpolate', ['linear'], ['get', 'intensity'], 0, 10, 1, 26],
+            'circle-opacity': ['interpolate', ['linear'], ['get', 'intensity'], 0, 0.25, 1, 0.6],
+            'circle-blur': 0.45,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1,
+            'circle-stroke-opacity': 0.45,
+          },
+        });
+      } catch {
+        // ignore transient style reload errors
+      }
+    };
+
+    if (typeof map.isStyleLoaded === 'function' && !map.isStyleLoaded()) {
+      map.once('load', applySnowLayer);
+      return () => map.off('load', applySnowLayer);
+    }
+    applySnowLayer();
+  }, [snowEnabled, snowPoints]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -451,6 +561,8 @@ export default function MeteoMapView({
 
   const currentFrame = radarFrames[radarFrameIdx];
   const windDeg = weather?.windDirectionDeg ?? 0;
+  const activeLayerCount =
+    (radarEnabled ? 1 : 0) + (snowEnabled ? 1 : 0) + (pinsEnabled ? 1 : 0) + (effectsEnabled ? 1 : 0);
 
   return (
     <div className="relative w-full h-full bg-slate-950 overflow-hidden select-none text-white">
@@ -460,171 +572,262 @@ export default function MeteoMapView({
       {/* Effetti atmosferici reali sulla mappa (controllati da weatherEffectsEnabled) */}
       <WeatherAtmosphereOverlay weather={weather} enabled={effectsEnabled} />
 
-      {/* Header + Breadcrumb drill-down (mondo -> paese -> stato -> città) */}
-      <div className="absolute top-14 left-2.5 right-3 z-25 pointer-events-auto flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/85 backdrop-blur-md text-[11px] font-bold overflow-x-auto no-scrollbar max-w-full">
-            <PageHeader icon={<CloudSun className="w-4 h-4" />} title="Meteo" className="p-0 pr-1" />
-            <button
-              type="button"
-              onClick={() => {
-                setDrillCountry(null);
-                setDrillState(null);
-                setDrillCity(null);
-                setClickedCoords(null);
-              }}
-              className="text-sky-300 hover:text-white cursor-pointer shrink-0"
-            >
-              Mondo
-            </button>
-            {drillCountry && (
-              <>
-                <ChevronRight className="w-3 h-3 text-zinc-500 shrink-0" />
+      {/* Barra unica a scomparsa: titolo, percorso e controlli degli strati */}
+      <div className="absolute top-14 left-2 right-2 z-25 pointer-events-auto">
+        <div className="rounded-2xl bg-black/90 backdrop-blur-md border-2 border-sky-400/40 shadow-2xl overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <PageHeader icon={<CloudSun className="w-5 h-5" />} title="Meteo" className="p-0 pr-1" />
+              <div className="min-w-0">
+                <div className="text-[13px] font-black text-white truncate leading-tight">
+                  {drillCity?.name ||
+                    drillState?.name ||
+                    (drillCountry ? `${drillCountry.flag || '🌍'} ${drillCountry.name}` : 'Mondo')}
+                </div>
+                <div className="text-[10px] font-bold text-sky-300 leading-tight">
+                  {activeLayerCount} {activeLayerCount === 1 ? 'strato attivo' : 'strati attivi'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isLoadingSnow && (
+                <Loader2 className="w-4 h-4 text-cyan-300 animate-spin" aria-label="Caricamento neve" />
+              )}
+              <button
+                type="button"
+                id="btn-meteo-toggle-controls"
+                onClick={() => setControlsOpen((prev) => !prev)}
+                className="px-3 py-2 rounded-xl bg-sky-500 text-black text-[12px] font-black flex items-center gap-1 cursor-pointer shadow-lg active:scale-95"
+                aria-label={controlsOpen ? 'Nascondi controlli meteo' : 'Mostra controlli meteo'}
+                aria-expanded={controlsOpen}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>{controlsOpen ? 'Chiudi' : 'Controlli'}</span>
+                {controlsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {!controlsOpen && (
+            <div className="flex items-center gap-1 px-3 pb-2 overflow-x-auto no-scrollbar">
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                  radarEnabled ? 'bg-sky-500 text-black' : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                Radar
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                  snowEnabled ? 'bg-cyan-300 text-black' : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                Neve{snowEnabled && snowPoints.length > 0 ? ` ${snowPoints.length}` : ''}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                  pinsEnabled ? 'bg-[#00ff66] text-black' : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                PIN {allPins.length}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                  effectsEnabled ? 'bg-cyan-500/30 text-cyan-200' : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                Effetti
+              </span>
+            </div>
+          )}
+
+          {controlsOpen && (
+            <div className="px-3 pb-2.5 space-y-2">
+              {/* Percorso drill-down (mondo -> paese -> stato -> città) */}
+              <div className="flex items-center gap-1 text-[12px] font-bold overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => {
+                    setDrillCountry(null);
                     setDrillState(null);
                     setDrillCity(null);
                     setClickedCoords(null);
                   }}
-                  className="text-white hover:text-[#00ff66] cursor-pointer shrink-0"
+                  className="text-sky-300 hover:text-white cursor-pointer shrink-0 px-2 py-1 rounded-lg bg-zinc-900"
                 >
-                  {drillCountry.flag || '🌍'} {drillCountry.name}
+                  Mondo
                 </button>
-              </>
-            )}
-            {drillState && (
-              <>
-                <ChevronRight className="w-3 h-3 text-zinc-500 shrink-0" />
+                {drillCountry && (
+                  <>
+                    <ChevronRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrillState(null);
+                        setDrillCity(null);
+                        setClickedCoords(null);
+                      }}
+                      className="text-white hover:text-[#00ff66] cursor-pointer shrink-0 px-2 py-1 rounded-lg bg-zinc-900"
+                    >
+                      {drillCountry.flag || '🌍'} {drillCountry.name}
+                    </button>
+                  </>
+                )}
+                {drillState && (
+                  <>
+                    <ChevronRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrillCity(null);
+                        setClickedCoords(null);
+                      }}
+                      className="text-sky-300 hover:text-white cursor-pointer shrink-0 px-2 py-1 rounded-lg bg-zinc-900"
+                    >
+                      {drillState.name}
+                    </button>
+                  </>
+                )}
+                {drillCity && (
+                  <>
+                    <ChevronRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                    <span className="text-[#00ff66] shrink-0 px-2 py-1">{drillCity.name}</span>
+                  </>
+                )}
+              </div>
+
+              {/* Strati e comandi raggruppati */}
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setDrillCity(null);
-                    setClickedCoords(null);
-                  }}
-                  className="text-sky-300 hover:text-white cursor-pointer shrink-0"
+                  id="btn-meteo-toggle-radar"
+                  onClick={() => setRadarEnabled((prev) => !prev)}
+                  className={`px-2.5 py-2 rounded-xl text-[11px] font-black flex items-center gap-1.5 cursor-pointer ${
+                    radarEnabled ? 'bg-sky-500 text-black' : 'text-zinc-200 bg-zinc-900'
+                  }`}
+                  aria-pressed={radarEnabled}
                 >
-                  {drillState.name}
+                  <Radar className="w-4 h-4" />
+                  <span>Radar</span>
                 </button>
-              </>
-            )}
-            {drillCity && (
-              <>
-                <ChevronRight className="w-3 h-3 text-zinc-500 shrink-0" />
-                <span className="text-[#00ff66] shrink-0">{drillCity.name}</span>
-              </>
-            )}
-            {onOpenCountrySelector && (
-              <button
-                type="button"
-                id="btn-meteo-change-country"
-                onClick={onOpenCountrySelector}
-                className="ml-1 px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 text-[10px] font-black cursor-pointer shrink-0"
-              >
-                Paese
-              </button>
-            )}
-          </div>
 
-          {/* Controlli radar ed effetti sulla mappa */}
-          <div className="flex items-center gap-1 bg-black/85 backdrop-blur-md p-1 rounded-xl">
-            <button
-              type="button"
-              id="btn-meteo-toggle-radar"
-              onClick={() => setRadarEnabled((prev) => !prev)}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer ${
-                radarEnabled ? 'bg-sky-500 text-black' : 'text-zinc-300'
-              }`}
-            >
-              <Radar className="w-3 h-3" />
-              <span>Radar</span>
-            </button>
+                {radarEnabled && radarFrames.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setRadarPlaying((prev) => !prev)}
+                    className="px-2.5 py-2 rounded-xl bg-zinc-900 text-sky-300 text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                    aria-label={radarPlaying ? 'Metti in pausa il radar' : 'Avvia il radar'}
+                  >
+                    {radarPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                    <span>
+                      {currentFrame?.time
+                        ? new Date(currentFrame.time * 1000).toLocaleTimeString(undefined, {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : `${radarFrameIdx + 1}/${radarFrames.length}`}
+                    </span>
+                  </button>
+                )}
 
-            {radarEnabled && radarFrames.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setRadarPlaying((prev) => !prev)}
-                className="px-2 py-1 rounded-lg bg-zinc-900 text-sky-300 text-[10px] font-black flex items-center gap-1 cursor-pointer"
-              >
-                {radarPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                <span>
-                  {currentFrame?.time
-                    ? new Date(currentFrame.time * 1000).toLocaleTimeString(undefined, {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : `${radarFrameIdx + 1}/${radarFrames.length}`}
-                </span>
-              </button>
-            )}
+                <button
+                  type="button"
+                  id="btn-meteo-toggle-snow"
+                  onClick={() => setSnowEnabled((prev) => !prev)}
+                  className={`px-2.5 py-2 rounded-xl text-[11px] font-black flex items-center gap-1.5 cursor-pointer ${
+                    snowEnabled ? 'bg-cyan-300 text-black' : 'text-zinc-200 bg-zinc-900'
+                  }`}
+                  aria-pressed={snowEnabled}
+                  title="Mostra / nascondi il livello neve reale"
+                >
+                  <Snowflake className="w-4 h-4" />
+                  <span>Neve{snowEnabled && snowPoints.length > 0 ? ` ${snowPoints.length}` : ''}</span>
+                </button>
 
-            <button
-              type="button"
-              id="btn-meteo-toggle-pins"
-              onClick={() => setPinsEnabled((prev) => !prev)}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer ${
-                pinsEnabled ? 'bg-[#00ff66] text-black' : 'text-zinc-300'
-              }`}
-            >
-              <MapPin className="w-3 h-3" />
-              <span>{allPins.length}</span>
-            </button>
+                <button
+                  type="button"
+                  id="btn-meteo-toggle-pins"
+                  onClick={() => setPinsEnabled((prev) => !prev)}
+                  className={`px-2.5 py-2 rounded-xl text-[11px] font-black flex items-center gap-1.5 cursor-pointer ${
+                    pinsEnabled ? 'bg-[#00ff66] text-black' : 'text-zinc-200 bg-zinc-900'
+                  }`}
+                  aria-pressed={pinsEnabled}
+                  title="Mostra / nascondi i PIN di commercianti e annunci"
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span>PIN {allPins.length}</span>
+                </button>
 
-            <button
-              type="button"
-              id="btn-meteo-toggle-effects"
-              onClick={handleToggleEffects}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer ${
-                effectsEnabled ? 'bg-cyan-500/25 text-cyan-300' : 'text-zinc-400'
-              }`}
-              title="Accendi / spegni effetti pioggia, neve e perturbazioni"
-            >
-              {effectsEnabled ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-            </button>
+                <button
+                  type="button"
+                  id="btn-meteo-toggle-effects"
+                  onClick={handleToggleEffects}
+                  className={`px-2.5 py-2 rounded-xl text-[11px] font-black flex items-center gap-1.5 cursor-pointer ${
+                    effectsEnabled ? 'bg-cyan-500/25 text-cyan-200' : 'text-zinc-300 bg-zinc-900'
+                  }`}
+                  aria-pressed={effectsEnabled}
+                  title="Accendi / spegni effetti pioggia, neve e perturbazioni"
+                >
+                  {effectsEnabled ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  <span>Effetti</span>
+                </button>
 
-            {onBackToGlobe && (
-              <button
-                type="button"
-                onClick={onBackToGlobe}
-                className="px-2 py-1 rounded-lg bg-zinc-900 text-[#00ff66] text-[10px] font-black cursor-pointer"
-                title="Torna al Globo 3D"
-              >
-                <Globe className="w-3 h-3" />
-              </button>
-            )}
-          </div>
+                {onOpenCountrySelector && (
+                  <button
+                    type="button"
+                    id="btn-meteo-change-country"
+                    onClick={onOpenCountrySelector}
+                    className="px-2.5 py-2 rounded-xl bg-sky-500/20 text-sky-200 text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4" />
+                    <span>Paese</span>
+                  </button>
+                )}
+
+                {onBackToGlobe && (
+                  <button
+                    type="button"
+                    onClick={onBackToGlobe}
+                    className="px-2.5 py-2 rounded-xl bg-zinc-900 text-[#00ff66] text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                    title="Torna al Globo 3D"
+                  >
+                    <Globe className="w-4 h-4" />
+                    <span>Globo</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Scorciatoie drill-down sulla cartina */}
+              {drillChildren.length > 0 && (
+                <div data-no-swipe="true" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {drillChildren.map((child, idx) => (
+                    <button
+                      key={`${child.level}_${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setClickedCoords(null);
+                        if (child.level === 'country') {
+                          setDrillCountry(child.raw);
+                          setDrillState(null);
+                          setDrillCity(null);
+                        } else if (child.level === 'state') {
+                          setDrillState(child.raw);
+                          setDrillCity(null);
+                        } else {
+                          setDrillCity(child.raw);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-zinc-900/90 hover:bg-sky-500 hover:text-black text-[12px] font-bold text-zinc-200 shrink-0 cursor-pointer transition-colors"
+                    >
+                      {child.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-
-        {/* Barra rapida drill-down sulla cartina */}
-        {drillChildren.length > 0 && (
-          <div
-            data-no-swipe="true"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
-          >
-            {drillChildren.map((child, idx) => (
-              <button
-                key={`${child.level}_${idx}`}
-                type="button"
-                onClick={() => {
-                  setClickedCoords(null);
-                  if (child.level === 'country') {
-                    setDrillCountry(child.raw);
-                    setDrillState(null);
-                    setDrillCity(null);
-                  } else if (child.level === 'state') {
-                    setDrillState(child.raw);
-                    setDrillCity(null);
-                  } else {
-                    setDrillCity(child.raw);
-                  }
-                }}
-                className="px-2.5 py-1 rounded-lg bg-black/80 hover:bg-sky-500 hover:text-black text-[11px] font-bold text-zinc-200 shrink-0 cursor-pointer transition-colors"
-              >
-                {child.label}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Bottom Sheet Meteo */}
@@ -710,6 +913,9 @@ export default function MeteoMapView({
                         <div className="text-[9px] uppercase text-zinc-400">Neve</div>
                         <div className="font-black text-white">
                           {weather?.snowfall ?? 0} cm
+                          {typeof weather?.snowDepthCm === 'number'
+                            ? ` · ${weather.snowDepthCm} cm al suolo`
+                            : ''}
                           {typeof weather?.freezingLevelMeters === 'number'
                             ? ` · ${weather.freezingLevelMeters}m`
                             : ''}
