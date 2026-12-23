@@ -207,7 +207,7 @@ _Configurazione build/test/Firebase/Firestore, regole sicurezza firestore.rules,
 | # | File Originale nel Workspace | File Identificato in Versione 2.0 | Dimensione (byte) |
 |---:|---|---|---:|
 | 1 | `.env.example` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/.env_v2.0_2026-12-16.example` | 2329 |
-| 2 | `.gitignore` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/.gitignore_v2.0_2026-12-16` | 114 |
+| 2 | `.gitignore` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/.gitignore_v2.0_2026-12-16` | 389 |
 | 3 | `bun.lock` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/bun_v2.0_2026-12-16.lock` | 151752 |
 | 4 | `firebase-applet-config.json` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/firebase-applet-config_v2.0_2026-12-16.json` | 557 |
 | 5 | `firebase-blueprint.json` | `06_CONFIG_DATABASE_E_REGOLE_v2.0_2026-12-16/firebase-blueprint_v2.0_2026-12-16.json` | 30264 |

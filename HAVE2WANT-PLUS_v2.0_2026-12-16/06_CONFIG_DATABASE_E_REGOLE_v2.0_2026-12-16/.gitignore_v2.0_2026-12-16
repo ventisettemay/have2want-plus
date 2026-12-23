@@ -8,3 +8,14 @@ coverage/
 !.env.example
 .audit-backup/
 .runtime-idempotency.json
+
+# Artefatti locali (mai in versionamento)
+.wrangler/
+.runtime-*.json
+
+# Stato locale delle protezioni: mai versionato
+.security/approvazione.json
+.security/ultima-verifica.json
+
+# Lockfile unico: Cloudflare esegue bun install --frozen-lockfile su bun.lock
+package-lock.json

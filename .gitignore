@@ -16,3 +16,6 @@ coverage/
 # Stato locale delle protezioni: mai versionato
 .security/approvazione.json
 .security/ultima-verifica.json
+
+# Lockfile unico: Cloudflare esegue bun install --frozen-lockfile su bun.lock
+package-lock.json
