@@ -80,7 +80,9 @@ describe('App Render Integrity', () => {
     const appHtml = renderToString(
       React.createElement(H2WProvider, null, React.createElement(App))
     );
-    expect(appHtml).toContain('HAVE2WANT');
+    expect(appHtml).toContain('inverted-t-globo-persistent-layer');
+    expect(appHtml).not.toContain('id="main-app-header"');
+    expect(appHtml).not.toContain('id="inverted-t-vertical-rail"');
 
     const csHtml = renderToString(
       React.createElement(AuthProvider, null, React.createElement(CreativeStudioMod.default, { embedded: true }))

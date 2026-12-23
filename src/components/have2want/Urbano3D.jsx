@@ -49,13 +49,6 @@ import MerchantDetailModal from './MerchantDetailModal';
 import { getRealtimeWeather, getRainViewerRadarData, getRouteWeatherForecast } from '@/lib/weatherService';
 import { getExternalServicesForArea, fetchRealExternalServicesForArea } from '@/lib/externalGatewayServices';
 import { calculateRealRoutes, distanceToRouteMeters } from '@/lib/routingService';
-import {
-  buildLocalizedInstruction,
-  buildDistanceAnnouncement,
-  resolveGuidanceLanguage,
-  guidanceSpeechTag,
-  pickGuidanceVoice,
-} from '@/lib/voiceGuidance';
 import { collectRainViewerTimelineFrames, buildRainViewerMapLibreTileUrl } from '@/lib/rainViewerGlobeLayer';
 import { buildOsmBuildingLayers, TERRARIUM_DEM_SOURCE_CONFIG } from '@/lib/osmBuildingEnhancer';
 import { UrbanoThreeCustomLayer } from '@/lib/urbanoThreeLayer';
@@ -127,17 +120,8 @@ export function distanceToSegmentMeters(lat, lng, lat1, lng1, lat2, lng2) {
   return Math.hypot(x - projX, y - projY);
 }
 
-export function buildNextTurnBanner(route, curLat, curLng, language = null) {
-  const localized = Boolean(language);
+export function buildNextTurnBanner(route, curLat, curLng) {
   if (!route || !Array.isArray(route.steps) || route.steps.length === 0) {
-    if (localized) {
-      const instruction = buildLocalizedInstruction(null, language);
-      return {
-        distanceMeters: 0,
-        instruction,
-        text: buildDistanceAnnouncement(0, instruction, language),
-      };
-    }
     return { distanceMeters: 0, instruction: 'Procedi lungo il percorso', text: 'Tra 0 metri: Procedi lungo il percorso' };
   }
   const steps = route.steps;
@@ -161,14 +145,6 @@ export function buildNextTurnBanner(route, curLat, curLng, language = null) {
   const distMeters = Number.isFinite(bestDist)
     ? Math.max(0, Math.round(bestDist))
     : Math.max(0, Math.round(chosenStep.distanceMeters || route.totalDistanceMeters || 0));
-  if (language) {
-    const localizedInstruction = buildLocalizedInstruction(chosenStep, language);
-    return {
-      distanceMeters: distMeters,
-      instruction: localizedInstruction,
-      text: buildDistanceAnnouncement(distMeters, localizedInstruction, language),
-    };
-  }
   const instruction = chosenStep.instruction || 'Prosegui dritto';
   return {
     distanceMeters: distMeters,
@@ -491,16 +467,6 @@ export default function Urbano3D({
       greeting: `Benvenuto in ${countryName || 'Have2Want'}!`
     };
   });
-
-  // Lingua della voce guida: browser dell'utente, poi lingua del paese rilevato da IP, poi inglese
-  const guidanceLanguage = useMemo(
-    () =>
-      resolveGuidanceLanguage({
-        navigatorLanguage: typeof navigator !== 'undefined' ? navigator.language : null,
-        placeLanguage: currentPlace?.language?.code || placeData?.language?.code || null,
-      }),
-    [currentPlace?.language?.code, placeData?.language?.code]
-  );
 
   // Carica i dati meteo in tempo reale sincronizzati con il fuso orario del luogo
   useEffect(() => {
@@ -2163,17 +2129,11 @@ export default function Urbano3D({
   };
 
   const nextTurnBanner = useMemo(
-    () =>
-      buildNextTurnBanner(
-        activeRoute,
-        userLocation?.lat ?? effectiveLat,
-        userLocation?.lng ?? effectiveLng,
-        guidanceLanguage
-      ),
-    [activeRoute, userLocation, effectiveLat, effectiveLng, guidanceLanguage]
+    () => buildNextTurnBanner(activeRoute, userLocation?.lat ?? effectiveLat, userLocation?.lng ?? effectiveLng),
+    [activeRoute, userLocation, effectiveLat, effectiveLng]
   );
 
-  // Sintesi vocale indicazioni svolta-per-svolta nella lingua dell'utente (Web Speech API)
+  // Sintesi vocale indicazioni svolta-per-svolta (Web Speech API)
   useEffect(() => {
     if (!isNavigating || !voiceEnabled || !nextTurnBanner?.text) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -2182,15 +2142,13 @@ export default function Urbano3D({
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(nextTurnBanner.text);
-      utter.lang = guidanceSpeechTag(guidanceLanguage);
-      const voice = pickGuidanceVoice(window.speechSynthesis.getVoices(), guidanceLanguage);
-      if (voice) utter.voice = voice;
+      utter.lang = 'it-IT';
       utter.rate = 1.0;
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignora eventuali restrizioni browser autoplay
     }
-  }, [isNavigating, voiceEnabled, nextTurnBanner, guidanceLanguage]);
+  }, [isNavigating, voiceEnabled, nextTurnBanner]);
 
   // Caricamento e rimozione overlay radar RainViewer direttamente su MapLibre
   const updateMapLibreRadarLayer = (host, frame) => {
@@ -2321,7 +2279,7 @@ export default function Urbano3D({
                 className={`p-2 rounded-xl border text-xs font-black cursor-pointer ${
                   voiceEnabled ? 'bg-emerald-500/20 border-emerald-400 text-[#00ff66]' : 'bg-zinc-900 border-zinc-700 text-zinc-400'
                 }`}
-                title={voiceEnabled ? 'Disattiva voce guida' : 'Attiva voce guida'}
+                title={voiceEnabled ? 'Disattiva voce guida' : 'Attiva voce guida italiana'}
               >
                 {voiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
               </button>

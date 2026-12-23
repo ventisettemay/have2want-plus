@@ -783,6 +783,33 @@ export function buildEngineeredSpacecraft(
       rightBeaconPos.set(9.8, 0, 0);
       break;
     }
+
+    // -------------------------------------------------------------------------
+    // 12. WORLD_PRODUCTS_SAT: SENTINEL-2A – Catalogo Prodotti del Mondo
+    // -------------------------------------------------------------------------
+    case 'WORLD_PRODUCTS_SAT': {
+      const bus = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.2, 4.4), goldFoilMat);
+      const scannerPod = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 2.0, 12), carbonFiberMat);
+      scannerPod.rotation.x = Math.PI / 2;
+      scannerPod.position.set(0, 0, 2.8);
+      const opticalAperture = new THREE.Mesh(new THREE.CircleGeometry(1.0, 20), neonMat);
+      opticalAperture.position.set(0, 0, 3.85);
+      const cargoRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.16, 10, 28), neonMat);
+      cargoRing.rotation.x = Math.PI / 2;
+      group.add(bus, scannerPod, opticalAperture, cargoRing);
+      clickables.push(bus, scannerPod, opticalAperture, cargoRing);
+
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.8, 0.2), wingSolarMat);
+      wingL.position.set(-6.6, 0, 0);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.8, 0.2), wingSolarMat);
+      wingR.position.set(6.6, 0, 0);
+      group.add(wingL, wingR);
+      clickables.push(wingL, wingR);
+
+      leftBeaconPos.set(-9.9, 0, 0);
+      rightBeaconPos.set(9.9, 0, 0);
+      break;
+    }
   }
 
   // Targhetta billboard ad alta leggibilità sopra il satellite (+Y radiale lontano dalla Terra)

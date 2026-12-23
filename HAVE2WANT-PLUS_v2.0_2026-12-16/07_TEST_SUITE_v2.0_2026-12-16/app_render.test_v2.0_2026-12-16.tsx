@@ -46,6 +46,16 @@ describe('App Render Integrity', () => {
     expect(element).toBeDefined();
   });
 
+  it('AutoTutorPill persiste chiusura e minimizzazione tra cambi vista', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/components/have2want/AutoTutorPill.jsx'), 'utf8');
+
+    expect(src).toContain("'h2w_auto_tutor_dismissed'");
+    expect(src).toContain("'h2w_auto_tutor_minimized'");
+    expect(src).not.toContain('setIsDismissedTemporarily(false)');
+  });
+
   it('AutoTutorPill renders cleanly without stale isClassicMode ReferenceError', async () => {
     const fs = await import('fs');
     const path = await import('path');
@@ -70,7 +80,9 @@ describe('App Render Integrity', () => {
     const appHtml = renderToString(
       React.createElement(H2WProvider, null, React.createElement(App))
     );
-    expect(appHtml).toContain('HAVE2WANT');
+    expect(appHtml).toContain('inverted-t-globo-persistent-layer');
+    expect(appHtml).not.toContain('id="main-app-header"');
+    expect(appHtml).not.toContain('id="inverted-t-vertical-rail"');
 
     const csHtml = renderToString(
       React.createElement(AuthProvider, null, React.createElement(CreativeStudioMod.default, { embedded: true }))

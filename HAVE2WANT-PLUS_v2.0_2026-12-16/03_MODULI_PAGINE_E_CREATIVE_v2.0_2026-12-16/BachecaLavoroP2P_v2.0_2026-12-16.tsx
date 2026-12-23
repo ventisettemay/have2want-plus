@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useH2W } from '../../lib/h2wContext';
+import { executePiSdkPayment, checkIsPiBrowser } from '../../lib/piSdkService';
+import { fetchPricingQuote, type PricingQuote } from '../../lib/priceLockClient';
 import DisappearingAdBanner from './DisappearingAdBanner';
 
 const JOB_CARD_PHOTOS = [
@@ -26,6 +28,7 @@ export default function BachecaLavoroP2P({
   const [shareLocation, setShareLocation] = useState(() => localStorage.getItem('h2w_share_location') === 'true');
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [newAnnuncio, setNewAnnuncio] = useState({ titolo: '', azienda: '', descrizione: '', tipo: 'LAVORO_DIRETTO', location: '', compenso: '' });
+  const [liveQuote, setLiveQuote] = useState<PricingQuote | null>(null);
   const [annunci, setAnnunci] = useState([
     { id: 1, titolo: "Raccolta e Manodopera Stagionale", azienda: "Azienda Agricola Diretta", descrizione: "Supporto raccolta. Possibile scambio manodopera con ceste di prodotti artigianali.", tipo: "SCAMBIO_MERCE_LAVORO", location: "Lentini", compenso: "Baratto Merce", merchantId: "m_job1" }
   ]);
@@ -34,14 +37,38 @@ export default function BachecaLavoroP2P({
     localStorage.setItem('h2w_share_location', String(shareLocation));
   }, [shareLocation]);
 
+  useEffect(() => {
+    if (!isOpen || !showUploadForm) return;
+    const controller = new AbortController();
+    fetchPricingQuote('IT', 1, controller.signal)
+      .then((q) => setLiveQuote(q))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [isOpen, showUploadForm]);
+
   if (!isOpen) return null;
 
-  const handlePayAndPublish = (e: React.FormEvent) => {
+  const baseDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
+
+  const handlePayAndPublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
-    if (!success) {
-      toast.error("Saldo Pi insufficiente sul tuo conto.");
-      return;
+    if (checkIsPiBrowser()) {
+      const piRes = await executePiSdkPayment({
+        amount: baseDailyPi,
+        memo: `HAVE2WANT Lavoro P2P 24h: ${newAnnuncio.titolo}`,
+        metadata: { channel: 'BACHECA_LAVORO', acceptsPi, amountPi: baseDailyPi },
+        requireLivePiBrowser: true,
+      });
+      if (!piRes.success) {
+        toast.error(piRes.error || 'Pagamento Pi SDK non completato.');
+        return;
+      }
+    } else {
+      const success = deductMerchantSubscription(acceptsPi ? "DAILY_SCONTO" : "DAILY");
+      if (!success) {
+        toast.error("Saldo Pi insufficiente sul tuo conto.");
+        return;
+      }
     }
     setAnnunci([{ ...newAnnuncio, id: Date.now(), merchantId: currentUser?.id || "m_job" }, ...annunci]);
     setShowUploadForm(false);
@@ -179,14 +206,14 @@ export default function BachecaLavoroP2P({
                     const { processChatInteractionBilling } = await import('../../lib/geoPrivacy');
                     const res = await processChatInteractionBilling(`job_${a.id}`);
                     if (!res.success) {
-                      toast.error(res.reason || 'Impossibile inviare la candidatura al momento.');
+                      toast.error(res.reason || "Saldo punti insufficiente per Quota X (0.25 π = 250 punti)");
                       return;
                     }
-                    toast.success('Candidatura inviata gratuitamente al referente locale.');
+                    toast.success(`Candidatura registrata: Quota X 0.25 π (250 punti) applicata. Punti rimasti: ${res.pointsRemaining}`);
                   }}
                   className="bg-[#00ff66] hover:bg-[#00e65c] border-0 text-black font-black text-xs px-3 py-1.5 cursor-pointer transition-colors"
                 >
-                  Candidati
+                  Candidati (0.25π)
                 </button>
               </div>
             </div>

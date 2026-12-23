@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { calculateRealRoute } from '../src/lib/routingService';
-import {
-  getRealtimeWeather,
-  getSnowGridSnapshots,
-  buildSnowSampleGrid,
-} from '../src/lib/weatherService';
+import { getRealtimeWeather, buildSnowSampleGrid } from '../src/lib/weatherService';
 
 describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
   beforeEach(() => {
@@ -39,19 +35,41 @@ describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
     expect(weather).toBeNull();
   });
 
-  it('getRealtimeWeather decodifica dati Open-Meteo reali con quota neve, profondità neve e raffiche', async () => {
-    const mockData = {
-      timezone: 'Europe/Rome',
-      current_units: { temperature_2m: '°C', wind_speed_10m: 'km/h', relative_humidity_2m: '%', precipitation: 'mm', surface_pressure: 'hPa' },
-      current: { temperature_2m: 2, relative_humidity_2m: 85, apparent_temperature: -1, is_day: 1, precipitation: 4, weather_code: 71, cloud_cover: 90, wind_speed_10m: 25, wind_gusts_10m: 45, wind_direction_10m: 180, surface_pressure: 1008, snowfall: 2.5 },
-      hourly: { time: ['2026-01-01T10:00'], temperature_2m: [2], precipitation_probability: [80], wind_speed_10m: [25], cloud_cover: [90], weather_code: [71], freezing_level_height: [1450], snow_depth: [0.15] },
-      daily: { time: ['2026-01-01'], temperature_2m_max: [4], temperature_2m_min: [-2], precipitation_sum: [5], precipitation_probability_max: [80], wind_speed_10m_max: [35], weather_code: [71] },
+  it('getRealtimeWeather legge il proxy MET Norway e completa neve e raffiche con Open-Meteo', async () => {
+    const metnoPayload = {
+      temperature: 2,
+      symbolCode: 'snow',
+      isDay: true,
+      windDirectionDeg: 180,
+      windSpeedKmh: 25,
+      precipitationMm: 4,
+      precipitationType: 'snow',
+      humidity: 85,
+      pressure: 1008,
+      cloudCover: 90,
+      timeseries: [
+        {
+          time: '2026-01-01T10:00:00Z',
+          temperature: 2,
+          precipitation: 2.5,
+          probabilityOfPrecipitation: 80,
+          windSpeed: 6.9,
+          windDirectionDeg: 180,
+          cloudCover: 90,
+          symbolCode: 'snow',
+        },
+      ],
+    };
+    const openMeteoPayload = {
+      current: { snowfall: 2.5, snow_depth: 0.15, wind_gusts_10m: 45 },
+      hourly: { freezing_level_height: [1450] },
     };
 
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockData,
-    } as unknown as Response);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+      const url = String(input);
+      const body = url.includes('/api/weather/metno') ? metnoPayload : openMeteoPayload;
+      return { ok: true, json: async () => body } as unknown as Response;
+    });
 
     const weather = await getRealtimeWeather(45.0, 7.0);
     expect(weather).not.toBeNull();
@@ -60,7 +78,8 @@ describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
     expect(weather?.freezingLevelMeters).toBe(1450);
     expect(weather?.snowDepthCm).toBe(15);
     expect(weather?.windGusts).toBe(45);
-    expect(weather?.isRealData).toBe(true);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/api/weather/metno'))).toBe(true);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('open-meteo.com'))).toBe(true);
   });
 
   it('detectUserIpGeo rileva il Paese e le coordinate da /api/geo/ip senza forzare Roma', async () => {
@@ -95,54 +114,22 @@ describe('MeteoNavigazioneModal — Meteo Lungo Percorso', () => {
     expect(typeof MeteoMapView).toBe('function');
   });
 });
-describe('MeteoMapView — Livello Neve', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('buildSnowSampleGrid genera una griglia dentro i limiti della cartina', () => {
-    const points = buildSnowSampleGrid({ west: 6, south: 36, east: 18, north: 47 });
-
-    expect(points.length).toBeGreaterThan(0);
-    expect(points.length).toBeLessThanOrEqual(42);
-    for (const point of points) {
-      expect(point.lat).toBeGreaterThan(36);
-      expect(point.lat).toBeLessThan(47);
-      expect(point.lng).toBeGreaterThan(6);
-      expect(point.lng).toBeLessThan(18);
+describe('Livello neve — griglia di campionamento', () => {
+  it('costruisce punti dentro i limiti richiesti e rispetta il tetto massimo', () => {
+    const grid = buildSnowSampleGrid({ west: 10, south: 44, east: 11, north: 45 }, 42);
+    expect(grid.length).toBeGreaterThan(0);
+    expect(grid.length).toBeLessThanOrEqual(42);
+    for (const point of grid) {
+      expect(point.lat).toBeGreaterThanOrEqual(44);
+      expect(point.lat).toBeLessThanOrEqual(45);
+      expect(point.lng).toBeGreaterThanOrEqual(10);
+      expect(point.lng).toBeLessThanOrEqual(11);
     }
   });
 
-  it('buildSnowSampleGrid ignora limiti assenti o invertiti', () => {
+  it('restituisce vuoto su limiti invalidi invece di generare punti fuori mappa', () => {
     expect(buildSnowSampleGrid(null)).toEqual([]);
-    expect(buildSnowSampleGrid({ west: 10, south: 40, east: 5, north: 45 })).toEqual([]);
-  });
-
-  it('getSnowGridSnapshots tiene solo i punti con neve reale e calcola l intensità', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => [
-        { current: { temperature_2m: -1, snowfall: 2.5, snow_depth: 0.15, weather_code: 71 } },
-        { current: { temperature_2m: 12, snowfall: 0, snow_depth: 0, weather_code: 0 } },
-      ],
-    } as unknown as Response);
-
-    const snapshots = await getSnowGridSnapshots([
-      { lat: 46.41, lng: 10.11 },
-      { lat: 46.42, lng: 10.12 },
-    ]);
-
-    expect(snapshots).toHaveLength(1);
-    expect(snapshots[0].snowDepthCm).toBe(15);
-    expect(snapshots[0].snowfallCm).toBe(2.5);
-    expect(snapshots[0].temperature).toBe(-1);
-    expect(snapshots[0].intensity).toBeGreaterThan(0.5);
-  });
-
-  it('getSnowGridSnapshots restituisce lista vuota se la rete non risponde', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network error'));
-
-    const snapshots = await getSnowGridSnapshots([{ lat: 45.13, lng: 7.21 }]);
-    expect(snapshots).toEqual([]);
+    expect(buildSnowSampleGrid({ west: 11, south: 44, east: 10, north: 45 })).toEqual([]);
+    expect(buildSnowSampleGrid({ west: 10, south: 45, east: 11, north: 44 })).toEqual([]);
   });
 });

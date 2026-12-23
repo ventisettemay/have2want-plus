@@ -2,15 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ExternalLink, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { fetchExternal, ExternalListing } from '@/lib/externalMarketplaces';
 import { toSafeExternalUrl } from '@/lib/safeUrl';
-
-const EXTERNAL_LISTING_PHOTOS = [
-  'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1586880244406-556ebe35f282?w=600&auto=format&fit=crop&q=80',
-];
+import { checkIsPiBrowser } from '@/lib/piSdkService';
+import { pickPhoto } from '@/lib/categoryPhotos';
 
 export function ExternalListings({
   country,
@@ -35,6 +28,8 @@ export function ExternalListings({
   }, [country, query]);
 
   if (list.length === 0 || country === 'ALL') return null;
+  // Pi Browser: nessun rimando a marketplace esterni (eBay, AliExpress, Amazon).
+  if (checkIsPiBrowser()) return null;
 
   const rotate = (dir: -1 | 1) => {
     carouselRef.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });
@@ -72,7 +67,7 @@ export function ExternalListings({
         data-no-swipe="true"
         className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar"
       >
-        {list.map((l, idx) => (
+        {list.map((l) => (
           <a
             key={l.id}
             href={toSafeExternalUrl(l.url) ?? undefined}
@@ -89,7 +84,7 @@ export function ExternalListings({
           >
             <div className="h-32 w-full bg-zinc-900 overflow-hidden">
               <img
-                src={EXTERNAL_LISTING_PHOTOS[idx % EXTERNAL_LISTING_PHOTOS.length]}
+                src={pickPhoto(l.id)}
                 alt={l.title}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"

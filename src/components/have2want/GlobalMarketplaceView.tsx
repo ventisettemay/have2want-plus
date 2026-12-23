@@ -31,7 +31,6 @@ import BachecaLavoroP2P from './BachecaLavoroP2P';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import { ListingDetailModal, ListingDetailItem } from './ListingDetailModal';
-import PageHeader from './PageHeader';
 import UniversalComparatorPanel from './UniversalComparatorPanel';
 import PriceComparator from './PriceComparator';
 import CommercialPlansModal from './CommercialPlansModal';
@@ -63,6 +62,8 @@ interface GlobalMarketplaceViewProps {
   countryCode?: string;
   internalMerchants?: Record<string, any>[];
   embedded?: boolean;
+  focusedListingId?: string | null;
+  focusedListingTrigger?: number;
 }
 
 export function GlobalMarketplaceView({
@@ -78,6 +79,8 @@ export function GlobalMarketplaceView({
   countryCode = 'IT',
   internalMerchants = [],
   embedded = false,
+  focusedListingId = null,
+  focusedListingTrigger = 0,
 }: GlobalMarketplaceViewProps) {
   const [activeSection, setActiveSection] = useState<GlobalMarketSection>(initialSection);
   const [intentFilter, setIntentFilter] = useState<MarketIntentFilter>(() =>
@@ -92,6 +95,14 @@ export function GlobalMarketplaceView({
   const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [showOrdersModal, setShowOrdersModal] = useState(false);
   const [selectedListingDetail, setSelectedListingDetail] = useState<HaveWantListing | null>(null);
+  React.useEffect(() => {
+    if (!focusedListingId) return;
+    const hit = (listings || []).find((l: any) => l?.id === focusedListingId);
+    if (hit) {
+      setActiveSection('CATALOGO');
+      setSelectedListingDetail(hit);
+    }
+  }, [focusedListingId, focusedListingTrigger, listings]);
   const [selectedProductDetail, setSelectedProductDetail] = useState<GlobalProduct | null>(null);
   const [reportTargetListing, setReportTargetListing] = useState<HaveWantListing | null>(null);
   const [reportReason, setReportReason] = useState<AbuseReportPayload['reason']>('categoria_illegale_proibita');
@@ -216,7 +227,7 @@ export function GlobalMarketplaceView({
       {/* Controlli superiori senza cornici né bottoni ingombranti */}
       <div className="flex items-center justify-between px-4 pt-2 pb-1">
         {!embedded ? (
-          <PageHeader icon={<ShoppingBag className="w-4 h-4" />} title="Mercato Globale" className="p-0" />
+          <span className="text-xs font-bold text-zinc-400">Mercato Globale</span>
         ) : (
           <span className="text-xs font-bold text-zinc-400">Market interno P2P &amp; Catalogo</span>
         )}

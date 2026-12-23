@@ -109,6 +109,14 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     orbitRegime: 'LEO-SSO',
     isPhysicalSpacecraft: true,
   },
+  WORLD_PRODUCTS_SAT: {
+    satelliteId: 'WORLD_PRODUCTS_SAT',
+    noradId: 40697,
+    officialName: 'SENTINEL-2A',
+    operator: 'ESA Copernicus (Open Telemetry)',
+    orbitRegime: 'LEO-SSO',
+    isPhysicalSpacecraft: true,
+  },
   GLOBAL_MARKET_SAT: {
     satelliteId: 'GLOBAL_MARKET_SAT',
     noradId: 42915,

@@ -20,23 +20,25 @@ import {
 import { CONFIRMED_SATELLITES } from '../src/lib/confirmedSatellites';
 
 describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
-  it('defines exact 11 horizontal pages (0..10) with HOME at center index 5', () => {
-    expect(HORIZONTAL_PAGES).toHaveLength(11);
-    expect(HOME_HORIZONTAL_INDEX).toBe(5);
-    expect(HORIZONTAL_PAGES[5].id).toBe('home');
+  it('defines exact 13 horizontal pages (0..12) with HOME at center index 6', () => {
+    expect(HORIZONTAL_PAGES).toHaveLength(13);
+    expect(HOME_HORIZONTAL_INDEX).toBe(6);
+    expect(HORIZONTAL_PAGES[6].id).toBe('home');
 
     const expectedOrder = [
       'soccorso',
-      'vetrina_pin',
+      'profilo',
       'pubblicita',
+      'vetrina_pin',
       'defiance',
       'chat',
       'home',
       'marketplace',
-      'market_esterni',
       'km0',
+      'prodotti_mondo',
+      'market_esterni',
+      'tracktrick',
       'actionflow',
-      'profilo',
     ];
     expect(HORIZONTAL_PAGES.map((p) => p.id)).toEqual(expectedOrder);
   });
@@ -52,8 +54,8 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(clampVerticalLevel(-3)).toBe(0);
     expect(clampVerticalLevel(9)).toBe(3);
     expect(clampHorizontalIndex(-2)).toBe(0);
-    expect(clampHorizontalIndex(99)).toBe(10);
-    expect(getHorizontalPage(5).id).toBe('home');
+    expect(clampHorizontalIndex(99)).toBe(12);
+    expect(getHorizontalPage(6).id).toBe('home');
     expect(getVerticalLevelDef(3).id).toBe('METEO');
   });
 
@@ -61,35 +63,37 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     for (const sat of CONFIRMED_SATELLITES) {
       const route = resolveSatelliteToInvertedT(sat.id);
       expect(route.horizontalIndex).toBeGreaterThanOrEqual(0);
-      expect(route.horizontalIndex).toBeLessThanOrEqual(10);
+      expect(route.horizontalIndex).toBeLessThanOrEqual(12);
     }
 
     expect(resolveSatelliteToInvertedT('SOCCORSO_SAT').horizontalIndex).toBe(0);
-    expect(resolveSatelliteToInvertedT('PUBLISH_STORE_SAT').horizontalIndex).toBe(1);
+    expect(resolveSatelliteToInvertedT('PUBLISH_STORE_SAT').horizontalIndex).toBe(3);
     expect(resolveSatelliteToInvertedT('CREATOR_ADS_SAT').horizontalIndex).toBe(2);
     expect(resolveSatelliteToInvertedT('CREATIVE_STUDIO')).toMatchObject({
       horizontalIndex: 2,
       subTab: 'STUDIO',
     });
-    expect(resolveSatelliteToInvertedT('DEFIANCE_PULSE_SAT').horizontalIndex).toBe(3);
+    expect(resolveSatelliteToInvertedT('DEFIANCE_PULSE_SAT').horizontalIndex).toBe(4);
     expect(resolveSatelliteToInvertedT('VIDEO_CREATOR')).toMatchObject({
-      horizontalIndex: 3,
+      horizontalIndex: 4,
       subTab: 'VIDEO_CREATOR',
     });
-    expect(resolveSatelliteToInvertedT('PI_CHAT_SAT').horizontalIndex).toBe(4);
+    expect(resolveSatelliteToInvertedT('PI_CHAT_SAT').horizontalIndex).toBe(5);
     expect(resolveSatelliteToInvertedT('MAP_SAT')).toMatchObject({
-      horizontalIndex: 5,
+      horizontalIndex: 6,
       verticalLevel: 2,
     });
     expect(resolveSatelliteToInvertedT('METEO_SAT')).toMatchObject({
-      horizontalIndex: 5,
+      horizontalIndex: 6,
       verticalLevel: 3,
     });
-    expect(resolveSatelliteToInvertedT('GLOBAL_MARKET_SAT').horizontalIndex).toBe(6);
-    expect(resolveSatelliteToInvertedT('EXTERNAL_MARKET_SAT').horizontalIndex).toBe(7);
+    expect(resolveSatelliteToInvertedT('GLOBAL_MARKET_SAT').horizontalIndex).toBe(7);
     expect(resolveSatelliteToInvertedT('KM0_SAT').horizontalIndex).toBe(8);
-    expect(resolveSatelliteToInvertedT('ACTIONFLOW_SAT').horizontalIndex).toBe(9);
-    expect(resolveSatelliteToInvertedT('PROFILO').horizontalIndex).toBe(10);
+    expect(resolveSatelliteToInvertedT('WORLD_PRODUCTS_SAT').horizontalIndex).toBe(9);
+    expect(resolveSatelliteToInvertedT('EXTERNAL_MARKET_SAT').horizontalIndex).toBe(10);
+    expect(resolveSatelliteToInvertedT('TRACKTRICK_SAT').horizontalIndex).toBe(11);
+    expect(resolveSatelliteToInvertedT('ACTIONFLOW_SAT').horizontalIndex).toBe(12);
+    expect(resolveSatelliteToInvertedT('PROFILO').horizontalIndex).toBe(1);
   });
 
   it('guards targetCoords against null, NaN, (0,0), and preserves valid coordinates without Roma fallback', () => {
@@ -165,12 +169,12 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(appSrc).not.toContain('id="btn-toggle-autoscroll"');
   });
 
-  it('wraps horizontal pages (continuous pie 0..10) and vertical globe levels (continuous wheel 0..3)', () => {
-    expect(wrapHorizontalIndex(-1)).toBe(10);
-    expect(wrapHorizontalIndex(11)).toBe(0);
+  it('wraps horizontal pages (continuous pie 0..12) and vertical globe levels (continuous wheel 0..3)', () => {
+    expect(wrapHorizontalIndex(-1)).toBe(12);
+    expect(wrapHorizontalIndex(13)).toBe(0);
     expect(wrapHorizontalIndex(5)).toBe(5);
-    expect(getHorizontalPage(-1).id).toBe('profilo');
-    expect(getHorizontalPage(11).id).toBe('soccorso');
+    expect(getHorizontalPage(-1).id).toBe('actionflow');
+    expect(getHorizontalPage(13).id).toBe('soccorso');
 
     expect(wrapVerticalLevel(-1)).toBe(3);
     expect(wrapVerticalLevel(4)).toBe(0);
@@ -207,7 +211,9 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
 
     expect(pagesSrc).not.toContain('id="inverted-t-hud"');
     expect(pagesSrc).not.toContain('isClassicMode');
-    expect(pagesSrc).toContain('id="inverted-t-vertical-rail"');
+    // HOME puro: nessun rail, nessuna barra. La navigazione vive nel dock delle pagine interne.
+    expect(pagesSrc).not.toContain('id="inverted-t-vertical-rail"');
+    expect(appSrc).toContain('RotatingDockBar');
 
     expect(appSrc).toContain('HOME');
     expect(appSrc).not.toContain('HomeFeedView');
