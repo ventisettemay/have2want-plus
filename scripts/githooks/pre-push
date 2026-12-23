@@ -1,0 +1,14 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" || exit 1
+node scripts/verifica-segreti.mjs || exit 1
+node scripts/verifica-integrita.mjs || exit 1
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "push su main: richiesta approvazione del proprietario"
+      node scripts/deploy-guard.mjs --push || exit 1
+      ;;
+  esac
+done
+exit 0

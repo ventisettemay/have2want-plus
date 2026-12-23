@@ -19,6 +19,15 @@ VITE_PI_SANDBOX = "false"
 # Opzionale in produzione per restringere CORS sulle API /api/pi/* (es. "https://urbano3d.pages.dev,https://sandbox.minepi.com")
 ALLOWED_ORIGINS = ""
 
+# APP_URL: dominio pubblico canonico dell'app (variabile semplice, NON segreto).
+# Usato dalle pagine pubbliche dei negozi e dai QR per generare indirizzi stabili.
+# Va configurata nella console Cloudflare (Settings > Variables and Secrets) come
+# variabile di testo, non come segreto, perche' il valore e' pubblico:
+#   APP_URL = https://have2want-plus.ventisettemay.workers.dev
+# Se assente, il Worker ripiega sull'origine della richiesta: gli indirizzi restano
+# validi, ma un QR generato da un altro dominio punterebbe a quel dominio.
+# APP_URL = "https://have2want-plus.ventisettemay.workers.dev"
+
 # NON inserire mai segreti qui dentro (PI_API_KEY, PI_WALLET_SEED, FIREBASE_SERVICE_ACCOUNT_JSON).
 # Configura i segreti dal terminale con:
 #   npx wrangler secret put PI_API_KEY

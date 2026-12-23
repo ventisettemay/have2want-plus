@@ -43,7 +43,7 @@ export function PubblicitaPage({
   currentUserId = 'current_user',
   initialSubTab = 'HOME',
 }: {
-  onAddSponsoredBusiness: (biz: any) => void;
+  onAddSponsoredBusiness: (biz: any) => boolean | Promise<boolean> | void;
   h2wCommercialAds?: Array<{ id: string; title: string; mediaUrl: string; placement?: string }>;
   onAddCommercialAd: (ad: { id: string; title: string; mediaUrl: string; placement?: string }) => void;
   currentLocation?: { lat?: number | null; lng?: number | null; city?: string; region?: string; countryCode?: string };

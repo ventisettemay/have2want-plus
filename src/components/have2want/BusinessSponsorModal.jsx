@@ -14,6 +14,8 @@ import { HAVE2WANT_COMMERCIAL_CHARTER } from '@/data/commercialCharter';
 import PriceLockCheckout from '@/components/have2want/PriceLockCheckout';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import { auth } from '@/lib/firebase';
+import { buildShopId } from '@/lib/shopIdentity';
+import { buildMerchantShopPayload, categoryLabelFor } from '@/lib/merchantShopPayload';
 
 export default function BusinessSponsorModal({
   isOpen = false,
@@ -56,6 +58,10 @@ export default function BusinessSponsorModal({
   const [paymentMethod, setPaymentMethod] = useState('PI_SDK');
   const [externalPiTx, setExternalPiTx] = useState('');
   const [isPaying, setIsPaying] = useState(false);
+  // Passo 1: scheda esercente gratuita. Passo 2: campagna facoltativa a pagamento.
+  const [phase, setPhase] = useState('SHOP');
+  const [isSavingShop, setIsSavingShop] = useState(false);
+  const [createdShopId, setCreatedShopId] = useState('');
   const [showDetails, setShowDetails] = useState(false);
   const [showCharter, setShowCharter] = useState(false);
   const [isAiChecking, setIsAiChecking] = useState(false);
@@ -98,20 +104,16 @@ export default function BusinessSponsorModal({
 
   if (!isOpen && !embedded) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!name.trim() || !description.trim()) {
-      toast.error('Inserisci nome attività e descrizione.');
-      return;
-    }
-
+  const persistDraft = () => {
     try {
       localStorage.setItem('h2w_saved_business_name', name.trim());
       if (city.trim()) localStorage.setItem('h2w_saved_user_city', city.trim());
     } catch {
       // ignore
     }
+  };
 
+  const resolveBaseCoords = () => {
     let baseLat = Number(currentLocation?.lat);
     let baseLng = Number(currentLocation?.lng);
     if (!Number.isFinite(baseLat) || !Number.isFinite(baseLng) || (baseLat === 0 && baseLng === 0)) {
@@ -121,8 +123,86 @@ export default function BusinessSponsorModal({
         baseLng = countryEntry.lng;
       }
     }
+    return { baseLat, baseLng };
+  };
+
+  // Passo 1 (gratuito): crea o aggiorna la scheda dell'attività.
+  // L'id deriva dall'uid: la seconda volta aggiorna lo stesso documento e lo stesso QR.
+  const handleCreateShop = async (e) => {
+    e.preventDefault();
+    if (!name.trim() || !description.trim()) {
+      toast.error('Inserisci nome attività e descrizione.');
+      return;
+    }
+    const ownerUid = auth.currentUser?.uid || '';
+    if (!ownerUid) {
+      toast.error('Accedi con Pi per registrare la tua attività.');
+      return;
+    }
+    const { baseLat, baseLng } = resolveBaseCoords();
     if (!Number.isFinite(baseLat) || !Number.isFinite(baseLng) || (baseLat === 0 && baseLng === 0)) {
       toast.error('Seleziona prima un Paese o una Città valida.');
+      return;
+    }
+
+    const payload = buildMerchantShopPayload({
+      uid: ownerUid,
+      name: name.trim(),
+      category,
+      city,
+      region,
+      countryCode,
+      lat: baseLat,
+      lng: baseLng,
+      description: description.trim(),
+      hours,
+      phone,
+      website,
+    });
+    if (!payload) {
+      toast.error('Dati attività incompleti: controlla nome, descrizione e posizione.');
+      return;
+    }
+
+    persistDraft();
+    setIsSavingShop(true);
+    let saved = false;
+    try {
+      saved = await onAddSponsoredBusiness(payload);
+    } catch {
+      saved = false;
+    } finally {
+      setIsSavingShop(false);
+    }
+
+    if (!saved) {
+      toast.error('Scheda non salvata sul cloud: verifica di essere autenticato con Pi e riprova.');
+      return;
+    }
+
+    setCreatedShopId(payload.id);
+    setPhase('CAMPAIGN');
+    toast.success('Scheda creata. Il QR della bottega è già attivo.');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!name.trim() || !description.trim()) {
+      toast.error('Inserisci nome attività e descrizione.');
+      return;
+    }
+
+    persistDraft();
+
+    const { baseLat, baseLng } = resolveBaseCoords();
+    if (!Number.isFinite(baseLat) || !Number.isFinite(baseLng) || (baseLat === 0 && baseLng === 0)) {
+      toast.error('Seleziona prima un Paese o una Città valida.');
+      return;
+    }
+
+    const shopId = createdShopId || buildShopId(auth.currentUser?.uid || '');
+    if (!shopId) {
+      toast.error('Accedi con Pi per attivare la campagna.');
       return;
     }
 
@@ -193,19 +273,10 @@ export default function BusinessSponsorModal({
 
       const effectivePromo = promo.trim() || 'Vetrina attiva su Have2Want Plus';
       const newBiz = {
-        id: `biz-${Date.now()}`,
+        id: shopId,
         name: name.trim(),
         category,
-        categoryLabel:
-          category === 'ospitalita'
-            ? 'Ospitalità & B&B'
-            : category === 'ristorazione'
-            ? 'Ristorazione & Bar'
-            : category === 'tecnologia'
-            ? 'Informatica'
-            : category === 'bio_agricoltura'
-            ? 'Prodotti Bio & KM0'
-            : 'Artigianato & Servizi',
+        categoryLabel: categoryLabelFor(category),
         badge: 'Pi Merchant',
         city: city.trim(),
         region,
@@ -237,7 +308,11 @@ export default function BusinessSponsorModal({
         voiceIntro: `Benvenuti da ${name.trim()}.`,
       };
 
-      onAddSponsoredBusiness(newBiz);
+      const saved = await onAddSponsoredBusiness(newBiz);
+      if (!saved) {
+        toast.warning('Pagamento riuscito, ma la campagna non è stata salvata sul cloud.');
+        return;
+      }
       toast.success(`Vetrina "${name.trim()}" attivata (${pricing.currentPricePi} π • ${selectedMethodMeta.label})`);
       onClose();
     } finally {
@@ -262,8 +337,14 @@ export default function BusinessSponsorModal({
       >
         <div className="px-5 py-3.5 bg-zinc-900/90 border-b border-zinc-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <Megaphone className="w-4 h-4 text-[#00ff66]" />
-            <h3 className="text-sm font-black text-white">Promuovi attività</h3>
+            {phase === 'SHOP' ? (
+              <Store className="w-4 h-4 text-[#00ff66]" />
+            ) : (
+              <Megaphone className="w-4 h-4 text-[#00ff66]" />
+            )}
+            <h3 className="text-sm font-black text-white">
+              {phase === 'SHOP' ? 'La tua attività' : 'Campagna (facoltativa)'}
+            </h3>
           </div>
           {!embedded && (
             <button
@@ -277,7 +358,16 @@ export default function BusinessSponsorModal({
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto text-xs flex-1">
+        <form
+          onSubmit={phase === 'SHOP' ? handleCreateShop : handleSubmit}
+          className="p-5 space-y-4 overflow-y-auto text-xs flex-1"
+        >
+          {phase === 'SHOP' && (
+            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-[11px] text-emerald-200 leading-relaxed">
+              Scheda e QR sono <strong>gratuiti</strong>. La campagna pubblicitaria è un passo
+              successivo e facoltativo.
+            </div>
+          )}
           {/* Campi essenziali visibili */}
           <div className="space-y-1.5">
             <label className="font-bold text-zinc-200 text-[11px] block">Nome attività</label>
@@ -426,6 +516,8 @@ export default function BusinessSponsorModal({
                   />
                 </div>
 
+                {phase === 'CAMPAIGN' && (
+                  <>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <select
                     value={countryCode}
@@ -509,6 +601,8 @@ export default function BusinessSponsorModal({
                     className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 font-mono text-[11px] text-white"
                   />
                 )}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -557,26 +651,59 @@ export default function BusinessSponsorModal({
           </div>
 
           {/* Prezzo internazionale bloccato lato server: 249 Paesi, durate 1/7/14/30 giorni */}
-          <PriceLockCheckout
-            initialCountryCode={countryCode && countryCode !== 'GLOBAL' ? countryCode : 'IT'}
-            initialDurationDays={durationTier === 'DAILY' ? 1 : durationTier === 'MONTHLY' ? 30 : 7}
-          />
+          {phase === 'CAMPAIGN' && (
+            <PriceLockCheckout
+              initialCountryCode={countryCode && countryCode !== 'GLOBAL' ? countryCode : 'IT'}
+              initialDurationDays={durationTier === 'DAILY' ? 1 : durationTier === 'MONTHLY' ? 30 : 7}
+            />
+          )}
 
-          {/* Prezzo finale solo alla fine */}
-          <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[11px] text-zinc-400">Totale ({pricing.durationLabel})</div>
-              <div className="text-lg font-black text-[#00ff66] font-mono">{pricing.currentPricePi} π</div>
+          {/* Passo 1 senza prezzo: il costo appare solo se scegli la campagna */}
+          {phase === 'SHOP' ? (
+            <div className="pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
+              <div className="text-[11px] text-zinc-400">
+                Nessun costo. Il QR nasce con la scheda.
+              </div>
+              <button
+                type="submit"
+                disabled={isSavingShop}
+                className="px-5 py-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] disabled:opacity-50 text-black text-xs font-black flex items-center gap-2 cursor-pointer"
+              >
+                <Store className="w-4 h-4 text-black" />
+                <span>{isSavingShop ? 'Salvataggio...' : 'Crea scheda e QR (gratis)'}</span>
+              </button>
             </div>
-            <button
-              type="submit"
-              disabled={isPaying}
-              className="px-5 py-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] disabled:opacity-50 text-black text-xs font-black flex items-center gap-2 cursor-pointer"
-            >
-              <Store className="w-4 h-4 text-black" />
-              <span>{isPaying ? 'Attivazione...' : `Attiva (${pricing.currentPricePi} π)`}</span>
-            </button>
-          </div>
+          ) : (
+            <div className="pt-3 border-t border-zinc-800 space-y-3">
+              <div className="p-3 rounded-xl bg-black border border-zinc-800 text-[11px] text-zinc-300">
+                Scheda creata{createdShopId ? ` (${createdShopId})` : ''}. La campagna è facoltativa:
+                aggiorna la stessa scheda e il QR resta lo stesso.
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] text-zinc-400">Totale ({pricing.durationLabel})</div>
+                  <div className="text-lg font-black text-[#00ff66] font-mono">{pricing.currentPricePi} π</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer"
+                  >
+                    Chiudi senza campagna
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isPaying}
+                    className="px-5 py-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] disabled:opacity-50 text-black text-xs font-black flex items-center gap-2 cursor-pointer"
+                  >
+                    <Megaphone className="w-4 h-4 text-black" />
+                    <span>{isPaying ? 'Attivazione...' : `Attiva (${pricing.currentPricePi} π)`}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </form>
       </div>
     </div>

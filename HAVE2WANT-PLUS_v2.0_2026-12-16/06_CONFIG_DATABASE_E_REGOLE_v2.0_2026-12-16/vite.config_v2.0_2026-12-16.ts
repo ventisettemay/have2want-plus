@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { resolveBuildInfo } from './scripts/versionInfo.mjs';
 import {
   loadTestnetFlatDb,
   parseMultipartTestnetBody,
@@ -126,25 +127,11 @@ function testnetDevServerPlugin(): Plugin {
             return;
           }
 
-          const MAX_TESTNET_PUBLISH_BYTES = 6 * 1024 * 1024;
           const chunks: Buffer[] = [];
-          let totalBytes = 0;
-          let oversized = false;
           req.on('data', (chunk) => {
-            if (oversized) return;
-            const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
-            totalBytes += buf.length;
-            if (totalBytes > MAX_TESTNET_PUBLISH_BYTES) {
-              oversized = true;
-              res.statusCode = 413;
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ success: false, error: 'Payload troppo grande (max 6MB)' }));
-              return;
-            }
-            chunks.push(buf);
+            chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
           });
           req.on('end', () => {
-            if (oversized) return;
             try {
               const buffer = Buffer.concat(chunks);
               const input = contentType.includes('multipart/form-data')
@@ -165,54 +152,22 @@ function testnetDevServerPlugin(): Plugin {
 
         // 3. STATIC /uploads/<filename>
         if (url.startsWith('/uploads/')) {
-          const rawPath = url.split('?')[0].slice('/uploads/'.length);
-          let decodedName = '';
-          try {
-            decodedName = decodeURIComponent(rawPath);
-          } catch {
-            res.statusCode = 400;
-            res.end('Bad Request');
+          const filename = path.basename(url.split('?')[0]);
+          const filePath = path.join(UPLOAD_FOLDER, filename);
+          if (fs.existsSync(filePath)) {
+            const ext = path.extname(filename).toLowerCase();
+            const mimeTypes: Record<string, string> = {
+              '.jpg': 'image/jpeg',
+              '.jpeg': 'image/jpeg',
+              '.png': 'image/png',
+              '.gif': 'image/gif',
+              '.webp': 'image/webp',
+            };
+            res.setHeader('Content-Type', mimeTypes[ext] || 'application/octet-stream');
+            res.statusCode = 200;
+            fs.createReadStream(filePath).pipe(res);
             return;
           }
-          if (
-            !decodedName ||
-            decodedName.includes('..') ||
-            decodedName.includes('/') ||
-            decodedName.includes('\\') ||
-            decodedName.startsWith('.')
-          ) {
-            res.statusCode = 403;
-            res.end('Forbidden');
-            return;
-          }
-          const safeFilename = path.basename(decodedName);
-          const resolvedRoot = path.resolve(UPLOAD_FOLDER);
-          const filePath = path.resolve(resolvedRoot, safeFilename);
-          if (!filePath.startsWith(resolvedRoot + path.sep)) {
-            res.statusCode = 403;
-            res.end('Forbidden');
-            return;
-          }
-          const ext = path.extname(safeFilename).toLowerCase();
-          const mimeTypes: Record<string, string> = {
-            '.jpg': 'image/jpeg',
-            '.jpeg': 'image/jpeg',
-            '.png': 'image/png',
-            '.gif': 'image/gif',
-            '.webp': 'image/webp',
-          };
-          const mimeType = mimeTypes[ext];
-          if (!mimeType || !fs.existsSync(filePath)) {
-            res.statusCode = 404;
-            res.end('Not Found');
-            return;
-          }
-          res.setHeader('Content-Type', mimeType);
-          res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Cache-Control', 'public, max-age=3600');
-          res.statusCode = 200;
-          fs.createReadStream(filePath).pipe(res);
-          return;
         }
 
         next();
@@ -234,19 +189,36 @@ function excludeUnusedAiStudioAssetsPlugin(): Plugin {
   };
 }
 
+// Marchio di build: dist/version.json + costanti nel bundle.
+// Serve a rispondere in due secondi a "quale versione è online".
+function buildVersionPlugin(info: { commit: string; branch: string; builtAt: string; dirty: boolean }): Plugin {
+  return {
+    name: 'h2w-build-version',
+    closeBundle() {
+      const out = path.resolve(__dirname, 'dist', 'version.json');
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, `${JSON.stringify(info, null, 2)}\n`);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const cesiumIonToken = process.env.VITE_CESIUM_ION_TOKEN ?? env.VITE_CESIUM_ION_TOKEN ?? '';
   const googleMapsApiKey = process.env.VITE_GOOGLE_MAPS_API_KEY ?? env.VITE_GOOGLE_MAPS_API_KEY ?? '';
   const mapillaryAccessToken = process.env.VITE_MAPILLARY_ACCESS_TOKEN ?? env.VITE_MAPILLARY_ACCESS_TOKEN ?? '';
+  const buildInfo = resolveBuildInfo(process.env);
 
   return {
     define: {
+      __BUILD_COMMIT__: JSON.stringify(buildInfo.shortCommit),
+      __BUILD_BRANCH__: JSON.stringify(buildInfo.branch),
+      __BUILD_TIME__: JSON.stringify(buildInfo.builtAt),
       'import.meta.env.VITE_CESIUM_ION_TOKEN': JSON.stringify(cesiumIonToken),
       'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(googleMapsApiKey),
       'import.meta.env.VITE_MAPILLARY_ACCESS_TOKEN': JSON.stringify(mapillaryAccessToken),
     },
-    plugins: [react(), tailwindcss(), testnetDevServerPlugin(), excludeUnusedAiStudioAssetsPlugin()],
+    plugins: [react(), tailwindcss(), testnetDevServerPlugin(), excludeUnusedAiStudioAssetsPlugin(), buildVersionPlugin(buildInfo)],
     optimizeDeps: {
       exclude: ['maplibre-gl'],
       esbuildOptions: {

@@ -30,6 +30,7 @@ import {
   wrapVerticalLevel,
   SWIPE_THRESHOLD_PX,
 } from '@/lib/invertedTNavigation';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 
 /* ============================================================================
    PAGINA 2: PUBBLICITÀ (Schermata iniziale scura 2 scelte: Crea creatività | Promuovi attività)
@@ -42,7 +43,7 @@ export function PubblicitaPage({
   currentUserId = 'current_user',
   initialSubTab = 'HOME',
 }: {
-  onAddSponsoredBusiness: (biz: any) => void;
+  onAddSponsoredBusiness: (biz: any) => boolean | Promise<boolean> | void;
   h2wCommercialAds?: Array<{ id: string; title: string; mediaUrl: string; placement?: string }>;
   onAddCommercialAd: (ad: { id: string; title: string; mediaUrl: string; placement?: string }) => void;
   currentLocation?: { lat?: number | null; lng?: number | null; city?: string; region?: string; countryCode?: string };
@@ -403,7 +404,7 @@ export function MarketEsterniPage({
                 Annulla
               </button>
               <a
-                href={pendingExternalTarget.url}
+                href={toSafeExternalUrl(pendingExternalTarget.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setPendingExternalTarget(null)}

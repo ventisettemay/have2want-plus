@@ -12,3 +12,7 @@ coverage/
 # Artefatti locali (mai in versionamento)
 .wrangler/
 .runtime-*.json
+
+# Stato locale delle protezioni: mai versionato
+.security/approvazione.json
+.security/ultima-verifica.json
