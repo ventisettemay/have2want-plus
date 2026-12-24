@@ -123,12 +123,12 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 28 | `src/components/have2want/TerritorialAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TerritorialAdBanner_v2.0_2026-12-16.tsx` | 3788 |
 | 29 | `src/components/have2want/TextTailsBackdrop.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TextTailsBackdrop_v2.0_2026-12-16.tsx` | 1969 |
 | 30 | `src/components/have2want/TrackTrickPage.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TrackTrickPage_v2.0_2026-12-16.tsx` | 22639 |
-| 31 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 27645 |
+| 31 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 33341 |
 | 32 | `src/components/have2want/VideoBannerAndPin.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoBannerAndPin_v2.0_2026-12-16.tsx` | 8849 |
 | 33 | `src/components/have2want/VideoChatModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoChatModal_v2.0_2026-12-16.tsx` | 17879 |
 | 34 | `src/components/have2want/VideoCreator.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VideoCreator_v2.0_2026-12-16.tsx` | 30704 |
 | 35 | `src/components/have2want/VoiceNoteChat.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VoiceNoteChat_v2.0_2026-12-16.jsx` | 24541 |
-| 36 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 10432 |
+| 36 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 16311 |
 | 37 | `src/categories.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/categories_v2.0_2026-12-16.ts` | 16696 |
 | 38 | `src/lib/satelliteTrackingService.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/lib/satelliteTrackingService_v2.0_2026-12-16.ts` | 20592 |
 | 39 | `src/vite-env.d.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/vite-env_v2.0_2026-12-16.d.ts` | 355 |
@@ -146,7 +146,7 @@ _Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Re
 | 5 | `src/components/have2want/ExternalPlaceDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ExternalPlaceDetailModal_v2.0_2026-12-16.tsx` | 8266 |
 | 6 | `src/components/have2want/GlobalMarketplaceView.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/GlobalMarketplaceView_v2.0_2026-12-16.tsx` | 37466 |
 | 7 | `src/components/have2want/MarketplaceOrderModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MarketplaceOrderModal_v2.0_2026-12-16.tsx` | 26449 |
-| 8 | `src/components/have2want/MerchantDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MerchantDetailModal_v2.0_2026-12-16.tsx` | 22510 |
+| 8 | `src/components/have2want/MerchantDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MerchantDetailModal_v2.0_2026-12-16.tsx` | 23027 |
 | 9 | `src/components/have2want/PiNetworkHub.jsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PiNetworkHub_v2.0_2026-12-16.jsx` | 8317 |
 | 10 | `src/components/have2want/PioneerRewardsHubModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PioneerRewardsHubModal_v2.0_2026-12-16.tsx` | 23826 |
 | 11 | `src/components/have2want/ProfileWalletModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ProfileWalletModal_v2.0_2026-12-16.tsx` | 29734 |

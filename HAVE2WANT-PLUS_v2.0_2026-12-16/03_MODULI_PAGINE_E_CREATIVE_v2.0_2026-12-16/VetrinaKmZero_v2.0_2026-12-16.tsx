@@ -1,16 +1,67 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PageLogo from './PageLogo';
 import { useH2W } from '../../lib/h2wContext';
 import PiChatUnifiedHub from './PiChatUnifiedHub';
 import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import { toast } from 'sonner';
-import { saveKmZeroProductToCloud, subscribeToCloudKmZeroProducts } from '@/lib/firestoreService';
+import {
+  saveKmZeroProductToCloud,
+  subscribeToCloudKmZeroProducts,
+  subscribeToCloudShops,
+} from '@/lib/firestoreService';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import { getClientAuthHeaders } from '@/lib/clientAuthHeaders';
 import { executePiSdkPayment, checkIsPiBrowser } from '@/lib/piSdkService';
 import { fetchPricingQuote, type PricingQuote } from '@/lib/priceLockClient';
-import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { getCategoryPhoto } from '@/lib/categoryPhotos';
+import MerchantDetailModal, { MerchantBusinessItem } from './MerchantDetailModal';
+import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag, ChevronDown, ChevronUp, Sparkles, QrCode, Store } from 'lucide-react';
+
+interface Km0Merchant {
+  id: string;
+  name: string;
+  location?: string;
+  imageUrl?: string;
+  categoryLabel?: string;
+  count: number;
+  business?: MerchantBusinessItem;
+}
+
+function shopToBusiness(shop: any): MerchantBusinessItem | null {
+  const lat = Number(shop?.lat);
+  const lng = Number(shop?.lng);
+  const id = String(shop?.id || '').trim();
+  const name = String(shop?.name || '').trim();
+  if (!id || !name || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return {
+    id,
+    name,
+    category: shop.category,
+    categoryLabel: shop.categoryLabel,
+    badge: shop.badge,
+    city: shop.city,
+    region: shop.region,
+    lat,
+    lng,
+    rating: shop.rating ?? undefined,
+    reviewCount: shop.reviewCount,
+    description: shop.description,
+    promo: shop.promo,
+    adHeadline: shop.adHeadline,
+    piAccepted: shop.piAccepted !== false,
+    fiatAccepted: shop.fiatAccepted,
+    hasAd: Boolean(shop.hasAd),
+    isAd: Boolean(shop.isAd),
+    flyerUrl: shop.flyerUrl,
+    videoAdUrl: shop.videoAdUrl,
+    creatorVideoUrl: shop.creatorVideoUrl,
+    phone: shop.phone,
+    website: shop.website,
+    hours: shop.hours,
+    voiceIntro: shop.voiceIntro,
+  };
+}
 
 interface VetrinaKmZeroProps {
   currentUser?: any;
@@ -40,6 +91,7 @@ export default function VetrinaKmZero({
   const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [showOrdersHistory, setShowOrdersHistory] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Record<string | number, boolean>>({});
+  const [selectedMerchant, setSelectedMerchant] = useState<string | null>(null);
   const [isMerchantAiRunning, setIsMerchantAiRunning] = useState(false);
   const [km0AiReport, setKm0AiReport] = useState<{
     missingFields: string[];
@@ -60,11 +112,20 @@ export default function VetrinaKmZero({
   });
 
   const [products, setProducts] = useState<any[]>([]);
+  const [registeredShops, setRegisteredShops] = useState<any[]>([]);
+  const [merchantSheet, setMerchantSheet] = useState<MerchantBusinessItem | null>(null);
   const [liveQuote, setLiveQuote] = useState<PricingQuote | null>(null);
 
   useEffect(() => {
     const unsubscribe = subscribeToCloudKmZeroProducts((cloudProducts) => {
       setProducts(cloudProducts.filter((item) => item && !item.isDemo));
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToCloudShops((cloudShops) => {
+      setRegisteredShops(Array.isArray(cloudShops) ? cloudShops : []);
     });
     return unsubscribe;
   }, []);
@@ -81,6 +142,47 @@ export default function VetrinaKmZero({
       .catch(() => undefined);
     return () => controller.abort();
   }, [isOpen, embedded, showUploadForm]);
+
+  const km0Merchants = useMemo<Km0Merchant[]>(() => {
+    const map = new Map<string, Km0Merchant>();
+
+    for (const shop of registeredShops) {
+      const business = shopToBusiness(shop);
+      if (!business) continue;
+      map.set(business.id, {
+        id: business.id,
+        name: business.name,
+        location: business.city || business.region,
+        imageUrl: business.flyerUrl || getCategoryPhoto(business.category || 'ORTOFRUTTA'),
+        categoryLabel: business.categoryLabel,
+        count: 0,
+        business,
+      });
+    }
+
+    for (const p of products) {
+      const id = String(p.merchantId || 'produttore_km0');
+      const found = map.get(id);
+      if (found) {
+        found.count += 1;
+        if (!found.imageUrl && p.imageUrl) found.imageUrl = p.imageUrl;
+      } else {
+        map.set(id, {
+          id,
+          name: p.merchantName || p.location || id,
+          location: p.location,
+          imageUrl: p.imageUrl || getCategoryPhoto(p.category),
+          count: 1,
+        });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [products, registeredShops]);
+
+  const visibleProducts = selectedMerchant
+    ? products.filter((p) => String(p.merchantId || 'produttore_km0') === selectedMerchant)
+    : products;
 
   const discountedDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
   const localEquivalentLabel = liveQuote?.localEquivalent
@@ -354,13 +456,130 @@ export default function VetrinaKmZero({
             </form>
           )}
 
+          {/* Esercenti locali: produttori, aziende agricole e botteghe */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-black uppercase tracking-wide text-[#00ff66]">
+                {selectedMerchant ? "Negozio dell'esercente" : 'Esercenti locali Km 0'}
+              </h3>
+              {selectedMerchant && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedMerchant(null)}
+                  className="bg-transparent border-0 p-0 text-[11px] font-bold text-amber-300 hover:text-white cursor-pointer"
+                >
+                  ← Tutti gli esercenti
+                </button>
+              )}
+            </div>
+
+            {!selectedMerchant ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {km0Merchants.map((m) => (
+                  <div
+                    key={m.id}
+                    className="bg-zinc-900/55 border-0 overflow-hidden flex flex-col justify-between text-left"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => (m.business ? setMerchantSheet(m.business) : setSelectedMerchant(m.id))}
+                      className="w-full text-left cursor-pointer border-0 p-0 bg-transparent group"
+                    >
+                      <div className="w-full h-24 sm:h-28 bg-zinc-900 overflow-hidden relative">
+                        {m.imageUrl ? (
+                          <img
+                            src={m.imageUrl}
+                            alt={m.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-2xl bg-emerald-950/40">
+                            🌱
+                          </div>
+                        )}
+                        {m.business && (
+                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/70 text-[9px] font-black text-[#00ff66] flex items-center gap-1">
+                            <QrCode className="w-2.5 h-2.5" />
+                            <span>QR</span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2.5 space-y-0.5">
+                        <p className="text-xs font-black text-white truncate group-hover:text-[#00ff66] transition-colors">
+                          {m.name}
+                        </p>
+                        <p className="text-[10px] font-bold text-amber-300 truncate">
+                          {m.location || m.categoryLabel || 'Filiera locale'}
+                        </p>
+                        <p className="text-[10px] text-zinc-400">
+                          {m.count > 0 ? `${m.count} prodotti` : 'Scheda esercente'}
+                        </p>
+                      </div>
+                    </button>
+
+                    <div className="px-2.5 pb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {m.count > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMerchant(m.id)}
+                          className="bg-transparent border-0 p-0 text-[10px] font-bold text-zinc-300 hover:text-white cursor-pointer flex items-center gap-1"
+                        >
+                          <Sprout className="w-3 h-3 text-[#00ff66]" />
+                          <span>Prodotti</span>
+                        </button>
+                      )}
+                      {m.business && (
+                        <button
+                          type="button"
+                          onClick={() => setMerchantSheet(m.business!)}
+                          className="bg-transparent border-0 p-0 text-[10px] font-bold text-[#00ff66] hover:text-white cursor-pointer flex items-center gap-1"
+                        >
+                          <Store className="w-3 h-3" />
+                          <span>Scheda & QR</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {km0Merchants.length === 0 && (
+                  <div className="col-span-2 sm:col-span-3 p-6 bg-zinc-900/55 border-0 flex flex-col items-center text-center gap-2">
+                    <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-[#00ff66] flex items-center justify-center">
+                      <Sprout className="w-7 h-7" />
+                    </div>
+                    <p className="text-xs font-black text-white">La filiera Km 0 di questo territorio è ancora vuota</p>
+                    <p className="text-[11px] text-zinc-400 max-w-sm">
+                      Gli esercenti registrati compaiono qui appena aprono la loro scheda con QR. Puoi anche
+                      pubblicare subito la tua prima locandina di vendita diretta.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowUploadForm(true)}
+                      className="mt-1 px-3.5 py-2 bg-[#00ff66] hover:bg-[#00e65c] text-black text-xs font-black cursor-pointer border-0 flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                      <span>Nuova Produzione</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-[11px] text-zinc-400">
+                {visibleProducts.length} prodotti fotografici · tocca la foto per codici e acquisto
+              </p>
+            )}
+          </div>
+
           {/* Griglia Fotografica Km 0: 2 card per linea, zero cornici, zero testi sulla foto, spiegazione sotto */}
           <div className="grid grid-cols-2 gap-3.5">
-            {products.map((product) => {
+            {visibleProducts.map((product) => {
               const isExpanded = Boolean(expandedIds[product.id]);
               const skuCode = product.sku || `KM0-${product.id}`;
               const eanCode = product.ean || `800${String(product.id).padStart(10, '0')}`;
               const partCode = product.partNumber || `PN-KM0-${product.id}`;
+              const pinCode = product.pin || `PIN-KM0-${product.id}`;
 
               return (
                 <div
@@ -449,6 +668,7 @@ export default function VetrinaKmZero({
                           <div>SKU: <span className="text-zinc-200">{skuCode}</span></div>
                           <div>EAN: <span className="text-zinc-200">{eanCode}</span></div>
                           <div>Part Number: <span className="text-zinc-200">{partCode}</span></div>
+                          <div>PIN: <span className="text-amber-300">{pinCode}</span></div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <button
@@ -483,7 +703,7 @@ export default function VetrinaKmZero({
                             className="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 text-[10px] font-bold cursor-pointer flex items-center gap-1 border-0"
                           >
                             <ShoppingBag className="w-3 h-3" />
-                            <span>Ordina QR</span>
+                            <span>Ordina in π</span>
                           </button>
                         </div>
                       </div>
@@ -503,6 +723,17 @@ export default function VetrinaKmZero({
             chatRoomId={`km0_${selectedVideoProduct.id}`}
             recipientName={selectedVideoProduct.name}
             onClose={() => setSelectedVideoProduct(null)}
+          />
+        )}
+
+        {merchantSheet && (
+          <MerchantDetailModal
+            isOpen={true}
+            onClose={() => setMerchantSheet(null)}
+            businesses={km0Merchants.filter((m) => m.business).map((m) => m.business!)}
+            selectedBusiness={merchantSheet}
+            onSelectBusiness={(biz) => setMerchantSheet(biz)}
+            onOpenVoiceChat={() => onOpenChat && onOpenChat(merchantSheet.id)}
           />
         )}
 

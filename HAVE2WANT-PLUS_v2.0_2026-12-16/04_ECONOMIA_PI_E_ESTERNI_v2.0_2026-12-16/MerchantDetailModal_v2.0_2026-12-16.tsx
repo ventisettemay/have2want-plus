@@ -215,6 +215,18 @@ export default function MerchantDetailModal({
               />
             )}
 
+            {selectedBusiness.flyerUrl && !(activeVideoUrl || selectedBusiness.hasAd || selectedBusiness.isAd) && (
+              <div className="w-full aspect-video bg-zinc-900 overflow-hidden rounded-xl">
+                <img
+                  src={selectedBusiness.flyerUrl}
+                  alt={selectedBusiness.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              </div>
+            )}
+
             <p className="text-zinc-200 leading-relaxed text-sm">
               {selectedBusiness.description || visual.description}
             </p>
