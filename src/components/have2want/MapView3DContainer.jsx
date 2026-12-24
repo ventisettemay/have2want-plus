@@ -14,11 +14,9 @@ import ExternalPlaceDetailModal from './ExternalPlaceDetailModal';
 import VetrinaKmZero from './VetrinaKmZero';
 import { GlobalMarketplaceView } from './GlobalMarketplaceView';
 import ProdottiMondoPage from './ProdottiMondoPage';
-import LiveWeatherModal from './LiveWeatherModal';
 import StreetView360Modal from './StreetView360Modal';
 import ActionFlowHubModal from './ActionFlowHubModal';
 import TrackTrickPage from './TrackTrickPage';
-import OrbitalSatellitesHub from './OrbitalSatellitesHub';
 import WorldEmergencyModal from './WorldEmergencyModal';
 import MerchantDetailModal from './MerchantDetailModal';
 import PuntoIncontro from './PuntoIncontro';
@@ -351,7 +349,6 @@ export default function MapView3DContainer({
   // Lazy persistence delle pagine già visitate per non perdere stato durante lo swipe
   const [visitedPages, setVisitedPages] = useState(() => new Set([HOME_HORIZONTAL_INDEX]));
   const [hasMountedUrbano, setHasMountedUrbano] = useState(verticalLevel === 2 || viewMode === 'URBANO_3D');
-  const [meteoWeatherOverlayOpen, setMeteoWeatherOverlayOpen] = useState(true);
   const [weatherEffectsEnabled, setWeatherEffectsEnabled] = useState(true);
 
   useEffect(() => {
@@ -392,9 +389,6 @@ export default function MapView3DContainer({
         if (onViewModeChange) onViewModeChange('URBANO_3D');
       } else if (onViewModeChange) {
         onViewModeChange('GLOBO');
-      }
-      if (wrapped === 3) {
-        setMeteoWeatherOverlayOpen(true);
       }
     },
     [onVerticalLevelChange, onViewModeChange]
@@ -1152,7 +1146,7 @@ export default function MapView3DContainer({
                 setHorizontal(3);
                 toast.success(`🏪 Vetrina PIN: ${biz.name}`);
               }}
-              activeChannel={verticalLevel === 3 ? 'WEATHER' : activeSatellite}
+              activeChannel={activeSatellite}
               onSelectChatUser={(user) => {
                 setVoiceChatRecipient({
                   name: user.name,
@@ -1429,23 +1423,6 @@ export default function MapView3DContainer({
                   toast.success(`Vetrina PIN: ${biz.name}`);
                 }}
                 onBackToGlobe={() => setVertical(0)}
-              />
-              <OrbitalSatellitesHub
-                onLaunchSatellite={(satId) => {
-                  navigateByInvertedTRoute(satId);
-                  const resolved = resolveSatelliteToInvertedT(satId);
-                  const label =
-                    typeof resolved.verticalLevel === 'number' &&
-                    resolved.horizontalIndex === HOME_HORIZONTAL_INDEX
-                      ? getVerticalLevelDef(resolved.verticalLevel).label
-                      : getHorizontalPage(resolved.horizontalIndex).label;
-                  toast.success(`🛰️ Canale aperto: ${label}`);
-                }}
-                onFocusSatelliteOnGlobe={(satId) => {
-                  setFocusedSatelliteId(satId);
-                  setFocusSatelliteTrigger((prev) => prev + 1);
-                  setVertical(0);
-                }}
               />
             </div>
           )}
