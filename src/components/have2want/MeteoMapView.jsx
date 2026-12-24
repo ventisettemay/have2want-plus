@@ -1024,6 +1024,13 @@ export default function MeteoMapView({
               </button>
             )}
 
+            <span
+              className="px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 bg-[#00ff66]/90 text-black"
+              title="PIN sempre visibili (fissi, nessun interruttore)"
+            >
+              <span>PIN {allPins.length}</span>
+            </span>
+
             <button
               type="button"
               id="btn-meteo-toggle-effects"

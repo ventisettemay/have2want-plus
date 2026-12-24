@@ -102,7 +102,7 @@ export function subscribeToCloudListings(
  * Richiede autenticazione Firebase (`request.auth.uid`) lato firestore.rules.
  */
 export async function publishListingToCloud(listing: HaveWantListing): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const docId = listing.id || secureId('h2w');
   const path = `${LISTINGS_COLLECTION}/${docId}`;
 
@@ -151,7 +151,7 @@ export async function updateListingInCloud(
   updates: Record<string, any>
 ): Promise<boolean> {
   if (!listingId) return false;
-  if (!auth.currentUser?.uid) {
+  if (!auth?.currentUser?.uid) {
     return false;
   }
   const path = `${LISTINGS_COLLECTION}/${listingId}`;
@@ -175,7 +175,7 @@ export async function updateListingInCloud(
  */
 export async function publishShopToCloud(shop: Record<string, any>): Promise<boolean> {
   if (!shop || !shop.name) return false;
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) {
     console.warn('[Firestore] Utente non autenticato su Firebase Auth: negozio salvato solo in locale.');
     return false;
@@ -229,7 +229,7 @@ export function subscribeToCloudShops(
 }
 
 export async function saveVerifiedReviewToCloud(review: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const reviewId = String(review?.id || '').trim();
   if (!authenticatedUid || !reviewId) return false;
   const path = `${VERIFIED_REVIEWS_COLLECTION}/${reviewId}`;
@@ -276,7 +276,7 @@ export function subscribeToVerifiedReviews(
 }
 
 export async function saveReviewDisputeToCloud(dispute: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const disputeId = String(dispute?.id || '').trim();
   if (!authenticatedUid || !disputeId) return false;
   const path = `${REVIEW_DISPUTES_COLLECTION}/${disputeId}`;
@@ -302,7 +302,7 @@ export async function saveReviewDisputeToCloud(dispute: Record<string, any>): Pr
 export function subscribeToReviewDisputes(
   onUpdate: (disputes: Record<string, any>[]) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
@@ -325,7 +325,7 @@ export function subscribeToReviewDisputes(
 }
 
 export async function saveModerationLogToCloud(entry: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const logId = String(entry?.id || '').trim();
   if (!authenticatedUid || !logId) return false;
   const path = `${MODERATION_LOGS_COLLECTION}/${logId}`;
@@ -349,7 +349,7 @@ export async function saveModerationLogToCloud(entry: Record<string, any>): Prom
 export function subscribeToModerationLogs(
   onUpdate: (logs: Record<string, any>[]) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
@@ -372,7 +372,7 @@ export function subscribeToModerationLogs(
 }
 
 export async function savePiIdentityToCloud(identity: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return false;
   const path = `${PI_IDENTITIES_COLLECTION}/${authenticatedUid}`;
   try {
@@ -395,7 +395,7 @@ export async function savePiIdentityToCloud(identity: Record<string, any>): Prom
 }
 
 export async function saveUserEntitlementToCloud(entitlement: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return false;
   const path = `${USER_ENTITLEMENTS_COLLECTION}/${authenticatedUid}`;
   try {
@@ -419,7 +419,7 @@ export async function saveUserEntitlementToCloud(entitlement: Record<string, any
 export function subscribeToUserEntitlement(
   onUpdate: (entitlement: Record<string, any> | null) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   const path = `${USER_ENTITLEMENTS_COLLECTION}/${authenticatedUid}`;
   try {
@@ -436,7 +436,7 @@ export function subscribeToUserEntitlement(
 }
 
 export async function savePlanPurchaseToCloud(purchase: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const purchaseId = String(purchase?.id || '').trim();
   if (!authenticatedUid || !purchaseId) return false;
   const path = `${PLAN_PURCHASES_COLLECTION}/${purchaseId}`;
@@ -462,7 +462,7 @@ export async function savePlanPurchaseToCloud(purchase: Record<string, any>): Pr
 export function subscribeToPlanPurchases(
   onUpdate: (purchases: Record<string, any>[]) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
@@ -509,7 +509,7 @@ export async function saveWalletToCloud(
   walletData: CloudWalletPayload
 ): Promise<boolean> {
   const safeId = normalizeWalletId(walletId);
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid || authenticatedUid !== safeId) {
     return false;
   }
@@ -569,7 +569,7 @@ export async function loadWalletFromCloud(
   walletId: string
 ): Promise<CloudWalletPayload | null> {
   const safeId = normalizeWalletId(walletId);
-  if (!auth.currentUser?.uid || auth.currentUser.uid !== safeId) {
+  if (!auth?.currentUser?.uid || auth?.currentUser.uid !== safeId) {
     return null;
   }
   const path = `${WALLETS_COLLECTION}/${safeId}`;
@@ -607,7 +607,7 @@ export function subscribeToWalletCloud(
   onUpdate: (wallet: CloudWalletPayload) => void
 ): () => void {
   const safeId = normalizeWalletId(walletId);
-  if (!auth.currentUser?.uid || auth.currentUser.uid !== safeId) {
+  if (!auth?.currentUser?.uid || auth?.currentUser.uid !== safeId) {
     return () => {};
   }
   const path = `${WALLETS_COLLECTION}/${safeId}`;
@@ -653,7 +653,7 @@ export async function submitHandshakeProposalToCloud(
     status?: 'pending' | 'completed';
   }
 ): Promise<{ ok: boolean; error?: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) {
     return { ok: false, error: 'Autenticazione Pi / Firebase richiesta per registrare la stretta di mano.' };
   }
@@ -710,7 +710,7 @@ export async function saveGuideToCloud(guide: {
   city?: string;
   country?: string;
 }): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeTitle = String(guide?.title || '').trim().slice(0, 200);
   if (!authenticatedUid || !safeTitle) return false;
   const safeContent = String(guide.content || guide.body || guide.summary || safeTitle)
@@ -770,7 +770,7 @@ export async function submitAbuseReportToCloud(report: {
   reason: string;
   details?: string;
 }): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeListingId = String(report?.listingId || report?.targetId || '').trim().slice(0, 128);
   const safeReason = String(report?.reason || '').trim().slice(0, 1000);
   if (!authenticatedUid || !safeListingId || safeReason.length < 3) return false;
@@ -798,7 +798,7 @@ export async function submitAbuseReportToCloud(report: {
 }
 
 export async function upvoteGuideInCloud(guideId: string, nextUpvotes: number): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeId = String(guideId || '').trim();
   if (!authenticatedUid || !safeId || !Number.isFinite(nextUpvotes)) return false;
   const path = `${GUIDES_COLLECTION}/${safeId}`;
@@ -825,7 +825,7 @@ export async function sendChatMessageToCloud(
     durationText?: string | null;
   }
 ): Promise<{ ok: boolean; reason?: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeRoomId = String(chatRoomId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   const safeMsgId = String(message.id || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeRoomId || !safeMsgId) {
@@ -859,7 +859,7 @@ export function subscribeToChatMessages(
   onUpdate: (messages: any[]) => void,
   onBlocked?: () => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeRoomId = String(chatRoomId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeRoomId) return () => {};
   try {
@@ -894,7 +894,7 @@ export async function publishRtcSignalToCloud(
   callId: string,
   payload: Record<string, any>
 ): Promise<{ ok: boolean; reason?: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeCallId = String(callId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeCallId) {
     return { ok: false, reason: 'auth_required' };
@@ -924,7 +924,7 @@ export function subscribeRtcSignals(
   onSignal: (data: any) => void,
   onBlocked?: () => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeCallId = String(callId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeCallId) return () => {};
   const path = `calls/${safeCallId}`;
@@ -947,7 +947,7 @@ export function subscribeRtcSignals(
 }
 
 export async function saveMarketplaceOrderToCloud(order: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const orderId = String(order?.id || '').trim();
   if (!authenticatedUid || !orderId) {
     return false;
@@ -975,7 +975,7 @@ export async function saveMarketplaceOrderToCloud(order: Record<string, any>): P
 const KM0_PRODUCTS_COLLECTION = 'km0_products';
 
 export async function saveKmZeroProductToCloud(product: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const productId = String(product?.id || '').trim();
   if (!authenticatedUid || !productId) return false;
   try {
@@ -1018,7 +1018,7 @@ export async function updateMarketplaceOrderInCloud(
   orderId: string,
   updates: Record<string, any>
 ): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeOrderId = String(orderId || '').trim();
   if (!authenticatedUid || !safeOrderId) {
     return false;
@@ -1052,7 +1052,7 @@ export async function publishDefiancePostToCloud(post: {
   mediaUrl?: string;
   placement?: 'PIN' | 'BANNER' | 'CREATOR_SPACE';
 }): Promise<{ ok: boolean; id: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeTitle = String(post?.title || '').trim().slice(0, 200);
   if (!safeTitle) return { ok: false, id: '' };
 
@@ -1135,7 +1135,7 @@ export async function saveTrackTrickReportToCloud(report: {
   certifiedHeadline?: string;
   provider?: string;
 }): Promise<{ ok: boolean; id: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeEntity = String(report?.entityName || '').trim().slice(0, 200);
   const safeSummary = String(report?.summary || '').trim().slice(0, 1000);
   const safeId = (report.id || secureId('tt'))
@@ -1176,7 +1176,7 @@ export async function saveTrackTrickReportToCloud(report: {
 }
 
 export function subscribeToCloudTrackTrickReports(onUpdate: (reports: any[]) => void): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
