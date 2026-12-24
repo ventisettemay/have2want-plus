@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import PageLogo from './PageLogo';
 import {
-  Package,
   Search,
   ExternalLink,
   ShieldCheck,
@@ -20,6 +20,7 @@ import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import MarketplaceOrderModal, { MarketplaceOrderTarget } from './MarketplaceOrderModal';
 import { PioneerUser } from '@/types';
+import ProductShowcase from './ProductShowcase';
 
 interface ProdottiMondoPageProps {
   externalSearchQuery?: string;
@@ -80,18 +81,11 @@ export default function ProdottiMondoPage({
     <div className="w-full h-full overflow-y-auto bg-zinc-950 text-white p-4 sm:p-6">
       <div className="max-w-5xl mx-auto space-y-4 pb-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
-              <Package className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-white">
-                Prodotti del Mondo
-              </h2>
-              <p className="text-[11px] text-zinc-400">
-                Catalogo prodotti fisici verificabili con SKU/EAN/Part Number e pagamento diretto Pi (π)
-              </p>
-            </div>
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <PageLogo page="prodotti_mondo" />
+            <p className="text-[11px] text-zinc-400">
+              Catalogo prodotti fisici verificabili con SKU/EAN/Part Number e pagamento diretto Pi (π)
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -178,15 +172,10 @@ export default function ProdottiMondoPage({
                   <button
                     type="button"
                     onClick={() => setSelectedProduct(prod)}
-                    className="h-44 w-full bg-zinc-900 overflow-hidden text-left block cursor-pointer"
+                    className="h-44 w-full overflow-hidden text-left block cursor-pointer"
+                    aria-label={`Apri la scheda di ${prod.title}`}
                   >
-                    <img
-                      src={prod.imageUrl}
-                      alt={prod.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
+                    <ProductShowcase product={prod} />
                   </button>
 
                   <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
@@ -220,7 +209,6 @@ export default function ProdottiMondoPage({
                             sellerUsername: prod.store,
                             itemPricePi: prod.pricePi,
                             defaultKmZeroPickup: false,
-                            defaultShippingFeePi: 3.0,
                           })
                         }
                         className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-[11px] cursor-pointer"
@@ -284,12 +272,9 @@ export default function ProdottiMondoPage({
               </button>
             </div>
 
-            <img
-              src={selectedProduct.imageUrl}
-              alt={selectedProduct.title}
-              referrerPolicy="no-referrer"
-              className="w-full h-48 object-cover rounded-xl bg-zinc-900"
-            />
+            <div className="w-full h-40 overflow-hidden rounded-xl">
+              <ProductShowcase product={selectedProduct} />
+            </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2.5 rounded-xl bg-zinc-900">
@@ -330,7 +315,6 @@ export default function ProdottiMondoPage({
                     sellerUsername: target.store,
                     itemPricePi: target.pricePi,
                     defaultKmZeroPickup: false,
-                    defaultShippingFeePi: 3.0,
                   });
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs cursor-pointer"

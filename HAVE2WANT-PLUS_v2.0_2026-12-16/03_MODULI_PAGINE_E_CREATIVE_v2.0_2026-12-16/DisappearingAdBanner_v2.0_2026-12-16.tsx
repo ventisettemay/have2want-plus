@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { Sparkles, X, Zap, Video, Play, Pause, Tv } from 'lucide-react';
+import { X, Zap, Video, Play, Pause, Tv } from 'lucide-react';
 import { creditPiReward, REWARDS_CONFIG } from '@/lib/communityRewardsService';
 import { checkIsPiBrowser } from '@/lib/piSdkService';
 import { subscribeSyncMessages, publishSyncMessage, resolveCreatorMediaSource } from '@/lib/freeServicesConfig';
@@ -184,7 +184,6 @@ interface DisappearingAdBannerProps {
   className?: string;
   placement?: string;
   sizeMode?: AdaptiveAdSizeMode;
-  showRewardBadge?: boolean;
 }
 
 export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
@@ -194,7 +193,6 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
   className = '',
   placement = 'general',
   sizeMode = 'auto',
-  showRewardBadge = true,
 }) => {
   const { visible, isLeaving, activePair, cycleIndex, dismissCommandAdPair } = useCommandAdPair(
     disappearAfterMs,
@@ -380,41 +378,14 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {showRewardBadge && (
-              <button
-                type="button"
-                disabled={isRunningPiAd}
-                onClick={() => void handleSlotClick(activeMiniSlot)}
-                className={`px-2 py-1 text-[10px] font-black cursor-pointer border-0 flex items-center gap-1 ${
-                  activeMiniSlot.source === 'PI_ADS'
-                    ? 'bg-amber-400 text-black'
-                    : claimedIds[activeMiniSlot.id]
-                      ? 'bg-zinc-800 text-zinc-200'
-                      : 'bg-[#00ff66] text-black'
-                }`}
-              >
-                <Sparkles className="w-3 h-3" />
-                <span>
-                  {activeMiniSlot.source === 'PI_ADS'
-                    ? isRunningPiAd
-                      ? '...'
-                      : 'Pi Ads'
-                    : claimedIds[activeMiniSlot.id]
-                      ? 'Attivo'
-                      : `+${activeMiniSlot.rewardPi} π`}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={dismissCommandAdPair}
-              className="p-1 bg-transparent hover:bg-zinc-900 text-zinc-400 hover:text-white cursor-pointer border-0"
-              aria-label="Chiudi banner 1+1"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={dismissCommandAdPair}
+            className="p-1 bg-transparent hover:bg-zinc-900 text-zinc-400 hover:text-white cursor-pointer border-0 shrink-0"
+            aria-label="Chiudi banner 1+1"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     );
@@ -445,7 +416,6 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {activePair.map((slot, idx) => {
-            const isClaimed = Boolean(claimedIds[slot.id]);
             const hasVideo = Boolean(slot.videoUrl);
             return (
               <button
@@ -493,29 +463,6 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
                     <div className="text-[11px] text-zinc-400 truncate">{slot.subtitle}</div>
                   </div>
                 </div>
-
-                {showRewardBadge && (
-                  <span
-                    className={`px-2 py-1 text-[10px] font-black shrink-0 flex items-center gap-1 ${
-                      slot.source === 'PI_ADS'
-                        ? 'bg-amber-400 text-black'
-                        : isClaimed
-                          ? 'bg-zinc-800 text-zinc-300'
-                          : 'bg-[#00ff66] text-black'
-                    }`}
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>
-                      {slot.source === 'PI_ADS'
-                        ? isRunningPiAd
-                          ? 'Carico...'
-                          : 'Pi Ads'
-                        : isClaimed
-                          ? 'Attivo'
-                          : `+${slot.rewardPi} π`}
-                    </span>
-                  </span>
-                )}
               </button>
             );
           })}

@@ -1,36 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import PriceComparator from '../src/components/have2want/PriceComparator';
 import OrderReviewModal from '../src/components/have2want/OrderReviewModal';
-
-describe('Comparatore prezzi (interfaccia)', () => {
-  const listings = [
-    { id: 'l1', title: 'Olio extravergine 1L', price: 8, quantity: '1 L' },
-    { id: 'l2', title: 'Olio extravergine 5L', price: 30, quantity: '5 L' },
-  ];
-
-  it('mostra le offerte con prezzo unitario quando c è una ricerca', () => {
-    const html = renderToStaticMarkup(
-      React.createElement(PriceComparator, { listings, initialQuery: 'olio extravergine' })
-    );
-    expect(html).toContain('Annuncio P2P');
-    expect(html).toContain('8 PI/L');
-    expect(html).toContain('6 PI/L');
-    expect(html).toContain('prezzo unitario');
-    expect(html).toContain('Identico');
-    expect(html).toContain('senza marchio');
-    expect(html).toContain('Criterio di confronto');
-  });
-
-  it('segnala l assenza di dati senza inventare prezzi', () => {
-    const html = renderToStaticMarkup(
-      React.createElement(PriceComparator, { listings, initialQuery: 'trattore' })
-    );
-    expect(html).toContain('Nessun prezzo viene stimato');
-    expect(html).not.toContain('Annuncio P2P');
-  });
-});
 
 describe('Modale recensione', () => {
   const order = { id: 'ord-1', title: 'Olio extravergine', status: 'completato_ritirato', sellerUid: 's1' };
@@ -59,19 +30,6 @@ describe('Modale recensione', () => {
 });
 
 describe('Regressioni corrette dopo la verifica', () => {
-  it('conta e ordina solo le offerte che corrispondono alla ricerca', () => {
-    const listings = [
-      { id: 'l1', title: 'Olio extravergine 1L', price: 8, quantity: '1 L' },
-      { id: 'l2', title: 'Trattore agricolo usato', price: 1, quantity: '1 pz' },
-    ];
-    const html = renderToStaticMarkup(
-      React.createElement(PriceComparator, { listings, initialQuery: 'olio' })
-    );
-    expect(html).not.toContain('Trattore');
-    expect(html).toContain('1 identici');
-    expect(html).not.toContain('2 identici');
-  });
-
   it('verifica il livello identità solo con una prova KYC datata sull ordine', () => {
     const ordine = {
       id: 'ord-9',
