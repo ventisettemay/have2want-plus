@@ -68,7 +68,7 @@ export function GlobalMarketplaceView({
   onBack,
   listings = [],
   currentUser,
-  initialSection = 'CATALOGO',
+  initialSection = 'ANNUNCI_P2P',
   initialIntentFilter = 'ALL',
   externalSearchQuery = '',
   externalCategory = 'ALL',
@@ -97,7 +97,7 @@ export function GlobalMarketplaceView({
     if (!focusedListingId) return;
     const hit = (listings || []).find((l: any) => l?.id === focusedListingId);
     if (hit) {
-      setActiveSection('CATALOGO');
+      setActiveSection('ANNUNCI_P2P');
       setSelectedListingDetail(hit);
     }
   }, [focusedListingId, focusedListingTrigger, listings]);
@@ -266,16 +266,6 @@ export function GlobalMarketplaceView({
         >
           <Repeat className="w-3.5 h-3.5" />
           <span>Annunci ({filteredP2PListings.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSection('CATALOGO')}
-          className={`bg-transparent border-0 p-0 pb-1 text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer border-b-2 ${
-            activeSection === 'CATALOGO' ? 'text-[#00ff66] border-[#00ff66]' : 'text-zinc-400 hover:text-white border-transparent'
-          }`}
-        >
-          <ShoppingBag className="w-3.5 h-3.5" />
-          <span>Catalogo</span>
         </button>
         <button
           type="button"

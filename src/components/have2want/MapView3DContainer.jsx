@@ -417,7 +417,7 @@ export default function MapView3DContainer({
   const [defianceSubTab, setDefianceSubTab] = useState('HUB');
   const [chatInitialTab, setChatInitialTab] = useState('CHAT');
   const [profileInitialTab, setProfileInitialTab] = useState('PROFILO');
-  const [marketplaceInitialSection, setMarketplaceInitialSection] = useState('CATALOGO');
+  const [marketplaceInitialSection, setMarketplaceInitialSection] = useState('ANNUNCI_P2P');
 
   useEffect(() => {
     if (openMarketIntentTrigger > 0) {

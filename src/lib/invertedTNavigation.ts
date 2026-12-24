@@ -177,7 +177,7 @@ export function resolveSatelliteToInvertedT(rawIdOrChannel: string | null | unde
       return {
         horizontalIndex: 7,
         satelliteChannel: key === 'LAVORO' ? 'LAVORO' : 'SUPERMARKET',
-        subTab: key === 'LAVORO' ? 'LAVORO' : key === 'BARATTO' ? 'BARATTO' : 'CATALOGO',
+        subTab: key === 'LAVORO' ? 'LAVORO' : key === 'BARATTO' ? 'BARATTO' : 'ANNUNCI_P2P',
       };
 
     case 'WORLD_PRODUCTS_SAT':

@@ -10,7 +10,6 @@ import {
   Globe,
   Loader2,
   SlidersHorizontal,
-  MapPin,
   Mountain,
   Pause,
   Play,
@@ -1024,18 +1023,6 @@ export default function MeteoMapView({
                 <span>{currentFrame?.label || `${radarFrameIdx + 1}/${radarFrames.length}`}</span>
               </button>
             )}
-
-            <button
-              type="button"
-              id="btn-meteo-toggle-pins"
-              onClick={() => setPinsEnabled((prev) => !prev)}
-              className={`px-2 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer ${
-                pinsEnabled ? 'bg-[#00ff66] text-black' : 'text-zinc-300'
-              }`}
-            >
-              <MapPin className="w-3 h-3" />
-              <span>PIN {allPins.length}</span>
-            </button>
 
             <button
               type="button"
