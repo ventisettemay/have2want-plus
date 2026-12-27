@@ -5,8 +5,6 @@ import {
   getCurrentPiAccessToken,
 } from './piSdkService';
 import {
-  savePlanPurchaseToCloud,
-  saveUserEntitlementToCloud,
   subscribeToUserEntitlement as subscribeToCloudUserEntitlement,
 } from './firestoreService';
 
@@ -320,6 +318,7 @@ export async function purchaseCommercialPlan(params: {
   entitlement?: UserEntitlementState;
   purchase?: PlanPurchaseRecord;
   pendingRecoverySaved?: boolean;
+  cloudPersisted?: boolean;
   error?: string;
 }> {
   const plan = COMMERCIAL_PLANS_CATALOG[params.planId];
@@ -428,6 +427,7 @@ async function finalizeVerifiedPlanPurchase(params: {
   ok: boolean;
   entitlement?: UserEntitlementState;
   purchase?: PlanPurchaseRecord;
+  cloudPersisted?: boolean;
   error?: string;
 }> {
   const plan = COMMERCIAL_PLANS_CATALOG[params.planId];
@@ -496,10 +496,11 @@ async function finalizeVerifiedPlanPurchase(params: {
     saveStoredUserEntitlement(entitlement);
     savePlanPurchaseLocal(purchase);
     savePendingPlanPayment(null);
-    void saveUserEntitlementToCloud(entitlement);
-    void savePlanPurchaseToCloud(purchase);
 
-    return { ok: true, entitlement, purchase };
+    // Piano e ricevuta sono claim server-only: firestore.rules rifiuta la scrittura dal
+    // client, quindi l'attivazione resta locale finché il backend non la registra con
+    // le credenziali admin. cloudPersisted=false lo dice esplicitamente a chi chiama.
+    return { ok: true, entitlement, purchase, cloudPersisted: false };
   } catch (err: any) {
     return {
       ok: false,

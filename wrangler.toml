@@ -19,7 +19,7 @@ run_worker_first = true
 
 [vars]
 # Impostare "true" solo in Pi Sandbox / Testnet; "false" per Mainnet
-VITE_PI_SANDBOX = "false"
+VITE_PI_SANDBOX = "true"
 # Opzionale in produzione per restringere CORS sulle API /api/pi/* (es. "https://urbano3d.pages.dev,https://sandbox.minepi.com")
 ALLOWED_ORIGINS = ""
 

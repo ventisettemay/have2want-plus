@@ -3,34 +3,25 @@
 Aggiornato da `npm run stato`. La sezione generata non va modificata a mano.
 
 <!-- INIZIO GENERATO -->
-- Data: 2026-12-23T14:01:10.752Z
+- Data: 2026-12-27T00:49:50.325Z
 - Repository attivo: https://github.com/ventisettemay/have2want-plus.git
-- Ramo: `main` | commit: `2af6c934` | origin/main: `2af6c934`
-- Ultimo commit: fix(tutor): niente banner tutor in Track&Trick ()
-- Modifiche non committate: 19 file
-  - M .gitignore
-  -  M HAVE2WANT-PLUS_v2.0_2026-12-16/MANIFEST_v2.0_2026-12-16.sha256
-  -  M package.json
-  - ?? .github/
-  - ?? .security/
-  - ?? AGENTS.md
-  - ?? CHIAVI.md
-  - ?? HAVE2WANT-PLUS_v2.0_2026-12-16/08_ASSET_PUBBLICI_E_DOCUMENTI_v2.0_2026-12-16/REGOLA_TASSATIVA_ANTI_REGRESSIONE_v2.0_2026-12-16.md
-  - ?? PROJECT_MASTER.md
-  - ?? scripts/approva-deploy.mjs
-  - ?? scripts/chiavi.mjs
-  - ?? scripts/deploy-guard.mjs
-  - ?? scripts/githooks/
-  - ?? scripts/installa-hooks.mjs
-  - ?? scripts/stato.mjs
-  - ?? scripts/verifica-integrita.mjs
-  - ?? scripts/verifica-regole.mjs
-  - ?? scripts/verifica-segreti.mjs
-  - ?? scripts/verifica-tutto.mjs
+- Ramo: `fix/firestore-paywall-rules` | commit: `62edeeb1` | origin/main: `62edeeb1`
+- Ultimo commit: fix(tracktrick): banner senza badge premio e via i due riquadri centrali ()
+- Modifiche non committate: 10 file
+  - M .env.example
+  -  M .security/pipeline.sha256
+  -  M firestore.rules
+  -  M server.ts
+  -  M server/adService.ts
+  -  M server/handshakeService.ts
+  -  M src/components/have2want/CommercialPlansModal.tsx
+  -  M src/lib/commercialPlansService.ts
+  -  M src/lib/firestoreService.ts
+  -  M wrangler.toml
 - Ultima verifica completa: mai eseguita in questa copia
 - URL live dichiarato: https://have2want-plus.ventisettemay.workers.dev
 - Raggiungibilita live: HTTP 200
-- Identita della build online: HTTP 404: la build online non dichiara commit e ramo
+- Identita della build online: HTTP 200
 <!-- FINE GENERATO -->
 
 ## Protezioni attive nel repository

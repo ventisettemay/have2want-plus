@@ -111,6 +111,11 @@ export default function CommercialPlansModal({
       setPurchases(listPlanPurchases());
       if (onEntitlementChanged) onEntitlementChanged(res.entitlement);
       toast.success(`${COMMERCIAL_PLANS_CATALOG[planId].name} attivato!`);
+      if (res.cloudPersisted === false) {
+        toast.message(
+          'Attivazione valida su questo dispositivo: la registrazione cloud del piano avviene lato server.'
+        );
+      }
     } finally {
       setBusyPlan(null);
     }
