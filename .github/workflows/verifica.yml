@@ -24,8 +24,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
       - name: Dipendenze
-        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+        # bun.lock è l'unico lockfile versionato: npm ci non ha package-lock.json e fallisce.
+        run: bun install --frozen-lockfile
       - name: Segreti
         run: node scripts/verifica-segreti.mjs
       - name: Regole e pipeline

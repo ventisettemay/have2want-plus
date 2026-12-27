@@ -19,7 +19,7 @@ export async function getClientAuthHeaders(
   }
 
   try {
-    const currentUser = auth.currentUser;
+    const currentUser = auth?.currentUser;
     if (currentUser) {
       const fbToken = await currentUser.getIdToken();
       if (fbToken) {

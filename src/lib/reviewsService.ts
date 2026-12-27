@@ -201,7 +201,7 @@ export async function submitOrderReview(
   const validation = validateReviewInput(input);
   if (!validation.ok) return { ok: false, error: validation.error };
 
-  const uid = auth.currentUser?.uid;
+  const uid = auth?.currentUser?.uid;
   if (!uid) return { ok: false, error: 'Devi essere autenticato per recensire.' };
 
   const orderId = buildReviewDocId(input.orderId);
@@ -303,7 +303,7 @@ export async function reportReviewDispute(input: {
   reason: string;
   detail?: string;
 }): Promise<{ ok: boolean; error?: string; id?: string }> {
-  const reporterUid = input?.reporterUid || auth.currentUser?.uid || '';
+  const reporterUid = input?.reporterUid || auth?.currentUser?.uid || '';
   const validation = validateDispute({ ...input, reporterUid });
   if (!validation.ok) return { ok: false, error: validation.error };
 
