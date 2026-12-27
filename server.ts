@@ -76,6 +76,7 @@ import {
   toggleCampaign as adToggleCampaign,
   reviewCreative as adReviewCreative,
   createSessionToken as adCreateSessionToken,
+  isAdSessionSecretConfigured as adSessionSecretConfigured,
   verifySessionTokenFull as adVerifySessionTokenFull,
   refundCampaign as adRefundCampaign,
   reverseRewardAction as adReverseRewardAction,
@@ -3446,6 +3447,14 @@ async function startServer() {
         const targetUserId = auth.role === 'platform' ? (userId || auth.userId) : auth.userId;
         if (!targetUserId || !campaignId) {
           return res.status(400).json({ success: false, error: 'Campi obbligatori: campaignId' });
+        }
+        if (!adSessionSecretConfigured()) {
+          return res.status(503).json({
+            success: false,
+            code: 'secret-not-configured',
+            error:
+              'AD_SESSION_SECRET non configurata (minimo 16 caratteri): sessioni pubblicitarie firmate non disponibili.',
+          });
         }
         const token = adCreateSessionToken({ userId: targetUserId, campaignId, ttlMs });
         return res.json({ success: true, token });

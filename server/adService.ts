@@ -59,11 +59,34 @@ import type {
 } from './adTypes';
 import { shuffleInPlace } from './secureId';
 
-// Chiave segreta per firmare i token di sessione (da env o fallback deterministico)
-const SESSION_SECRET =
-  typeof process !== 'undefined' && process.env.AD_SESSION_SECRET
+// Fail-closed: senza AD_SESSION_SECRET (minimo 16 caratteri) non si firma nulla.
+// Fuori dai test non esiste un segreto di ripiego: un default pubblico renderebbe
+// falsificabili i token di sessione pubblicitaria da chiunque.
+function getSessionSecret(): string {
+  const secret = (typeof process !== 'undefined' && process.env.AD_SESSION_SECRET
     ? process.env.AD_SESSION_SECRET
-    : 'have2want-ads-session-secret-default';
+    : ''
+  ).trim();
+  if (secret.length >= 16) return secret;
+  if (
+    typeof process !== 'undefined' &&
+    (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test')
+  ) {
+    return 'test-ad-session-secret-min-16-chars-long';
+  }
+  throw new Error(
+    'AD_SESSION_SECRET non configurata (minimo 16 caratteri): firma sessioni non disponibile'
+  );
+}
+
+export function isAdSessionSecretConfigured(): boolean {
+  try {
+    getSessionSecret();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function genId(): string {
   return `${Date.now().toString(36)}-${crypto.randomBytes(6).toString('hex')}`;
@@ -97,20 +120,30 @@ const SESSION_TOKEN_VERSION = 'v1';
 function signSessionPayload(payload: SessionTokenPayload): { token: string; signature: string } {
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const token = `${SESSION_TOKEN_VERSION}.${encoded}.${payload.nonce}`;
-  const signature = sha256Hmac(token, SESSION_SECRET);
+  const signature = sha256Hmac(token, getSessionSecret());
   return { token, signature };
 }
 
+function timingSafeHexEqual(expectedBuf: Buffer, candidateHex: string): boolean {
+  if (typeof candidateHex !== 'string' || !/^[0-9a-f]{64}$/i.test(candidateHex)) {
+    return false;
+  }
+  const providedBuf = Buffer.from(candidateHex, 'hex');
+  if (providedBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, providedBuf);
+}
+
 /**
- * Verifica la firma di un token di sessione. Ritorna null se non valido.
+ * Verifica la firma di un token di sessione. Ritorna false se non valida o se il
+ * segreto non e' configurato: mai un confronto con un segreto di ripiego.
  */
 function verifySessionTokenSignature(token: string, signature: string): boolean {
   try {
-    const expected = sha256Hmac(token, SESSION_SECRET);
-    const a = Buffer.from(expected, 'utf8');
-    const b = Buffer.from(signature, 'utf8');
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
+    if (typeof token !== 'string' || typeof signature !== 'string' || !token || !signature) {
+      return false;
+    }
+    const expectedBuf = crypto.createHmac('sha256', getSessionSecret()).update(token).digest();
+    return timingSafeHexEqual(expectedBuf, signature);
   } catch {
     return false;
   }

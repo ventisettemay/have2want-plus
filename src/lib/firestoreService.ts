@@ -371,15 +371,29 @@ export function subscribeToModerationLogs(
   }
 }
 
+// Campi che solo il server puo' attestare: il client li lascia invariati
+// (contatori) o li limita a valori non verificati, altrimenti la regola rifiuta la scrittura.
+const CLIENT_PERSISTABLE_KYC_STATUSES = new Set(['non_disponibile_via_api', 'non_verificato_preview']);
+
 export async function savePiIdentityToCloud(identity: Record<string, any>): Promise<boolean> {
   const authenticatedUid = auth.currentUser?.uid;
   if (!authenticatedUid) return false;
   const path = `${PI_IDENTITIES_COLLECTION}/${authenticatedUid}`;
+  const {
+    transactionsVerifiedCount: _serverOnlyTxCount,
+    antiDuplicateStatus: _serverOnlyAntiDuplicate,
+    kycAttestationStatus: rawKycStatus,
+    ...clientFields
+  } = identity || {};
+  const kycAttestationStatus = CLIENT_PERSISTABLE_KYC_STATUSES.has(String(rawKycStatus))
+    ? String(rawKycStatus)
+    : 'non_disponibile_via_api';
   try {
     await setDoc(
       doc(db, PI_IDENTITIES_COLLECTION, authenticatedUid),
       cleanData({
-        ...identity,
+        ...clientFields,
+        kycAttestationStatus,
         id: authenticatedUid,
         ownerUid: authenticatedUid,
         updatedAt: new Date().toISOString(),

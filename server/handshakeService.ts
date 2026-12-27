@@ -18,6 +18,8 @@ export interface HandshakeRecord {
   pinHash?: string;
 }
 
+export type PublicHandshakeRecord = Omit<HandshakeRecord, 'pinHash'>;
+
 export interface HandshakeEnv {
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
@@ -45,9 +47,24 @@ async function hashPin(handshakeId: string, pinCode: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function publicRecord(record: HandshakeRecord): HandshakeRecord {
+function publicRecord(record: HandshakeRecord): PublicHandshakeRecord {
   const { pinHash: _pinHash, ...rest } = record;
   return rest;
+}
+
+// Confronto a tempo costante tra digest esadecimali: il PIN non deve trapelare
+// dal tempo di risposta.
+function timingSafeHexEqual(expectedHex: string, candidateHex: string): boolean {
+  if (!/^[0-9a-f]{64}$/i.test(expectedHex) || !/^[0-9a-f]{64}$/i.test(candidateHex)) {
+    return false;
+  }
+  const a = expectedHex.toLowerCase();
+  const b = candidateHex.toLowerCase();
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 function pendingKey(listingId: string, fromUserId: string, toUserId: string): string {
@@ -156,7 +173,7 @@ export async function createHandshake(
     pinCode?: string;
   },
   fetchImpl: typeof fetch = globalThis.fetch
-): Promise<{ status: number; record?: HandshakeRecord; duplicate?: boolean; error?: string }> {
+): Promise<{ status: number; record?: PublicHandshakeRecord; duplicate?: boolean; error?: string }> {
   const listingId = String(input.listingId || '').trim();
   const fromUserId = String(input.fromUserId || '').trim();
   const toUserId = String(input.toUserId || '').trim();
@@ -214,7 +231,7 @@ export async function confirmHandshake(
   env: HandshakeEnv,
   input: { handshakeId: string; userId: string; pinCode?: string },
   fetchImpl: typeof fetch = globalThis.fetch
-): Promise<{ status: number; record?: HandshakeRecord; error?: string }> {
+): Promise<{ status: number; record?: PublicHandshakeRecord; error?: string }> {
   const handshakeId = String(input.handshakeId || '').trim();
   const userId = String(input.userId || '').trim();
   if (!handshakeId || !userId) {
@@ -236,7 +253,7 @@ export async function confirmHandshake(
       return { status: 400, error: "PIN richiesto per confermare il punto d'incontro." };
     }
     const candidate = await hashPin(record.id, pinCode);
-    if (candidate !== record.pinHash) {
+    if (!timingSafeHexEqual(record.pinHash, candidate)) {
       return { status: 403, error: "PIN del punto d'incontro non valido." };
     }
   }

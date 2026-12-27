@@ -565,12 +565,28 @@ service cloud.firestore {
         && isValidMarketplaceOrder(incoming(), orderId)
         && incoming().buyerUid == request.auth.uid;
 
+      // Prezzi, quantità e codici di ritiro sono fissati alla creazione: nessuna parte
+      // puo' riscriverli dopo il pagamento. Solo lo stato avanza, e tracking/QR solo il venditore.
       allow update: if isSignedIn()
         && isValidId(orderId)
         && (existing().buyerUid == request.auth.uid || existing().get('sellerUid', '') == request.auth.uid)
         && isValidMarketplaceOrder(incoming(), orderId)
         && incoming().buyerUid == existing().buyerUid
-        && incoming().id == existing().id;
+        && incoming().id == existing().id
+        && incoming().get('sellerUid', null) == existing().get('sellerUid', null)
+        && incoming().get('unitPricePi', null) == existing().get('unitPricePi', null)
+        && incoming().get('totalPi', null) == existing().get('totalPi', null)
+        && incoming().get('shippingFeePi', null) == existing().get('shippingFeePi', null)
+        && incoming().get('quantity', null) == existing().get('quantity', null)
+        && incoming().get('qrPickupCode', null) == existing().get('qrPickupCode', null)
+        && incoming().get('isKmZeroPickup', null) == existing().get('isKmZeroPickup', null)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'trackingNumber', 'qrPickupValidated', 'txId', 'handshakeTxId', 'updatedAt', 'serverTimestamp'
+        ])
+        && (
+          (!incoming().diff(existing()).affectedKeys().hasAny(['trackingNumber', 'qrPickupValidated']))
+          || existing().get('sellerUid', '') == request.auth.uid
+        );
 
       allow delete: if isSignedIn()
         && isValidId(orderId)
@@ -675,15 +691,8 @@ service cloud.firestore {
         && incoming().buyerUid == request.auth.uid
         && incoming().moderationStatus in ['pubblicata', 'richiesta_prove'];
 
-      allow update: if isSignedIn()
-        && isValidId(reviewId)
-        && isValidVerifiedReview(incoming(), reviewId)
-        && existing().moderationStatus != 'sospesa_abuso'
-        && incoming().id == existing().id
-        && incoming().orderId == existing().orderId
-        && incoming().buyerUid == existing().buyerUid
-        && incoming().rating == existing().rating
-        && incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus', 'updatedAt', 'serverTimestamp']);
+      // La moderazione cambia stato solo server-side: il client non puo' promuovere o ritirare una recensione.
+      allow update: if false;
 
       allow delete: if false;
     }
@@ -719,15 +728,19 @@ service cloud.firestore {
         && incoming().openedByUid == request.auth.uid
         && incoming().status in ['aperta', 'richiesta_prove'];
 
+      // Solo chi ha aperto la contestazione puo' aggiungere la propria nota di prova;
+      // stato e risoluzione li decide il server, non il client.
       allow update: if isSignedIn()
         && isValidId(disputeId)
         && isValidReviewDispute(incoming(), disputeId)
+        && existing().openedByUid == request.auth.uid
         && existing().status in ['aperta', 'richiesta_prove']
         && incoming().id == existing().id
         && incoming().reviewId == existing().reviewId
         && incoming().orderId == existing().orderId
         && incoming().openedByUid == existing().openedByUid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt', 'serverTimestamp']);
+        && incoming().status == existing().status
+        && incoming().diff(existing()).affectedKeys().hasOnly(['proofNote', 'updatedAt', 'serverTimestamp']);
 
       allow delete: if false;
     }
@@ -755,7 +768,8 @@ service cloud.firestore {
     }
 
     match /moderation_logs/{logId} {
-      allow get, list: if true;
+      // Registro di moderazione: nessuna lettura pubblica, il client puo' solo appendere.
+      allow get, list: if false;
 
       allow create: if isSignedIn()
         && isValidId(logId)
@@ -777,7 +791,7 @@ service cloud.firestore {
         && data.ownerUid == uid
         && data.ownerUid == request.auth.uid
         && data.piAccountAuthenticated is bool
-        && data.kycAttestationStatus in ['non_disponibile_via_api', 'non_verificato_preview', 'verificato_pi_api']
+        && data.kycAttestationStatus in ['non_disponibile_via_api', 'non_verificato_preview']
         && (!data.keys().hasAny(['piUid']) || (data.piUid is string && data.piUid.size() <= 128))
         && (!data.keys().hasAny(['username']) || (data.username is string && data.username.size() <= 120))
         && (!data.keys().hasAny(['transactionsVerifiedCount']) || (data.transactionsVerifiedCount is number && data.transactionsVerifiedCount >= 0))
@@ -790,10 +804,19 @@ service cloud.firestore {
       allow list: if false;
       allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
 
-      allow create, update: if isSignedIn()
+      // Attestazioni KYC verificate e contatori transazioni restano gestibili solo server-side
+      allow create: if isSignedIn()
         && isValidId(uid)
         && request.auth.uid == uid
-        && isValidPiIdentity(incoming(), uid);
+        && isValidPiIdentity(incoming(), uid)
+        && (!incoming().keys().hasAny(['transactionsVerifiedCount']) || incoming().transactionsVerifiedCount == 0);
+
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidPiIdentity(incoming(), uid)
+        && incoming().get('transactionsVerifiedCount', 0) == existing().get('transactionsVerifiedCount', 0)
+        && incoming().get('antiDuplicateStatus', '') == existing().get('antiDuplicateStatus', '');
 
       allow delete: if false;
     }
@@ -822,10 +845,19 @@ service cloud.firestore {
       allow list: if false;
       allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
 
-      allow create, update: if isSignedIn()
+      // Attivazione e upgrade dei piani a pagamento riservati esclusivamente a backend/Worker verificato
+      allow create: if isSignedIn()
         && isValidId(uid)
         && request.auth.uid == uid
-        && isValidUserEntitlement(incoming(), uid);
+        && isValidUserEntitlement(incoming(), uid)
+        && incoming().activePlan == 'FREE';
+
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserEntitlement(incoming(), uid)
+        && incoming().activePlan == existing().activePlan
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'updatedAt', 'serverTimestamp']);
 
       allow delete: if false;
     }
@@ -857,16 +889,14 @@ service cloud.firestore {
     match /plan_purchases/{purchaseId} {
       allow get, list: if isSignedIn() && resource.data.userUid == request.auth.uid;
 
+      // Conferma acquisti e verificationMode riservati a backend/Worker; dal client solo stato pendente
       allow create: if isSignedIn()
         && isValidId(purchaseId)
-        && isValidPlanPurchase(incoming(), purchaseId);
-
-      allow update: if isSignedIn()
-        && isValidId(purchaseId)
         && isValidPlanPurchase(incoming(), purchaseId)
-        && existing().userUid == request.auth.uid
-        && incoming().userUid == existing().userUid
-        && incoming().id == existing().id;
+        && incoming().status == 'in_sospeso_recupero'
+        && (!incoming().keys().hasAny(['verificationMode']) || incoming().verificationMode == 'pending_server_check');
+
+      allow update: if false;
 
       allow delete: if false;
     }
