@@ -49,6 +49,9 @@ const FIRESTORE_DATABASE_ID = firebaseConfigJson.firestoreDatabaseId || '(defaul
 let firebaseApp: FirebaseApp | null = null;
 
 // Live bindings: valorizzate da initFirebase() prima che l'app venga importata.
+// Finché initFirebase() non è stato chiamato (test, preview senza config) valgono
+// undefined: chi legge auth/db deve usare l'accesso opzionale, non dare per scontato
+// che esistano.
 export let auth: Auth;
 export let db: Firestore;
 export let firebaseConfigError: string | null = null;

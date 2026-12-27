@@ -188,8 +188,8 @@ export async function syncWalletDeltaToCloud(params: {
   }
 
   try {
-    const firebaseIdToken = auth.currentUser
-      ? await auth.currentUser.getIdToken().catch(() => '')
+    const firebaseIdToken = auth?.currentUser
+      ? await auth?.currentUser.getIdToken().catch(() => '')
       : '';
     const piAccessToken = getCurrentPiAccessToken() || '';
     if (!firebaseIdToken && !piAccessToken) {
