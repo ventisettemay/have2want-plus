@@ -93,6 +93,7 @@ export default function MarketplaceOrderModal({
   const [manualTxId, setManualTxId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [qrInputs, setQrInputs] = useState<Record<string, string>>({});
+  const [validatingPickupId, setValidatingPickupId] = useState<string | null>(null);
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({});
   const [reviewOrderTarget, setReviewOrderTarget] = useState<Order | null>(null);
   const [reviewOrder, setReviewOrder] = useState<any | null>(null);
@@ -474,26 +475,26 @@ export default function MarketplaceOrderModal({
                                 onChange={(e) =>
                                   setQrInputs((prev) => ({ ...prev, [ord.id]: e.target.value }))
                                 }
-                                placeholder="Inserisci QR ritiro"
+                                placeholder="Codice di ritiro"
                                 className="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-[11px] font-mono text-white w-36"
                               />
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const res = confirmOrderPickupWithQr(
-                                    ord.id,
-                                    qrInputs[ord.id] || ord.qrPickupCode || ''
-                                  );
+                                onClick={async () => {
+                                  setValidatingPickupId(ord.id);
+                                  const res = await confirmOrderPickupWithQr(ord.id, qrInputs[ord.id] || '');
+                                  setValidatingPickupId(null);
                                   if (res.ok) {
-                                    toast.success('Ritiro Km 0 confermato!');
+                                    toast.success('Ritiro confermato dal server!');
                                     refreshOrders();
                                   } else {
-                                    toast.error(res.error || 'Codice QR non valido');
+                                    toast.error(res.error || 'Codice di ritiro non valido');
                                   }
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#00ff66] text-black font-black text-[10px] cursor-pointer"
+                                disabled={validatingPickupId === ord.id}
+                                className="px-2.5 py-1 rounded-lg bg-[#00ff66] text-black font-black text-[10px] cursor-pointer disabled:opacity-60"
                               >
-                                Valida Ritiro
+                                {validatingPickupId === ord.id ? 'Verifica...' : 'Valida Ritiro'}
                               </button>
                             </div>
                           )}

@@ -60,6 +60,8 @@ import {
   confirmHandshake,
   resolveUserIdFromHeaders,
 } from './server/handshakeService';
+import { activateCommercialPlan } from './server/plansActivation';
+import { confirmOrderPickup } from './server/orderConfirmation';
 
 export interface WorkerEnv
   extends FirebaseTokenEnv,
@@ -703,7 +705,9 @@ export async function handleWorkerRequest(
   const isProtectedRoute =
     pathname.startsWith('/api/pi/') ||
     pathname.startsWith('/api/auth/') ||
-    pathname.startsWith('/api/wallet/');
+    pathname.startsWith('/api/wallet/') ||
+    pathname.startsWith('/api/plans/') ||
+    pathname.startsWith('/api/orders/');
   const corsResult = isProtectedRoute
     ? resolvePiCorsHeaders(request, env)
     : { headers: PUBLIC_CORS_HEADERS, blocked: false };
@@ -732,8 +736,12 @@ export async function handleWorkerRequest(
     );
   }
 
-  // Rate limiting per endpoint /api/pi/*
-  if (pathname.startsWith('/api/pi/')) {
+  // Rate limiting per endpoint /api/pi/* e per le rotte che scrivono claim riservati
+  if (
+    pathname.startsWith('/api/pi/') ||
+    pathname.startsWith('/api/plans/') ||
+    pathname.startsWith('/api/orders/')
+  ) {
     const { allowed, remaining, resetAt } = await checkWorkerRateLimit(request);
     const rateLimitHeaders = {
       'X-RateLimit-Limit': RATE_LIMIT_MAX_REQUESTS.toString(),
@@ -2064,6 +2072,55 @@ export async function handleWorkerRequest(
         piCors.headers
       );
     }
+  }
+
+  // Attivazione piano: verifica live del pagamento + scrittura admin di
+  // user_entitlements e plan_purchases (il client non può più farlo).
+  if (method === 'POST' && pathname === '/api/plans/activate') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse(
+        { success: false, error: 'Body JSON non valido' },
+        400,
+        NO_CACHE_HEADERS,
+        piCors.headers
+      );
+    }
+
+    const result = await activateCommercialPlan(
+      {
+        planId: body.planId,
+        paymentId: body.paymentId,
+        txid: body.txid,
+        accessToken: extractBearerToken(request, body),
+      },
+      env
+    );
+    return jsonResponse(result.body, result.status, NO_CACHE_HEADERS, piCors.headers);
+  }
+
+  // Conferma ritiro: PIN/QR validato sul documento dell'ordine, scrittura admin.
+  if (method === 'POST' && pathname === '/api/orders/confirm') {
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return jsonResponse(
+        { success: false, error: 'Body JSON non valido' },
+        400,
+        NO_CACHE_HEADERS,
+        piCors.headers
+      );
+    }
+
+    const result = await confirmOrderPickup(
+      {
+        orderId: body.orderId,
+        code: body.code ?? body.qrCode ?? body.pinCode,
+        txid: body.txid,
+        accessToken: extractBearerToken(request, body),
+      },
+      env
+    );
+    return jsonResponse(result.body, result.status, NO_CACHE_HEADERS, piCors.headers);
   }
 
   if (method === 'POST' && pathname === '/api/merchant/ai') {
