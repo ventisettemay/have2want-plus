@@ -9,6 +9,8 @@ import {
   updateMarketplaceOrderInCloud,
 } from './firestoreService';
 import { randomHex, secureId } from './secureId';
+import { resolveApiUrl } from './apiConfig';
+import { getCurrentPiAccessToken } from './piSdkService';
 
 const STORAGE_ORDERS_KEY = 'h2w_marketplace_orders_v1';
 const STORAGE_INTERNAL_ORDERS_KEY = 'h2w_marketplace_internal_orders_v1';
@@ -295,23 +297,47 @@ export function updateMarketplaceOrderStatus(
   return null;
 }
 
-export function confirmOrderPickupWithQr(
+/**
+ * Conferma il ritiro interrogando il server: il codice QR/PIN lo valida
+ * /api/orders/confirm con le credenziali admin, perché firestore.rules non
+ * permette più al client di scrivere qrPickupValidated.
+ */
+export async function confirmOrderPickupWithQr(
   orderId: string,
   enteredCode: string
-): { ok: boolean; order?: Order; error?: string } {
+): Promise<{ ok: boolean; order?: Order; error?: string; confirmedBy?: string }> {
   const orders = listMarketplaceOrders();
   const idx = orders.findIndex((o) => o.id === orderId);
   if (idx === -1) return { ok: false, error: 'Ordine non trovato' };
 
   const target = orders[idx];
-  const expected = String(target.qrPickupCode || '').trim().toUpperCase();
-  const received = String(enteredCode || '').trim().toUpperCase();
+  const code = String(enteredCode || '').trim();
+  if (!code) return { ok: false, error: 'Inserisci il codice di ritiro mostrato dal venditore.' };
 
-  if (!expected || expected !== received) {
-    return { ok: false, error: 'Codice QR non valido o non corrispondente' };
+  const token = getCurrentPiAccessToken();
+  if (!token) {
+    return { ok: false, error: 'Serve la sessione Pi (Pi Browser) per validare il ritiro.' };
   }
 
-  const now = new Date().toISOString();
+  let payload: any = null;
+  let status = 0;
+  try {
+    const res = await fetch(resolveApiUrl('/api/orders/confirm'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ orderId, code, txid: target.handshakeTxId }),
+    });
+    status = res.status;
+    payload = await res.json().catch(() => null);
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Server non raggiungibile: ritiro non validato.' };
+  }
+
+  if (status !== 200 || !payload?.success) {
+    return { ok: false, error: payload?.error || `Ritiro non validato (HTTP ${status}).` };
+  }
+
+  const now = String(payload.confirmedAt || new Date().toISOString());
   const updated: Order = {
     ...target,
     qrPickupValidated: true,
@@ -320,12 +346,8 @@ export function confirmOrderPickupWithQr(
   };
   orders[idx] = updated;
   saveOrdersList(orders);
-  void updateMarketplaceOrderInCloud(orderId, {
-    qrPickupValidated: true,
-    status: 'completato_ritirato',
-    updatedAt: now,
-  }).catch(() => {});
-  return { ok: true, order: updated };
+
+  return { ok: true, order: updated, confirmedBy: String(payload.confirmedBy || '') };
 }
 
 export function getNonCustodialOrderWalletSummary(): { payoutWalletAddress: string } {

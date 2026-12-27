@@ -319,6 +319,7 @@ export async function purchaseCommercialPlan(params: {
   purchase?: PlanPurchaseRecord;
   pendingRecoverySaved?: boolean;
   cloudPersisted?: boolean;
+  cloudError?: string;
   error?: string;
 }> {
   const plan = COMMERCIAL_PLANS_CATALOG[params.planId];
@@ -428,6 +429,7 @@ async function finalizeVerifiedPlanPurchase(params: {
   entitlement?: UserEntitlementState;
   purchase?: PlanPurchaseRecord;
   cloudPersisted?: boolean;
+  cloudError?: string;
   error?: string;
 }> {
   const plan = COMMERCIAL_PLANS_CATALOG[params.planId];
@@ -459,23 +461,62 @@ async function finalizeVerifiedPlanPurchase(params: {
       };
     }
 
+    // La verifica non basta: piano e ricevuta sono claim server-only, quindi
+    // l'attivazione la registra /api/plans/activate con le credenziali admin.
+    let activatePayload: any = null;
+    let activateStatus = 0;
+    let activateError: string | undefined;
+    try {
+      const activateRes = await fetch(resolveApiUrl('/api/plans/activate'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          planId: params.planId,
+          paymentId: params.paymentId,
+          txid: params.txid,
+        }),
+      });
+      activateStatus = activateRes.status;
+      activatePayload = await activateRes.json().catch(() => null);
+      if (!activateRes.ok || !activatePayload?.success) {
+        activateError =
+          activatePayload?.error || `Attivazione server non riuscita (HTTP ${activateRes.status}).`;
+      }
+    } catch (err: any) {
+      activateError = err?.message || 'Attivazione server non raggiungibile.';
+    }
+
+    const cloudPersisted = Boolean(
+      activateStatus === 200 && activatePayload?.success && activatePayload?.cloudPersisted
+    );
+    const serverPlan =
+      cloudPersisted && typeof activatePayload?.activePlan === 'string'
+        ? (activatePayload.activePlan as CommercialPlanTier)
+        : undefined;
+    const serverPurchased = cloudPersisted && Array.isArray(activatePayload?.purchasedPlans)
+      ? (activatePayload.purchasedPlans as PaidCommercialPlanTier[])
+      : undefined;
+
     const nowIso = new Date().toISOString();
     const current = getStoredUserEntitlement(params.userUid, params.username);
     const nextPurchased = Array.from(
-      new Set([...current.purchasedPlans, params.planId])
+      new Set([...current.purchasedPlans, ...(serverPurchased || []), params.planId])
     ) as PaidCommercialPlanTier[];
     const nextRank = Math.max(PLAN_RANK[current.activePlan], PLAN_RANK[params.planId]);
-    const nextTier =
+    const computedTier =
       (Object.keys(PLAN_RANK).find((k) => PLAN_RANK[k as CommercialPlanTier] === nextRank) as CommercialPlanTier) ||
       params.planId;
 
     const entitlement: UserEntitlementState = {
       userUid: params.userUid,
       username: params.username,
-      activePlan: nextTier,
+      activePlan: serverPlan || computedTier,
       purchasedPlans: nextPurchased,
-      lastPaymentId: params.paymentId,
-      lastTxId: params.txid,
+      lastPaymentId: String(activatePayload?.paymentId || params.paymentId),
+      lastTxId: String(activatePayload?.txid || params.txid),
       updatedAt: nowIso,
     };
 
@@ -497,10 +538,13 @@ async function finalizeVerifiedPlanPurchase(params: {
     savePlanPurchaseLocal(purchase);
     savePendingPlanPayment(null);
 
-    // Piano e ricevuta sono claim server-only: firestore.rules rifiuta la scrittura dal
-    // client, quindi l'attivazione resta locale finché il backend non la registra con
-    // le credenziali admin. cloudPersisted=false lo dice esplicitamente a chi chiama.
-    return { ok: true, entitlement, purchase, cloudPersisted: false };
+    return {
+      ok: true,
+      entitlement,
+      purchase,
+      cloudPersisted,
+      ...(cloudPersisted ? {} : { cloudError: activateError || 'Attivazione non registrata sul server.' }),
+    };
   } catch (err: any) {
     return {
       ok: false,

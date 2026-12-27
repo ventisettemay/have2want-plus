@@ -136,6 +136,8 @@ import { applySecurityHeaders, requestIsHttps } from './server/securityHeaders';
 import { secureId } from './server/secureId';
 import { isAllowedRainViewerUrl, RAINVIEWER_TIMEOUT_MS } from './server/rainViewerProxy';
 import { verifyPaymentOwnership } from './server/piPaymentOwnership';
+import { activateCommercialPlan } from './server/plansActivation';
+import { confirmOrderPickup } from './server/orderConfirmation';
 
 const VALIDATION_KEY =
   '41d098c27068bf811f67caeefe5dc094a6304c413d84b17e9e0c5ae364e3af4ac4086bc073ce287d5bdc3f21cdf45a09ea1f1a842d5a6ccd784777aae7a286b7';
@@ -931,6 +933,35 @@ async function startServer() {
         error: err?.message || 'Errore verifica pagamento piano su Pi Network',
       });
     }
+  });
+
+  // Attivazione piano server-side: verifica il pagamento e scrive con il service account
+  // user_entitlements/{uid} e plan_purchases/{id} (claim non più scrivibili dal client).
+  app.post('/api/plans/activate', async (req, res) => {
+    const result = await activateCommercialPlan(
+      {
+        planId: req.body?.planId,
+        paymentId: req.body?.paymentId,
+        txid: req.body?.txid,
+        accessToken: extractBearerToken(req),
+      },
+      process.env as Record<string, any>
+    );
+    return res.status(result.status).json(result.body);
+  });
+
+  // Conferma ritiro server-side: valida PIN/QR e aggiorna l'ordine con il service account.
+  app.post('/api/orders/confirm', async (req, res) => {
+    const result = await confirmOrderPickup(
+      {
+        orderId: req.body?.orderId,
+        code: req.body?.code ?? req.body?.qrCode ?? req.body?.pinCode,
+        txid: req.body?.txid,
+        accessToken: extractBearerToken(req),
+      },
+      process.env as Record<string, any>
+    );
+    return res.status(result.status).json(result.body);
   });
 
   // RainViewer CORS Proxy (/api/weather/rainviewer & /api/weather/rainviewer/tile)
