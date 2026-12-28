@@ -16,11 +16,9 @@ import GlobalCarpoolModal from '@/components/have2want/GlobalCarpoolModal';
 import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
-import RotatingDockBar from '@/components/have2want/RotatingDockBar';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import {
   HOME_HORIZONTAL_INDEX,
-  HORIZONTAL_PAGES,
   TRACKTRICK_HORIZONTAL_INDEX,
   wrapHorizontalIndex,
   wrapVerticalLevel,
@@ -74,7 +72,6 @@ import {
   ExternalLink,
   ChevronDown,
   Radar,
-  Search,
 } from 'lucide-react';
 
 // Le funzioni geoPrivacy e Visibility Manager sono centralizzate e re-esportate da @/lib/geoPrivacy.
@@ -270,9 +267,9 @@ function Have2WantPlusMain() {
   });
   const [verticalLevel, setVerticalLevel] = useState(0);
 
-  const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;
   const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;
   const [showSearchBarPanel, setShowSearchBarPanel] = useState(false);
+  const [showTopControls, setShowTopControls] = useState(false);
   const [openMarketIntentCount, setOpenMarketIntentCount] = useState(0);
 
   const handleHorizontalIndexChange = (nextIdx) => {
@@ -649,45 +646,76 @@ function Have2WantPlusMain() {
   return (
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
-          SEZIONE SUPERIORE: nessun nome di pagina, nessuna barra delle pagine.
-          Restano solo Stato, Pubblica e il pannello ricerca, e solo quando
-          il pannello e' aperto.
+          BARRA ALTA: nome dell'app sempre visibile. Selettore Paese e
+          Pubblica restano a scomparsa, si aprono dal comando a destra.
           ================================================================= */}
-      {showSearchBarPanel && !isImmersivePage && (
       <header
         id="main-app-header"
-        className="fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out bg-black/75 backdrop-blur-md translate-y-0 opacity-100 pointer-events-none"
+        className="fixed top-0 left-0 right-0 z-40 flex flex-col bg-black/75 backdrop-blur-md pointer-events-none"
       >
-          {/* Controlli essenziali: Stato + Pubblica */}
-          <div className="pointer-events-auto flex items-center justify-end gap-3 shrink-0 px-3 pt-1.5 pb-1">
+          <div className="pointer-events-auto flex items-center justify-between gap-3 shrink-0 px-3 pt-1.5 pb-1">
             <button
               type="button"
-              id="btn-open-country-selector"
-              onClick={() => setShowCountrySelector(true)}
-              className="flex items-center gap-1 bg-transparent border-0 p-0 text-[11px] font-black uppercase text-zinc-200 hover:text-[#00ff66] cursor-pointer focus:outline-none"
-              title="Scegli Stato / Territorio"
+              id="btn-brand-home"
+              onClick={() => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(HOME_HORIZONTAL_INDEX);
+                setVerticalLevel(0);
+                setViewMode('GLOBO');
+              }}
+              className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer focus:outline-none"
+              title="Torna alla HOME · Globo 3D"
             >
-              <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>
-              <span className="hidden sm:inline font-mono">
-                {selectedCountry ? (selectedCountry.code || selectedCountry.name).toString().toUpperCase().slice(0, 8) : 'SCEGLI STATO'}
+              <Globe className="w-4 h-4 text-[#00ff66] stroke-[2.5] shrink-0" />
+              <span className="text-xs sm:text-sm font-black tracking-wider text-white whitespace-nowrap">
+                HAVE2WANT <span className="text-[#00ff66]">PLUS</span>
               </span>
-              <ChevronDown className="w-3 h-3 text-[#00ff66]" />
             </button>
 
-            <button
-              type="button"
-              id="btn-create-listing"
-              onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-black text-[#00ff66] hover:text-white cursor-pointer focus:outline-none"
-              title="Pubblica un nuovo annuncio (Privato · Commerciante · Creator)"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Pubblica</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                id="btn-toggle-top-controls"
+                onClick={() => setShowTopControls((prev) => !prev)}
+                aria-expanded={showTopControls}
+                aria-label={showTopControls ? 'Nascondi Stato e Pubblica' : 'Mostra Stato e Pubblica'}
+                className="w-7 h-7 flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[#00ff66] cursor-pointer"
+              >
+                <ChevronDown className={`w-4 h-4 transition-transform ${showTopControls ? 'rotate-180' : ''}`} />
+              </button>
+              {showTopControls && (
+                <>
+                  <button
+                    type="button"
+                    id="btn-open-country-selector"
+                    onClick={() => setShowCountrySelector(true)}
+                    className="flex items-center gap-1 bg-transparent border-0 p-0 text-[11px] font-black uppercase text-zinc-200 hover:text-[#00ff66] cursor-pointer focus:outline-none"
+                    title="Scegli Stato / Territorio"
+                  >
+                    <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>
+                    <span className="hidden sm:inline font-mono">
+                      {selectedCountry ? (selectedCountry.code || selectedCountry.name).toString().toUpperCase().slice(0, 8) : 'SCEGLI STATO'}
+                    </span>
+                    <ChevronDown className="w-3 h-3 text-[#00ff66]" />
+                  </button>
+
+                  <button
+                    type="button"
+                    id="btn-create-listing"
+                    onClick={() => setShowCreateModal(true)}
+                    className="flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-black text-[#00ff66] hover:text-white cursor-pointer focus:outline-none"
+                    title="Pubblica un nuovo annuncio (Privato · Commerciante · Creator)"
+                  >
+                    <Plus className="w-4 h-4 stroke-[3]" />
+                    <span>Pubblica</span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}
-        {showSearchBarPanel && (
+        {showSearchBarPanel && !isImmersivePage && (
           <div className="pointer-events-auto px-3 pb-2.5 pt-1.5 border-b border-zinc-900 bg-zinc-950/95 flex flex-wrap items-center gap-2">
             <div className="relative">
               <button
@@ -787,67 +815,6 @@ function Have2WantPlusMain() {
           </div>
         )}
       </header>
-      )}
-
-      {!isPureHome && !isImmersivePage && (
-        <RotatingDockBar
-          items={[
-            {
-              id: 'btn-brand-home',
-              label: 'Home',
-              icon: <Globe className="w-3.5 h-3.5" />,
-              onClick: () => {
-                ensureGlobeMountedForAction();
-                handleHorizontalIndexChange(HOME_HORIZONTAL_INDEX);
-                setVerticalLevel(0);
-                setViewMode('GLOBO');
-              },
-              active: horizontalIndex === HOME_HORIZONTAL_INDEX,
-              accentColor: '#00ff66',
-            },
-            ...HORIZONTAL_PAGES.filter((page) => page.index !== HOME_HORIZONTAL_INDEX).map((page) => ({
-              id: `dock-page-${page.index}`,
-              label: page.shortLabel,
-              icon: (
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: page.accentColor }}
-                />
-              ),
-              onClick: () => {
-                ensureGlobeMountedForAction();
-                handleHorizontalIndexChange(page.index);
-                setVerticalLevel(0);
-                setViewMode('GLOBO');
-              },
-              active: horizontalIndex === page.index,
-              accentColor: page.accentColor,
-            })),
-            {
-              id: 'btn-open-country-selector',
-              label: selectedCountry ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8) : 'Stato',
-              icon: <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>,
-              onClick: () => setShowCountrySelector(true),
-              accentColor: '#38bdf8',
-            },
-            {
-              id: 'btn-create-listing',
-              label: 'Pubblica',
-              icon: <Plus className="w-3.5 h-3.5 stroke-[3]" />,
-              onClick: () => setShowCreateModal(true),
-              accentColor: '#f59e0b',
-            },
-            {
-              id: 'btn-dock-search',
-              label: 'Cerca',
-              icon: <Search className="w-3.5 h-3.5" />,
-              onClick: () => setShowSearchBarPanel((prev) => !prev),
-              accentColor: '#a855f7',
-            },
-          ]}
-        />
-      )}
-
 
       {/* =================================================================
           PANNELLO RISULTATI A 3 SCHEDE CHIAVE: VENDO • SCAMBIO • CERCO

@@ -139,6 +139,7 @@ describe('Satellite Light Modes, Scale 0.50 & Specs – 12 Satelliti Definitivi'
       'utf8'
     );
     expect(containerSrc).not.toContain('SpacecraftInspectorModal');
+    expect(containerSrc).not.toContain('OrbitalSatellitesHub');
 
     const urbanoSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/have2want/Urbano3D.jsx'),

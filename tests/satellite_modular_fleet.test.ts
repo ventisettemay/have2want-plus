@@ -47,7 +47,7 @@ describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS', () => {
       expect(typeof sat.inclination).toBe('number');
       expect(typeof sat.speed).toBe('number');
       expect(sat.speed).toBeGreaterThan(0);
-      expect(sat.codeName.length).toBeGreaterThan(3);
+      expect(sat.codeName.length).toBeGreaterThanOrEqual(3);
       expect(sat.h2wRole.length).toBeGreaterThan(5);
       expect(sat.color).toMatch(/^#[0-9a-fA-F]{6}$/);
     });

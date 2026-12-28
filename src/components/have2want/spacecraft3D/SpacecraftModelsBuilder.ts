@@ -218,8 +218,7 @@ export function createSharedAerospaceMaterials() {
 
 // Crea la targhetta billboard sempre orientata verso la camera con identificativo e canale
 export function createCraftBadge(
-  codeName: string,
-  h2wName: string,
+  pageLabel: string,
   colorHex: string,
   icon = '🛰️'
 ): THREE.Sprite {
@@ -263,24 +262,19 @@ export function createCraftBadge(
       ctx.strokeRect(x, y, w, h);
     }
 
-    // Nome Canale HAVE2WANT (auto-ridimensionato proporzionalmente per non schiacciare né tagliare i nomi lunghi)
+    // Nome della pagina collegata (auto-ridimensionato per non tagliare i nomi lunghi)
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    const titleText = `${icon} ${h2wName.toUpperCase()}`;
-    let titleFontPx = 54;
+    const titleText = `${icon} ${pageLabel.toUpperCase()}`;
+    let titleFontPx = 64;
     ctx.font = `900 ${titleFontPx}px "Inter", -apple-system, sans-serif`;
     if (typeof ctx.measureText === 'function') {
-      while (titleFontPx > 26 && ctx.measureText(titleText).width > 700) {
+      while (titleFontPx > 28 && ctx.measureText(titleText).width > 700) {
         titleFontPx -= 2;
         ctx.font = `900 ${titleFontPx}px "Inter", -apple-system, sans-serif`;
       }
     }
-    ctx.fillText(titleText, 384, 96, 700);
-
-    // Codice identificativo orbitale / missione
-    ctx.fillStyle = colorHex;
-    ctx.font = '800 36px "Inter", -apple-system, sans-serif';
-    ctx.fillText(codeName.toUpperCase(), 384, 158, 700);
+    ctx.fillText(titleText, 384, 126, 700);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -813,7 +807,7 @@ export function buildEngineeredSpacecraft(
   }
 
   // Targhetta billboard ad alta leggibilità sopra il satellite (+Y radiale lontano dalla Terra)
-  const badgeSprite = createCraftBadge(sat.codeName, sat.name, sat.color, sat.icon || '🛰️');
+  const badgeSprite = createCraftBadge(sat.codeName, sat.color, sat.icon || '🛰️');
   craftGroup.add(badgeSprite);
   clickables.push(badgeSprite);
 

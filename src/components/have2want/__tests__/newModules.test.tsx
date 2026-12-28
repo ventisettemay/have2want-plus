@@ -263,7 +263,8 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
       'utf8'
     );
     expect(mapContainerSrc).not.toContain('isNeutralGlobe');
-    expect(mapContainerSrc).toContain("verticalLevel === 3 ? 'WEATHER' : activeSatellite");
+    expect(mapContainerSrc).toContain('activeChannel={activeSatellite}');
+    expect(mapContainerSrc).not.toContain("verticalLevel === 3 ? 'WEATHER' : activeSatellite");
     expect(mapContainerSrc).toContain('listings={filteredListings}');
     expect(mapContainerSrc).not.toContain('<TextTailsBackdrop');
 

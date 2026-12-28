@@ -13,7 +13,6 @@ import {
   Flag,
   MapPin,
   ExternalLink,
-  Scale,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -32,10 +31,9 @@ import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
 import { ListingDetailModal, ListingDetailItem } from './ListingDetailModal';
 import PageHeader from './PageHeader';
-import UniversalComparatorPanel from './UniversalComparatorPanel';
 import CommercialPlansModal from './CommercialPlansModal';
 
-export type GlobalMarketSection = 'ANNUNCI_P2P' | 'CATALOGO' | 'COMPARATOR' | 'BARATTO' | 'LAVORO';
+export type GlobalMarketSection = 'ANNUNCI_P2P' | 'CATALOGO' | 'BARATTO' | 'LAVORO';
 export type MarketIntentFilter = 'ALL' | 'VENDO' | 'SCAMBIO' | 'CERCO';
 
 function normalizeIntentFilter(raw?: string | null): MarketIntentFilter {
@@ -285,17 +283,6 @@ export function GlobalMarketplaceView({
         </button>
         <button
           type="button"
-          id="btn-market-tab-comparator"
-          onClick={() => setActiveSection('COMPARATOR')}
-          className={`bg-transparent border-0 p-0 pb-1 text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer border-b-2 ${
-            activeSection === 'COMPARATOR' ? 'text-[#00ff66] border-[#00ff66]' : 'text-zinc-400 hover:text-white border-transparent'
-          }`}
-        >
-          <Scale className="w-3.5 h-3.5" />
-          <span>Comparatore</span>
-        </button>
-        <button
-          type="button"
           onClick={() => setActiveSection('LAVORO')}
           className={`bg-transparent border-0 p-0 pb-1 text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer border-b-2 ${
             activeSection === 'LAVORO' ? 'text-[#00ff66] border-[#00ff66]' : 'text-zinc-400 hover:text-white border-transparent'
@@ -306,21 +293,7 @@ export function GlobalMarketplaceView({
         </button>
       </div>
 
-      {activeSection === 'COMPARATOR' ? (
-        <UniversalComparatorPanel
-          listings={listings}
-          internalMerchants={internalMerchants}
-          initialQuery={searchQuery}
-          countryCode={countryCode || 'IT'}
-          userUid={auth?.currentUser?.uid || currentUser?.username || 'guest'}
-          username={currentUser?.username}
-          onSelectOrderTarget={(target) => {
-            setShowOrdersModal(false);
-            setOrderTarget(target);
-          }}
-          onOpenListing={(item) => setSelectedListingDetail(item)}
-        />
-      ) : activeSection === 'ANNUNCI_P2P' ? (
+      {activeSection === 'ANNUNCI_P2P' ? (
         <div className="px-4 py-3 max-w-7xl mx-auto w-full space-y-3">
           <DisappearingAdBanner placement="market_p2p" onOpenRewardsHub={() => setShowOrdersModal(true)} />
           <TerritorialAdBanner

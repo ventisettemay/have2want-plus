@@ -21,6 +21,7 @@ import { executePiSdkPayment } from '@/lib/piSdkService';
 import { computeSellerReputation } from '@/lib/verifiedReviewsService';
 import VideoBannerAndPin from './VideoBannerAndPin';
 import PageHeader from './PageHeader';
+import PageLogo from './PageLogo';
 import VerifiedReviewModal from './VerifiedReviewModal';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import MerchantQrCard from './MerchantQrCard';
@@ -212,6 +213,18 @@ export default function MerchantDetailModal({
                 posterUrl={selectedBusiness.flyerUrl}
                 badgeText={visual.badgeLabel}
               />
+            )}
+
+            {selectedBusiness.flyerUrl && !(activeVideoUrl || selectedBusiness.hasAd || selectedBusiness.isAd) && (
+              <div className="w-full aspect-video bg-zinc-900 overflow-hidden rounded-xl">
+                <img
+                  src={selectedBusiness.flyerUrl}
+                  alt={selectedBusiness.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              </div>
             )}
 
             <p className="text-zinc-200 leading-relaxed text-sm">
@@ -414,17 +427,18 @@ export default function MerchantDetailModal({
             </div>
           </div>
         ) : (
-          onOpenPromoteModal && (
-            <div className="px-4 py-2 flex items-center justify-end border-b border-zinc-900">
+          <div className="px-4 py-2 flex items-center justify-between gap-3 border-b border-zinc-900">
+            <PageLogo page="vetrina_pin" compact />
+            {onOpenPromoteModal && (
               <button
                 onClick={onOpenPromoteModal}
-                className="text-[#00ff66] hover:underline text-xs font-black flex items-center gap-1 cursor-pointer"
+                className="text-[#00ff66] hover:underline text-xs font-black flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Promuovi Attività</span>
               </button>
-            </div>
-          )
+            )}
+          </div>
         )}
 
         {/* Filtri Categoria Pin senza cornici */}

@@ -1,94 +1,70 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import App from '../src/App';
 import { H2WProvider } from '../src/lib/h2wContext';
-import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
-describe('HOME pura: nessuna barra, nessun bottone, nessuna cornice', () => {
-  it('la HOME non renderizza alcun <button> e alcun <header>', () => {
-    const html = renderToString(
-      React.createElement(H2WProvider, null, React.createElement(App))
-    );
+const renderApp = () =>
+  renderToString(React.createElement(H2WProvider, null, React.createElement(App)));
 
-    expect(html.match(/<button/g) || []).toHaveLength(0);
-    expect(html.match(/<header/g) || []).toHaveLength(0);
+describe('HOME pulita: barra alta con nome app, globo e meteo solo nella pagina dedicata', () => {
+  it('la barra alta e sempre presente con il nome HAVE2WANT PLUS', () => {
+    const html = renderApp();
+
+    expect(html.match(/<header/g) || []).toHaveLength(1);
+    expect(html).toContain('id="main-app-header"');
+    expect(html).toContain('id="btn-brand-home"');
+    expect(html).toContain('HAVE2WANT');
+    expect(html).toContain('PLUS');
   });
 
-  it('restano solo il globo e le due fasce gestuali invisibili', () => {
-    const html = renderToString(
-      React.createElement(H2WProvider, null, React.createElement(App))
-    );
+  it('Stato e Pubblica restano a scomparsa: chiusi di default', () => {
+    const html = renderApp();
+
+    expect(html).toContain('id="btn-toggle-top-controls"');
+    expect(html).not.toContain('id="btn-open-country-selector"');
+    expect(html).not.toContain('id="btn-create-listing"');
+  });
+
+  it('la HOME mantiene globo persistente e fasce gestuali, senza dock', () => {
+    const html = renderApp();
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
-    expect(ids).toEqual([
-      'inverted-t-page-home',
-      'inverted-t-globo-persistent-layer',
-      'inverted-t-band-top',
-      'inverted-t-band-bottom',
-    ]);
+    expect(ids).toContain('inverted-t-page-home');
+    expect(ids).toContain('inverted-t-globo-persistent-layer');
+    expect(ids).toContain('inverted-t-band-top');
+    expect(ids).toContain('inverted-t-band-bottom');
+    expect(ids).not.toContain('rotating-dock-handle');
+    expect(ids).not.toContain('rotating-dock-track');
   });
 });
 
-describe('Barra alta: mai su DefiancePulse e ActionFlow Hub', () => {
-  it('l header si monta solo con pannello ricerca aperto e mai sulle pagine immersive', () => {
+describe('Nessun dock o barra inferiore extra', () => {
+  it('RotatingDockBar non esiste piu nel codice', () => {
+    expect(existsSync(resolve(process.cwd(), 'src/components/have2want/RotatingDockBar.tsx'))).toBe(false);
+    expect(read('src/App.jsx')).not.toContain('RotatingDockBar');
+  });
+
+  it('il dock satelliti non e montato nel livello Meteo', () => {
+    const container = read('src/components/have2want/MapView3DContainer.jsx');
+
+    expect(container).not.toContain('OrbitalSatellitesHub');
+  });
+});
+
+describe('Barra alta: sempre visibile, pannello ricerca a parte', () => {
+  it('l header non e condizionato dal pannello ricerca', () => {
     const source = read('src/App.jsx');
 
     expect(source).toContain('const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;');
     expect(source).toContain('{showSearchBarPanel && !isImmersivePage && (');
-  });
-
-  it('non c e piu il maniglione che richiama la barra in Defiance', () => {
-    const source = read('src/App.jsx');
-
-    expect(source).not.toContain('Mostra i comandi');
+    expect(source).not.toMatch(/\{showSearchBarPanel\s*&&\s*!isImmersivePage\s*&&\s*\(\s*<header/);
     expect(source).not.toContain('isVideoHeaderVisible');
-  });
-});
-
-describe('Barra unica rotante delle pagine interne', () => {
-  it('parte chiusa: c e solo la maniglia, non la fila delle voci', () => {
-    const html = renderToString(
-      React.createElement(RotatingDockBar, {
-        items: [
-          { id: 'voce-a', label: 'A', icon: null, onClick: () => undefined },
-          { id: 'voce-b', label: 'B', icon: null, onClick: () => undefined },
-        ],
-      })
-    );
-
-    expect(html).toContain('id="rotating-dock-handle"');
-    expect(html).not.toContain('id="rotating-dock-track"');
-    expect(html).toContain('aria-expanded="false"');
-  });
-
-  it('ruota da sola e si richiude dopo un periodo di inattivita', () => {
-    const source = read('src/components/have2want/RotatingDockBar.tsx');
-
-    expect(source).toContain('setInterval');
-    expect(source).toContain('scrollTo');
-    expect(source).toContain('hideAfterMs');
-    expect(source).toContain('setTimeout');
-  });
-
-  it('e montata da App solo fuori dalla HOME pura e dalle pagine immersive', () => {
-    const app = read('src/App.jsx');
-
-    expect(app).toContain('<RotatingDockBar');
-    expect(app).toMatch(/!isPureHome\s*&&\s*!isImmersivePage\s*&&/);
-    expect(app).toContain("const isPureHome = horizontalIndex === HOME_HORIZONTAL_INDEX && verticalLevel === 0;");
-    expect(app).toContain('const isImmersivePage = horizontalIndex === 4 || horizontalIndex === 12;');
-  });
-
-  it('lo swipe orizzontale cambia pagina da ogni pagina, non solo in HOME', () => {
-    const src = read('src/components/have2want/InvertedTPages.tsx');
-
-    expect(src).toContain('id="inverted-t-band-bottom"');
-    expect(src).not.toMatch(/isHome\s*&&\s*\(\s*<div\s+id="inverted-t-band-bottom"/);
+    expect(source).not.toContain('Mostra i comandi');
   });
 
   it('la barra alta non mostra nomi di pagina', () => {
@@ -96,6 +72,43 @@ describe('Barra unica rotante delle pagine interne', () => {
 
     expect(app).not.toContain('getHorizontalPage(horizontalIndex).label');
     expect(app).not.toContain('getVerticalLevelDef(verticalLevel).label');
+  });
+});
+
+describe('Gergo tecnico satellite rimosso dalla HOME', () => {
+  it('la scheda telemetria e il gergo non sono piu nel globo', () => {
+    const globo = read('src/components/have2want/Globo3D.jsx');
+
+    expect(globo).not.toContain('Scheda Telemetria');
+    expect(globo).not.toContain('NORAD');
+    expect(globo).not.toContain('CelesTrak');
+    expect(globo).not.toContain('SGP4');
+    expect(globo).not.toContain('SDP4');
+    expect(globo).not.toContain('Riprova CelesTrak');
+    expect(globo).not.toContain('Canale Logico');
+    expect(globo).not.toContain('isWeatherMarker');
+    expect(globo).not.toContain('getGlobalHubWeatherSnapshots');
+  });
+
+  it('i satelliti usano i nomi reali delle pagine', () => {
+    const engine = read('src/lib/satelliteModularEngine.ts');
+
+    expect(engine).not.toContain("codeName: 'Landsat 9'");
+    expect(engine).not.toContain("codeName: 'GOES-18'");
+    expect(engine).not.toContain("codeName: 'NOAA-20'");
+    expect(engine).toContain("codeName: 'Meteo'");
+    expect(engine).toContain("codeName: 'Km0'");
+    expect(engine).toContain("codeName: 'Marketplace'");
+    expect(engine).toContain("codeName: 'Chat'");
+  });
+});
+
+describe('Pagine interne e swipe', () => {
+  it('lo swipe orizzontale cambia pagina da ogni pagina, non solo in HOME', () => {
+    const src = read('src/components/have2want/InvertedTPages.tsx');
+
+    expect(src).toContain('id="inverted-t-band-bottom"');
+    expect(src).not.toMatch(/isHome\s*&&\s*\(\s*<div\s+id="inverted-t-band-bottom"/);
   });
 
   it('DefiancePulse non mostra la barra delle pagine', () => {

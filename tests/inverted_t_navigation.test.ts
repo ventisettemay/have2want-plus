@@ -211,9 +211,9 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
 
     expect(pagesSrc).not.toContain('id="inverted-t-hud"');
     expect(pagesSrc).not.toContain('isClassicMode');
-    // HOME puro: nessun rail, nessuna barra. La navigazione vive nel dock delle pagine interne.
+    // HOME puro: nessun rail, nessun dock inferiore. La navigazione vive nelle fasce gestuali.
     expect(pagesSrc).not.toContain('id="inverted-t-vertical-rail"');
-    expect(appSrc).toContain('RotatingDockBar');
+    expect(appSrc).not.toContain('RotatingDockBar');
 
     expect(appSrc).toContain('HOME');
     expect(appSrc).not.toContain('HomeFeedView');

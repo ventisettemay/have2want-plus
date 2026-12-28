@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageLogo from './PageLogo';
 import {
   User,
   Coins,
@@ -180,6 +181,11 @@ export default function ProfileWalletModal({
         }
       >
         <div className="relative w-full max-w-3xl bg-black rounded-2xl overflow-hidden flex flex-col text-white border-0">
+          {embedded && (
+            <div className="px-4 pt-3 pb-1">
+              <PageLogo page="profilo" />
+            </div>
+          )}
           {!embedded && (
             <div className="flex items-center justify-between pr-4 border-b border-zinc-900">
               <PageHeader icon={<User className="w-4 h-4" />} title="Profilo & Wallet" />

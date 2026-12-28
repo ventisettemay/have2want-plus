@@ -81,7 +81,8 @@ describe('App Render Integrity', () => {
       React.createElement(H2WProvider, null, React.createElement(App))
     );
     expect(appHtml).toContain('inverted-t-globo-persistent-layer');
-    expect(appHtml).not.toContain('id="main-app-header"');
+    expect(appHtml).toContain('id="main-app-header"');
+    expect(appHtml).toContain('id="btn-brand-home"');
     expect(appHtml).not.toContain('id="inverted-t-vertical-rail"');
 
     const csHtml = renderToString(
