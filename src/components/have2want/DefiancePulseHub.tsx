@@ -22,6 +22,7 @@ import {
   Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useRewardedAd } from '@/lib/useRewardedAd';
 import { resolveCreatorMediaSource, publishSyncMessage } from '@/lib/freeServicesConfig';
 import { uploadMediaToCloudinary } from '@/lib/cloudinaryUpload';
 import { creditPiReward } from '@/lib/communityRewardsService';
@@ -201,6 +202,7 @@ export default function DefiancePulseHub({
 }: DefiancePulseHubProps) {
   const [section, setSection] = useState<PulseSection>(() => normalizeSection(initialSection));
   const [showPublishComposer, setShowPublishComposer] = useState(false);
+  const { runRewardedGate } = useRewardedAd();
 
   // Cloud Firestore posts (split strictly by kind: Video vs Musica)
   const [cloudVideos, setCloudVideos] = useState<VideoReelItem[]>([]);
@@ -687,6 +689,12 @@ export default function DefiancePulseHub({
   const handlePublishVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newVideoTitle.trim()) return;
+
+    const gate = await runRewardedGate('Creator: pubblica video Defiance');
+    if (!gate.completed) {
+      toast.error('Spot non completato: pubblicazione bloccata.');
+      return;
+    }
 
     const resolved = resolveCreatorMediaSource(localMediaFile || remoteMediaUrl);
     let mediaUrl = resolved?.url || '';

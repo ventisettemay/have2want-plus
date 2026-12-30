@@ -1,87 +1,84 @@
 import { useState, useCallback, useRef } from 'react';
+import {
+  runGateOnce,
+  type GateReason,
+  type GateResult,
+  type GateStage,
+} from './rewardedGate';
 
-export type RewardedAdStage = 'IDLE' | 'H2W_INTERNAL' | 'PI_ADS' | 'FALLBACK' | 'COMPLETED';
-
-export interface RewardedAdResult {
-  completed: boolean;
-  provider: 'H2W_INTERNAL' | 'PI_ADS' | 'FALLBACK';
-  durationMs: number;
-}
+export type { GateReason };
+export type RewardedAdStage = GateStage;
+export type RewardedAdResult = GateResult;
 
 /**
- * Gate video/spot sequenziale per apertura/pubblicazione annunci (zero punti):
- * 1) Spot H2W interno breve
- * 2) Pi Ads SDK (se disponibile nel Pi Browser)
- * 3) Fallback deterministico sicuro
+ * Gate video/spot per apertura, pubblicazione e modifica degli annunci (zero punti).
+ * Ordine: Pi Ads SDK (se presente) → spot interno H2W.
+ * Il gate è bloccante: senza spot completato restituisce `completed: false`.
  */
 export function useRewardedAd() {
   const [stage, setStage] = useState<RewardedAdStage>('IDLE');
   const [isPlaying, setIsPlaying] = useState(false);
   const [countdownSec, setCountdownSec] = useState(0);
   const [providerLabel, setProviderLabel] = useState<string>('');
-  const runningRef = useRef(false);
+  const cancelRef = useRef(false);
+  const inFlightRef = useRef<Promise<RewardedAdResult> | null>(null);
 
-  const runRewardedGate = useCallback(async (contextLabel = 'Pubblicazione'): Promise<RewardedAdResult> => {
-    if (runningRef.current) {
-      return { completed: true, provider: 'FALLBACK', durationMs: 0 };
-    }
-    runningRef.current = true;
-    const startedAt = Date.now();
-    setIsPlaying(true);
-
-    try {
-      // 1. Tentativo spot H2W interno (rapido, senza blocco)
-      setStage('H2W_INTERNAL');
-      setProviderLabel(`Spot H2W • ${contextLabel}`);
-      setCountdownSec(2);
-      await new Promise((r) => setTimeout(r, 650));
-      setCountdownSec(1);
-      await new Promise((r) => setTimeout(r, 650));
-
-      // 2. Verifica Pi Ads SDK se presente in Pi Browser
-      const piAds = typeof window !== 'undefined' ? (window as any).Pi?.Ads : null;
-      if (piAds && typeof piAds.showAd === 'function') {
-        setStage('PI_ADS');
-        setProviderLabel('Pi Network Ads');
-        try {
-          const adRes = await Promise.race([
-            piAds.showAd('rewarded'),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('pi_ads_timeout')), 4000)),
-          ]);
-          if ((adRes as any)?.result === 'AD_REWARDED' || (adRes as any)?.result === 'AD_CLOSED') {
-            setStage('COMPLETED');
-            return {
-              completed: true,
-              provider: 'PI_ADS',
-              durationMs: Date.now() - startedAt,
-            };
-          }
-        } catch {
-          // Prosegui su fallback sicuro
-        }
-      }
-
-      // 3. Fallback deterministico completato
-      setStage('FALLBACK');
-      setProviderLabel('Verifica H2W completata');
-      setCountdownSec(0);
-      setStage('COMPLETED');
-      return {
-        completed: true,
-        provider: 'H2W_INTERNAL',
-        durationMs: Date.now() - startedAt,
-      };
-    } finally {
-      runningRef.current = false;
-      setIsPlaying(false);
-      setCountdownSec(0);
-    }
+  const cancelGate = useCallback(() => {
+    cancelRef.current = true;
+    setStage('IDLE');
+    setCountdownSec(0);
+    setIsPlaying(false);
   }, []);
 
+  const runRewardedGate = useCallback(
+    (contextLabel = 'Pubblicazione'): Promise<RewardedAdResult> => {
+      if (inFlightRef.current) {
+        return inFlightRef.current;
+      }
+
+      cancelRef.current = false;
+      setIsPlaying(true);
+      setStage('IDLE');
+      setProviderLabel(`Spot • ${contextLabel}`);
+
+      const piAds =
+        typeof window !== 'undefined' ? (window as any).Pi?.Ads : null;
+      const showPiAds =
+        piAds && typeof piAds.showAd === 'function'
+          ? async () => {
+              const res = await piAds.showAd('rewarded');
+              return typeof res === 'string' ? res : res?.result;
+            }
+          : undefined;
+
+      const promise = runGateOnce({
+        now: () => Date.now(),
+        sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+        showPiAds,
+        isCancelled: () => cancelRef.current,
+        isHidden: () =>
+          typeof document !== 'undefined' && document.visibilityState === 'hidden',
+        onStage: (next, label) => {
+          setStage(next);
+          if (label) setProviderLabel(label);
+          setCountdownSec(next === 'H2W_INTERNAL' ? 2 : 0);
+        },
+      }).finally(() => {
+        inFlightRef.current = null;
+        setIsPlaying(false);
+        setCountdownSec(0);
+      });
+
+      inFlightRef.current = promise;
+      return promise;
+    },
+    []
+  );
+
   const resetGate = useCallback(() => {
-    runningRef.current = false;
-    setIsPlaying(false);
+    cancelRef.current = true;
     setStage('IDLE');
+    setIsPlaying(false);
     setCountdownSec(0);
     setProviderLabel('');
   }, []);
@@ -92,6 +89,7 @@ export function useRewardedAd() {
     countdownSec,
     providerLabel,
     runRewardedGate,
+    cancelGate,
     resetGate,
   };
 }

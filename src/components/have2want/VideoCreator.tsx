@@ -20,6 +20,7 @@ import {
   Send,
 } from 'lucide-react';
 import { resolveApiUrl } from '@/lib/apiConfig';
+import { useRewardedAd } from '@/lib/useRewardedAd';
 import { publishDefiancePostToCloud } from '@/lib/firestoreService';
 import { CREATOR_DISCLAIMER_STORAGE_KEY } from './CreativeStudio';
 import DisappearingAdBanner from './DisappearingAdBanner';
@@ -570,9 +571,17 @@ export const VideoCreator: React.FC<VideoCreatorProps> = ({
     }
   };
 
+  const { runRewardedGate } = useRewardedAd();
+
   const handleRender = async () => {
     if (clips.length === 0 && texts.length === 0) {
       toast.error('Carica almeno una clip/foto, scegli una predisposizione o genera una scena con AI.');
+      return;
+    }
+
+    const gate = await runRewardedGate('Creator: pubblica video');
+    if (!gate.completed) {
+      toast.error('Spot non completato: pubblicazione video bloccata.');
       return;
     }
     const canvas = canvasRef.current;

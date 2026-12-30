@@ -72,7 +72,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   defaultIntent = "VENDO",
   defaultCategory = "casa_fai_da_te",
 }) => {
-  const { isPlaying: isAdGatePlaying, providerLabel, runRewardedGate, resetGate } = useRewardedAd();
+  const { isPlaying: isAdGatePlaying, providerLabel, runRewardedGate, cancelGate, resetGate } = useRewardedAd();
   const [spotUnlocked, setSpotUnlocked] = useState(false);
 
   const [newIntent, setNewIntent] = useState<InteractionIntent>(defaultIntent);
@@ -139,7 +139,12 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     }
 
     runRewardedGate("Apertura +").then((res) => {
-      if (res.completed) setSpotUnlocked(true);
+      if (res.completed) {
+        setSpotUnlocked(true);
+        return;
+      }
+      setSpotUnlocked(false);
+      toast.error("Spot non completato: creazione annuncio bloccata. Riapri il modulo per riprovare.");
     });
   }, [isOpen]);
 
@@ -282,13 +287,13 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
       return;
     }
 
-    // Video-gate alla pubblicazione (H2W interno -> Pi Ads -> fallback)
-    if (!spotUnlocked) {
-      await runRewardedGate("Pubblicazione");
-      setSpotUnlocked(true);
-    } else {
-      await runRewardedGate("Verifica finale");
+    // Gate video bloccante: 2° spot alla pubblicazione, 3° alla modifica/verifica finale
+    const gate = await runRewardedGate(spotUnlocked ? "Verifica finale" : "Pubblicazione");
+    if (!gate.completed) {
+      toast.error("Spot non completato: pubblicazione bloccata.");
+      return;
     }
+    setSpotUnlocked(true);
 
     try {
       localStorage.setItem("h2w_saved_user_city", newCity.trim());
@@ -455,7 +460,10 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              cancelGate();
+              onClose();
+            }}
             aria-label="Chiudi"
             className="min-h-[40px] min-w-[40px] p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer flex items-center justify-center"
           >
@@ -467,7 +475,14 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         {isAdGatePlaying && (
           <div className="px-3 py-2 rounded-xl bg-zinc-900 border border-[#00ff66]/40 flex items-center gap-2 text-xs text-[#00ff66] font-bold">
             <PlayCircle className="w-4 h-4 animate-pulse shrink-0" />
-            <span>{providerLabel || "Spot H2W in corso..."}</span>
+            <span className="flex-1">{providerLabel || "Spot H2W in corso..."}</span>
+            <button
+              type="button"
+              onClick={cancelGate}
+              className="px-2 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white text-[11px] font-bold cursor-pointer"
+            >
+              Annulla
+            </button>
           </div>
         )}
 
