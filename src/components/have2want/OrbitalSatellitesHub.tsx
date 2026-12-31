@@ -41,11 +41,11 @@ export default function OrbitalSatellitesHub({
           title="Flotta 11 Satelliti: Telemetria Reale, Ispezione 3D e Lancio Canali"
         >
           <Satellite className="w-3.5 h-3.5 text-[#00ff66] shrink-0" />
-          <span className="font-black tracking-wide">FLOTTA 11 SATELLITI</span>
+          <span className="font-black tracking-wide">FLOTTA 13 SATELLITI</span>
         </button>
       </div>
 
-      {/* 🛰️ MODALE FLOTTA 11 SATELLITI & ISPEZIONE 3D */}
+      {/* 🛰️ MODALE FLOTTA 13 SATELLITI & ISPEZIONE 3D */}
       <SpacecraftInspectorModal
         isOpen={isFleetModalOpen}
         selectedSatelliteId={selectedSatForFleet}

@@ -117,6 +117,14 @@ export const TRACKABLE_SATELLITES_METADATA: Record<SatelliteId, SatelliteCatalog
     orbitRegime: 'LEO-SSO',
     isPhysicalSpacecraft: true,
   },
+  TRACKTRICK_SAT: {
+    satelliteId: 'TRACKTRICK_SAT',
+    noradId: 41240,
+    officialName: 'JASON-3',
+    operator: 'NOAA / NASA / CNES / EUMETSAT (Open Telemetry)',
+    orbitRegime: 'LEO',
+    isPhysicalSpacecraft: true,
+  },
   GLOBAL_MARKET_SAT: {
     satelliteId: 'GLOBAL_MARKET_SAT',
     noradId: 42915,

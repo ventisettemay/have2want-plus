@@ -3,7 +3,7 @@
 - **Nome Applicazione (fisso):** `HAVE2WANT PLUS`
 - **Versione Ufficiale:** `Versione 2.0 (v2.0)`
 - **Data Snapshot & Verifica:** `2026-12-16`
-- **Totale File Archiviati in questa Cartella:** `257`
+- **Totale File Archiviati in questa Cartella:** `258`
 - **Stato Pulizia & Verifica:** Tutti i file morti/obsoleti e duplicati rimossi; build, TypeScript (`tsc --noEmit`) e tutti i `309` test Vitest (`32` file) superati prima del salvataggio.
 
 ## Identità e Principi Architetturali Non Negoziabili
@@ -64,13 +64,13 @@ _Globo 3D interattivo, Mappa Urbana 3D (OSM + Terrarium DEM + Three.js GLB), Met
 | 3 | `src/components/have2want/LiveWeatherModal.jsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/LiveWeatherModal_v2.0_2026-12-16.jsx` | 24094 |
 | 4 | `src/components/have2want/LiveWebcamsModal.tsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/LiveWebcamsModal_v2.0_2026-12-16.tsx` | 6868 |
 | 5 | `src/components/have2want/MeteoMapView.jsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/MeteoMapView_v2.0_2026-12-16.jsx` | 55464 |
-| 6 | `src/components/have2want/OrbitalSatellitesHub.tsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/OrbitalSatellitesHub_v2.0_2026-12-16.tsx` | 2644 |
-| 7 | `src/components/have2want/SpacecraftInspectorModal.tsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/SpacecraftInspectorModal_v2.0_2026-12-16.tsx` | 19873 |
+| 6 | `src/components/have2want/OrbitalSatellitesHub.tsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/OrbitalSatellitesHub_v2.0_2026-12-16.tsx` | 2645 |
+| 7 | `src/components/have2want/SpacecraftInspectorModal.tsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/SpacecraftInspectorModal_v2.0_2026-12-16.tsx` | 19869 |
 | 8 | `src/components/have2want/StreetView360Modal.tsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/StreetView360Modal_v2.0_2026-12-16.tsx` | 20387 |
 | 9 | `src/components/have2want/Urbano3D.jsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/Urbano3D_v2.0_2026-12-16.jsx` | 127581 |
 | 10 | `src/components/have2want/WeatherAtmosphereOverlay.jsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/WeatherAtmosphereOverlay_v2.0_2026-12-16.jsx` | 4811 |
 | 11 | `src/components/have2want/WorldNavigatorModal.jsx` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/WorldNavigatorModal_v2.0_2026-12-16.jsx` | 45194 |
-| 12 | `src/lib/confirmedSatellites.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/confirmedSatellites_v2.0_2026-12-16.ts` | 6036 |
+| 12 | `src/lib/confirmedSatellites.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/confirmedSatellites_v2.0_2026-12-16.ts` | 6939 |
 | 13 | `src/lib/geoPrivacy.js` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/geoPrivacy_v2.0_2026-12-16.js` | 14226 |
 | 14 | `src/lib/ipGeoService.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/ipGeoService_v2.0_2026-12-16.ts` | 2469 |
 | 15 | `src/lib/modelAssetService.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/modelAssetService_v2.0_2026-12-16.ts` | 8924 |
@@ -78,13 +78,13 @@ _Globo 3D interattivo, Mappa Urbana 3D (OSM + Terrarium DEM + Three.js GLB), Met
 | 17 | `src/lib/politicalGlobeTexture.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/politicalGlobeTexture_v2.0_2026-12-16.ts` | 5838 |
 | 18 | `src/lib/rainViewerGlobeLayer.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/rainViewerGlobeLayer_v2.0_2026-12-16.ts` | 13096 |
 | 19 | `src/lib/routingService.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/routingService_v2.0_2026-12-16.ts` | 11477 |
-| 20 | `src/lib/satelliteModularEngine.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/satelliteModularEngine_v2.0_2026-12-16.ts` | 14515 |
+| 20 | `src/lib/satelliteModularEngine.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/satelliteModularEngine_v2.0_2026-12-16.ts` | 15170 |
 | 21 | `src/lib/territoryHierarchy.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/territoryHierarchy_v2.0_2026-12-16.ts` | 45823 |
 | 22 | `src/lib/urbanoThreeLayer.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/urbanoThreeLayer_v2.0_2026-12-16.ts` | 9330 |
 | 23 | `src/lib/weatherService.js` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/weatherService_v2.0_2026-12-16.js` | 35538 |
 | 24 | `src/lib/webcamService.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/webcamService_v2.0_2026-12-16.ts` | 1951 |
 | 25 | `src/lib/worldAtlas.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/lib/worldAtlas_v2.0_2026-12-16.ts` | 140530 |
-| 26 | `src/components/have2want/spacecraft3D/SpacecraftModelsBuilder.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/spacecraft3D/SpacecraftModelsBuilder_v2.0_2026-12-16.ts` | 36521 |
+| 26 | `src/components/have2want/spacecraft3D/SpacecraftModelsBuilder.ts` | `02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/spacecraft3D/SpacecraftModelsBuilder_v2.0_2026-12-16.ts` | 37649 |
 
 ### 03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16 (38 file)
 
@@ -128,7 +128,7 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 34 | `src/components/have2want/VoiceNoteChat.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VoiceNoteChat_v2.0_2026-12-16.jsx` | 24541 |
 | 35 | `src/components/have2want/WorldEmergencyModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/WorldEmergencyModal_v2.0_2026-12-16.tsx` | 10261 |
 | 36 | `src/categories.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/categories_v2.0_2026-12-16.ts` | 16696 |
-| 37 | `src/lib/satelliteTrackingService.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/lib/satelliteTrackingService_v2.0_2026-12-16.ts` | 20822 |
+| 37 | `src/lib/satelliteTrackingService.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/lib/satelliteTrackingService_v2.0_2026-12-16.ts` | 21051 |
 | 38 | `src/vite-env.d.ts` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/vite-env_v2.0_2026-12-16.d.ts` | 355 |
 
 ### 04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16 (36 file)
@@ -257,14 +257,14 @@ _Suite completa Vitest (32 suite / 309 test superati) di verifica unità, integr
 | 18 | `tests/marketplace_orders.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/marketplace_orders.test_v2.0_2026-12-16.ts` | 3575 |
 | 19 | `tests/merchant_pins_and_channels.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/merchant_pins_and_channels.test_v2.0_2026-12-16.ts` | 3976 |
 | 20 | `tests/meteo_navigazione.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/meteo_navigazione.test_v2.0_2026-12-16.ts` | 6956 |
-| 21 | `src/components/have2want/__tests__/newModules.test.tsx` | `07_TEST_SUITE_v2.0_2026-12-16/newModules.test_v2.0_2026-12-16.tsx` | 11397 |
+| 21 | `src/components/have2want/__tests__/newModules.test.tsx` | `07_TEST_SUITE_v2.0_2026-12-16/newModules.test_v2.0_2026-12-16.tsx` | 11447 |
 | 22 | `tests/pi_sdk_auth_payments.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/pi_sdk_auth_payments.test_v2.0_2026-12-16.ts` | 6094 |
 | 23 | `tests/platform_completion.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/platform_completion.test_v2.0_2026-12-16.ts` | 16415 |
 | 24 | `tests/rewards_and_listings.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/rewards_and_listings.test_v2.0_2026-12-16.ts` | 6510 |
 | 25 | `tests/routing_and_weather.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/routing_and_weather.test_v2.0_2026-12-16.ts` | 8267 |
 | 26 | `tests/satellite_and_marine_updates.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_and_marine_updates.test_v2.0_2026-12-16.ts` | 8011 |
-| 27 | `tests/satellite_modular_fleet.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_modular_fleet.test_v2.0_2026-12-16.ts` | 7384 |
-| 28 | `tests/satellite_real_tracking.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_real_tracking.test_v2.0_2026-12-16.ts` | 9033 |
+| 27 | `tests/satellite_modular_fleet.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_modular_fleet.test_v2.0_2026-12-16.ts` | 7473 |
+| 28 | `tests/satellite_real_tracking.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_real_tracking.test_v2.0_2026-12-16.ts` | 9062 |
 | 29 | `tests/setup.ts` | `07_TEST_SUITE_v2.0_2026-12-16/setup_v2.0_2026-12-16.ts` | 3358 |
 | 30 | `tests/unified_phase_refinements.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/unified_phase_refinements.test_v2.0_2026-12-16.ts` | 8685 |
 | 31 | `tests/unified_system_and_radar.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/unified_system_and_radar.test_v2.0_2026-12-16.ts` | 4172 |

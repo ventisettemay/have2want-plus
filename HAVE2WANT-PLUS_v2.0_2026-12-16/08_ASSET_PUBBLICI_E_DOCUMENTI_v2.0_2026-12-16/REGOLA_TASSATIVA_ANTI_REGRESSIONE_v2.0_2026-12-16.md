@@ -43,7 +43,7 @@ Ogni aggiornamento deve mantenere **integralmente funzionanti** e sincronizzati 
    - `DefiancePulse` (pagina `4`), `Track & Trick` (pagina `11`) e `ActionFlow Hub` (pagina `12`) sono **marchi HAVE2WANT**: portano il proprio marchio dedicato (simbolo, parola, gradiente, tagline) e non il nome generico di pagina. Componente unico: `src/components/have2want/PageLogo.tsx`, montato una sola volta nella testata (`src/App.jsx`).
    - La testata non ospita la barra rotante in HOME e non duplica i controlli: identità di pagina a sinistra, `Stato` e `Pubblica` a destra.
    - **Nessun premio, in nessuna forma**: non esiste alcun accredito in `π` per visualizzazioni, clic, condivisioni o pubblicazioni. Il wallet `π` serve solo a pagare, incassare e prelevare; la rete (testnet o mainnet) è decisa dal Pi SDK (`resolvePiSandboxMode`).
-   - **Punti**: il credito punti resta un circuito interno (premi, badge, quota community) ma **non paga la pubblicazione**. Pubblicare richiede sempre un pagamento pubblicitario in `π`, con listino dello Stato di residenza `-50%` e Price Lock firmato dal server.
+   - **Nessun sistema di punti**: non esiste credito punti, né conversione punti↔`π`, né punti che pagano la pubblicazione. Pubblicare richiede sempre un pagamento pubblicitario in `π`, con listino dello Stato di residenza `-50%` e Price Lock firmato dal server.
    - **Valuta**: nessun importo in USD nella UI. Si mostra l'importo esatto in `π` e l'equivalente in valuta locale dello Stato di residenza (`src/lib/formatCurrency.ts`, `Intl.NumberFormat('it-IT')`).
 
 ---

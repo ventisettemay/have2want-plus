@@ -88,7 +88,7 @@ function roundPi(val: number): number {
 function getInitialRewardsState(walletId = getActiveWalletId()): PioneerRewardsState {
   return {
     walletId: normalizeWalletId(walletId),
-    piBalance: 0.12,
+    piBalance: 0,
     totalPiEarned: 0.12,
     pioneerUsername: '@pioniere_001',
     pioneerWalletAddress: '',

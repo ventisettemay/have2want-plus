@@ -119,8 +119,8 @@ describe('Satellite Real CelesTrak Orbital Tracking – HAVE2WANT PLUS', () => {
     satelliteTelemetryStore.resetForTests();
   });
 
-  it('Associa esattamente tutti i 12 satelliti canonici a NORAD ID reali NASA/NOAA/ISS', () => {
-    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(12);
+  it('Associa esattamente tutti i 13 satelliti canonici a NORAD ID reali NASA/NOAA/ISS', () => {
+    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(13);
     const expectedNorads: Record<string, number> = {
       MAP_SAT: 49260,
       METEO_SAT: 51850,
@@ -134,6 +134,7 @@ describe('Satellite Real CelesTrak Orbital Tracking – HAVE2WANT PLUS', () => {
       CREATOR_ADS_SAT: 25994,
       PUBLISH_STORE_SAT: 43613,
       WORLD_PRODUCTS_SAT: 40697,
+      TRACKTRICK_SAT: 41240,
     };
 
     INITIAL_SATELLITES_CATALOG.forEach((s) => {
@@ -225,7 +226,7 @@ describe('Satellite Real CelesTrak Orbital Tracking – HAVE2WANT PLUS', () => {
     expect(snap.CREATOR_ADS_SAT.lat).toBeNull();
   });
 
-  it('Popola lo store reale per tutti i 12 satelliti fisici quando CelesTrak risponde', async () => {
+  it('Popola lo store reale per tutti i 13 satelliti fisici quando CelesTrak risponde', async () => {
     const mockCelesTrakFetch: typeof fetch = async (input) => {
       const url = String(input);
       const match = url.match(/CATNR=(\d+)/);

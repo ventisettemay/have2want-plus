@@ -17,12 +17,14 @@ describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS', () => {
     satelliteEngine.applyPreset('RIPRISTINA_TUTTI');
   });
 
-  it('Dovrebbe contenere esattamente i 12 identificativi satellite ufficiali', () => {
-    const EXPECTED_11_IDS: SatelliteId[] = [
+  it('Dovrebbe contenere esattamente i 13 identificativi satellite ufficiali', () => {
+    const EXPECTED_IDS: SatelliteId[] = [
       'MAP_SAT',
       'METEO_SAT',
       'KM0_SAT',
       'GLOBAL_MARKET_SAT',
+      'WORLD_PRODUCTS_SAT',
+      'TRACKTRICK_SAT',
       'PI_CHAT_SAT',
       'SOCCORSO_SAT',
       'DEFIANCE_PULSE_SAT',
@@ -32,10 +34,11 @@ describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS', () => {
       'PUBLISH_STORE_SAT',
     ];
 
-    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(12);
+    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(13);
+    expect(EXPECTED_IDS).toHaveLength(13);
     const catalogIds = INITIAL_SATELLITES_CATALOG.map((s) => s.id);
 
-    EXPECTED_11_IDS.forEach((expectedId) => {
+    EXPECTED_IDS.forEach((expectedId) => {
       expect(catalogIds).toContain(expectedId);
     });
   });
@@ -82,7 +85,7 @@ describe('Satellite Modular Fleet Engine – HAVE2WANT PLUS', () => {
     INITIAL_SATELLITES_CATALOG.forEach((sat) => {
       expect(satelliteEngine.isSatelliteActive(sat.id)).toBe(true);
     });
-    expect(satelliteEngine.getActiveCount()).toBe(12);
+    expect(satelliteEngine.getActiveCount()).toBe(13);
   });
 
   it('Dovrebbe applicare il preset SOLO_METEO (lasciando acceso solo METEO_SAT)', () => {

@@ -1,5 +1,5 @@
 // SATELLITE MODULAR ENGINE – HAVE2WANT PLUS
-// Registro centrale e centro di controllo dei 12 satelliti ufficiali.
+// Registro centrale e centro di controllo dei 13 satelliti ufficiali.
 // Gestisce l'attivazione/disattivazione autonoma (ON/OFF), le orbite, i preset
 // e la persistenza locale/cloud, preservando l'integrità di tutti i servizi esistenti.
 
@@ -9,6 +9,7 @@ export type SatelliteId =
   | 'KM0_SAT'
   | 'GLOBAL_MARKET_SAT'
   | 'WORLD_PRODUCTS_SAT'
+  | 'TRACKTRICK_SAT'
   | 'PI_CHAT_SAT'
   | 'SOCCORSO_SAT'
   | 'DEFIANCE_PULSE_SAT'
@@ -291,6 +292,26 @@ export const INITIAL_SATELLITES_CATALOG: SatelliteConfig[] = [
     officialDesignation: 'SENTINEL-2A',
     isPhysicalSpacecraft: true,
   },
+  {
+    id: 'TRACKTRICK_SAT',
+    name: 'TRACK & TRICK — Comparatore Universale',
+    codeName: 'JASON-3',
+    category: 'MERCATI',
+    icon: '🎯',
+    color: '#fbbf24',
+    foilColor: 0xd4af37,
+    altitudeKm: 1336,
+    orbitMultiplier: 1.66,
+    speed: 0.0014,
+    inclination: 1.05,
+    startAngle: 6.20,
+    h2wRole: 'Comparatore universale prezzi e trasparenza commercianti, collegato ai PIN verificati',
+    targetComponent: 'TrackTrickPage',
+    isActive: true,
+    noradId: 41240,
+    officialDesignation: 'JASON-3',
+    isPhysicalSpacecraft: true,
+  },
 ];
 
 // ============================================================================
@@ -305,6 +326,7 @@ export const SATELLITE_TO_CHANNEL: Record<SatelliteId, string> = {
   KM0_SAT: 'KMZERO',
   GLOBAL_MARKET_SAT: 'SUPERMARKET',
   WORLD_PRODUCTS_SAT: 'WORLD_PRODUCTS',
+  TRACKTRICK_SAT: 'TRACKTRICK',
   PI_CHAT_SAT: 'CHAT',
   SOCCORSO_SAT: 'EMERGENCY',
   DEFIANCE_PULSE_SAT: 'DEFIANCE_PULSE',
@@ -320,6 +342,7 @@ export const SATELLITE_TO_COMPONENT: Record<SatelliteId, string> = {
   KM0_SAT: 'VetrinaKmZero',
   GLOBAL_MARKET_SAT: 'GlobalMarketplaceView',
   WORLD_PRODUCTS_SAT: 'ProdottiMondoPage',
+  TRACKTRICK_SAT: 'TrackTrickPage',
   PI_CHAT_SAT: 'PiChatUnifiedHub',
   SOCCORSO_SAT: 'WorldEmergencyModal',
   DEFIANCE_PULSE_SAT: 'DefiancePulseHub',

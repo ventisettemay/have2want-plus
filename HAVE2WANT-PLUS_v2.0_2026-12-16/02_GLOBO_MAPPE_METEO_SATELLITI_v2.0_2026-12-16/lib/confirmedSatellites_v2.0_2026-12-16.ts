@@ -1,6 +1,6 @@
 /**
  * CONFIRMED SATELLITES – HAVE2WANT PLUS
- * Elenco canonico degli 11 satelliti ufficiali confermati dal proprietario.
+ * Elenco canonico dei 13 satelliti ufficiali definiti dal proprietario.
  * Fonte unica di verità per tutti i moduli che necessitano l'elenco completo.
  */
 
@@ -9,6 +9,8 @@ export type ConfirmedSatelliteId =
   | 'METEO_SAT'
   | 'KM0_SAT'
   | 'GLOBAL_MARKET_SAT'
+  | 'WORLD_PRODUCTS_SAT'
+  | 'TRACKTRICK_SAT'
   | 'PI_CHAT_SAT'
   | 'SOCCORSO_SAT'
   | 'DEFIANCE_PULSE_SAT'
@@ -165,6 +167,30 @@ export const CONFIRMED_SATELLITES: ConfirmedSatellite[] = [
     shortDescription: 'Vetrina pubblica per negozi, professionisti e attività geolocalizzate sul globo.',
     category: 'TERRITORIO',
   },
+  {
+    id: 'WORLD_PRODUCTS_SAT',
+    orbitEngineId: 'WORLD_PRODUCTS_SAT',
+    channel: 'WORLD_PRODUCTS',
+    name: 'PRODOTTI DEL MONDO — Catalogo Globale',
+    codeName: 'SENTINEL-2A',
+    icon: '📦',
+    color: '#f59e0b',
+    targetComponent: 'ProdottiMondoPage',
+    shortDescription: 'Catalogo prodotti fisici globali con SKU/EAN/Part Number e ordini in π.',
+    category: 'MERCATI',
+  },
+  {
+    id: 'TRACKTRICK_SAT',
+    orbitEngineId: 'TRACKTRICK_SAT',
+    channel: 'TRACKTRICK',
+    name: 'TRACK & TRICK — Comparatore Universale',
+    codeName: 'JASON-3',
+    icon: '🎯',
+    color: '#fbbf24',
+    targetComponent: 'TrackTrickPage',
+    shortDescription: 'Confronto prezzi e trasparenza dei commercianti collegati ai PIN verificati.',
+    category: 'MERCATI',
+  },
 ];
 
 export const CONFIRMED_SATELLITE_TO_COMPONENT: Record<ConfirmedSatelliteId, string> = {
@@ -172,6 +198,8 @@ export const CONFIRMED_SATELLITE_TO_COMPONENT: Record<ConfirmedSatelliteId, stri
   METEO_SAT: 'LiveWeatherModal',
   KM0_SAT: 'VetrinaKmZero',
   GLOBAL_MARKET_SAT: 'GlobalMarketplaceView',
+  WORLD_PRODUCTS_SAT: 'ProdottiMondoPage',
+  TRACKTRICK_SAT: 'TrackTrickPage',
   PI_CHAT_SAT: 'PiChatUnifiedHub',
   SOCCORSO_SAT: 'WorldEmergencyModal',
   DEFIANCE_PULSE_SAT: 'DefiancePulseHub',

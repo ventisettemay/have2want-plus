@@ -1,5 +1,5 @@
-// BUILDER 3D DEGLI 11 VEICOLI SPAZIALI INGEGNERISTICI – HAVE2WANT PLUS
-// Ciascun modello rappresenta gli 11 satelliti canonici reali (NORAD/CelesTrak)
+// BUILDER 3D DEI 13 VEICOLI SPAZIALI INGEGNERISTICI – HAVE2WANT PLUS
+// Ciascun modello rappresenta i 13 satelliti canonici reali (NORAD/CelesTrak)
 // con geometrie metalliche PBR ad alta fedeltà, pannelli solari fotovoltaici, parabole,
 // sensori ottici, alone orbitale luminoso e targhetta billboard nitida.
 // Geometrie e materiali condivisi per 60 FPS fluidi su Pi Browser, Mobile e Desktop.
@@ -808,6 +808,29 @@ export function buildEngineeredSpacecraft(
 
       leftBeaconPos.set(-9.9, 0, 0);
       rightBeaconPos.set(9.9, 0, 0);
+      break;
+    }
+    case 'TRACKTRICK_SAT': {
+      const bus = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 3.6), goldFoilMat);
+      const comparatorDish = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.2, 0.6, 16), carbonFiberMat);
+      comparatorDish.rotation.x = Math.PI / 2;
+      comparatorDish.position.set(0, 0, 2.2);
+      const trackingLens = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 16), neonMat);
+      trackingLens.position.set(0, 0, 3.1);
+      const priceRing = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.14, 10, 28), neonMat);
+      priceRing.rotation.x = Math.PI / 2;
+      group.add(bus, comparatorDish, trackingLens, priceRing);
+      clickables.push(bus, comparatorDish, trackingLens, priceRing);
+
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.6, 0.2), wingSolarMat);
+      wingL.position.set(-6.4, 0, 0);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.6, 0.2), wingSolarMat);
+      wingR.position.set(6.4, 0, 0);
+      group.add(wingL, wingR);
+      clickables.push(wingL, wingR);
+
+      leftBeaconPos.set(-9.5, 0, 0);
+      rightBeaconPos.set(9.5, 0, 0);
       break;
     }
   }

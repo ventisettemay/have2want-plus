@@ -73,7 +73,7 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(container).toMatch(/onOpenExternalMarket=\{\(\) => setHorizontal\(10\)\}/);
   });
 
-  it('la flotta degli 11 satelliti non è più orfana: è collegata al livello METEO', () => {
+  it('la flotta dei 13 satelliti non è più orfana: è collegata al livello METEO', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
     expect(container).toContain("import OrbitalSatellitesHub from './OrbitalSatellitesHub';");
     expect(container).toMatch(/id="inverted-t-level-meteo"[\s\S]{0,2000}<OrbitalSatellitesHub/);

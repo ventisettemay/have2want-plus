@@ -555,7 +555,7 @@ export async function saveWalletToCloud(
         walletId: safeId,
         pointsBalance: 0,
         totalPointsEarned: 0,
-        piBalance: Number(walletData.piBalance ?? 0.12),
+        piBalance: Number(walletData.piBalance ?? 0),
         totalPiEarned: Number(walletData.totalPiEarned ?? 0.12),
         merchantPiBalance: 0,
         pioneerUsername: String(walletData.pioneerUsername || '@pioneer_user').slice(0, 120),

@@ -32,7 +32,7 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
   it('Dovrebbe inizializzare e persistere lo stato del portafoglio Pi del Pioneer', () => {
     const state = getPioneerRewardsState();
     expect(state).toBeDefined();
-    expect(state.piBalance).toBeGreaterThanOrEqual(0.12);
+    expect(state.piBalance).toBe(0);
 
     const updatedTarget = Number((state.piBalance + 0.05).toFixed(6));
     state.piBalance = updatedTarget;

@@ -79,7 +79,7 @@ export default function PiNetworkHub({
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <Coins className="w-4 h-4 text-amber-400" />
-                <h3 className="font-black text-white text-sm">Punti Comunitari &amp; Prelievo Pi</h3>
+                <h3 className="font-black text-white text-sm">Wallet Pi &amp; Prelievo</h3>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
                   Soglia: 0.50 π
                 </span>
@@ -95,7 +95,7 @@ export default function PiNetworkHub({
               }}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-slate-950 font-black text-xs shrink-0 cursor-pointer active:scale-95 transition-all flex items-center gap-1.5"
             >
-              <span>Gestisci Punti &amp; Preleva π</span>
+              <span>Gestisci il Wallet &amp; Preleva π</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

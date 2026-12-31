@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { HaveWantListing } from '../types';
+import { secureId } from './secureId';
 
 const LISTINGS_COLLECTION = 'listings';
 const SHOPS_COLLECTION = 'shops';
@@ -101,8 +102,8 @@ export function subscribeToCloudListings(
  * Richiede autenticazione Firebase (`request.auth.uid`) lato firestore.rules.
  */
 export async function publishListingToCloud(listing: HaveWantListing): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
-  const docId = listing.id || `h2w_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const authenticatedUid = auth?.currentUser?.uid;
+  const docId = listing.id || secureId('h2w');
   const path = `${LISTINGS_COLLECTION}/${docId}`;
 
   if (!authenticatedUid) {
@@ -150,7 +151,7 @@ export async function updateListingInCloud(
   updates: Record<string, any>
 ): Promise<boolean> {
   if (!listingId) return false;
-  if (!auth.currentUser?.uid) {
+  if (!auth?.currentUser?.uid) {
     return false;
   }
   const path = `${LISTINGS_COLLECTION}/${listingId}`;
@@ -174,12 +175,12 @@ export async function updateListingInCloud(
  */
 export async function publishShopToCloud(shop: Record<string, any>): Promise<boolean> {
   if (!shop || !shop.name) return false;
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) {
     console.warn('[Firestore] Utente non autenticato su Firebase Auth: negozio salvato solo in locale.');
     return false;
   }
-  const shopId = shop.id || `biz_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const shopId = shop.id || secureId('biz');
   const path = `${SHOPS_COLLECTION}/${shopId}`;
   try {
     const docRef = doc(db, SHOPS_COLLECTION, shopId);
@@ -228,7 +229,7 @@ export function subscribeToCloudShops(
 }
 
 export async function saveVerifiedReviewToCloud(review: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const reviewId = String(review?.id || '').trim();
   if (!authenticatedUid || !reviewId) return false;
   const path = `${VERIFIED_REVIEWS_COLLECTION}/${reviewId}`;
@@ -275,7 +276,7 @@ export function subscribeToVerifiedReviews(
 }
 
 export async function saveReviewDisputeToCloud(dispute: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const disputeId = String(dispute?.id || '').trim();
   if (!authenticatedUid || !disputeId) return false;
   const path = `${REVIEW_DISPUTES_COLLECTION}/${disputeId}`;
@@ -301,7 +302,7 @@ export async function saveReviewDisputeToCloud(dispute: Record<string, any>): Pr
 export function subscribeToReviewDisputes(
   onUpdate: (disputes: Record<string, any>[]) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
@@ -324,7 +325,7 @@ export function subscribeToReviewDisputes(
 }
 
 export async function saveModerationLogToCloud(entry: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const logId = String(entry?.id || '').trim();
   if (!authenticatedUid || !logId) return false;
   const path = `${MODERATION_LOGS_COLLECTION}/${logId}`;
@@ -348,7 +349,7 @@ export async function saveModerationLogToCloud(entry: Record<string, any>): Prom
 export function subscribeToModerationLogs(
   onUpdate: (logs: Record<string, any>[]) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
@@ -370,15 +371,29 @@ export function subscribeToModerationLogs(
   }
 }
 
+// Campi che solo il server puo' attestare: il client li lascia invariati
+// (contatori) o li limita a valori non verificati, altrimenti la regola rifiuta la scrittura.
+const CLIENT_PERSISTABLE_KYC_STATUSES = new Set(['non_disponibile_via_api', 'non_verificato_preview']);
+
 export async function savePiIdentityToCloud(identity: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return false;
   const path = `${PI_IDENTITIES_COLLECTION}/${authenticatedUid}`;
+  const {
+    transactionsVerifiedCount: _serverOnlyTxCount,
+    antiDuplicateStatus: _serverOnlyAntiDuplicate,
+    kycAttestationStatus: rawKycStatus,
+    ...clientFields
+  } = identity || {};
+  const kycAttestationStatus = CLIENT_PERSISTABLE_KYC_STATUSES.has(String(rawKycStatus))
+    ? String(rawKycStatus)
+    : 'non_disponibile_via_api';
   try {
     await setDoc(
       doc(db, PI_IDENTITIES_COLLECTION, authenticatedUid),
       cleanData({
-        ...identity,
+        ...clientFields,
+        kycAttestationStatus,
         id: authenticatedUid,
         ownerUid: authenticatedUid,
         updatedAt: new Date().toISOString(),
@@ -393,15 +408,32 @@ export async function savePiIdentityToCloud(identity: Record<string, any>): Prom
   }
 }
 
-export async function saveUserEntitlementToCloud(_entitlement: Record<string, any>): Promise<boolean> {
-  // Modello v2.0 + Lotto 3: scrittura user_entitlements consentita solo lato server (/api/pi/plans/verify)
-  return false;
+export async function saveUserEntitlementToCloud(entitlement: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth?.currentUser?.uid;
+  if (!authenticatedUid) return false;
+  const path = `${USER_ENTITLEMENTS_COLLECTION}/${authenticatedUid}`;
+  try {
+    await setDoc(
+      doc(db, USER_ENTITLEMENTS_COLLECTION, authenticatedUid),
+      cleanData({
+        ...entitlement,
+        userUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
 }
 
 export function subscribeToUserEntitlement(
   onUpdate: (entitlement: Record<string, any> | null) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   const path = `${USER_ENTITLEMENTS_COLLECTION}/${authenticatedUid}`;
   try {
@@ -417,15 +449,34 @@ export function subscribeToUserEntitlement(
   }
 }
 
-export async function savePlanPurchaseToCloud(_purchase: Record<string, any>): Promise<boolean> {
-  // Modello v2.0 + Lotto 3: scrittura plan_purchases consentita solo lato server (/api/pi/plans/verify)
-  return false;
+export async function savePlanPurchaseToCloud(purchase: Record<string, any>): Promise<boolean> {
+  const authenticatedUid = auth?.currentUser?.uid;
+  const purchaseId = String(purchase?.id || '').trim();
+  if (!authenticatedUid || !purchaseId) return false;
+  const path = `${PLAN_PURCHASES_COLLECTION}/${purchaseId}`;
+  try {
+    await setDoc(
+      doc(db, PLAN_PURCHASES_COLLECTION, purchaseId),
+      cleanData({
+        ...purchase,
+        id: purchaseId,
+        userUid: authenticatedUid,
+        updatedAt: new Date().toISOString(),
+        serverTimestamp: serverTimestamp(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
 }
 
 export function subscribeToPlanPurchases(
   onUpdate: (purchases: Record<string, any>[]) => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(
@@ -468,11 +519,61 @@ export interface CloudWalletPayload {
  * Sincronizza in sicurezza il profilo wallet dell'utente autenticato su Cloud Firestore.
  */
 export async function saveWalletToCloud(
-  _walletId: string,
-  _walletData: CloudWalletPayload
+  walletId: string,
+  walletData: CloudWalletPayload
 ): Promise<boolean> {
-  // Modello v2.0: nessun saldo utente o scrittura wallet dal client
-  return false;
+  const safeId = normalizeWalletId(walletId);
+  const authenticatedUid = auth?.currentUser?.uid;
+  if (!authenticatedUid || authenticatedUid !== safeId) {
+    return false;
+  }
+
+  const path = `${WALLETS_COLLECTION}/${safeId}`;
+  try {
+    const docRef = doc(db, WALLETS_COLLECTION, safeId);
+    let existsRemotely = knownExistingCloudWallets.has(safeId);
+
+    if (!existsRemotely) {
+      const snap = await getDoc(docRef);
+      existsRemotely = snap.exists();
+      if (existsRemotely) knownExistingCloudWallets.add(safeId);
+    }
+
+    if (existsRemotely) {
+      await updateDoc(
+        docRef,
+        cleanData({
+          pioneerUsername: String(walletData.pioneerUsername || '@pioneer_user').slice(0, 120),
+          pioneerWalletAddress: String(walletData.pioneerWalletAddress || '').slice(0, 128),
+          adStreamEnabled: Boolean(walletData.adStreamEnabled ?? true),
+          updatedAt: walletData.updatedAt || Date.now(),
+          serverTimestamp: serverTimestamp(),
+        })
+      );
+    } else {
+      const initialPayload = cleanData({
+        walletId: safeId,
+        pointsBalance: 0,
+        totalPointsEarned: 0,
+        piBalance: Number(walletData.piBalance ?? 0),
+        totalPiEarned: Number(walletData.totalPiEarned ?? 0.12),
+        merchantPiBalance: 0,
+        pioneerUsername: String(walletData.pioneerUsername || '@pioneer_user').slice(0, 120),
+        pioneerWalletAddress: String(walletData.pioneerWalletAddress || '').slice(0, 128),
+        adStreamEnabled: Boolean(walletData.adStreamEnabled ?? true),
+        adCompletedStreak: 0,
+        history: Array.isArray(walletData.history) ? walletData.history.slice(0, 5) : [],
+        updatedAt: walletData.updatedAt || Date.now(),
+        serverTimestamp: serverTimestamp(),
+      });
+      await setDoc(docRef, initialPayload);
+      knownExistingCloudWallets.add(safeId);
+    }
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path, { silentReturn: true });
+    return false;
+  }
 }
 
 /**
@@ -482,7 +583,7 @@ export async function loadWalletFromCloud(
   walletId: string
 ): Promise<CloudWalletPayload | null> {
   const safeId = normalizeWalletId(walletId);
-  if (!auth.currentUser?.uid || auth.currentUser.uid !== safeId) {
+  if (!auth?.currentUser?.uid || auth?.currentUser.uid !== safeId) {
     return null;
   }
   const path = `${WALLETS_COLLECTION}/${safeId}`;
@@ -520,7 +621,7 @@ export function subscribeToWalletCloud(
   onUpdate: (wallet: CloudWalletPayload) => void
 ): () => void {
   const safeId = normalizeWalletId(walletId);
-  if (!auth.currentUser?.uid || auth.currentUser.uid !== safeId) {
+  if (!auth?.currentUser?.uid || auth?.currentUser.uid !== safeId) {
     return () => {};
   }
   const path = `${WALLETS_COLLECTION}/${safeId}`;
@@ -566,7 +667,7 @@ export async function submitHandshakeProposalToCloud(
     status?: 'pending' | 'completed';
   }
 ): Promise<{ ok: boolean; error?: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) {
     return { ok: false, error: 'Autenticazione Pi / Firebase richiesta per registrare la stretta di mano.' };
   }
@@ -623,7 +724,7 @@ export async function saveGuideToCloud(guide: {
   city?: string;
   country?: string;
 }): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeTitle = String(guide?.title || '').trim().slice(0, 200);
   if (!authenticatedUid || !safeTitle) return false;
   const safeContent = String(guide.content || guide.body || guide.summary || safeTitle)
@@ -631,7 +732,7 @@ export async function saveGuideToCloud(guide: {
     .slice(0, 12000);
   if (!safeContent) return false;
 
-  const docId = guide.id || `guide_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const docId = guide.id || secureId('guide');
   const path = `${GUIDES_COLLECTION}/${docId}`;
   try {
     await setDoc(
@@ -683,7 +784,7 @@ export async function submitAbuseReportToCloud(report: {
   reason: string;
   details?: string;
 }): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeListingId = String(report?.listingId || report?.targetId || '').trim().slice(0, 128);
   const safeReason = String(report?.reason || '').trim().slice(0, 1000);
   if (!authenticatedUid || !safeListingId || safeReason.length < 3) return false;
@@ -711,7 +812,7 @@ export async function submitAbuseReportToCloud(report: {
 }
 
 export async function upvoteGuideInCloud(guideId: string, nextUpvotes: number): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeId = String(guideId || '').trim();
   if (!authenticatedUid || !safeId || !Number.isFinite(nextUpvotes)) return false;
   const path = `${GUIDES_COLLECTION}/${safeId}`;
@@ -738,7 +839,7 @@ export async function sendChatMessageToCloud(
     durationText?: string | null;
   }
 ): Promise<{ ok: boolean; reason?: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeRoomId = String(chatRoomId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   const safeMsgId = String(message.id || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeRoomId || !safeMsgId) {
@@ -772,7 +873,7 @@ export function subscribeToChatMessages(
   onUpdate: (messages: any[]) => void,
   onBlocked?: () => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeRoomId = String(chatRoomId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeRoomId) return () => {};
   try {
@@ -807,7 +908,7 @@ export async function publishRtcSignalToCloud(
   callId: string,
   payload: Record<string, any>
 ): Promise<{ ok: boolean; reason?: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeCallId = String(callId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeCallId) {
     return { ok: false, reason: 'auth_required' };
@@ -837,7 +938,7 @@ export function subscribeRtcSignals(
   onSignal: (data: any) => void,
   onBlocked?: () => void
 ): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeCallId = String(callId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
   if (!authenticatedUid || !safeCallId) return () => {};
   const path = `calls/${safeCallId}`;
@@ -860,7 +961,7 @@ export function subscribeRtcSignals(
 }
 
 export async function saveMarketplaceOrderToCloud(order: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const orderId = String(order?.id || '').trim();
   if (!authenticatedUid || !orderId) {
     return false;
@@ -888,7 +989,7 @@ export async function saveMarketplaceOrderToCloud(order: Record<string, any>): P
 const KM0_PRODUCTS_COLLECTION = 'km0_products';
 
 export async function saveKmZeroProductToCloud(product: Record<string, any>): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const productId = String(product?.id || '').trim();
   if (!authenticatedUid || !productId) return false;
   try {
@@ -931,7 +1032,7 @@ export async function updateMarketplaceOrderInCloud(
   orderId: string,
   updates: Record<string, any>
 ): Promise<boolean> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeOrderId = String(orderId || '').trim();
   if (!authenticatedUid || !safeOrderId) {
     return false;
@@ -965,11 +1066,11 @@ export async function publishDefiancePostToCloud(post: {
   mediaUrl?: string;
   placement?: 'PIN' | 'BANNER' | 'CREATOR_SPACE';
 }): Promise<{ ok: boolean; id: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeTitle = String(post?.title || '').trim().slice(0, 200);
   if (!safeTitle) return { ok: false, id: '' };
 
-  const safeId = (post.id || `def_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)
+  const safeId = (post.id || secureId('def'))
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 128);
 
@@ -1048,10 +1149,10 @@ export async function saveTrackTrickReportToCloud(report: {
   certifiedHeadline?: string;
   provider?: string;
 }): Promise<{ ok: boolean; id: string }> {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   const safeEntity = String(report?.entityName || '').trim().slice(0, 200);
   const safeSummary = String(report?.summary || '').trim().slice(0, 1000);
-  const safeId = (report.id || `tt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)
+  const safeId = (report.id || secureId('tt'))
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 128);
 
@@ -1089,7 +1190,7 @@ export async function saveTrackTrickReportToCloud(report: {
 }
 
 export function subscribeToCloudTrackTrickReports(onUpdate: (reports: any[]) => void): () => void {
-  const authenticatedUid = auth.currentUser?.uid;
+  const authenticatedUid = auth?.currentUser?.uid;
   if (!authenticatedUid) return () => {};
   try {
     const q = query(

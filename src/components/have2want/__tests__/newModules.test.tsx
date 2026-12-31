@@ -82,14 +82,16 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
     expect(dynamicFallback.some((s) => String(s.urls).includes('stun.l.google.com'))).toBe(true);
   });
 
-  it('mappa tutti gli 11 satelliti confermati e instrada SOCCORSO_SAT, CREATOR_ADS_SAT e PUBLISH_STORE_SAT', () => {
-    expect(CONFIRMED_SATELLITES).toHaveLength(11);
+  it('mappa tutti i 13 satelliti confermati e instrada SOCCORSO_SAT, CREATOR_ADS_SAT e PUBLISH_STORE_SAT', () => {
+    expect(CONFIRMED_SATELLITES).toHaveLength(13);
 
     const expectedIds = [
       'MAP_SAT',
       'METEO_SAT',
       'KM0_SAT',
       'GLOBAL_MARKET_SAT',
+      'WORLD_PRODUCTS_SAT',
+      'TRACKTRICK_SAT',
       'PI_CHAT_SAT',
       'SOCCORSO_SAT',
       'DEFIANCE_PULSE_SAT',
@@ -278,7 +280,7 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
       path.resolve(process.cwd(), 'src/components/have2want/OrbitalSatellitesHub.tsx'),
       'utf8'
     );
-    expect(hubSrc).toContain('FLOTTA 11 SATELLITI');
+    expect(hubSrc).toContain('FLOTTA 13 SATELLITI');
     expect(hubSrc).not.toContain('btn-orbital-radar-proximity');
 
     const marketSrc = fs.readFileSync(
