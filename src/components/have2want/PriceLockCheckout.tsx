@@ -221,17 +221,18 @@ export default function PriceLockCheckout({
               </div>
             ) : (
               <div>
-                Equivalente locale non disponibile: mostrato solo in USD (
-                {lock.currencyFallback ? 'valuta non coperta' : 'nessuna valuta'}).
+                Equivalente locale non disponibile per questo Paese: importo in π.
               </div>
             )}
             <div>
-              Pi usato: <span className="text-zinc-200 font-mono">{lock.piPriceUsd} USD</span>{' '}
-              <span className="text-zinc-500">({lock.piPriceSource}, {new Date(lock.piPriceFetchedAt).toLocaleString('it-IT')})</span>
+              Prezzo di mercato Pi:{' '}
+              <span className="text-zinc-200">
+                {lock.piPriceSource}, {new Date(lock.piPriceFetchedAt).toLocaleString('it-IT')}
+              </span>
               {lock.piPriceIsStale && <span className="ml-1 text-amber-300 font-bold">dato in cache</span>}
             </div>
             <div>
-              B {lock.B} USD · I {lock.I} ({lock.I_source}) · fattore {lock.durationFactor} · coefficiente {lock.launchCoefficient}
+              Indice Paese I {lock.I} ({lock.I_source}) · fattore durata {lock.durationFactor} · coefficiente {lock.launchCoefficient}
             </div>
             <div className="font-mono text-zinc-500 break-all">firma {lock.signature.slice(0, 24)}…</div>
           </div>
