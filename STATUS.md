@@ -3,12 +3,12 @@
 Aggiornato da `npm run stato`. La sezione generata non va modificata a mano.
 
 <!-- INIZIO GENERATO -->
-- Data: 2026-12-31T12:33:25.071Z
+- Data: 2026-12-31T14:08:05.304Z
 - Repository attivo: https://github.com/ventisettemay/have2want-plus.git
-- Ramo: `fix/gate-video-bloccante` | commit: `927b47dd` | origin/main: `f6951c00`
-- Ultimo commit: chore(stato): STATUS.md rigenerato dopo verifica completa ()
+- Ramo: `main` | commit: `c35b8d46` | origin/main: `f6951c00`
+- Ultimo commit: refactor(premi): niente punti, wallet solo π e nessun saldo regalato ()
 - Modifiche non committate: nessuna
-- Ultima verifica completa: tutto verde il 2026-12-31T12:32:15.824Z (6 controlli)
+- Ultima verifica completa: tutto verde il 2026-12-31T14:07:45.322Z (6 controlli)
 - URL live dichiarato: https://have2want-plus.ventisettemay.workers.dev
 - Raggiungibilita live: HTTP 200
 - Identita della build online: HTTP 200
