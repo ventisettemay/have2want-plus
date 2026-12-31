@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import {
   AD_PLACEMENT_CATALOG,
   CRYPTO_PAYMENT_METHODS_META,
-  getConfiguredLaunchCoefficient,
   getCountryAdPricingByType,
 } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
@@ -54,7 +53,6 @@ export default function BusinessSponsorModal({
 
   const [adType, setAdType] = useState('EXTERNAL_GLOBE_PIN');
   const [durationTier, setDurationTier] = useState('WEEKLY');
-  const [launchCoeff] = useState(() => getConfiguredLaunchCoefficient());
   const [paymentMethod, setPaymentMethod] = useState('PI_SDK');
   const [externalPiTx, setExternalPiTx] = useState('');
   const [isPaying, setIsPaying] = useState(false);
@@ -99,7 +97,7 @@ export default function BusinessSponsorModal({
     }
   }, [isOpen, embedded, currentLocation?.countryCode, currentLocation?.city, currentLocation?.region, attachedCommercialBanner?.mediaUrl]);
 
-  const pricing = getCountryAdPricingByType(countryCode, adType, durationTier, launchCoeff);
+  const pricing = getCountryAdPricingByType(countryCode, adType, durationTier);
   const selectedMethodMeta = CRYPTO_PAYMENT_METHODS_META[paymentMethod] || CRYPTO_PAYMENT_METHODS_META.PI_SDK;
 
   if (!isOpen && !embedded) return null;

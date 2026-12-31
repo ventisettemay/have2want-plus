@@ -15,7 +15,6 @@ import {
 import {
   getCountryAdPricingByType,
   DEFAULT_LAUNCH_COEFFICIENT,
-  setConfiguredLaunchCoefficient,
 } from '../src/lib/countryAdvertisingPricing';
 import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 
@@ -102,7 +101,7 @@ describe('Allineamento definitivo HAVE2WANT: 11 Satelliti, Zero Commissioni, Lis
     expect(payload.runtime).toBe('cloudflare-worker');
   });
 
-  it('Ordini P2P e Km Zero a zero commissioni (nessuna Eco-Fee) con QR pickup e tracking', () => {
+  it('Ordini P2P e Km Zero a zero commissioni (nessuna Eco-Fee) con QR pickup e tracking', async () => {
     const kmZeroOrder = createMarketplaceOrder({
       buyerUsername: 'alice_pi',
       sellerUsername: 'fattoria_rossi',
@@ -117,13 +116,50 @@ describe('Allineamento definitivo HAVE2WANT: 11 Satelliti, Zero Commissioni, Lis
     expect(kmZeroOrder.qrPickupCode).toMatch(/^H2W-QR-/);
     expect(listMarketplaceOrders()).toHaveLength(1);
 
-    const badQr = confirmOrderPickupWithQr(kmZeroOrder.id, 'WRONG-CODE');
+    // Il ritiro lo conferma il server: senza sessione Pi il client non può validarlo.
+    const noSession = await confirmOrderPickupWithQr(kmZeroOrder.id, kmZeroOrder.qrPickupCode!);
+    expect(noSession.ok).toBe(false);
+    expect(String(noSession.error || '')).toMatch(/sessione Pi/i);
+
+    // Con sessione Pi la conferma passa da /api/orders/confirm (server stubbed a livello di rete).
+    sessionStorage.setItem('have2want_pi_access_token', 'pi_token_test');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input: any, init?: any) => {
+        const url = String(typeof input === 'string' ? input : input?.url || '');
+        if (url.includes('/api/orders/confirm')) {
+          const parsed = JSON.parse(String(init?.body || '{}'));
+          if (parsed.orderId !== kmZeroOrder.id || parsed.code !== kmZeroOrder.qrPickupCode) {
+            return new Response(
+              JSON.stringify({ success: false, error: 'Codice di ritiro non valido.' }),
+              { status: 403, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              success: true,
+              orderId: kmZeroOrder.id,
+              status: 'completato_ritirato',
+              qrPickupValidated: true,
+              confirmedBy: 'buyer',
+              confirmedAt: '2026-01-02T03:04:05.000Z',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response('{}', { status: 404 });
+      });
+
+    const badQr = await confirmOrderPickupWithQr(kmZeroOrder.id, 'WRONG-CODE');
     expect(badQr.ok).toBe(false);
 
-    const okQr = confirmOrderPickupWithQr(kmZeroOrder.id, kmZeroOrder.qrPickupCode!);
+    const okQr = await confirmOrderPickupWithQr(kmZeroOrder.id, kmZeroOrder.qrPickupCode!);
     expect(okQr.ok).toBe(true);
     expect(okQr.order?.status).toBe('completato_ritirato');
     expect(okQr.order?.qrPickupValidated).toBe(true);
+
+    fetchSpy.mockRestore();
+    sessionStorage.removeItem('have2want_pi_access_token');
 
     const trackedOrder = createMarketplaceOrder({
       buyerUsername: 'alice_pi',
@@ -156,10 +192,9 @@ describe('Allineamento definitivo HAVE2WANT: 11 Satelliti, Zero Commissioni, Lis
       expect.arrayContaining(['PI_SDK', 'PI_WALLET_NONCUSTODIAL', 'PI_AD_NETWORK'])
     );
 
-    const updatedCoeff = setConfiguredLaunchCoefficient(0.35);
-    expect(updatedCoeff).toBe(0.35);
-    const customPricing = getCountryAdPricingByType('IT', 'CREATOR_PROMO', 'MONTHLY');
-    expect(customPricing.appliedCoefficient).toBe(0.35);
+    localStorage.setItem('h2w_ad_launch_coefficient_v2', '0.35');
+    const afterBrowserWrite = getCountryAdPricingByType('IT', 'CREATOR_PROMO', 'MONTHLY');
+    expect(afterBrowserWrite.appliedCoefficient).toBe(DEFAULT_LAUNCH_COEFFICIENT);
 
     const freePiMerchant = classifyMerchantPin({ piAccepted: true, hasAd: false });
     expect(freePiMerchant.type).toBe('PI_ACCEPTED');

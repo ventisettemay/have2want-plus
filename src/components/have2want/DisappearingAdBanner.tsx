@@ -402,7 +402,7 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
                       : 'Pi Ads'
                     : claimedIds[activeMiniSlot.id]
                       ? 'Attivo'
-                      : `+${activeMiniSlot.rewardPi} π`}
+                      : 'Apri'}
                 </span>
               </button>
             )}
@@ -512,7 +512,7 @@ export const DisappearingAdBanner: React.FC<DisappearingAdBannerProps> = ({
                           : 'Pi Ads'
                         : isClaimed
                           ? 'Attivo'
-                          : `+${slot.rewardPi} π`}
+                          : 'Apri'}
                     </span>
                   </span>
                 )}

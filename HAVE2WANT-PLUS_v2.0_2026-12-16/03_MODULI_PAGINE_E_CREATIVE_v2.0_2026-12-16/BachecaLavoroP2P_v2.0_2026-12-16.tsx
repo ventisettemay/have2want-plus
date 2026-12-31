@@ -3,8 +3,10 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useH2W } from '../../lib/h2wContext';
 import { executePiSdkPayment, checkIsPiBrowser } from '../../lib/piSdkService';
+import { formatLocalCurrency } from '../../lib/formatCurrency';
 import { fetchPricingQuote, type PricingQuote } from '../../lib/priceLockClient';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import { pickPhoto } from '@/lib/categoryPhotos';
 
 const JOB_CARD_PHOTOS = [
   'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=700&auto=format&fit=crop&q=80',
@@ -49,6 +51,9 @@ export default function BachecaLavoroP2P({
   if (!isOpen) return null;
 
   const baseDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
+  const localEquivalentLabel = liveQuote?.localEquivalent
+    ? formatLocalCurrency(liveQuote.localEquivalent.amount, liveQuote.localEquivalent.currency)
+    : null;
 
   const handlePayAndPublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,18 +173,18 @@ export default function BachecaLavoroP2P({
           </label>
           <div className="flex justify-end gap-3 text-xs font-bold">
             <button type="button" onClick={() => setShowUploadForm(false)} className="bg-zinc-800 hover:bg-zinc-700 border-0 px-4 py-2 cursor-pointer">Annulla</button>
-            <button type="submit" className="bg-[#00ff66] hover:bg-[#00e65c] border-0 text-black px-4 py-2 uppercase cursor-pointer">Salda ed Inserisci (20π/10π)</button>
+            <button type="submit" className="bg-[#00ff66] hover:bg-[#00e65c] border-0 text-black px-4 py-2 uppercase cursor-pointer">Salda ed Inserisci ({baseDailyPi} π{localEquivalentLabel ? ` · ${localEquivalentLabel}` : ''})</button>
           </div>
         </form>
       )}
 
       {/* Griglia fotografica: foto sopra, tutto il testo e la spiegazione sotto */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {annunci.map((a, idx) => (
+        {annunci.map((a) => (
           <div key={a.id} className="bg-zinc-900/60 border-0 overflow-hidden flex flex-col justify-between">
             <div className="w-full h-36 bg-zinc-900 overflow-hidden">
               <img
-                src={JOB_CARD_PHOTOS[idx % JOB_CARD_PHOTOS.length]}
+                src={pickPhoto(String(a.id || a.titolo || 'lavoro'), JOB_CARD_PHOTOS)}
                 alt={a.titolo}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"

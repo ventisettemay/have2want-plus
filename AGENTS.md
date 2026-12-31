@@ -55,3 +55,11 @@ Un esercente = un negozio = un QR. `shop.id` deriva dall'uid con `buildShopId()`
 ## File di governo
 
 `AGENTS.md`, `PROJECT_MASTER.md`, `STATUS.md`, `CHIAVI.md`, `.github/`, `scripts/` vivono nella radice e non vengono duplicati nell'archivio versionato, per non creare copie divergenti.
+
+## Regole salvate (2026-12-27)
+
+- **HOME**: globo 3D, quattro livelli verticali (Globo 3D, Geopolitico, Mappa 3D, Meteo Live), nessuna barra rotante nella testata.
+- **13 pagine**: 0 Soccorso, 1 Profilo & Wallet, 2 Pubblicità, 3 Vetrina PIN, 4 DefiancePulse, 5 Chat, 6 HOME, 7 Marketplace, 8 Km0, 9 Prodotti del Mondo, 10 Market Esterni, 11 Track & Trick, 12 ActionFlow Hub.
+- **Testata**: marchio HAVE2WANT solo in HOME; nome esatto sulle altre pagine; DefiancePulse, Track & Trick e ActionFlow Hub trattati come marchi HAVE2WANT (`PageLogo.tsx`, montato in `src/App.jsx`).
+- **Punti**: credito interno, non pagano la pubblicazione. Pubblicare richiede pagamento in π con listino dello Stato -50% e Price Lock firmato dal server.
+- **Valuta**: nessun USD in UI; importo in π più equivalente in valuta locale.
