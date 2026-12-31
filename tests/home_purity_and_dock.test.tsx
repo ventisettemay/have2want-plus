@@ -9,23 +9,33 @@ import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
-describe('HOME pura: nessuna barra, nessun bottone, nessuna cornice', () => {
-  it('la HOME non renderizza alcun <button> e alcun <header>', () => {
+describe('HOME pura: marchio, quattro livelli, nessuna barra delle pagine', () => {
+  it('la HOME mostra il marchio HAVE2WANT e i quattro livelli, senza header di pagina', () => {
     const html = renderToString(
       React.createElement(H2WProvider, null, React.createElement(App))
     );
 
-    expect(html.match(/<button/g) || []).toHaveLength(0);
+    expect(html).toContain('HAVE2WANT');
     expect(html.match(/<header/g) || []).toHaveLength(0);
+    expect(html).toContain('id="home-vertical-levels"');
+    for (const level of [0, 1, 2, 3]) {
+      expect(html).toContain(`id="btn-level-${level}"`);
+    }
+    expect(html.match(/<button/g) || []).toHaveLength(4);
   });
 
-  it('restano solo il globo e le due fasce gestuali invisibili', () => {
+  it('la HOME monta il globo, le due fasce gestuali e la rotaia dei livelli', () => {
     const html = renderToString(
       React.createElement(H2WProvider, null, React.createElement(App))
     );
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
     expect(ids).toEqual([
+      'home-vertical-levels',
+      'btn-level-3',
+      'btn-level-2',
+      'btn-level-1',
+      'btn-level-0',
       'inverted-t-page-home',
       'inverted-t-globo-persistent-layer',
       'inverted-t-band-top',

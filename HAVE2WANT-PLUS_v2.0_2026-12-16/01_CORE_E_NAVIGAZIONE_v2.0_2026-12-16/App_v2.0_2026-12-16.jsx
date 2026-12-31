@@ -26,6 +26,7 @@ import {
   TRACKTRICK_HORIZONTAL_INDEX,
   wrapHorizontalIndex,
   wrapVerticalLevel,
+  VERTICAL_GLOBE_LEVELS,
 } from '@/lib/invertedTNavigation';
 import { detectUserIpGeo } from '@/lib/ipGeoService';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
@@ -790,6 +791,53 @@ function Have2WantPlusMain() {
           </div>
         )}
       </header>
+      )}
+
+      {!isImmersivePage && (
+        <div className="fixed top-2 left-3 z-40 pointer-events-none">
+          <PageLogo page={getHorizontalPage(horizontalIndex).id} compact />
+        </div>
+      )}
+
+      {isPureHome && !isImmersivePage && (
+        <>
+          <nav
+            id="home-vertical-levels"
+            aria-label="Livelli verticali HOME"
+            className="fixed right-2 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-2 pointer-events-auto"
+          >
+            {[...VERTICAL_GLOBE_LEVELS].reverse().map((def) => {
+              const active = def.level === verticalLevel;
+              return (
+                <button
+                  key={def.id}
+                  type="button"
+                  id={`btn-level-${def.level}`}
+                  onClick={() => handleVerticalLevelChange(def.level)}
+                  className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer focus:outline-none"
+                  title={def.label}
+                >
+                  <span
+                    className={`text-[9px] font-black uppercase tracking-wide ${active ? 'text-white' : 'text-zinc-400'}`}
+                    style={active ? { textShadow: `0 0 6px ${def.accentColor}` } : undefined}
+                  >
+                    {def.shortLabel}
+                  </span>
+                  <span
+                    className="block rounded-full transition-all"
+                    style={{
+                      width: active ? 10 : 7,
+                      height: active ? 10 : 7,
+                      backgroundColor: def.accentColor,
+                      opacity: active ? 1 : 0.45,
+                      boxShadow: active ? `0 0 8px ${def.accentColor}` : 'none',
+                    }}
+                  />
+                </button>
+              );
+            })}
+          </nav>
+        </>
       )}
 
       {!isPureHome && !isImmersivePage && (
