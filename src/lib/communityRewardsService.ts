@@ -47,8 +47,6 @@ export const REWARDS_CONFIG = {
   MIN_WITHDRAWAL_PI: 0.50,
   BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
   PI_REWARDS: {
-    QUICK_SPONSOR_AD: 0.004,
-    BANNER_CLICK: 0.002,
     COMMUNITY_SHARING: 0.005,
     REAL_LISTING_BASIC: 0.06,
     REAL_LISTING_VERIFIED: 0.12,
@@ -387,13 +385,7 @@ export function creditPiReward(
   const state = getPioneerRewardsState();
   state.piBalance = roundPi(state.piBalance + piAmount);
   state.totalPiEarned = roundPi(state.totalPiEarned + piAmount);
-  if (actionType === 'QUICK_SPONSOR_AD') {
-    state.adCompletedStreak = (state.adCompletedStreak || 0) + 1;
-  }
-
   const descMap: Record<string, string> = {
-    QUICK_SPONSOR_AD: 'Spot Pi Ads completato',
-    BANNER_CLICK: 'Interazione banner 1+1',
     COMMUNITY_SHARING: 'Condivisione locale',
     REAL_LISTING_BASIC: 'Pubblicazione annuncio P2P',
     REAL_LISTING_VERIFIED: 'Pubblicazione annuncio verificato',
@@ -402,11 +394,7 @@ export function creditPiReward(
 
   const newTx: RewardTransaction = {
     id: secureId('pi'),
-    type: actionType.startsWith('REAL_LISTING')
-      ? 'EARN_REAL_LISTING'
-      : actionType === 'QUICK_SPONSOR_AD'
-      ? 'EARN_AD_VIEW'
-      : 'EARN_COMMUNITY_ENGAGE',
+    type: actionType.startsWith('REAL_LISTING') ? 'EARN_REAL_LISTING' : 'EARN_COMMUNITY_ENGAGE',
     description: customDescription || descMap[actionType] || 'Accredito Pi Coin',
     piDelta: piAmount,
     timestamp: Date.now(),
@@ -421,7 +409,7 @@ export function creditPiReward(
     actionType,
     description: newTx.description,
     txId: newTx.id,
-    adCompletedStreakDelta: actionType === 'QUICK_SPONSOR_AD' ? 1 : 0,
+    adCompletedStreakDelta: 0,
   });
 
   return {

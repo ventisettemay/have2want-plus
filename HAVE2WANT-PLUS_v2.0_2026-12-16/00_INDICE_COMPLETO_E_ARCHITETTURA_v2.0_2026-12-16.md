@@ -104,7 +104,7 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 10 | `src/components/CreateListingModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CreateListingModal_v2.0_2026-12-16.tsx` | 29539 |
 | 11 | `src/components/have2want/CreativeStudio.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CreativeStudio_v2.0_2026-12-16.tsx` | 37193 |
 | 12 | `src/components/have2want/DefiancePulseHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DefiancePulseHub_v2.0_2026-12-16.tsx` | 52527 |
-| 13 | `src/components/have2want/DisappearingAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DisappearingAdBanner_v2.0_2026-12-16.tsx` | 19203 |
+| 13 | `src/components/have2want/DisappearingAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DisappearingAdBanner_v2.0_2026-12-16.tsx` | 18588 |
 | 14 | `src/components/DiscreetAIAssistant.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DiscreetAIAssistant_v2.0_2026-12-16.tsx` | 22823 |
 | 15 | `src/components/DriveExporter.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DriveExporter_v2.0_2026-12-16.tsx` | 17683 |
 | 16 | `src/components/ErrorBoundary.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/ErrorBoundary_v2.0_2026-12-16.jsx` | 2020 |
@@ -118,7 +118,7 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 24 | `src/components/have2want/RadarProximityModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/RadarProximityModal_v2.0_2026-12-16.tsx` | 6982 |
 | 25 | `src/components/SalvavatuttoArchive.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/SalvavatuttoArchive_v2.0_2026-12-16.tsx` | 21740 |
 | 26 | `src/components/have2want/StrettaDiMano.jsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/StrettaDiMano_v2.0_2026-12-16.jsx` | 11253 |
-| 27 | `src/components/have2want/TerritorialAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TerritorialAdBanner_v2.0_2026-12-16.tsx` | 3714 |
+| 27 | `src/components/have2want/TerritorialAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TerritorialAdBanner_v2.0_2026-12-16.tsx` | 2804 |
 | 28 | `src/components/have2want/TextTailsBackdrop.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TextTailsBackdrop_v2.0_2026-12-16.tsx` | 1969 |
 | 29 | `src/components/have2want/TrackTrickPage.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/TrackTrickPage_v2.0_2026-12-16.tsx` | 22342 |
 | 30 | `src/components/have2want/VetrinaKmZero.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/VetrinaKmZero_v2.0_2026-12-16.tsx` | 27896 |
@@ -158,7 +158,7 @@ _Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Re
 | 19 | `src/data/regions.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/data/regions_v2.0_2026-12-16.ts` | 14523 |
 | 20 | `src/data.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/data_v2.0_2026-12-16.ts` | 66087 |
 | 21 | `src/lib/commercialPlansService.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/commercialPlansService_v2.0_2026-12-16.ts` | 15520 |
-| 22 | `src/lib/communityRewardsService.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/communityRewardsService_v2.0_2026-12-16.ts` | 11210 |
+| 22 | `src/lib/communityRewardsService.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/communityRewardsService_v2.0_2026-12-16.ts` | 20871 |
 | 23 | `src/lib/countryAdvertisingPricing.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/countryAdvertisingPricing_v2.0_2026-12-16.ts` | 8010 |
 | 24 | `src/lib/externalGatewayServices.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/externalGatewayServices_v2.0_2026-12-16.ts` | 28022 |
 | 25 | `src/lib/externalMarketplaces.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/externalMarketplaces_v2.0_2026-12-16.ts` | 16329 |

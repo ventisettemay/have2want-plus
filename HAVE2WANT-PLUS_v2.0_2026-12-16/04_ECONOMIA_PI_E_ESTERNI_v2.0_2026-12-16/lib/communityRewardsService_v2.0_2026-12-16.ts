@@ -1,3 +1,5 @@
+import { randomHex, secureId } from './secureId';
+
 /**
  * communityRewardsService.ts
  * Fonte unica di verità (Single Source of Truth) per il Wallet interno in Pi Coin (π):
@@ -42,15 +44,13 @@ export interface PioneerRewardsState {
 }
 
 export const REWARDS_CONFIG = {
-  MIN_WITHDRAWAL_PI: 0,
-  BLOCKCHAIN_TRANSACTION_FEE_PI: 0,
+  MIN_WITHDRAWAL_PI: 0.50,
+  BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
   PI_REWARDS: {
-    QUICK_SPONSOR_AD: 0,
-    BANNER_CLICK: 0,
-    COMMUNITY_SHARING: 0,
-    REAL_LISTING_BASIC: 0,
-    REAL_LISTING_VERIFIED: 0,
-    REAL_EXCHANGE_CONCLUDED: 0,
+    COMMUNITY_SHARING: 0.005,
+    REAL_LISTING_BASIC: 0.06,
+    REAL_LISTING_VERIFIED: 0.12,
+    REAL_EXCHANGE_CONCLUDED: 0.25,
   },
 };
 
@@ -93,15 +93,24 @@ function roundPi(val: number): number {
 function getInitialRewardsState(walletId = getActiveWalletId()): PioneerRewardsState {
   return {
     walletId: normalizeWalletId(walletId),
-    piBalance: 0,
-    totalPiEarned: 0,
+    piBalance: 0.12,
+    totalPiEarned: 0.12,
     pioneerUsername: '@pioniere_001',
     pioneerWalletAddress: '',
     merchantPiBalance: 0,
     adStreamEnabled: true,
     adCompletedStreak: 0,
     updatedAt: Date.now(),
-    history: [],
+    history: [
+      {
+        id: 'tx_init_welcome',
+        type: 'EARN_COMMUNITY_ENGAGE',
+        description: 'Saldo iniziale Pi Coin HAVE2WANT',
+        piDelta: 0.12,
+        timestamp: Date.now() - 3600000 * 24,
+        status: 'completed',
+      },
+    ],
   };
 }
 
@@ -161,7 +170,7 @@ function scheduleCloudSync(state: PioneerRewardsState) {
   }, 250);
 }
 
-export async function syncWalletDeltaToCloud(_params: {
+export async function syncWalletDeltaToCloud(params: {
   state: PioneerRewardsState;
   piDelta: number;
   merchantPiDelta?: number;
@@ -172,7 +181,75 @@ export async function syncWalletDeltaToCloud(_params: {
   txHash?: string;
   adCompletedStreakDelta?: number;
 }): Promise<{ synced: boolean; piBalance?: number; reason?: string }> {
-  return { synced: false, piBalance: 0, reason: 'disabled_v2_no_user_wallet' };
+  if (typeof window === 'undefined' || isTestEnvironment() || typeof fetch !== 'function') {
+    return { synced: false, reason: 'skipped_non_browser' };
+  }
+
+  try {
+    const firebaseIdToken = auth?.currentUser
+      ? await auth?.currentUser.getIdToken().catch(() => '')
+      : '';
+    const piAccessToken = getCurrentPiAccessToken() || '';
+    if (!firebaseIdToken && !piAccessToken) {
+      return { synced: false, reason: 'unauthenticated' };
+    }
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (piAccessToken) {
+      headers.Authorization = `Bearer ${piAccessToken}`;
+    }
+    if (firebaseIdToken) {
+      headers['X-Firebase-Token'] = firebaseIdToken;
+    }
+
+    const res = await fetch(buildApiUrl('/api/wallet/points'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        walletId: params.state.walletId,
+        piDelta: params.piDelta,
+        merchantPiDelta: params.merchantPiDelta ?? 0,
+        actionType: params.actionType,
+        description: params.description,
+        txId: params.txId,
+        piPaymentId: params.piPaymentId,
+        txHash: params.txHash,
+        piEquivalent: params.piDelta,
+        pioneerUsername: params.state.pioneerUsername,
+        pioneerWalletAddress: params.state.pioneerWalletAddress,
+        adStreamEnabled: params.state.adStreamEnabled,
+        adCompletedStreakDelta: params.adCompletedStreakDelta ?? 0,
+      }),
+    });
+
+    const data: any = await res.json().catch(() => null);
+    if (!res.ok || !data?.synced) {
+      return { synced: false, reason: data?.error || `http_${res.status}` };
+    }
+
+    const latest = getPioneerRewardsState();
+    if (latest.walletId === params.state.walletId) {
+      savePioneerRewardsState(
+        {
+          ...latest,
+          piBalance:
+            typeof data.piBalance === 'number' ? data.piBalance : latest.piBalance,
+          merchantPiBalance:
+            typeof data.merchantPiBalance === 'number'
+              ? data.merchantPiBalance
+              : latest.merchantPiBalance,
+          updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : Date.now(),
+        },
+        { skipCloudSync: true }
+      );
+    }
+
+    return { synced: true, piBalance: data.piBalance ?? latest.piBalance };
+  } catch {
+    return { synced: false, reason: 'network_error' };
+  }
 }
 
 export function subscribeRewardsState(listener: RewardsListener): () => void {
@@ -297,20 +374,85 @@ export async function setActiveWalletUser(
  * Accredita Pi Coin (π) direttamente sul wallet interno per interazioni verificate (zero punti)
  */
 export function creditPiReward(
-  _actionType: keyof typeof REWARDS_CONFIG.PI_REWARDS,
-  _customDescription?: string
+  actionType: keyof typeof REWARDS_CONFIG.PI_REWARDS,
+  customDescription?: string
 ): { success: boolean; newBalancePi: number; piEarned: number } {
-  return { success: false, newBalancePi: 0, piEarned: 0 };
+  const piAmount = REWARDS_CONFIG.PI_REWARDS[actionType] || 0;
+  if (piAmount <= 0) {
+    return { success: false, newBalancePi: getPioneerRewardsState().piBalance, piEarned: 0 };
+  }
+
+  const state = getPioneerRewardsState();
+  state.piBalance = roundPi(state.piBalance + piAmount);
+  state.totalPiEarned = roundPi(state.totalPiEarned + piAmount);
+  const descMap: Record<string, string> = {
+    COMMUNITY_SHARING: 'Condivisione locale',
+    REAL_LISTING_BASIC: 'Pubblicazione annuncio P2P',
+    REAL_LISTING_VERIFIED: 'Pubblicazione annuncio verificato',
+    REAL_EXCHANGE_CONCLUDED: 'Accordo concluso',
+  };
+
+  const newTx: RewardTransaction = {
+    id: secureId('pi'),
+    type: actionType.startsWith('REAL_LISTING') ? 'EARN_REAL_LISTING' : 'EARN_COMMUNITY_ENGAGE',
+    description: customDescription || descMap[actionType] || 'Accredito Pi Coin',
+    piDelta: piAmount,
+    timestamp: Date.now(),
+    status: 'completed',
+  };
+
+  state.history.unshift(newTx);
+  savePioneerRewardsState(state, { skipCloudSync: true });
+  void syncWalletDeltaToCloud({
+    state,
+    piDelta: piAmount,
+    actionType,
+    description: newTx.description,
+    txId: newTx.id,
+    adCompletedStreakDelta: 0,
+  });
+
+  return {
+    success: true,
+    newBalancePi: state.piBalance,
+    piEarned: piAmount,
+  };
 }
 
 /**
- * Modello v2.0: nessun saldo interno utente da scalare
+ * Scala un importo in Pi Coin (π) dal wallet interno
  */
 export function spendPiBalance(
-  _amountPi: number,
-  _description: string
+  amountPi: number,
+  description: string
 ): { success: boolean; newBalancePi: number; piSpent: number } {
-  return { success: false, newBalancePi: 0, piSpent: 0 };
+  const safeCost = roundPi(amountPi);
+  if (!safeCost || safeCost <= 0) {
+    return { success: false, newBalancePi: getPioneerRewardsState().piBalance, piSpent: 0 };
+  }
+  const state = getPioneerRewardsState();
+  if (state.piBalance < safeCost) {
+    return { success: false, newBalancePi: state.piBalance, piSpent: 0 };
+  }
+  state.piBalance = roundPi(state.piBalance - safeCost);
+  const tx: RewardTransaction = {
+    id: secureId('tx_spend_pi'),
+    type: 'SPEND_PI',
+    description,
+    piDelta: -safeCost,
+    timestamp: Date.now(),
+    status: 'completed',
+  };
+  state.history.unshift(tx);
+  savePioneerRewardsState(state, { skipCloudSync: true });
+  void syncWalletDeltaToCloud({
+    state,
+    piDelta: -safeCost,
+    actionType: 'SPEND_PI_FEATURE',
+    description,
+    txId: tx.id,
+  });
+  return { success: true, newBalancePi: state.piBalance, piSpent: safeCost };
 }
 
 /**
@@ -324,37 +466,84 @@ export function setAdStreamEnabledPreference(enabled: boolean): PioneerRewardsSt
 }
 
 /**
- * Modello v2.0: nessun saldo interno esercente in custodia
+ * Ricarica o scala il saldo Pi Esercente in modo sincrono e persistente
  */
-export function addMerchantPiCredit(_amount: number, _piPaymentId?: string): number {
-  return 0;
+export function addMerchantPiCredit(amount: number, piPaymentId?: string): number {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return getPioneerRewardsState().merchantPiBalance;
+  }
+  const state = getPioneerRewardsState();
+  state.merchantPiBalance = roundPi(state.merchantPiBalance + amount);
+  savePioneerRewardsState(state, { skipCloudSync: true });
+  void syncWalletDeltaToCloud({
+    state,
+    piDelta: 0,
+    merchantPiDelta: amount,
+    actionType: 'MERCHANT_REWARD_DEPOSIT',
+    description: `Ricarica saldo vetrina (+${amount} π)`,
+    txId: secureId('tx_merch_in'),
+    piPaymentId,
+  });
+  return state.merchantPiBalance;
 }
 
 export function spendMerchantPiBalance(
-  _costPi: number,
-  _description = 'Abbonamento vetrina commerciante'
+  costPi: number,
+  description = 'Abbonamento vetrina commerciante'
 ): { success: boolean; newMerchantBalance: number } {
-  return { success: false, newMerchantBalance: 0 };
+  const state = getPioneerRewardsState();
+  if (!Number.isFinite(costPi) || costPi <= 0 || state.merchantPiBalance < costPi) {
+    return { success: false, newMerchantBalance: state.merchantPiBalance };
+  }
+  state.merchantPiBalance = roundPi(state.merchantPiBalance - costPi);
+  const merchTx: RewardTransaction = {
+    id: secureId('tx_merch'),
+    type: 'WITHDRAW_PI',
+    description: `${description} (-${costPi} π)`,
+    piDelta: -costPi,
+    timestamp: Date.now(),
+    status: 'completed',
+  };
+  state.history.unshift(merchTx);
+  savePioneerRewardsState(state, { skipCloudSync: true });
+  void syncWalletDeltaToCloud({
+    state,
+    piDelta: 0,
+    merchantPiDelta: -costPi,
+    actionType: 'MERCHANT_PI_ADJUST',
+    description: merchTx.description,
+    txId: merchTx.id,
+  });
+  return { success: true, newMerchantBalance: state.merchantPiBalance };
 }
 
+/**
+ * Calcola i dettagli del prelievo in Pi Coin (π) rispettando la soglia minima di 0.50 π e la fee di 0.01 π
+ */
 export function calculateWithdrawalBreakdown(requestedPi: number) {
+  const minPi = REWARDS_CONFIG.MIN_WITHDRAWAL_PI;
+  const feePi = REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI;
+
+  const isValidAmount = requestedPi >= minPi;
+  const netReceivedPi = isValidAmount ? Number((requestedPi - feePi).toFixed(4)) : 0;
+
   return {
     requestedPi,
-    feePi: 0,
-    netReceivedPi: 0,
-    minPi: 0,
-    isValidAmount: false,
+    feePi,
+    netReceivedPi,
+    minPi,
+    isValidAmount,
   };
 }
 
 /**
- * Modello v2.0: i prelievi A2U e i saldi utente sono disattivati
+ * Esegue la richiesta di prelievo verso il Pi Wallet non-custodial tramite backend (/api/pi/withdraw)
  */
 export async function executePiWithdrawal(
-  _requestedPi: number,
-  _walletAddress: string,
-  _pioneerUsername?: string,
-  _uid?: string
+  requestedPi: number,
+  walletAddress: string,
+  pioneerUsername?: string,
+  uid?: string
 ): Promise<{
   success: boolean;
   netPiSent?: number;
@@ -364,8 +553,116 @@ export async function executePiWithdrawal(
   newPiBalance?: number;
   error?: string;
 }> {
+  const breakdown = calculateWithdrawalBreakdown(requestedPi);
+
+  if (!breakdown.isValidAmount) {
+    return {
+      success: false,
+      error: `La soglia minima di prelievo è di ${REWARDS_CONFIG.MIN_WITHDRAWAL_PI} π.`,
+    };
+  }
+
+  const state = getPioneerRewardsState();
+  if (state.piBalance < requestedPi) {
+    return {
+      success: false,
+      error: `Saldo Pi insufficiente. Hai ${state.piBalance} π, richiesti ${requestedPi} π.`,
+    };
+  }
+
+  if (!walletAddress || walletAddress.trim().length < 6) {
+    return {
+      success: false,
+      error: 'Inserisci un indirizzo Pi Wallet o Username Pioneer valido.',
+    };
+  }
+
+  let txHash: string | undefined;
+  let mode = 'live_pi_api';
+  let netPiSent = breakdown.netReceivedPi;
+  let feeDeducted = breakdown.feePi;
+
+  if (typeof fetch === 'function') {
+    try {
+      const accessToken = getCurrentPiAccessToken();
+      const idempotencyKey = `wth_${state.walletId}_${Date.now()}_${randomHex(4)}`;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      };
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+      const response = await fetch(buildApiUrl('/api/pi/withdraw'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          requestedPi,
+          walletAddress: walletAddress.trim(),
+          pioneerUsername: pioneerUsername || state.pioneerUsername,
+          uid,
+          idempotencyKey,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || payload?.success === false) {
+        return {
+          success: false,
+          error: payload?.error || `Errore server prelievo Pi (HTTP ${response.status})`,
+        };
+      }
+      if (payload?.txHash) {
+        txHash = payload.txHash;
+        mode = payload.mode || mode;
+        netPiSent = typeof payload.netPiSent === 'number' ? payload.netPiSent : netPiSent;
+        feeDeducted = typeof payload.feeDeducted === 'number' ? payload.feeDeducted : feeDeducted;
+      }
+    } catch (err: any) {
+      if (!isTestEnvironment()) {
+        return {
+          success: false,
+          error: err?.message || 'Impossibile raggiungere il server per autorizzare il prelievo Pi.',
+        };
+      }
+    }
+  } else if (!isTestEnvironment()) {
+    return {
+      success: false,
+      error: 'Connettività server assente per il prelievo Pi Network.',
+    };
+  }
+
+  // Nessun txHash inventato: un prelievo senza hash di transazione reale non viene registrato.
+  if (!txHash) {
+    return {
+      success: false,
+      error: 'Il server non ha confermato il prelievo con un txHash: nessun prelievo registrato.',
+    };
+  }
+
+  state.piBalance = roundPi(Math.max(0, state.piBalance - requestedPi));
+  if (pioneerUsername) state.pioneerUsername = pioneerUsername;
+  state.pioneerWalletAddress = walletAddress;
+
+  const withdrawTx: RewardTransaction = {
+    id: secureId('wth'),
+    type: 'WITHDRAW_PI',
+    description: `Prelievo su Pi Wallet (${walletAddress.substring(0, 10)}...)`,
+    piDelta: -requestedPi,
+    timestamp: Date.now(),
+    txHash,
+    status: 'completed',
+  };
+
+  state.history.unshift(withdrawTx);
+  savePioneerRewardsState(state, { skipCloudSync: true });
+
   return {
-    success: false,
-    error: 'Prelievi disattivati nel Modello v2.0: nessun saldo utente custodito dalla piattaforma.',
+    success: true,
+    netPiSent,
+    feeDeducted,
+    txHash,
+    mode,
+    newPiBalance: state.piBalance,
   };
 }

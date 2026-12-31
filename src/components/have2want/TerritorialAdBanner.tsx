@@ -1,8 +1,6 @@
 import React from 'react';
-import { Megaphone, PlayCircle, Sparkles } from 'lucide-react';
-import { creditPiReward, REWARDS_CONFIG } from '@/lib/communityRewardsService';
+import { Megaphone, Sparkles } from 'lucide-react';
 import { checkIsPiBrowser } from '@/lib/piSdkService';
-import { toast } from 'sonner';
 
 interface TerritorialAdBannerProps {
   onOpenRewardsHub?: () => void;
@@ -14,16 +12,6 @@ export const TerritorialAdBanner: React.FC<TerritorialAdBannerProps> = ({
   variant = 'feed_inline',
 }) => {
   const isPiBrowser = checkIsPiBrowser();
-
-  const handleClaimBannerReward = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const result = creditPiReward('BANNER_CLICK');
-    if (result.success) {
-      toast.success('🎁 Pi Coin accreditati!', {
-        description: `+${result.piEarned.toFixed(3)} π aggiunti al tuo Wallet Pi.`,
-      });
-    }
-  };
 
   if (variant === 'top_strip') {
     return (
@@ -69,17 +57,6 @@ export const TerritorialAdBanner: React.FC<TerritorialAdBannerProps> = ({
       </div>
 
       <div className="flex items-center gap-2 shrink-0 flex-wrap">
-        {!isPiBrowser && (
-        <button
-          onClick={handleClaimBannerReward}
-          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 border-0 text-zinc-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-          title="Sostieni lo spazio sponsor"
-        >
-          <PlayCircle className="w-3.5 h-3.5 text-amber-400" />
-          <span>+{REWARDS_CONFIG.PI_REWARDS.BANNER_CLICK} π</span>
-        </button>
-        )}
-
         {!isPiBrowser && (
           <button
             onClick={onOpenRewardsHub}
