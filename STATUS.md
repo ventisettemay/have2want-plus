@@ -3,18 +3,11 @@
 Aggiornato da `npm run stato`. La sezione generata non va modificata a mano.
 
 <!-- INIZIO GENERATO -->
-- Data: 2026-12-31T14:21:25.827Z
+- Data: 2026-12-31T14:21:32.315Z
 - Repository attivo: https://github.com/ventisettemay/have2want-plus.git
-- Ramo: `main` | commit: `15351ea5` | origin/main: `f6951c00`
-- Ultimo commit: chore(stato): STATUS.md rigenerato sul ramo main ()
-- Modifiche non committate: 7 file
-  - M .security/pipeline.sha256
-  -  M .security/regole.sha256
-  -  M AGENTS.md
-  -  M HAVE2WANT-PLUS_v2.0_2026-12-16/00_INDICE_COMPLETO_E_ARCHITETTURA_v2.0_2026-12-16.md
-  -  M HAVE2WANT-PLUS_v2.0_2026-12-16/MANIFEST_v2.0_2026-12-16.sha256
-  -  M HAVE2WANT_HANDS_HANDOFF.md
-  -  M STATUS.md
+- Ramo: `main` | commit: `531235e8` | origin/main: `f6951c00`
+- Ultimo commit: docs(regole): niente punti e 13 satelliti allineati in AGENTS, handoff e indice ()
+- Modifiche non committate: nessuna
 - Ultima verifica completa: tutto verde il 2026-12-31T14:21:20.905Z (6 controlli)
 - URL live dichiarato: https://have2want-plus.ventisettemay.workers.dev
 - Raggiungibilita live: HTTP 200
