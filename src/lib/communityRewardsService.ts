@@ -2,7 +2,8 @@ import { randomHex, secureId } from './secureId';
 
 /**
  * communityRewardsService.ts
- * Fonte unica di verità (Single Source of Truth) per il Wallet interno in Pi Coin (π):
+ * Wallet Pi Coin (π): saldo reale su Pi Network, testnet o mainnet secondo il Pi SDK.
+ * Nessun premio: il wallet serve a pagare, incassare e prelevare.
  * - Saldo interno unico espresso esclusivamente in Pi Coin (piBalance)
  * - Saldo Pi Esercenti/Abbonamenti (merchantPiBalance)
  * - Persistenza cross-device su Cloud Firebase Firestore + cache locale localStorage
@@ -46,12 +47,6 @@ export interface PioneerRewardsState {
 export const REWARDS_CONFIG = {
   MIN_WITHDRAWAL_PI: 0.50,
   BLOCKCHAIN_TRANSACTION_FEE_PI: 0.01,
-  PI_REWARDS: {
-    COMMUNITY_SHARING: 0.005,
-    REAL_LISTING_BASIC: 0.06,
-    REAL_LISTING_VERIFIED: 0.12,
-    REAL_EXCHANGE_CONCLUDED: 0.25,
-  },
 };
 
 const STORAGE_KEY = 'have2want_pioneer_pi_wallet_v2';
@@ -371,56 +366,7 @@ export async function setActiveWalletUser(
 }
 
 /**
- * Accredita Pi Coin (π) direttamente sul wallet interno per interazioni verificate (zero punti)
- */
-export function creditPiReward(
-  actionType: keyof typeof REWARDS_CONFIG.PI_REWARDS,
-  customDescription?: string
-): { success: boolean; newBalancePi: number; piEarned: number } {
-  const piAmount = REWARDS_CONFIG.PI_REWARDS[actionType] || 0;
-  if (piAmount <= 0) {
-    return { success: false, newBalancePi: getPioneerRewardsState().piBalance, piEarned: 0 };
-  }
-
-  const state = getPioneerRewardsState();
-  state.piBalance = roundPi(state.piBalance + piAmount);
-  state.totalPiEarned = roundPi(state.totalPiEarned + piAmount);
-  const descMap: Record<string, string> = {
-    COMMUNITY_SHARING: 'Condivisione locale',
-    REAL_LISTING_BASIC: 'Pubblicazione annuncio P2P',
-    REAL_LISTING_VERIFIED: 'Pubblicazione annuncio verificato',
-    REAL_EXCHANGE_CONCLUDED: 'Accordo concluso',
-  };
-
-  const newTx: RewardTransaction = {
-    id: secureId('pi'),
-    type: actionType.startsWith('REAL_LISTING') ? 'EARN_REAL_LISTING' : 'EARN_COMMUNITY_ENGAGE',
-    description: customDescription || descMap[actionType] || 'Accredito Pi Coin',
-    piDelta: piAmount,
-    timestamp: Date.now(),
-    status: 'completed',
-  };
-
-  state.history.unshift(newTx);
-  savePioneerRewardsState(state, { skipCloudSync: true });
-  void syncWalletDeltaToCloud({
-    state,
-    piDelta: piAmount,
-    actionType,
-    description: newTx.description,
-    txId: newTx.id,
-    adCompletedStreakDelta: 0,
-  });
-
-  return {
-    success: true,
-    newBalancePi: state.piBalance,
-    piEarned: piAmount,
-  };
-}
-
-/**
- * Scala un importo in Pi Coin (π) dal wallet interno
+ * Spende π dal saldo del wallet (pagamenti in-app).
  */
 export function spendPiBalance(
   amountPi: number,

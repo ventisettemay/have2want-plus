@@ -3,7 +3,6 @@ import {
   REWARDS_CONFIG,
   getPioneerRewardsState,
   savePioneerRewardsState,
-  creditPiReward,
   spendPiBalance,
   calculateWithdrawalBreakdown,
   executePiWithdrawal,
@@ -21,23 +20,26 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
     return Math.round(R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 10) / 10;
   }
 
-  it('Dovrebbe rispettare i vincoli Modello v2.0 (nessuna ricompensa o prelievo utente in Pi)', () => {
-    expect(REWARDS_CONFIG.MIN_WITHDRAWAL_PI).toBe(0);
-    expect(REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI).toBe(0);
-    expect(REWARDS_CONFIG.PI_REWARDS.REAL_LISTING_VERIFIED).toBe(0);
-    expect(REWARDS_CONFIG.PI_REWARDS.REAL_EXCHANGE_CONCLUDED).toBe(0);
+  it('Dovrebbe rispettare i vincoli economici esclusivi in Pi Coin (π)', () => {
+    expect(REWARDS_CONFIG.MIN_WITHDRAWAL_PI).toBe(0.5);
+    expect(REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI).toBe(0.01);
+    expect(Object.keys(REWARDS_CONFIG).sort()).toEqual([
+      'BLOCKCHAIN_TRANSACTION_FEE_PI',
+      'MIN_WITHDRAWAL_PI',
+    ]);
   });
 
-  it('Dovrebbe mantenere a zero il saldo Pi del Pioneer nel Modello v2.0', () => {
+  it('Dovrebbe inizializzare e persistere lo stato del portafoglio Pi del Pioneer', () => {
     const state = getPioneerRewardsState();
     expect(state).toBeDefined();
-    expect(state.piBalance).toBe(0);
+    expect(state.piBalance).toBeGreaterThanOrEqual(0.12);
 
-    state.piBalance = 99;
+    const updatedTarget = Number((state.piBalance + 0.05).toFixed(6));
+    state.piBalance = updatedTarget;
     savePioneerRewardsState(state);
 
     const reloaded = getPioneerRewardsState();
-    expect(reloaded.piBalance).toBe(0);
+    expect(reloaded.piBalance).toBeCloseTo(updatedTarget, 5);
   });
 
   it('Dovrebbe calcolare con accuratezza le distanze geospaziali chilometriche (Haversine)', () => {
@@ -49,35 +51,118 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
     expect(distZero).toBe(0);
   });
 
-  it('creditPiReward è disattivato nel Modello v2.0 e restituisce 0', () => {
-    const res = creditPiReward('REAL_LISTING_VERIFIED');
-    expect(res.success).toBe(false);
-    expect(res.piEarned).toBe(0);
-    expect(res.newBalancePi).toBe(0);
+  function fund(amountPi: number) {
+    const st = getPioneerRewardsState();
+    st.piBalance = Number((st.piBalance + amountPi).toFixed(6));
+    savePioneerRewardsState(st);
+  }
+
+  it('Non esiste alcun accredito premio: il wallet riceve solo pagamenti', () => {
+    const before = getPioneerRewardsState().piBalance;
+    fund(0.12);
+    expect(getPioneerRewardsState().piBalance).toBeCloseTo(before + 0.12, 5);
+    expect((REWARDS_CONFIG as any).PI_REWARDS).toBeUndefined();
   });
 
-  it('calculateWithdrawalBreakdown indica prelievi disattivati nel Modello v2.0', () => {
-    const breakdown = calculateWithdrawalBreakdown(1.0);
-    expect(breakdown.isValidAmount).toBe(false);
-    expect(breakdown.feePi).toBe(0);
-    expect(breakdown.netReceivedPi).toBe(0);
-    expect(breakdown.minPi).toBe(0);
+  it('Dovrebbe calcolare la ripartizione del prelievo rispettando soglie e commissioni', () => {
+    const validBreakdown = calculateWithdrawalBreakdown(1.0);
+    expect(validBreakdown.isValidAmount).toBe(true);
+    expect(validBreakdown.feePi).toBe(0.01);
+    expect(validBreakdown.netReceivedPi).toBe(0.99);
+    expect(validBreakdown.minPi).toBe(0.5);
+
+    const invalidBreakdown = calculateWithdrawalBreakdown(0.2);
+    expect(invalidBreakdown.isValidAmount).toBe(false);
+    expect(invalidBreakdown.netReceivedPi).toBe(0);
   });
 
-  it('executePiWithdrawal è disattivato nel Modello v2.0 (nessuna chiamata server A2U)', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+  it('Dovrebbe gestire la procedura di prelievo Pi (executePiWithdrawal) con validazione completa', async () => {
+    fund(0.25);
+    fund(0.25);
+
+    const failMin = await executePiWithdrawal(0.2, 'pi_wallet_address_xyz');
+    expect(failMin.success).toBe(false);
+    expect(failMin.error).toContain('soglia minima');
+
+    const failWallet = await executePiWithdrawal(0.5, '');
+    expect(failWallet.success).toBe(false);
+    expect(failWallet.error).toContain('indirizzo Pi Wallet');
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        txHash: 'pi_live_tx_confirmed_123',
+        netPiSent: 0.49,
+        feeDeducted: 0.01,
+        mode: 'live_pi_api',
+      }),
+    }));
+    const success = await executePiWithdrawal(0.5, 'pi_wallet_address_valid_123', '@Pioneer_Tester');
+    expect(success.success).toBe(true);
+    expect(success.netPiSent).toBe(0.49);
+    expect(success.txHash).toMatch(/^pi_live_tx_/);
+    vi.unstubAllGlobals();
+
+    const failInsufficient = await executePiWithdrawal(50.0, 'pi_wallet_address_valid_123');
+    expect(failInsufficient.success).toBe(false);
+    expect(failInsufficient.error).toContain('Saldo Pi insufficiente');
+  });
+
+  it('Non deve dichiarare un prelievo riuscito senza conferma del server Pi', async () => {
+    fund(0.25);
+    const before = getPioneerRewardsState().piBalance;
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'PI_API_KEY non configurata' }),
+    }));
+
     const result = await executePiWithdrawal(0.5, 'pi_wallet_address_valid_123', '@Pioneer_Tester');
+    vi.unstubAllGlobals();
+
     expect(result.success).toBe(false);
-    expect(result.error).toContain('Modello v2.0');
     expect(result.txHash).toBeUndefined();
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+    expect(getPioneerRewardsState().piBalance).toBeCloseTo(before, 5);
   });
 
-  it('spendPiBalance è disattivato nel Modello v2.0 e mantiene saldo a 0', () => {
+  it('Non deve inventare un txHash quando il server risponde senza hash di transazione', async () => {
+    fund(0.25);
+    const before = getPioneerRewardsState().piBalance;
+    const historyBefore = getPioneerRewardsState().history.length;
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, mode: 'live_pi_api' }),
+    }));
+
+    const result = await executePiWithdrawal(0.5, 'pi_wallet_address_valid_123', '@Pioneer_Tester');
+    vi.unstubAllGlobals();
+
+    expect(result.success).toBe(false);
+    expect(result.txHash).toBeUndefined();
+    expect(result.error).toContain('txHash');
+    expect(getPioneerRewardsState().piBalance).toBeCloseTo(before, 5);
+    expect(getPioneerRewardsState().history.length).toBe(historyBefore);
+  });
+
+  it('Dovrebbe scalare Pi Coin con spendPiBalance e bloccare se saldo insufficiente', () => {
+    const st = getPioneerRewardsState();
+    st.piBalance = 0.06;
+    savePioneerRewardsState(st);
+
     const spendSimple = spendPiBalance(0.02, 'Pubblicazione vetrina');
-    expect(spendSimple.success).toBe(false);
-    expect(spendSimple.piSpent).toBe(0);
-    expect(spendSimple.newBalancePi).toBe(0);
+    expect(spendSimple.success).toBe(true);
+    expect(spendSimple.piSpent).toBe(0.02);
+    expect(spendSimple.newBalancePi).toBeCloseTo(0.04, 5);
+
+    const spendPromo = spendPiBalance(0.04, 'Spinta locale');
+    expect(spendPromo.success).toBe(true);
+    expect(spendPromo.piSpent).toBe(0.04);
+    expect(spendPromo.newBalancePi).toBe(0);
+
+    const failInsufficient = spendPiBalance(0.02, 'Spesa senza saldo');
+    expect(failInsufficient.success).toBe(false);
+    expect(failInsufficient.piSpent).toBe(0);
+    expect(failInsufficient.newBalancePi).toBe(0);
   });
 });

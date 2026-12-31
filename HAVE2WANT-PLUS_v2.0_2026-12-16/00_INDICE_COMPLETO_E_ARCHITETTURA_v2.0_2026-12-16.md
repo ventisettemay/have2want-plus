@@ -103,7 +103,7 @@ _Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Def
 | 9 | `src/components/CountrySelectorModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CountrySelectorModal_v2.0_2026-12-16.tsx` | 15751 |
 | 10 | `src/components/CreateListingModal.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CreateListingModal_v2.0_2026-12-16.tsx` | 29539 |
 | 11 | `src/components/have2want/CreativeStudio.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/CreativeStudio_v2.0_2026-12-16.tsx` | 37193 |
-| 12 | `src/components/have2want/DefiancePulseHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DefiancePulseHub_v2.0_2026-12-16.tsx` | 52527 |
+| 12 | `src/components/have2want/DefiancePulseHub.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DefiancePulseHub_v2.0_2026-12-16.tsx` | 52261 |
 | 13 | `src/components/have2want/DisappearingAdBanner.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DisappearingAdBanner_v2.0_2026-12-16.tsx` | 18588 |
 | 14 | `src/components/DiscreetAIAssistant.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DiscreetAIAssistant_v2.0_2026-12-16.tsx` | 22823 |
 | 15 | `src/components/DriveExporter.tsx` | `03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/DriveExporter_v2.0_2026-12-16.tsx` | 17683 |
@@ -146,7 +146,7 @@ _Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Re
 | 7 | `src/components/have2want/MarketplaceOrderModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MarketplaceOrderModal_v2.0_2026-12-16.tsx` | 26449 |
 | 8 | `src/components/have2want/MerchantDetailModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/MerchantDetailModal_v2.0_2026-12-16.tsx` | 22402 |
 | 9 | `src/components/have2want/PiNetworkHub.jsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PiNetworkHub_v2.0_2026-12-16.jsx` | 6906 |
-| 10 | `src/components/have2want/PioneerRewardsHubModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PioneerRewardsHubModal_v2.0_2026-12-16.tsx` | 23826 |
+| 10 | `src/components/have2want/PioneerRewardsHubModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/PioneerRewardsHubModal_v2.0_2026-12-16.tsx` | 23751 |
 | 11 | `src/components/have2want/ProfileWalletModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/ProfileWalletModal_v2.0_2026-12-16.tsx` | 26919 |
 | 12 | `src/components/have2want/UniversalComparatorPanel.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/UniversalComparatorPanel_v2.0_2026-12-16.tsx` | 37203 |
 | 13 | `src/components/have2want/VerifiedReviewModal.tsx` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/VerifiedReviewModal_v2.0_2026-12-16.tsx` | 22268 |
@@ -158,7 +158,7 @@ _Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Re
 | 19 | `src/data/regions.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/data/regions_v2.0_2026-12-16.ts` | 14523 |
 | 20 | `src/data.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/data_v2.0_2026-12-16.ts` | 66087 |
 | 21 | `src/lib/commercialPlansService.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/commercialPlansService_v2.0_2026-12-16.ts` | 15520 |
-| 22 | `src/lib/communityRewardsService.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/communityRewardsService_v2.0_2026-12-16.ts` | 20871 |
+| 22 | `src/lib/communityRewardsService.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/communityRewardsService_v2.0_2026-12-16.ts` | 19202 |
 | 23 | `src/lib/countryAdvertisingPricing.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/countryAdvertisingPricing_v2.0_2026-12-16.ts` | 8010 |
 | 24 | `src/lib/externalGatewayServices.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/externalGatewayServices_v2.0_2026-12-16.ts` | 28022 |
 | 25 | `src/lib/externalMarketplaces.ts` | `04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/lib/externalMarketplaces_v2.0_2026-12-16.ts` | 16329 |
@@ -260,14 +260,14 @@ _Suite completa Vitest (32 suite / 309 test superati) di verifica unità, integr
 | 21 | `src/components/have2want/__tests__/newModules.test.tsx` | `07_TEST_SUITE_v2.0_2026-12-16/newModules.test_v2.0_2026-12-16.tsx` | 11397 |
 | 22 | `tests/pi_sdk_auth_payments.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/pi_sdk_auth_payments.test_v2.0_2026-12-16.ts` | 6094 |
 | 23 | `tests/platform_completion.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/platform_completion.test_v2.0_2026-12-16.ts` | 16415 |
-| 24 | `tests/rewards_and_listings.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/rewards_and_listings.test_v2.0_2026-12-16.ts` | 3294 |
+| 24 | `tests/rewards_and_listings.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/rewards_and_listings.test_v2.0_2026-12-16.ts` | 6510 |
 | 25 | `tests/routing_and_weather.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/routing_and_weather.test_v2.0_2026-12-16.ts` | 8267 |
 | 26 | `tests/satellite_and_marine_updates.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_and_marine_updates.test_v2.0_2026-12-16.ts` | 8011 |
 | 27 | `tests/satellite_modular_fleet.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_modular_fleet.test_v2.0_2026-12-16.ts` | 7384 |
 | 28 | `tests/satellite_real_tracking.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/satellite_real_tracking.test_v2.0_2026-12-16.ts` | 9033 |
 | 29 | `tests/setup.ts` | `07_TEST_SUITE_v2.0_2026-12-16/setup_v2.0_2026-12-16.ts` | 3358 |
 | 30 | `tests/unified_phase_refinements.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/unified_phase_refinements.test_v2.0_2026-12-16.ts` | 8685 |
-| 31 | `tests/unified_system_and_radar.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/unified_system_and_radar.test_v2.0_2026-12-16.ts` | 3697 |
+| 31 | `tests/unified_system_and_radar.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/unified_system_and_radar.test_v2.0_2026-12-16.ts` | 4172 |
 | 32 | `tests/universal_comparator.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/universal_comparator.test_v2.0_2026-12-16.ts` | 11888 |
 | 33 | `tests/urbano3d_architecture_assets.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/urbano3d_architecture_assets.test_v2.0_2026-12-16.ts` | 5109 |
 | 34 | `tests/urbano3d_merchants_nav.test.ts` | `07_TEST_SUITE_v2.0_2026-12-16/urbano3d_merchants_nav.test_v2.0_2026-12-16.ts` | 3157 |

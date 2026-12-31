@@ -25,7 +25,6 @@ import { toast } from 'sonner';
 import { useRewardedAd } from '@/lib/useRewardedAd';
 import { resolveCreatorMediaSource, publishSyncMessage } from '@/lib/freeServicesConfig';
 import { uploadMediaToCloudinary } from '@/lib/cloudinaryUpload';
-import { creditPiReward } from '@/lib/communityRewardsService';
 import {
   publishDefiancePostToCloud,
   subscribeToCloudDefiancePosts,
@@ -561,11 +560,6 @@ export default function DefiancePulseHub({
       }
     } catch {
       toast.success(`Condivisione "${video.title}" registrata`);
-    }
-
-    const res = creditPiReward('COMMUNITY_SHARING', `Condivisione video: ${video.title}`);
-    if (res.success) {
-      toast.info(`+${res.piEarned.toFixed(3)} π accreditati per condivisione`);
     }
   };
 

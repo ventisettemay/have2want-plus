@@ -365,7 +365,7 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono font-black text-xs">
-                    +{REWARDS_CONFIG.PI_REWARDS.REAL_LISTING_VERIFIED} π
+                    Annuncio verificato
                   </span>
                 </div>
                 <p className="text-zinc-400 text-[11px]">
@@ -436,7 +436,7 @@ export const PioneerRewardsHubModal: React.FC<PioneerRewardsHubModalProps> = ({
                   <p className="text-[10px] text-zinc-400">Conferma l&apos;incontro e la chiusura positiva dello scambio</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-300 font-mono font-black text-xs shrink-0">
-                  +{REWARDS_CONFIG.PI_REWARDS.REAL_EXCHANGE_CONCLUDED} π
+                  Accordo chiuso
                 </span>
               </div>
             </div>

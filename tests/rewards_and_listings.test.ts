@@ -3,7 +3,6 @@ import {
   REWARDS_CONFIG,
   getPioneerRewardsState,
   savePioneerRewardsState,
-  creditPiReward,
   spendPiBalance,
   calculateWithdrawalBreakdown,
   executePiWithdrawal,
@@ -24,8 +23,10 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
   it('Dovrebbe rispettare i vincoli economici esclusivi in Pi Coin (π)', () => {
     expect(REWARDS_CONFIG.MIN_WITHDRAWAL_PI).toBe(0.5);
     expect(REWARDS_CONFIG.BLOCKCHAIN_TRANSACTION_FEE_PI).toBe(0.01);
-    expect(REWARDS_CONFIG.PI_REWARDS.REAL_LISTING_VERIFIED).toBe(0.12);
-    expect(REWARDS_CONFIG.PI_REWARDS.REAL_EXCHANGE_CONCLUDED).toBe(0.25);
+    expect(Object.keys(REWARDS_CONFIG).sort()).toEqual([
+      'BLOCKCHAIN_TRANSACTION_FEE_PI',
+      'MIN_WITHDRAWAL_PI',
+    ]);
   });
 
   it('Dovrebbe inizializzare e persistere lo stato del portafoglio Pi del Pioneer', () => {
@@ -50,13 +51,17 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
     expect(distZero).toBe(0);
   });
 
-  it('Dovrebbe accreditare Pi Coin diretti per azioni comunitarie (creditPiReward)', () => {
-    const before = getPioneerRewardsState().piBalance;
-    const res = creditPiReward('REAL_LISTING_VERIFIED');
+  function fund(amountPi: number) {
+    const st = getPioneerRewardsState();
+    st.piBalance = Number((st.piBalance + amountPi).toFixed(6));
+    savePioneerRewardsState(st);
+  }
 
-    expect(res.success).toBe(true);
-    expect(res.piEarned).toBe(0.12);
-    expect(res.newBalancePi).toBeCloseTo(before + 0.12, 5);
+  it('Non esiste alcun accredito premio: il wallet riceve solo pagamenti', () => {
+    const before = getPioneerRewardsState().piBalance;
+    fund(0.12);
+    expect(getPioneerRewardsState().piBalance).toBeCloseTo(before + 0.12, 5);
+    expect((REWARDS_CONFIG as any).PI_REWARDS).toBeUndefined();
   });
 
   it('Dovrebbe calcolare la ripartizione del prelievo rispettando soglie e commissioni', () => {
@@ -72,8 +77,8 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
   });
 
   it('Dovrebbe gestire la procedura di prelievo Pi (executePiWithdrawal) con validazione completa', async () => {
-    creditPiReward('REAL_EXCHANGE_CONCLUDED');
-    creditPiReward('REAL_EXCHANGE_CONCLUDED');
+    fund(0.25);
+    fund(0.25);
 
     const failMin = await executePiWithdrawal(0.2, 'pi_wallet_address_xyz');
     expect(failMin.success).toBe(false);
@@ -104,7 +109,7 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
   });
 
   it('Non deve dichiarare un prelievo riuscito senza conferma del server Pi', async () => {
-    creditPiReward('REAL_EXCHANGE_CONCLUDED');
+    fund(0.25);
     const before = getPioneerRewardsState().piBalance;
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
@@ -121,7 +126,7 @@ describe('Ricompense Pi Coin (π) & Logica Geospaziale Annunci', () => {
   });
 
   it('Non deve inventare un txHash quando il server risponde senza hash di transazione', async () => {
-    creditPiReward('REAL_EXCHANGE_CONCLUDED');
+    fund(0.25);
     const before = getPioneerRewardsState().piBalance;
     const historyBefore = getPioneerRewardsState().history.length;
 
