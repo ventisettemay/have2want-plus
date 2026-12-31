@@ -20,7 +20,7 @@
 ## Riepilogo Cartelle Suddivise (Versione 2.0 · 2026-12-16)
 
 - **`01_CORE_E_NAVIGAZIONE_v2.0_2026-12-16/`** (16 file): Entry point applicazione, App principale, contesto stato, motore navigazione T rovesciata (11 pagine x 4 livelli verticali), header, UI base e tipi TypeScript.
-- **`02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/`** (26 file): Globo 3D interattivo (195 Paesi, esclusione PIN in modalità satelliti), Mappa Urbana 3D MapLibre (`type: globe` + OpenFreeMap + HERE real traffic + radar DWD pioggia/neve semitrasparente), Meteo Live & Radar DWD con MET Norway (Location & Ocean), tracciamento reale 11 satelliti orbitali.
+- **`02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16/`** (26 file): Globo 3D interattivo (195 Paesi, esclusione PIN in modalità satelliti), Mappa Urbana 3D MapLibre (`type: globe` + OpenFreeMap + HERE real traffic + radar DWD pioggia/neve semitrasparente), Meteo Live & Radar DWD con MET Norway (Location & Ocean), tracciamento reale 13 satelliti orbitali.
 - **`03_MODULI_PAGINE_E_CREATIVE_v2.0_2026-12-16/`** (38 file): Moduli operativi e pagine verticali/orizzontali: TrackTrick AI, ActionFlow, Defiance Pulse, Creative Studio, Video Creator, Chat/Video/Voce P2P, Km0, Lavoro P2P, Carpool, Soccorso, Guide, Shield Legale e Certificato Paternità.
 - **`04_ECONOMIA_PI_E_ESTERNI_v2.0_2026-12-16/`** (36 file): Separazione netta economie: Pi Network (π) interno, Comparatore Universale, Recensioni verificate e antifrode, Piani BASE/VIP/PREMIUM, Identità Pi e KYC, Vetrina PIN commercianti, Market Esterni e prezzi pubblicitari locali.
 - **`05_BACKEND_SERVER_E_WORKER_v2.0_2026-12-16/`** (19 file): Backend Express (server.ts), moduli server (Commerciante AI, AI multi-provider gratuita, proxy meteo/geoloc, testnet Pi, DB flat), Cloudflare Worker (worker.ts) e contratto OpenAPI.
@@ -55,7 +55,7 @@ _Entry point applicazione, App principale, contesto stato, motore navigazione T 
 
 ### 02_GLOBO_MAPPE_METEO_SATELLITI_v2.0_2026-12-16 (26 file)
 
-_Globo 3D interattivo, Mappa Urbana 3D (OSM + Terrarium DEM + Three.js GLB), Meteo Live & Radar RainViewer, tracciamento reale 11 satelliti e modelli aerospaziali 3D._
+_Globo 3D interattivo, Mappa Urbana 3D (OSM + Terrarium DEM + Three.js GLB), Meteo Live & Radar RainViewer, tracciamento reale 13 satelliti e modelli aerospaziali 3D._
 
 | # | File Originale nel Workspace | File Identificato in Versione 2.0 | Dimensione (byte) |
 |---:|---|---|---:|

@@ -79,7 +79,7 @@
 |---|---|
 | `server.ts` | `/api/pi/approve` e `/api/pi/complete`: 503 senza `PI_API_KEY`; `/api/pi/withdraw`: 503 senza chiave, 401 senza `uid`, nessun `txHash` inventato |
 | `src/lib/piSdkService.ts` | Rimossi i fallback `success:true`; il completamento è confermato solo se il server risponde OK |
-| `src/lib/communityRewardsService.ts` | `executePiWithdrawal` scala punti solo dopo conferma del server |
+| `src/lib/communityRewardsService.ts` | `executePiWithdrawal` scala il saldo π solo dopo conferma del server |
 | `src/lib/weatherService.js` | `getRealtimeWeather` restituisce `null` senza rete: nessun dato meteo simulato |
 | `src/components/have2want/OrbitalSatellitesHub.tsx` | Canale METEO con `LiveWeatherModal` (Open-Meteo + RainViewer, fonte e orario); ON/OFF `METEO_SAT`; mappatura nuovi canali `WEBCAM` e `METEO_ROUTE` |
 | `src/components/have2want/MapView3DContainer.jsx` | Canali `WEBCAM` (LiveWebcamModal) e `METEO_ROUTE` (MeteoNavigazioneModal); globo mostra solo annunci interni |
@@ -91,8 +91,8 @@
 | `src/components/have2want/MerchantDetailModal.tsx` | Telefono e sito cliccabili, indirizzo, coordinate su OpenStreetMap, indicazioni stradali, sezione Prodotti & Servizi |
 | `src/components/have2want/VetrinaKmZero.tsx` | Coordinate reali per i prodotti, navigazione al produttore (Urbano 3D o OSM) |
 | `src/components/have2want/GlobalMarketplaceView.tsx` | Etichetta 'Esterno · Affiliazione', link tracciati visibili, distinzione acquisti interni/esterni |
-| `src/components/have2want/Globo3D.jsx` | Nessun pianeta/sistema solare; 10 satelliti operativi |
-| `src/lib/satelliteModularEngine.ts` | Aggiunti `WEBCAM` (CAMSAT-OBS) e `METEO_ROUTE` (WX-NAV-SAT) = 10 satelliti; preset `SOLO_TERRITORIO` a 5 satelliti |
+| `src/components/have2want/Globo3D.jsx` | Nessun pianeta/sistema solare; 13 satelliti operativi |
+| `src/lib/satelliteModularEngine.ts` | Aggiunti `WEBCAM` (CAMSAT-OBS) e `METEO_ROUTE` (WX-NAV-SAT) = 13 satelliti; preset `SOLO_TERRITORIO` a 5 satelliti |
 | `src/lib/marketplaceOrdersService.ts` | **Nuovo** — ordini P2P in Pi (pending/paid/cancelled), regali verso altri Pioneer |
 | `src/lib/routingService.ts` | OSRM reale, profili driving/walking/cycling, passi in italiano |
 | `tests/pi_sdk_auth_payments.test.ts` | Aggiornati i test pagamenti al comportamento fail-closed |
@@ -101,14 +101,14 @@
 | `tests/marketplace_orders.test.ts` | **Nuovo** — 7 test ordini e regali marketplace interno |
 | `tests/live_webcam.test.ts` | **Nuovo** — 4 test catalogo webcam |
 | `tests/meteo_navigazione.test.ts` | **Nuovo** — 3 test meteo lungo percorso |
-| `tests/satellite_modular_fleet.test.ts` | Aggiornati: 10 satelliti, preset SOLO_TERRITORIO 5 satelliti |
+| `tests/satellite_modular_fleet.test.ts` | Aggiornati: 13 satelliti, preset SOLO_TERRITORIO 5 satelliti |
 
 ---
 
 ## 3. Componenti e servizi già presenti da riutilizzare
 
 ### 3.1 Cuore territoriale
-- `src/components/have2want/Globo3D.jsx` — globo Three.js, orbite, 10 satelliti, marker, meteo 3D.
+- `src/components/have2want/Globo3D.jsx` — globo Three.js, orbite, 13 satelliti, marker, meteo 3D.
 - `src/components/have2want/Urbano3D.jsx` — mappa MapLibre, marker, percorso, meteo.
 - `src/components/have2want/MapView3DContainer.jsx` — orchestratore delle viste e delle modali (GLOBO/URBANO_3D/BACHECA + 8 canali territoriali + WEBCAM + METEO_ROUTE).
 - `src/lib/territoryHierarchy.ts` — gerarchia Mondo → Stato → Regione → Provincia → Comune.
@@ -125,7 +125,7 @@
 - `src/lib/merchantPinClassifier.ts` — classificazione dei pin.
 
 ### 3.3 Economia
-- `src/lib/communityRewardsService.ts` — punti, premi, prelievi, credito esercente, `adStreamEnabled`.
+- `src/lib/communityRewardsService.ts` — saldo π, prelievi, credito esercente, `adStreamEnabled`; nessun punto e nessun premio.
 - `src/lib/h2wContext.tsx` — listino 20/120/475 π, sconto 50% (10/60/237,5), `spendMerchantPi`.
 - `src/lib/countryAdvertisingPricing.ts` — listino 11 Stati, prezzo per viste.
 - `src/lib/piRealPriceService.ts` — prezzo Pi di riferimento, cache browser, `PI_REAL_PRICE_EUR`.
@@ -133,7 +133,7 @@
 - `src/lib/marketplaceOrdersService.ts` — ordini P2P in Pi (pending/paid/cancelled), regali verso altri Pioneer.
 
 ### 3.4 Interfaccia
-- `src/components/have2want/OrbitalSatellitesHub.tsx` — canali territoriali + ON/OFF 10 satelliti + preset.
+- `src/components/have2want/OrbitalSatellitesHub.tsx` — canali territoriali + ON/OFF 13 satelliti + preset.
 - `src/components/have2want/SpacecraftInspectorModal.tsx` — ispezione 3D e controlli flotta.
 - `src/components/have2want/PioneerRewardsHubModal.tsx` — premi, prelievo, ricarica esercente.
 - `src/components/have2want/BusinessSponsorModal.jsx` — vetrina pubblicitaria a pagamento.
@@ -171,17 +171,17 @@ Questi elementi facevano parte del vecchio sistema cosmologico o di moduli mai c
 ## 5. Funzioni completate
 
 1. **Ricerca globale** — l'header alimenta sia la mappa sia la bacheca (`HomeFeedView` riceve `globalSearchQuery`).
-2. **Satelliti** — 10 ID reali, ON/OFF persistente, preset, avvio canali, badge meteo sincronizzato.
+2. **Satelliti** — 13 ID reali, ON/OFF persistente, preset, avvio canali, badge meteo sincronizzato.
 3. **Vetrina sponsorizzata** — addebito effettivo di `currentPricePi` dal credito esercente; blocco con saldo insufficiente; scadenza 7 giorni applicata.
-4. **Credito esercente** — ricarica dall'Hub Ricompense (1.000 punti = 1 π).
+4. **Credito esercente** — ricarica in π dall'Hub Ricompense: nessun punto, nessuna conversione punti↔π.
 5. **Premi annuncio** — `REAL_LISTING_BASIC` accreditato alla pubblicazione reale.
-6. **Costo pubblicazione** — 2 punti nel modulo principale e nel secondo modulo bacheca.
+6. **Costo pubblicazione** — pagamento in π nel modulo principale e nel secondo modulo bacheca.
 7. **Prezzo Pi** — unica fonte `PI_REAL_PRICE_EUR`, nessun valore duplicato.
 8. **Navigatore** — Auto / Piedi / Bici con OSRM reale.
 9. **Canale Agenzie** — `VetrinaAgenziePaywall` raggiungibile dai Canali Territoriali.
 10. **Conteggio prodotti** — 14, derivato dal catalogo.
 11. **Pagamenti Pi fail-closed** — senza `PI_API_KEY` gli endpoint `/api/pi/*` rispondono 503; nessun pagamento o prelievo dichiarato riuscito senza conferma del server.
-12. **Prelievo Pi** — scala punti solo dopo conferma del server; senza conferma non addebita nulla.
+12. **Prelievo Pi** — scala il saldo π solo dopo conferma del server; senza conferma non addebita nulla.
 13. **Meteo reale** — canale METEO con dati Open-Meteo + radar RainViewer, fonte e orario visibili; nessun dato simulato quando la rete non è disponibile.
 14. **Schede esercente complete** — telefono/email cliccabili, indirizzo, coordinate su OpenStreetMap, indicazioni stradali, prodotti & servizi.
 15. **Marketplace interno** — ordini P2P in Pi (pending/paid/cancelled), regali verso altri Pioneer con messaggio, cronologia ordini per acquirente e venditore, riprova pagamento.
@@ -222,7 +222,7 @@ src/
 │   │   ├── Globo3D.jsx               (Three.js, satelliti, meteo 3D)
 │   │   ├── Urbano3D.jsx              (MapLibre, percorso, meteo)
 │   │   ├── MapView3DContainer.jsx    (orchestratore + modali)
-│   │   ├── OrbitalSatellitesHub.tsx  (canali + ON/OFF 10 satelliti)
+│   │   ├── OrbitalSatellitesHub.tsx  (canali + ON/OFF 13 satelliti)
 │   │   ├── SpacecraftInspectorModal.tsx
 │   │   ├── BusinessSponsorModal.jsx  (vetrina a pagamento)
 │   │   ├── PioneerRewardsHubModal.tsx(prelievi + ricarica esercente)
@@ -237,12 +237,12 @@ src/
 │   │   ├── MerchantDetailModal.tsx   (scheda esercente completa)
 │   │   └── ...
 │   ├── HomeFeedView.tsx              (bacheca, ricerca, creazione annunci, ordini)
-│   ├── CreateListingModal.tsx        (pubblicazione a punti)
+│   ├── CreateListingModal.tsx        (pubblicazione in π)
 │   ├── DiscreetAIAssistant.tsx       (assistente locale)
 │   ├── LegalWelcomeShield.tsx        (consenso 5 clausole)
 │   └── AbuseReportModal.tsx
 ├── lib/
-│   ├── h2wContext.tsx                (punti, listino, credito esercente)
+│   ├── h2wContext.tsx                (listino, credito esercente in π)
 │   ├── communityRewardsService.ts    (premi, prelievi, adStreamEnabled)
 │   ├── countryAdvertisingPricing.ts  (listino pubblicitario)
 │   ├── piRealPriceService.ts         (prezzo Pi, cache)
@@ -252,7 +252,7 @@ src/
 │   ├── geoPrivacy.js                 (centroide, 2,0–2,5 km)
 │   ├── territoryHierarchy.ts         (5 livelli)
 │   ├── globalProductsCatalog.ts      (14 prodotti affiliati)
-│   ├── satelliteModularEngine.ts     (10 satelliti + 7 preset)
+│   ├── satelliteModularEngine.ts     (13 satelliti + 7 preset)
 │   ├── marketplaceOrdersService.ts   (ordini P2P, regali)
 │   └── ...
 ├── data.ts / categories.ts           (listing demo, 9 categorie)
