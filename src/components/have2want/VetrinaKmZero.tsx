@@ -8,6 +8,7 @@ import { saveKmZeroProductToCloud, subscribeToCloudKmZeroProducts } from '@/lib/
 import { resolveApiUrl } from '@/lib/apiConfig';
 import { getClientAuthHeaders } from '@/lib/clientAuthHeaders';
 import { executePiSdkPayment, checkIsPiBrowser } from '@/lib/piSdkService';
+import { formatLocalCurrency } from '@/lib/formatCurrency';
 import { fetchPricingQuote, type PricingQuote } from '@/lib/priceLockClient';
 import { getCategoryPhoto } from '@/lib/categoryPhotos';
 import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
@@ -110,7 +111,7 @@ export default function VetrinaKmZero({
 
   const discountedDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
   const localEquivalentLabel = liveQuote?.localEquivalent
-    ? `${liveQuote.localEquivalent.amount.toFixed(2)} ${liveQuote.localEquivalent.currency}`
+    ? formatLocalCurrency(liveQuote.localEquivalent.amount, liveQuote.localEquivalent.currency)
     : null;
 
   const toggleExpand = (id: string | number) => {

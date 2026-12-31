@@ -8,6 +8,7 @@ import {
   type PriceLockCatalogResponse,
   type PriceLockCountryOption,
 } from '../../lib/priceLockClient';
+import { formatLocalCurrency } from '../../lib/formatCurrency';
 import { executePiSdkPayment } from '../../lib/piSdkService';
 
 interface PriceLockCheckoutProps {
@@ -19,12 +20,7 @@ interface PriceLockCheckoutProps {
 
 function formatLocalEquivalent(lock: PriceLock): string | null {
   if (!lock.localEquivalent) return null;
-  const { amount, currency } = lock.localEquivalent;
-  try {
-    return new Intl.NumberFormat('it-IT', { style: 'currency', currency }).format(amount);
-  } catch {
-    return `${amount} ${currency}`;
-  }
+  return formatLocalCurrency(lock.localEquivalent.amount, lock.localEquivalent.currency);
 }
 
 function remainingLabel(expiresAt: string, nowMs: number): string {

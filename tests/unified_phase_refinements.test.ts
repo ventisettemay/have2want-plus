@@ -15,7 +15,6 @@ import {
 import {
   getCountryAdPricingByType,
   DEFAULT_LAUNCH_COEFFICIENT,
-  setConfiguredLaunchCoefficient,
 } from '../src/lib/countryAdvertisingPricing';
 import { classifyMerchantPin } from '../src/lib/merchantPinClassifier';
 
@@ -193,10 +192,9 @@ describe('Allineamento definitivo HAVE2WANT: 11 Satelliti, Zero Commissioni, Lis
       expect.arrayContaining(['PI_SDK', 'PI_WALLET_NONCUSTODIAL', 'PI_AD_NETWORK'])
     );
 
-    const updatedCoeff = setConfiguredLaunchCoefficient(0.35);
-    expect(updatedCoeff).toBe(0.35);
-    const customPricing = getCountryAdPricingByType('IT', 'CREATOR_PROMO', 'MONTHLY');
-    expect(customPricing.appliedCoefficient).toBe(0.35);
+    localStorage.setItem('h2w_ad_launch_coefficient_v2', '0.35');
+    const afterBrowserWrite = getCountryAdPricingByType('IT', 'CREATOR_PROMO', 'MONTHLY');
+    expect(afterBrowserWrite.appliedCoefficient).toBe(DEFAULT_LAUNCH_COEFFICIENT);
 
     const freePiMerchant = classifyMerchantPin({ piAccepted: true, hasAd: false });
     expect(freePiMerchant.type).toBe('PI_ACCEPTED');

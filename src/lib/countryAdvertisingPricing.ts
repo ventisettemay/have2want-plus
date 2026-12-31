@@ -85,34 +85,7 @@ export const CRYPTO_PAYMENT_METHODS_META: Record<
 
 // Sconto lancio territoriale 50% (0.50 del listino pieno in Pi Coin)
 export const DEFAULT_LAUNCH_COEFFICIENT = 0.5;
-const STORAGE_LAUNCH_COEFF_KEY = 'h2w_ad_launch_coefficient_v2';
-
-export function getConfiguredLaunchCoefficient(): number {
-  try {
-    if (typeof localStorage === 'undefined') return DEFAULT_LAUNCH_COEFFICIENT;
-    const raw = localStorage.getItem(STORAGE_LAUNCH_COEFF_KEY);
-    if (!raw) return DEFAULT_LAUNCH_COEFFICIENT;
-    const num = Number(raw);
-    if (Number.isFinite(num) && num >= 0.1 && num <= 1.0) {
-      return Math.round(num * 100) / 100;
-    }
-    return DEFAULT_LAUNCH_COEFFICIENT;
-  } catch {
-    return DEFAULT_LAUNCH_COEFFICIENT;
-  }
-}
-
-export function setConfiguredLaunchCoefficient(coeff: number): number {
-  const clamped = Math.max(0.1, Math.min(1.0, Math.round((Number(coeff) || DEFAULT_LAUNCH_COEFFICIENT) * 100) / 100));
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_LAUNCH_COEFF_KEY, String(clamped));
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return clamped;
-}
+// Il coefficiente non si legge e non si scrive piu' dal browser: nessun override lato client.
 
 export interface CountryPricingTier {
   countryCode: string;
@@ -234,7 +207,6 @@ export function getCountryAdPricingByType(
   countryCodeInput: string = 'GLOBAL',
   adType: AdPlacementType = 'EXTERNAL_GLOBE_PIN',
   durationTier: AdDurationTier = 'WEEKLY',
-  customCoefficient?: number,
   simulatedViews?: number
 ): WeeklyPricingResult {
   const code = (countryCodeInput || 'GLOBAL').toUpperCase();
@@ -243,15 +215,12 @@ export function getCountryAdPricingByType(
   const durMeta = DURATION_META[durationTier] || DURATION_META.WEEKLY;
 
   const views = typeof simulatedViews === 'number' ? simulatedViews : 450;
-  const defaultLaunchCoeff = getConfiguredLaunchCoefficient();
+  const defaultLaunchCoeff = DEFAULT_LAUNCH_COEFFICIENT;
 
   let coefficient = defaultLaunchCoeff;
   let trafficTierLabel = `Sconto Lancio Territoriale (-${Math.round((1 - defaultLaunchCoeff) * 100)}%)`;
 
-  if (typeof customCoefficient === 'number' && Number.isFinite(customCoefficient)) {
-    coefficient = Math.max(0.1, Math.min(1.0, customCoefficient));
-    trafficTierLabel = `Listino territoriale ${Math.round(coefficient * 100)}% (-${Math.round((1 - coefficient) * 100)}%)`;
-  } else if (views >= 50000) {
+  if (views >= 50000) {
     coefficient = 1.0;
     trafficTierLabel = 'Alta affluenza';
   } else if (views >= 10000) {
@@ -307,7 +276,6 @@ export function getWeeklyAdvertisingPrice(
     countryCodeInput,
     'EXTERNAL_GLOBE_PIN',
     'WEEKLY',
-    undefined,
     simulatedViews
   );
 }

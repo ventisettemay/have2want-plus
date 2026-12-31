@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useH2W } from '../../lib/h2wContext';
 import { executePiSdkPayment, checkIsPiBrowser } from '../../lib/piSdkService';
+import { formatLocalCurrency } from '../../lib/formatCurrency';
 import { fetchPricingQuote, type PricingQuote } from '../../lib/priceLockClient';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import { pickPhoto } from '@/lib/categoryPhotos';
@@ -51,7 +52,7 @@ export default function BachecaLavoroP2P({
 
   const baseDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
   const localEquivalentLabel = liveQuote?.localEquivalent
-    ? `${liveQuote.localEquivalent.amount.toFixed(2)} ${liveQuote.localEquivalent.currency}`
+    ? formatLocalCurrency(liveQuote.localEquivalent.amount, liveQuote.localEquivalent.currency)
     : null;
 
   const handlePayAndPublish = async (e: React.FormEvent) => {
