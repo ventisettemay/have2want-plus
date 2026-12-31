@@ -3,21 +3,11 @@
 Aggiornato da `npm run stato`. La sezione generata non va modificata a mano.
 
 <!-- INIZIO GENERATO -->
-- Data: 2026-12-27T00:49:50.325Z
+- Data: 2026-12-31T12:30:53.229Z
 - Repository attivo: https://github.com/ventisettemay/have2want-plus.git
-- Ramo: `fix/firestore-paywall-rules` | commit: `62edeeb1` | origin/main: `62edeeb1`
-- Ultimo commit: fix(tracktrick): banner senza badge premio e via i due riquadri centrali ()
-- Modifiche non committate: 10 file
-  - M .env.example
-  -  M .security/pipeline.sha256
-  -  M firestore.rules
-  -  M server.ts
-  -  M server/adService.ts
-  -  M server/handshakeService.ts
-  -  M src/components/have2want/CommercialPlansModal.tsx
-  -  M src/lib/commercialPlansService.ts
-  -  M src/lib/firestoreService.ts
-  -  M wrangler.toml
+- Ramo: `fix/gate-video-bloccante` | commit: `b8faa783` | origin/main: `f6951c00`
+- Ultimo commit: refactor(premi): il servizio non accredita pi, e' solo il wallet Pi testnet/mainnet ()
+- Modifiche non committate: nessuna
 - Ultima verifica completa: mai eseguita in questa copia
 - URL live dichiarato: https://have2want-plus.ventisettemay.workers.dev
 - Raggiungibilita live: HTTP 200
