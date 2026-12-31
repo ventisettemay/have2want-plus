@@ -18,9 +18,11 @@ import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiMo
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import RotatingDockBar from '@/components/have2want/RotatingDockBar';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
+import PageLogo from '@/components/have2want/PageLogo';
 import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
+  getHorizontalPage,
   TRACKTRICK_HORIZONTAL_INDEX,
   wrapHorizontalIndex,
   wrapVerticalLevel,
@@ -659,7 +661,8 @@ function Have2WantPlusMain() {
         className="fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out bg-black/75 backdrop-blur-md translate-y-0 opacity-100 pointer-events-none"
       >
           {/* Controlli essenziali: Stato + Pubblica */}
-          <div className="pointer-events-auto flex items-center justify-end gap-3 shrink-0 px-3 pt-1.5 pb-1">
+          <div className="pointer-events-auto flex items-center justify-between gap-3 shrink-0 px-3 pt-1.5 pb-1">
+            <PageLogo page={getHorizontalPage(horizontalIndex).id} compact className="shrink-0" />
             <button
               type="button"
               id="btn-open-country-selector"
