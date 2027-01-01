@@ -21,13 +21,16 @@ const PAGINE_ATTESE = [
   'Market Esterni',
   'Track & Trick',
   'ActionFlow Hub',
+  'Geopolitico',
+  'Mappa 3D',
+  'Meteo Live',
 ];
 
-describe('Contratto fissato: 13 pagine orizzontali e 13 satelliti', () => {
-  it('le pagine orizzontali sono esattamente 13, con i nomi e l ordine definiti', () => {
-    expect(HORIZONTAL_PAGES).toHaveLength(13);
+describe('Contratto fissato: 16 pagine orizzontali e 13 satelliti', () => {
+  it('le pagine orizzontali sono esattamente 16, con i nomi e l ordine definiti', () => {
+    expect(HORIZONTAL_PAGES).toHaveLength(16);
     expect(HORIZONTAL_PAGES.map((p) => p.label)).toEqual(PAGINE_ATTESE);
-    expect(HORIZONTAL_PAGES.map((p) => p.index)).toEqual([...Array(13).keys()]);
+    expect(HORIZONTAL_PAGES.map((p) => p.index)).toEqual([...Array(16).keys()]);
     expect(HOME_HORIZONTAL_INDEX).toBe(6);
     expect(HORIZONTAL_PAGES[HOME_HORIZONTAL_INDEX].label).toBe('HOME');
   });

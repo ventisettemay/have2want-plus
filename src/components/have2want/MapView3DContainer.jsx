@@ -61,6 +61,9 @@ import {
   classifySwipeDirection,
   getHorizontalPage,
   getVerticalLevelDef,
+  GEOPOLITICO_HORIZONTAL_INDEX,
+  MAPPA_HORIZONTAL_INDEX,
+  METEO_HORIZONTAL_INDEX,
 } from '@/lib/invertedTNavigation';
 import { toast } from 'sonner';
 import {
@@ -1088,9 +1091,14 @@ export default function MapView3DContainer({
   ]);
 
   const isHomeActive = horizontalIndex === HOME_HORIZONTAL_INDEX;
-  const isGloboVisible = isHomeActive && (verticalLevel === 0 || verticalLevel === 1 || verticalLevel === 3);
-  const isUrbanoVisible = isHomeActive && verticalLevel === 2;
-  const isMeteoVisible = isHomeActive && verticalLevel === 3;
+  const isGeoPage = horizontalIndex === GEOPOLITICO_HORIZONTAL_INDEX;
+  const isMappaPage = horizontalIndex === MAPPA_HORIZONTAL_INDEX;
+  const isMeteoPage = horizontalIndex === METEO_HORIZONTAL_INDEX;
+  const showGlobeStack = isHomeActive || isGeoPage || isMappaPage || isMeteoPage;
+  const isGloboVisible =
+    (isHomeActive && (verticalLevel === 0 || verticalLevel === 1 || verticalLevel === 3)) || isGeoPage;
+  const isUrbanoVisible = (isHomeActive && verticalLevel === 2) || isMappaPage;
+  const isMeteoVisible = (isHomeActive && verticalLevel === 3) || isMeteoPage;
 
   const enrichedMerchantModal = useMemo(() => {
     if (!selectedMerchantModal) return null;
@@ -1131,7 +1139,7 @@ export default function MapView3DContainer({
            ================================================================ */}
         <div
           id="inverted-t-page-home"
-          className={isHomeActive ? 'absolute inset-0 z-10 visible' : 'absolute inset-0 z-0 invisible pointer-events-none'}
+          className={showGlobeStack ? 'absolute inset-0 z-10 visible' : 'absolute inset-0 z-0 invisible pointer-events-none'}
         >
           {/* Istanza Unica Persistente Globo3D (Livello 0 Fotografico, +1 Geopolitico, +3 Meteo Radar/Nubi) */}
           <div
@@ -1174,7 +1182,7 @@ export default function MapView3DContainer({
               focusItalyTrigger={focusItalyTrigger}
               onZoomModeChange={setZoomMode}
               onEnterUrban3D={handleExploreUrban3D}
-              isGeoMode={verticalLevel === 1}
+              isGeoMode={verticalLevel === 1 || isGeoPage}
               isPaused={!isGloboVisible}
               focusedSatelliteId={focusedSatelliteId}
               focusSatelliteTrigger={focusSatelliteTrigger}

@@ -13,7 +13,7 @@ const read = (relativePath: string) =>
 
 describe('Track & Trick come pagina autonoma', () => {
   it('occupa la posizione 11, tra Market esterni e ActionFlow Hub', () => {
-    expect(HORIZONTAL_PAGES).toHaveLength(13);
+    expect(HORIZONTAL_PAGES).toHaveLength(16);
     expect(getHorizontalPage(7).id).toBe('marketplace');
     expect(getHorizontalPage(9).id).toBe('prodotti_mondo');
     expect(getHorizontalPage(10).id).toBe('market_esterni');

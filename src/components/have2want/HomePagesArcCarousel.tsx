@@ -59,8 +59,9 @@ export default function HomePagesArcCarousel({
   activeVerticalLevel = 0,
 }: HomePagesArcCarouselProps) {
   const items = useMemo<ArcItem[]>(() => {
+    const centerPageIds: string[] = ['geopolitico', 'mappa_3d', 'meteo'];
     const horizontalItems: ArcItem[] = HORIZONTAL_PAGES.filter(
-      (p) => p.index !== HOME_HORIZONTAL_INDEX
+      (p) => p.index !== HOME_HORIZONTAL_INDEX && !centerPageIds.includes(p.id)
     ).map((p) => ({
       id: p.id,
       label: p.label,
@@ -76,24 +77,24 @@ export default function HomePagesArcCarousel({
         label: 'Geopolitico',
         accentColor: '#38bdf8',
         imageSrc: PAGE_PREVIEW_IMAGES.geopolitico,
-        kind: 'vertical',
-        targetIndex: 1,
+        kind: 'horizontal',
+        targetIndex: 13,
       },
       {
         id: 'mappa_3d',
         label: 'Mappa 3D',
         accentColor: '#f59e0b',
         imageSrc: PAGE_PREVIEW_IMAGES.mappa_3d,
-        kind: 'vertical',
-        targetIndex: 2,
+        kind: 'horizontal',
+        targetIndex: 14,
       },
       {
-        id: 'meteo_live',
+        id: 'meteo',
         label: 'Meteo Live',
         accentColor: '#0ea5e9',
         imageSrc: PAGE_PREVIEW_IMAGES.meteo_live,
-        kind: 'vertical',
-        targetIndex: 3,
+        kind: 'horizontal',
+        targetIndex: 15,
       },
     ];
 

@@ -20,8 +20,8 @@ import {
 import { CONFIRMED_SATELLITES } from '../src/lib/confirmedSatellites';
 
 describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
-  it('defines exact 13 horizontal pages (0..12) with HOME at center index 6', () => {
-    expect(HORIZONTAL_PAGES).toHaveLength(13);
+  it('defines exact 16 horizontal pages (0..15) with HOME at center index 6', () => {
+    expect(HORIZONTAL_PAGES).toHaveLength(16);
     expect(HOME_HORIZONTAL_INDEX).toBe(6);
     expect(HORIZONTAL_PAGES[6].id).toBe('home');
 
@@ -39,6 +39,9 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
       'market_esterni',
       'tracktrick',
       'actionflow',
+      'geopolitico',
+      'mappa_3d',
+      'meteo',
     ];
     expect(HORIZONTAL_PAGES.map((p) => p.id)).toEqual(expectedOrder);
   });
@@ -54,7 +57,7 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(clampVerticalLevel(-3)).toBe(0);
     expect(clampVerticalLevel(9)).toBe(3);
     expect(clampHorizontalIndex(-2)).toBe(0);
-    expect(clampHorizontalIndex(99)).toBe(12);
+    expect(clampHorizontalIndex(99)).toBe(15);
     expect(getHorizontalPage(6).id).toBe('home');
     expect(getVerticalLevelDef(3).id).toBe('METEO');
   });
@@ -169,12 +172,12 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(appSrc).not.toContain('id="btn-toggle-autoscroll"');
   });
 
-  it('wraps horizontal pages (continuous pie 0..12) and vertical globe levels (continuous wheel 0..3)', () => {
-    expect(wrapHorizontalIndex(-1)).toBe(12);
-    expect(wrapHorizontalIndex(13)).toBe(0);
+  it('wraps horizontal pages (continuous pie 0..15) and vertical globe levels (continuous wheel 0..3)', () => {
+    expect(wrapHorizontalIndex(-1)).toBe(15);
+    expect(wrapHorizontalIndex(16)).toBe(0);
     expect(wrapHorizontalIndex(5)).toBe(5);
-    expect(getHorizontalPage(-1).id).toBe('actionflow');
-    expect(getHorizontalPage(13).id).toBe('soccorso');
+    expect(getHorizontalPage(-1).id).toBe('meteo');
+    expect(getHorizontalPage(16).id).toBe('soccorso');
 
     expect(wrapVerticalLevel(-1)).toBe(3);
     expect(wrapVerticalLevel(4)).toBe(0);

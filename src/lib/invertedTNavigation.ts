@@ -16,7 +16,10 @@ export type HorizontalPageId =
   | 'market_esterni'
   | 'km0'
   | 'actionflow'
-  | 'profilo';
+  | 'profilo'
+  | 'geopolitico'
+  | 'mappa_3d'
+  | 'meteo';
 
 export type VerticalGlobeLevel = 0 | 1 | 2 | 3;
 
@@ -40,6 +43,9 @@ export interface VerticalLevelDef {
 export const HOME_HORIZONTAL_INDEX = 6;
 export const WORLD_PRODUCTS_HORIZONTAL_INDEX = 9;
 export const TRACKTRICK_HORIZONTAL_INDEX = 11;
+export const GEOPOLITICO_HORIZONTAL_INDEX = 13;
+export const MAPPA_HORIZONTAL_INDEX = 14;
+export const METEO_HORIZONTAL_INDEX = 15;
 
 export const HORIZONTAL_PAGES: readonly HorizontalPageDef[] = [
   { index: 0, id: 'soccorso', label: 'Soccorso', shortLabel: 'Soccorso', accentColor: '#ef4444', satelliteId: 'SOCCORSO_SAT' },
@@ -55,6 +61,9 @@ export const HORIZONTAL_PAGES: readonly HorizontalPageDef[] = [
   { index: 10, id: 'market_esterni', label: 'Market Esterni', shortLabel: 'Esterni', accentColor: '#f97316', satelliteId: 'EXTERNAL_MARKET_SAT' },
   { index: 11, id: 'tracktrick', label: 'Track & Trick', shortLabel: 'Track&Trick', accentColor: '#fbbf24', satelliteId: 'TRACKTRICK_SAT' },
   { index: 12, id: 'actionflow', label: 'ActionFlow Hub', shortLabel: 'ActionFlow Hub', accentColor: '#84cc16', satelliteId: 'ACTIONFLOW_SAT' },
+  { index: 13, id: 'geopolitico', label: 'Geopolitico', shortLabel: 'Geopolitico', accentColor: '#38bdf8' },
+  { index: 14, id: 'mappa_3d', label: 'Mappa 3D', shortLabel: 'Mappa 3D', accentColor: '#f59e0b' },
+  { index: 15, id: 'meteo', label: 'Meteo Live', shortLabel: 'Meteo Live', accentColor: '#0ea5e9' },
 ] as const;
 
 // Disposizione dal basso (0) verso l'alto (3)

@@ -30,7 +30,7 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
     'home-arc-card-chat',
     'home-arc-card-geopolitico',
     'home-arc-card-mappa_3d',
-    'home-arc-card-meteo_live',
+    'home-arc-card-meteo',
     'home-arc-card-marketplace',
     'home-arc-card-km0',
     'home-arc-card-prodotti_mondo',
@@ -69,7 +69,7 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
   it('ogni scheda ha la sua foto e un nome accessibile', () => {
     const html = renderHome();
 
-    for (const id of ['soccorso', 'chat', 'geopolitico', 'mappa_3d', 'meteo_live', 'actionflow']) {
+    for (const id of ['soccorso', 'chat', 'geopolitico', 'mappa_3d', 'meteo', 'actionflow']) {
       expect(html).toContain(`id="home-arc-card-${id}"`);
     }
     expect(html).toContain('aria-label="Apri Mappa 3D"');
