@@ -1,3 +1,4 @@
+import { buildIceConfig } from './server/rtcIce';
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -633,26 +634,7 @@ async function startServer() {
   // Relay WebRTC: credenziali TURN solo dal server, mai nel bundle del browser.
   app.get('/api/rtc/ice', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const turnUrls = String(process.env.TURN_URL || '')
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    const username = String(process.env.TURN_USERNAME || '').trim();
-    const credential = String(process.env.TURN_CREDENTIAL || '').trim();
-    const iceServers: Array<{ urls: string[]; username?: string; credential?: string }> = [
-      {
-        urls: [
-          'stun:stun.l.google.com:19302',
-          'stun:stun1.l.google.com:19302',
-          'stun:stun2.l.google.com:19302',
-        ],
-      },
-    ];
-    const turnConfigured = turnUrls.length > 0 && Boolean(username) && Boolean(credential);
-    if (turnConfigured) {
-      iceServers.push({ urls: turnUrls, username, credential });
-    }
-    res.json({ success: true, turnConfigured, iceServers });
+    res.json({ success: true, ...buildIceConfig(process.env) });
   });
 
   // Identità della build servita: dist/version.json scritto dal plugin h2w-build-version.

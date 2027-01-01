@@ -20,6 +20,24 @@ export const PUBLIC_FALLBACK_STUN_SERVERS: IceServerEntry[] = [
   { urls: 'stun:openrelay.metered.ca:80' },
 ];
 
+// Un solo elenco di relay: il server ripete i Google STUN che il client ha gia',
+// quindi i doppioni vanno tolti prima di passare la lista a RTCPeerConnection.
+export function mergeIceServers(...lists: IceServerEntry[][]): IceServerEntry[] {
+  const visti = new Set<string>();
+  const esito: IceServerEntry[] = [];
+  for (const list of lists) {
+    for (const entry of list) {
+      if (!entry) continue;
+      const urls = Array.isArray(entry.urls) ? entry.urls : [entry.urls];
+      const chiave = `${urls.join('|')}|${entry.username || ''}`;
+      if (visti.has(chiave)) continue;
+      visti.add(chiave);
+      esito.push(entry);
+    }
+  }
+  return esito;
+}
+
 export type ResolvedMediaKind = 'object_url' | 'archive_embed' | 'direct_video' | 'direct_audio' | 'external_url' | 'invalid';
 
 export interface ResolvedCreatorMedia {

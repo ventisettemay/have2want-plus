@@ -4,6 +4,7 @@
 import {
   GOOGLE_PUBLIC_STUN_SERVERS,
   PUBLIC_FALLBACK_STUN_SERVERS,
+  mergeIceServers,
   IceServerEntry,
 } from './freeServicesConfig';
 import { resolveApiUrl } from './apiConfig';
@@ -13,7 +14,7 @@ let cachedAt = 0;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export function getStaticFreeIceServers(): IceServerEntry[] {
-  return [...GOOGLE_PUBLIC_STUN_SERVERS, ...PUBLIC_FALLBACK_STUN_SERVERS];
+  return mergeIceServers(GOOGLE_PUBLIC_STUN_SERVERS, PUBLIC_FALLBACK_STUN_SERVERS);
 }
 
 export async function getDynamicIceServers(timeoutMs = 2500): Promise<IceServerEntry[]> {
@@ -25,7 +26,7 @@ export async function getDynamicIceServers(timeoutMs = 2500): Promise<IceServerE
   const base = [...GOOGLE_PUBLIC_STUN_SERVERS];
 
   if (typeof fetch !== 'function') {
-    return [...base, ...PUBLIC_FALLBACK_STUN_SERVERS];
+    return mergeIceServers(base, PUBLIC_FALLBACK_STUN_SERVERS);
   }
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -40,7 +41,7 @@ export async function getDynamicIceServers(timeoutMs = 2500): Promise<IceServerE
     if (timer) clearTimeout(timer);
 
     if (!res.ok) {
-      return [...base, ...PUBLIC_FALLBACK_STUN_SERVERS];
+      return mergeIceServers(base, PUBLIC_FALLBACK_STUN_SERVERS);
     }
 
     const data = await res.json();
@@ -50,15 +51,20 @@ export async function getDynamicIceServers(timeoutMs = 2500): Promise<IceServerE
         )
       : [];
     if (validEntries.length > 0) {
-      cachedIceServers = [...base, ...validEntries];
-      cachedAt = now;
-      return cachedIceServers;
+      const merged = mergeIceServers(base, validEntries);
+      // In cache solo una risposta con relay vero: se il TURN viene configurato,
+      // il client lo vede subito invece di aspettare dieci minuti.
+      if (data?.turnConfigured === true) {
+        cachedIceServers = merged;
+        cachedAt = now;
+      }
+      return merged;
     }
   } catch {
     if (timer) clearTimeout(timer);
   }
 
-  return [...base, ...PUBLIC_FALLBACK_STUN_SERVERS];
+  return mergeIceServers(base, PUBLIC_FALLBACK_STUN_SERVERS);
 }
 
 export function clearTurnCache(): void {

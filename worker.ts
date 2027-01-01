@@ -18,6 +18,7 @@ import {
   type D1DatabaseLike,
   type IdempotencyEnv,
 } from './server/idempotencyStore';
+import { buildIceConfig } from './server/rtcIce';
 import { buildIntegrationsStatus } from './server/integrationsStatus';
 import {
   buildAppUrl,
@@ -4249,26 +4250,7 @@ export async function handleWorkerRequest(
   // ==================== WEBRTC ICE (credenziali TURN solo lato server) ====================
   // Il client chiede i relay qui: nessuna credenziale TURN viaggia nel bundle.
   if (method === 'GET' && pathname === '/api/rtc/ice') {
-    const turnUrls = String(env.TURN_URL || '')
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    const turnUsername = String(env.TURN_USERNAME || '').trim();
-    const turnCredential = String(env.TURN_CREDENTIAL || '').trim();
-    const turnConfigured = turnUrls.length > 0 && Boolean(turnUsername) && Boolean(turnCredential);
-    const iceServers: Array<{ urls: string[]; username?: string; credential?: string }> = [
-      {
-        urls: [
-          'stun:stun.l.google.com:19302',
-          'stun:stun1.l.google.com:19302',
-          'stun:stun2.l.google.com:19302',
-        ],
-      },
-    ];
-    if (turnConfigured) {
-      iceServers.push({ urls: turnUrls, username: turnUsername, credential: turnCredential });
-    }
-    return jsonResponse({ success: true, turnConfigured, iceServers }, 200, NO_CACHE_HEADERS);
+    return jsonResponse({ success: true, ...buildIceConfig(env) }, 200, NO_CACHE_HEADERS);
   }
 
   // Identità della build servita: legge version.json dagli asset statici.
