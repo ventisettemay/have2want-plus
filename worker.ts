@@ -82,6 +82,10 @@ export interface WorkerEnv
   POSTHOG_API_KEY?: string;
   POSTHOG_HOST?: string;
   TOMTOM_API_KEY?: string;
+  // Relay WebRTC: le credenziali restano qui, mai nel bundle del browser.
+  TURN_URL?: string;
+  TURN_USERNAME?: string;
+  TURN_CREDENTIAL?: string;
   CF_ACCOUNT_ID?: string;
   CF_API_TOKEN?: string;
   CLOUDINARY_CLOUD_NAME?: string;
@@ -4240,6 +4244,31 @@ export async function handleWorkerRequest(
         SHOP_JSON_HEADERS
       );
     }
+  }
+
+  // ==================== WEBRTC ICE (credenziali TURN solo lato server) ====================
+  // Il client chiede i relay qui: nessuna credenziale TURN viaggia nel bundle.
+  if (method === 'GET' && pathname === '/api/rtc/ice') {
+    const turnUrls = String(env.TURN_URL || '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const turnUsername = String(env.TURN_USERNAME || '').trim();
+    const turnCredential = String(env.TURN_CREDENTIAL || '').trim();
+    const turnConfigured = turnUrls.length > 0 && Boolean(turnUsername) && Boolean(turnCredential);
+    const iceServers: Array<{ urls: string[]; username?: string; credential?: string }> = [
+      {
+        urls: [
+          'stun:stun.l.google.com:19302',
+          'stun:stun1.l.google.com:19302',
+          'stun:stun2.l.google.com:19302',
+        ],
+      },
+    ];
+    if (turnConfigured) {
+      iceServers.push({ urls: turnUrls, username: turnUsername, credential: turnCredential });
+    }
+    return jsonResponse({ success: true, turnConfigured, iceServers }, 200, NO_CACHE_HEADERS);
   }
 
   // Identità della build servita: legge version.json dagli asset statici.

@@ -66,7 +66,7 @@ export default function PiChatUnifiedHub({
           : 'fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-md'
       }
     >
-      {/* Barra superiore unificata Chat / Videochiamata senza bottoni né cornici */}
+      {/* Barra superiore unificata Chat / Videochat senza bottoni né cornici */}
       <div className="relative z-[60] w-full max-w-2xl mx-auto mt-2 px-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-5">
@@ -80,7 +80,7 @@ export default function PiChatUnifiedHub({
               }`}
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              <span>Chat &amp; Vocali</span>
+              <span>Chat</span>
             </button>
             <button
               type="button"
@@ -92,7 +92,7 @@ export default function PiChatUnifiedHub({
               }`}
             >
               <Video className="w-3.5 h-3.5" />
-              <span>Videochiamata</span>
+              <span>Videochat</span>
             </button>
           </div>
 

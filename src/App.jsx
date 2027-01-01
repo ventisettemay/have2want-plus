@@ -839,16 +839,16 @@ function Have2WantPlusMain() {
             })}
           </nav>
 
-          {/* Arco fotografico delle 15 schede: 6 pagine, Geopolitico / Mappa 3D / Meteo Live, 6 pagine */}
+          {/* Arco fotografico delle 12 pagine orizzontali: i quattro livelli
+              verticali restano sulla rotaia qui a destra. */}
           <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none">
             <HomePagesArcCarousel
-              activeVerticalLevel={verticalLevel}
+              activePageIndex={horizontalIndex}
               onSelectPage={(idx) => {
                 ensureGlobeMountedForAction();
                 handleHorizontalIndexChange(idx);
                 setVerticalLevel(0);
               }}
-              onSelectVerticalLevel={(lvl) => handleVerticalLevelChange(lvl)}
             />
           </div>
         </>

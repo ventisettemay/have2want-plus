@@ -6,53 +6,76 @@ import { renderToString } from 'react-dom/server';
 import App from '../src/App';
 import { H2WProvider } from '../src/lib/h2wContext';
 import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
+import { buildArcCards } from '../src/components/have2want/HomePagesArcCarousel';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
-describe('HOME pura: marchio, quattro livelli, nessuna barra delle pagine', () => {
-  it('la HOME mostra il marchio HAVE2WANT e i quattro livelli, senza header di pagina', () => {
-    const html = renderToString(
-      React.createElement(H2WProvider, null, React.createElement(App))
-    );
+describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
+  const renderHome = () =>
+    renderToString(React.createElement(H2WProvider, null, React.createElement(App)));
+
+  // Struttura esatta della HOME: un solo comando per ogni destinazione.
+  const HOME_IDS = [
+    'home-vertical-levels',
+    'btn-level-3',
+    'btn-level-2',
+    'btn-level-1',
+    'btn-level-0',
+    'home-pages-arc-carousel',
+    'home-arc-card-soccorso',
+    'home-arc-card-profilo',
+    'home-arc-card-pubblicita',
+    'home-arc-card-vetrina_pin',
+    'home-arc-card-defiance',
+    'home-arc-card-chat',
+    'home-arc-card-marketplace',
+    'home-arc-card-km0',
+    'home-arc-card-prodotti_mondo',
+    'home-arc-card-market_esterni',
+    'home-arc-card-tracktrick',
+    'home-arc-card-actionflow',
+    'inverted-t-page-home',
+    'inverted-t-globo-persistent-layer',
+    'inverted-t-band-top',
+    'inverted-t-band-bottom',
+  ];
+
+  it('non ha header, mostra il marchio e i quattro livelli verticali', () => {
+    const html = renderHome();
 
     expect(html).toContain('HAVE2WANT');
     expect(html.match(/<header/g) || []).toHaveLength(0);
-    expect(html).toContain('id="home-vertical-levels"');
-    for (const level of [0, 1, 2, 3]) {
-      expect(html).toContain(`id="btn-level-${level}"`);
-    }
-    // HOME pura: solo i 4 pulsanti dei livelli verticali, nessuna voce della barra rotante.
     expect(html.match(/id="btn-level-/g) || []).toHaveLength(4);
-    expect(html).not.toContain('id="dock-page-');
-    expect(html).not.toContain('id="rotating-dock-handle"');
   });
 
-  it('la HOME monta il globo, le due fasce gestuali e la rotaia dei livelli', () => {
-    const html = renderToString(
-      React.createElement(H2WProvider, null, React.createElement(App))
-    );
+  it('struttura esatta: 22 id in quest ordine, nessun comando di troppo', () => {
+    const html = renderHome();
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
-    const guscio = [
-      'home-vertical-levels',
-      'btn-level-3',
-      'btn-level-2',
-      'btn-level-1',
-      'btn-level-0',
-      'inverted-t-page-home',
-      'inverted-t-globo-persistent-layer',
-      'inverted-t-band-top',
-      'inverted-t-band-bottom',
-    ];
-    expect(ids.filter((id) => guscio.includes(id))).toEqual(guscio);
+    expect(ids).toEqual(HOME_IDS);
+  });
 
-    // Arco fotografico in basso: 12 pagine orizzontali + Geopolitico, Mappa 3D, Meteo Live.
-    expect(ids).toContain('home-pages-arc-carousel');
-    const carte = ids.filter((id) => id.startsWith('home-arc-card-'));
-    expect(carte).toHaveLength(15);
-    for (const atteso of ['geopolitico', 'mappa_3d', 'meteo_live']) {
-      expect(carte).toContain(`home-arc-card-${atteso}`);
+  it('niente barra rotante in HOME e nessun livello duplicato nell arco', () => {
+    const html = renderHome();
+
+    expect(html).not.toContain('id="dock-page-');
+    expect(html).not.toContain('id="rotating-dock-handle"');
+    for (const verticale of ['geopolitico', 'mappa_3d', 'meteo_live']) {
+      expect(html).not.toContain(`home-arc-card-${verticale}`);
     }
+  });
+
+  it('ogni scheda ha due misure di foto dedicate e un nome accessibile', () => {
+    const html = renderHome();
+
+    for (const card of buildArcCards()) {
+      expect(html).toContain(`/cards/${card.id}-400.webp`);
+      expect(html).toContain(`/cards/${card.id}-800.webp`);
+      const etichetta = card.label.replace(/&/g, '&amp;');
+      expect(html).toContain(`aria-label="Apri ${etichetta}"`);
+    }
+    expect(html).toContain('aria-label="Pagine di HAVE2WANT"');
+    expect(html).toContain('loading="lazy"');
   });
 });
 
