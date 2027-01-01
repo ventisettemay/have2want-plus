@@ -1,176 +1,245 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { HOME_HORIZONTAL_INDEX, HORIZONTAL_PAGES } from '@/lib/invertedTNavigation';
+import {
+  HOME_HORIZONTAL_INDEX,
+  HORIZONTAL_PAGES,
+  type VerticalGlobeLevel,
+} from '@/lib/invertedTNavigation';
+import soccorsoImg from '@/assets/images/soccorso_emergenza_unica_1798653117784.jpg';
+import profiloImg from '@/assets/images/home_profilo_wallet_1798761601.jpg';
+import pubblicitaImg from '@/assets/images/home_pubblicita_creator_1798761602.jpg';
+import vetrinaImg from '@/assets/images/home_vetrina_annunci_1798761603.jpg';
+import defianceImg from '@/assets/images/home_defiance_pulse_1798761604.jpg';
+import chatImg from '@/assets/images/home_chat_videochat_1798761605.jpg';
+import marketplaceImg from '@/assets/images/home_marketplace_1798761606.jpg';
+import km0Img from '@/assets/images/km0_promo_basket_1798238317152.jpg';
+import prodottiMondoImg from '@/assets/images/mondo_promo_box_1798276255705.jpg';
+import marketEsterniImg from '@/assets/images/home_market_esterni_1798761607.jpg';
+import trackTrickImg from '@/assets/images/home_track_trick_app_1798761609.jpg';
+import actionFlowImg from '@/assets/images/home_actionflow_hub_1798761608.jpg';
+import geopoliticoImg from '@/assets/images/geopolitico_world_borders_1798806038434.jpg';
+import mappa3dImg from '@/assets/images/home_mappa_3d_strade_1798761610.jpg';
+import meteoLiveImg from '@/assets/images/meteo_live_radar_clouds_1798806037438.jpg';
 
-// Le foto sono asset statici serviti da public/cards: non entrano nel grafo del
-// bundle, quindi la HOME non le scarica finche' non servono (loading="lazy").
-const ARC_IMAGE_BASE = '/cards';
-const CARD_WIDTH = 135;
-const CARD_HEIGHT = 170;
-const CARD_GAP = 10;
-const ARC_STEP = CARD_WIDTH + CARD_GAP;
+const PAGE_PREVIEW_IMAGES: Record<string, string> = {
+  soccorso: soccorsoImg,
+  profilo: profiloImg,
+  pubblicita: pubblicitaImg,
+  vetrina_pin: vetrinaImg,
+  defiance: defianceImg,
+  chat: chatImg,
+  marketplace: marketplaceImg,
+  km0: km0Img,
+  prodotti_mondo: prodottiMondoImg,
+  market_esterni: marketEsterniImg,
+  tracktrick: trackTrickImg,
+  actionflow: actionFlowImg,
+  geopolitico: geopoliticoImg,
+  mappa_3d: mappa3dImg,
+  meteo_live: meteoLiveImg,
+};
 
-export interface ArcCard {
+interface ArcItem {
   id: string;
   label: string;
   accentColor: string;
+  imageSrc: string;
+  kind: 'horizontal' | 'vertical';
   targetIndex: number;
-  src: string;
-  srcSet: string;
-}
-
-// Le schede dell'arco sono le sole pagine orizzontali: i livelli verticali
-// (Globo 3D, Geopolitico, Mappa 3D, Meteo Live) restano sulla rotaia a destra,
-// cosi' ogni destinazione ha un solo comando.
-export function buildArcCards(
-  pages: typeof HORIZONTAL_PAGES = HORIZONTAL_PAGES,
-  homeIndex: number = HOME_HORIZONTAL_INDEX
-): ArcCard[] {
-  return pages
-    .filter((page) => page.index !== homeIndex)
-    .map((page) => ({
-      id: page.id,
-      label: page.label,
-      accentColor: page.accentColor,
-      targetIndex: page.index,
-      src: `${ARC_IMAGE_BASE}/${page.id}-400.webp`,
-      srcSet: `${ARC_IMAGE_BASE}/${page.id}-400.webp 400w, ${ARC_IMAGE_BASE}/${page.id}-800.webp 800w`,
-    }));
-}
-
-export function centerIndexFor(cards: ArcCard[]): number {
-  return Math.floor((cards.length - 1) / 2);
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(query.matches);
-    const onChange = () => setReduced(query.matches);
-    query.addEventListener?.('change', onChange);
-    return () => query.removeEventListener?.('change', onChange);
-  }, []);
-  return reduced;
 }
 
 interface HomePagesArcCarouselProps {
   onSelectPage: (pageIndex: number) => void;
+  onSelectVerticalLevel?: (level: VerticalGlobeLevel) => void;
+  activeVerticalLevel?: VerticalGlobeLevel;
 }
 
-export default function HomePagesArcCarousel({ onSelectPage }: HomePagesArcCarouselProps) {
-  const cards = useMemo<ArcCard[]>(() => buildArcCards(), []);
-  const initialCenter = useMemo(() => centerIndexFor(cards), [cards]);
-  const reduceMotion = usePrefersReducedMotion();
+export default function HomePagesArcCarousel({
+  onSelectPage,
+  onSelectVerticalLevel,
+  activeVerticalLevel = 0,
+}: HomePagesArcCarouselProps) {
+  const items = useMemo<ArcItem[]>(() => {
+    const horizontalItems: ArcItem[] = HORIZONTAL_PAGES.filter(
+      (p) => p.index !== HOME_HORIZONTAL_INDEX
+    ).map((p) => ({
+      id: p.id,
+      label: p.label,
+      accentColor: p.accentColor,
+      imageSrc: PAGE_PREVIEW_IMAGES[p.id] || km0Img,
+      kind: 'horizontal' as const,
+      targetIndex: p.index,
+    }));
 
+    const globeLevelItems: ArcItem[] = [
+      {
+        id: 'geopolitico',
+        label: 'Geopolitico',
+        accentColor: '#38bdf8',
+        imageSrc: PAGE_PREVIEW_IMAGES.geopolitico,
+        kind: 'vertical',
+        targetIndex: 1,
+      },
+      {
+        id: 'mappa_3d',
+        label: 'Mappa 3D',
+        accentColor: '#f59e0b',
+        imageSrc: PAGE_PREVIEW_IMAGES.mappa_3d,
+        kind: 'vertical',
+        targetIndex: 2,
+      },
+      {
+        id: 'meteo_live',
+        label: 'Meteo Live',
+        accentColor: '#0ea5e9',
+        imageSrc: PAGE_PREVIEW_IMAGES.meteo_live,
+        kind: 'vertical',
+        targetIndex: 3,
+      },
+    ];
+
+    // Tutte e 15 le schede fotografiche: 6 pagine sx + Geopolitico/Mappa 3D/Meteo Live + 6 pagine dx
+    const leftHalf = horizontalItems.slice(0, 6);
+    const rightHalf = horizontalItems.slice(6);
+    return [...leftHalf, ...globeLevelItems, ...rightHalf];
+  }, []);
+
+  const initialCenterIdx = 7; // Mappa 3D al centro tra Geopolitico e Meteo Live
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [offsets, setOffsets] = useState<number[]>(() =>
-    cards.map((_, index) => index - initialCenter)
-  );
+  const [centeredIdx, setCenteredIdx] = useState<number>(initialCenterIdx);
+  const [offsets, setOffsets] = useState<number[]>(() => items.map((_, i) => i - initialCenterIdx));
 
-  const recompute = useCallback(() => {
+  const recomputeArc = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
     const rect = scroller.getBoundingClientRect();
     if (rect.width <= 0) return;
     const centerX = rect.left + rect.width / 2;
-    setOffsets(
-      cardRefs.current.slice(0, cards.length).map((button, index) => {
-        if (!button) return index - initialCenter;
-        const buttonRect = button.getBoundingClientRect();
-        return (buttonRect.left + buttonRect.width / 2 - centerX) / ARC_STEP;
-      })
-    );
-  }, [cards.length, initialCenter]);
+    const step = 145; // 135px card width + 10px gap
+
+    let bestIdx = 0;
+    let bestAbs = Number.POSITIVE_INFINITY;
+    const nextOffsets: number[] = [];
+
+    cardRefs.current.forEach((btn, idx) => {
+      if (!btn) {
+        nextOffsets.push(idx - centeredIdx);
+        return;
+      }
+      const bRect = btn.getBoundingClientRect();
+      const bCenter = bRect.left + bRect.width / 2;
+      const normalized = (bCenter - centerX) / step;
+      nextOffsets.push(normalized);
+      const abs = Math.abs(normalized);
+      if (abs < bestAbs) {
+        bestAbs = abs;
+        bestIdx = idx;
+      }
+    });
+
+    setOffsets(nextOffsets);
+    setCenteredIdx(bestIdx);
+  }, [centeredIdx]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
-    const target = cardRefs.current[initialCenter];
-    if (!scroller || !target) return;
-    scroller.scrollLeft = Math.max(0, target.offsetLeft - (scroller.clientWidth - CARD_WIDTH) / 2);
-    recompute();
-  }, [initialCenter, recompute]);
+    if (!scroller) return;
+    const targetBtn = cardRefs.current[initialCenterIdx];
+    if (targetBtn) {
+      const targetLeft =
+        targetBtn.offsetLeft - scroller.clientWidth / 2 + targetBtn.offsetWidth / 2;
+      scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'auto' });
+    }
+    const id = requestAnimationFrame(() => recomputeArc());
+    window.addEventListener('resize', recomputeArc);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('resize', recomputeArc);
+    };
+  }, []);
 
-  useEffect(() => {
-    const onResize = () => recompute();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [recompute]);
+  const handleScroll = () => {
+    requestAnimationFrame(() => recomputeArc());
+  };
 
-  const handleScroll = useCallback(() => {
-    window.requestAnimationFrame(recompute);
-  }, [recompute]);
-
-  // La scheda al centro e' quella "in evidenza": nessun aria-current, perche'
-  // nessuna di queste pagine e' quella aperta.
-  const centeredIndex = offsets.reduce(
-    (best, distance, index) =>
-      Math.abs(distance) < Math.abs(offsets[best]) ? index : best,
-    0
-  );
+  const handleActivate = (item: ArcItem) => {
+    if (item.kind === 'vertical') {
+      const nextLevel =
+        item.targetIndex === activeVerticalLevel ? 0 : (item.targetIndex as VerticalGlobeLevel);
+      onSelectVerticalLevel?.(nextLevel);
+      return;
+    }
+    onSelectPage(item.targetIndex);
+  };
 
   return (
     <div
       id="home-pages-arc-carousel"
-      className="absolute left-0 right-0 z-30 pointer-events-none select-none"
-      style={{ bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))' }}
+      data-no-swipe="true"
+      className="absolute bottom-2 left-0 right-0 z-30 pointer-events-none select-none"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <div className="relative mx-auto w-full max-w-6xl pointer-events-auto">
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
-          role="group"
-          aria-label="Pagine di HAVE2WANT"
           className="flex items-end gap-2.5 overflow-x-auto snap-x snap-mandatory touch-pan-x scrollbar-none px-[calc(50%-67.5px)] pt-3 pb-2"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {cards.map((card, index) => {
-            const distance = Math.min(3.2, Math.abs(offsets[index] ?? index - initialCenter));
-            const isCentered = index === centeredIndex;
-            const scale = reduceMotion ? 1 : Math.max(0.78, 0.94 - distance * 0.08);
-            const drop = reduceMotion ? 0 : Math.min(18, distance * distance * 3.2);
-            const opacity = isCentered || distance < 0.5 ? 1 : Math.max(0.72, 0.96 - distance * 0.1);
+          {items.map((item, idx) => {
+            const norm = offsets[idx] ?? idx - centeredIdx;
+            const absDist = Math.min(3.2, Math.abs(norm));
+            const isCenter = idx === centeredIdx;
+            const isActiveVertical =
+              item.kind === 'vertical' && item.targetIndex === activeVerticalLevel;
+            const scale = isCenter ? 1.0 : Math.max(0.78, 0.94 - absDist * 0.08);
+            const arcDropY = Math.min(18, absDist * absDist * 3.2);
+            const opacity = isCenter || isActiveVertical ? 1 : Math.max(0.72, 0.96 - absDist * 0.1);
 
             return (
               <button
-                key={card.id}
-                ref={(element) => {
-                  cardRefs.current[index] = element;
+                key={item.id}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
                 }}
                 type="button"
-                id={`home-arc-card-${card.id}`}
-                aria-label={`Apri ${card.label}`}
-                onClick={() => onSelectPage(card.targetIndex)}
-                className="relative shrink-0 snap-center rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00ff66]"
+                id={`home-arc-card-${item.id}`}
+                onClick={() => handleActivate(item)}
+                className="relative shrink-0 snap-center w-[135px] h-[170px] rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus:outline-none"
                 style={{
-                  width: CARD_WIDTH,
-                  height: CARD_HEIGHT,
-                  transform: `translateY(${drop.toFixed(1)}px) scale(${scale.toFixed(3)})`,
+                  transform: `translateY(${arcDropY.toFixed(1)}px) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(2)),
-                  borderColor: isCentered ? card.accentColor : 'rgba(255,255,255,0.26)',
-                  boxShadow: isCentered ? `0 0 18px ${card.accentColor}66` : undefined,
+                  borderColor:
+                    isActiveVertical || isCenter ? item.accentColor : 'rgba(255,255,255,0.26)',
+                  boxShadow:
+                    isActiveVertical || isCenter
+                      ? `0 12px 26px -8px rgba(0,0,0,0.9), 0 0 12px -2px ${item.accentColor}66`
+                      : '0 8px 18px -8px rgba(0,0,0,0.8)',
+                  transition: 'transform 160ms ease-out, opacity 160ms ease-out, border-color 160ms ease-out',
+                  transformOrigin: 'bottom center',
                 }}
+                aria-label={`Apri ${item.label}`}
+                title={`Apri ${item.label}`}
               >
                 <img
-                  src={card.src}
-                  srcSet={card.srcSet}
-                  sizes={`${CARD_WIDTH}px`}
-                  alt=""
-                  width={CARD_WIDTH}
-                  height={CARD_HEIGHT}
-                  loading="lazy"
+                  src={item.imageSrc}
+                  alt={item.label}
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover"
+                  loading="eager"
                   decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover"
                 />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-1.5 pb-1.5 pt-5">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 px-2.5 py-2.5">
                   <span
-                    className="block text-[10px] font-black uppercase leading-tight tracking-wide text-white"
-                    style={{ textShadow: '0 1px 3px rgba(0,0,0,0.95)' }}
-                  >
-                    {card.label}
+                    className="block w-6 h-0.5 rounded-full mb-1.5"
+                    style={{ backgroundColor: item.accentColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="block text-[13px] font-black text-white leading-[1.15] whitespace-normal break-words drop-shadow">
+                    {item.label}
                   </span>
-                </span>
+                </div>
               </button>
             );
           })}

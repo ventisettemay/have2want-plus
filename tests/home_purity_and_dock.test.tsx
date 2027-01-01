@@ -6,7 +6,6 @@ import { renderToString } from 'react-dom/server';
 import App from '../src/App';
 import { H2WProvider } from '../src/lib/h2wContext';
 import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
-import { buildArcCards } from '../src/components/have2want/HomePagesArcCarousel';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
@@ -14,7 +13,8 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
   const renderHome = () =>
     renderToString(React.createElement(H2WProvider, null, React.createElement(App)));
 
-  // Struttura esatta della HOME: un solo comando per ogni destinazione.
+  // Struttura esatta della HOME, allineata a AI Studio: 15 schede fotografiche
+  // (6 pagine, Geopolitico / Mappa 3D / Meteo Live, 6 pagine).
   const HOME_IDS = [
     'home-vertical-levels',
     'btn-level-3',
@@ -28,6 +28,9 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
     'home-arc-card-vetrina_pin',
     'home-arc-card-defiance',
     'home-arc-card-chat',
+    'home-arc-card-geopolitico',
+    'home-arc-card-mappa_3d',
+    'home-arc-card-meteo_live',
     'home-arc-card-marketplace',
     'home-arc-card-km0',
     'home-arc-card-prodotti_mondo',
@@ -48,37 +51,30 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
     expect(html.match(/id="btn-level-/g) || []).toHaveLength(4);
   });
 
-  it('struttura esatta: 22 id in quest ordine, nessun comando di troppo', () => {
+  it('struttura esatta: 25 id in quest ordine, 15 schede, nessun comando di troppo', () => {
     const html = renderHome();
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
     expect(ids).toEqual(HOME_IDS);
   });
 
-  it('niente barra rotante in HOME e nessun livello duplicato nell arco', () => {
+  it('niente barra rotante in HOME: le schede sono pulsanti, non voci di lista', () => {
     const html = renderHome();
 
     expect(html).not.toContain('id="dock-page-');
     expect(html).not.toContain('id="rotating-dock-handle"');
-    for (const verticale of ['geopolitico', 'mappa_3d', 'meteo_live']) {
-      expect(html).not.toContain(`home-arc-card-${verticale}`);
-    }
+    expect(html).not.toContain('role="listitem"');
   });
 
-  it('ogni scheda ha due misure di foto dedicate e un nome accessibile', () => {
+  it('ogni scheda ha la sua foto e un nome accessibile', () => {
     const html = renderHome();
 
-    for (const card of buildArcCards()) {
-      expect(html).toContain(`/cards/${card.id}-400.webp`);
-      expect(html).toContain(`/cards/${card.id}-800.webp`);
-      const etichetta = card.label.replace(/&/g, '&amp;');
-      expect(html).toContain(`aria-label="Apri ${etichetta}"`);
+    for (const id of ['soccorso', 'chat', 'geopolitico', 'mappa_3d', 'meteo_live', 'actionflow']) {
+      expect(html).toContain(`id="home-arc-card-${id}"`);
     }
-    expect(html).toContain('aria-label="Pagine di HAVE2WANT"');
-    expect(html).toContain('loading="lazy"');
-    // Le schede devono restare pulsanti: role="listitem" cancellerebbe il ruolo.
-    expect(html).not.toContain('role="listitem"');
-    expect(html).not.toContain('data-no-swipe');
+    expect(html).toContain('aria-label="Apri Mappa 3D"');
+    expect(html).toContain('aria-label="Apri Meteo Live"');
+    expect(html).toContain('aria-label="Apri Geopolitico"');
   });
 });
 

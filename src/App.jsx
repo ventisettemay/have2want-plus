@@ -839,17 +839,22 @@ function Have2WantPlusMain() {
             })}
           </nav>
 
-          {/* Arco fotografico delle 12 pagine orizzontali: i quattro livelli
-              verticali restano sulla rotaia qui a destra. */}
-          <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none">
-            <HomePagesArcCarousel
-              onSelectPage={(idx) => {
-                ensureGlobeMountedForAction();
-                handleHorizontalIndexChange(idx);
-                setVerticalLevel(0);
-              }}
-            />
-          </div>
+          {/* Arco scorrevole inferiore con tutte e 15 le schede: 6 pagine a
+              sinistra, Geopolitico / Mappa 3D / Meteo Live al centro, 6 a destra.
+              Visibile in HOME e al livello Geopolitico, come in AI Studio. */}
+          {(verticalLevel === 0 || verticalLevel === 1) && (
+            <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none">
+              <HomePagesArcCarousel
+                activeVerticalLevel={verticalLevel}
+                onSelectPage={(idx) => {
+                  ensureGlobeMountedForAction();
+                  handleHorizontalIndexChange(idx);
+                  setVerticalLevel(0);
+                }}
+                onSelectVerticalLevel={(lvl) => handleVerticalLevelChange(lvl)}
+              />
+            </div>
+          )}
         </>
       )}
 
