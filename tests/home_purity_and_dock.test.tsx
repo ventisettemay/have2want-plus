@@ -21,7 +21,10 @@ describe('HOME pura: marchio, quattro livelli, nessuna barra delle pagine', () =
     for (const level of [0, 1, 2, 3]) {
       expect(html).toContain(`id="btn-level-${level}"`);
     }
-    expect(html.match(/<button/g) || []).toHaveLength(4);
+    // HOME pura: solo i 4 pulsanti dei livelli verticali, nessuna voce della barra rotante.
+    expect(html.match(/id="btn-level-/g) || []).toHaveLength(4);
+    expect(html).not.toContain('id="dock-page-');
+    expect(html).not.toContain('id="rotating-dock-handle"');
   });
 
   it('la HOME monta il globo, le due fasce gestuali e la rotaia dei livelli', () => {
@@ -30,7 +33,7 @@ describe('HOME pura: marchio, quattro livelli, nessuna barra delle pagine', () =
     );
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
-    expect(ids).toEqual([
+    const guscio = [
       'home-vertical-levels',
       'btn-level-3',
       'btn-level-2',
@@ -40,7 +43,16 @@ describe('HOME pura: marchio, quattro livelli, nessuna barra delle pagine', () =
       'inverted-t-globo-persistent-layer',
       'inverted-t-band-top',
       'inverted-t-band-bottom',
-    ]);
+    ];
+    expect(ids.filter((id) => guscio.includes(id))).toEqual(guscio);
+
+    // Arco fotografico in basso: 12 pagine orizzontali + Geopolitico, Mappa 3D, Meteo Live.
+    expect(ids).toContain('home-pages-arc-carousel');
+    const carte = ids.filter((id) => id.startsWith('home-arc-card-'));
+    expect(carte).toHaveLength(15);
+    for (const atteso of ['geopolitico', 'mappa_3d', 'meteo_live']) {
+      expect(carte).toContain(`home-arc-card-${atteso}`);
+    }
   });
 });
 

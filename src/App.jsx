@@ -17,6 +17,7 @@ import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import RotatingDockBar from '@/components/have2want/RotatingDockBar';
+import HomePagesArcCarousel from '@/components/have2want/HomePagesArcCarousel';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import PageLogo from '@/components/have2want/PageLogo';
 import {
@@ -837,6 +838,19 @@ function Have2WantPlusMain() {
               );
             })}
           </nav>
+
+          {/* Arco fotografico delle 15 schede: 6 pagine, Geopolitico / Mappa 3D / Meteo Live, 6 pagine */}
+          <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none">
+            <HomePagesArcCarousel
+              activeVerticalLevel={verticalLevel}
+              onSelectPage={(idx) => {
+                ensureGlobeMountedForAction();
+                handleHorizontalIndexChange(idx);
+                setVerticalLevel(0);
+              }}
+              onSelectVerticalLevel={(lvl) => handleVerticalLevelChange(lvl)}
+            />
+          </div>
         </>
       )}
 
