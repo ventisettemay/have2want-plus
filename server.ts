@@ -1,3 +1,4 @@
+import { buildIceConfig } from './server/rtcIce';
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -628,6 +629,24 @@ async function startServer() {
       idempotencyScope: resolveIdempotencyScope(env),
       a2uHorizonSigningConfigured: a2uReadiness.ready,
     });
+  });
+
+  // Relay WebRTC: credenziali TURN solo dal server, mai nel bundle del browser.
+  app.get('/api/rtc/ice', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, ...buildIceConfig(process.env) });
+  });
+
+  // Identità della build servita: dist/version.json scritto dal plugin h2w-build-version.
+  app.get('/api/version', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    const versionFile = path.join(process.cwd(), 'dist', 'version.json');
+    try {
+      const info = JSON.parse(fs.readFileSync(versionFile, 'utf8'));
+      return res.json({ success: true, source: 'dist/version.json', ...info });
+    } catch {
+      return res.json({ success: false, source: 'dist/version.json', note: 'version.json assente: build non ancora eseguita' });
+    }
   });
 
   // apiKey Web Firebase per il client (chiave pubblica, non un segreto)
@@ -1653,39 +1672,6 @@ async function startServer() {
         webcams: [],
         error: err?.message || 'Errore proxy Windy Webcams',
       });
-    }
-  });
-
-  // CelesTrak GP/OMM Proxy cache (/api/satellites/omm?noradId=...)
-  const celestrakOmmCache = new Map<string, { data: any; timestamp: number }>();
-  app.get('/api/satellites/omm', async (req, res) => {
-    const rawId = String(req.query.noradId ?? req.query.catnr ?? '').trim();
-    if (!/^\d{1,9}$/.test(rawId) || Number(rawId) <= 0) {
-      return res.status(400).json({ error: 'Parametro noradId numerico non valido' });
-    }
-    const cached = celestrakOmmCache.get(rawId);
-    const now = Date.now();
-    if (cached && now - cached.timestamp < 15 * 60 * 1000) {
-      res.setHeader('Cache-Control', 'public, max-age=900');
-      return res.status(200).json(cached.data);
-    }
-
-    try {
-      const targetUrl = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(rawId)}&FORMAT=json`;
-      const upstream = await fetch(targetUrl, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        redirect: 'error',
-      });
-      if (!upstream.ok) {
-        return res.status(upstream.status).json({ error: `CelesTrak HTTP ${upstream.status}` });
-      }
-      const data = await upstream.json();
-      celestrakOmmCache.set(rawId, { data, timestamp: now });
-      res.setHeader('Cache-Control', 'public, max-age=900');
-      return res.status(200).json(data);
-    } catch (err: any) {
-      return res.status(502).json({ error: err?.message || 'Errore proxy CelesTrak OMM' });
     }
   });
 

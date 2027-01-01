@@ -536,7 +536,7 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(validSig).toBe(true);
   });
 
-  it('Worker /api/webcams/nearby e /api/satellites/omm gestiscono validazione, fallback e header sicuri', async () => {
+  it('Worker /api/webcams/nearby gestisce validazione, fallback e header sicuri', async () => {
     const badWebcam = await handleWorkerRequest(
       new Request('https://urbano3d.example/api/webcams/nearby?lat=0&lng=0')
     );
@@ -550,11 +550,6 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     const unconfJson: any = await unconfiguredWebcam.json();
     expect(unconfJson.configured).toBe(false);
     expect(unconfJson.webcams).toEqual([]);
-
-    const badNorad = await handleWorkerRequest(
-      new Request('https://urbano3d.example/api/satellites/omm?noradId=invalid_abc')
-    );
-    expect(badNorad.status).toBe(400);
 
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init: any) => {
       expect(init?.redirect).toBe('error');
@@ -576,12 +571,6 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
       }
-      if (url.startsWith('https://celestrak.org/NORAD/elements/gp.php?CATNR=40697')) {
-        return new Response(
-          JSON.stringify([{ NORAD_CAT_ID: 40697, OBJECT_NAME: 'SENTINEL-2A' }]),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
       return new Response('Not found', { status: 404 });
     });
 
@@ -595,14 +584,6 @@ describe('Cloudflare Pages + Worker + Urbano3D Security & TDZ Suite', () => {
     expect(webcamJson.webcams).toHaveLength(1);
     expect(webcamJson.webcams[0].title).toBe('Piazza Venezia Live');
 
-    const ommRes = await handleWorkerRequest(
-      new Request('https://urbano3d.example/api/satellites/omm?noradId=40697')
-    );
-    expect(ommRes.status).toBe(200);
-    expect(ommRes.headers.get('Cache-Control')).toContain('max-age=900');
-    const ommJson: any = await ommRes.json();
-    expect(ommJson[0].NORAD_CAT_ID).toBe(40697);
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

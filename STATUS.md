@@ -3,12 +3,12 @@
 Aggiornato da `npm run stato`. La sezione generata non va modificata a mano.
 
 <!-- INIZIO GENERATO -->
-- Data: 2026-12-31T14:21:32.315Z
+- Data: 2027-01-01T18:49:48.466Z
 - Repository attivo: https://github.com/ventisettemay/have2want-plus.git
-- Ramo: `main` | commit: `531235e8` | origin/main: `f6951c00`
-- Ultimo commit: docs(regole): niente punti e 13 satelliti allineati in AGENTS, handoff e indice ()
+- Ramo: `port-fase-a-produzione` | commit: `36679058` | origin/main: `fc7b26d6`
+- Ultimo commit: Arco: ruolo pulsante ripristinato, prop morta rimossa, linguette Chat riportate come prima, CHIAVI e STATUS aggiornati ()
 - Modifiche non committate: nessuna
-- Ultima verifica completa: tutto verde il 2026-12-31T14:21:20.905Z (6 controlli)
+- Ultima verifica completa: tutto verde il 2027-01-01T18:48:18.120Z (6 controlli)
 - URL live dichiarato: https://have2want-plus.ventisettemay.workers.dev
 - Raggiungibilita live: HTTP 200
 - Identita della build online: HTTP 200

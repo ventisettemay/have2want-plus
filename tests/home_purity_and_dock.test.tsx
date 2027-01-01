@@ -9,38 +9,72 @@ import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
-describe('HOME pura: marchio, quattro livelli, nessuna barra delle pagine', () => {
-  it('la HOME mostra il marchio HAVE2WANT e i quattro livelli, senza header di pagina', () => {
-    const html = renderToString(
-      React.createElement(H2WProvider, null, React.createElement(App))
-    );
+describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
+  const renderHome = () =>
+    renderToString(React.createElement(H2WProvider, null, React.createElement(App)));
+
+  // Struttura esatta della HOME, allineata a AI Studio: 15 schede fotografiche
+  // (6 pagine, Geopolitico / Mappa 3D / Meteo Live, 6 pagine).
+  const HOME_IDS = [
+    'home-vertical-levels',
+    'btn-level-3',
+    'btn-level-2',
+    'btn-level-1',
+    'btn-level-0',
+    'home-pages-arc-carousel',
+    'home-arc-card-soccorso',
+    'home-arc-card-profilo',
+    'home-arc-card-pubblicita',
+    'home-arc-card-vetrina_pin',
+    'home-arc-card-defiance',
+    'home-arc-card-chat',
+    'home-arc-card-geopolitico',
+    'home-arc-card-mappa_3d',
+    'home-arc-card-meteo',
+    'home-arc-card-marketplace',
+    'home-arc-card-km0',
+    'home-arc-card-prodotti_mondo',
+    'home-arc-card-market_esterni',
+    'home-arc-card-tracktrick',
+    'home-arc-card-actionflow',
+    'inverted-t-page-home',
+    'inverted-t-globo-persistent-layer',
+    'inverted-t-band-top',
+    'inverted-t-band-bottom',
+  ];
+
+  it('non ha header, mostra il marchio e i quattro livelli verticali', () => {
+    const html = renderHome();
 
     expect(html).toContain('HAVE2WANT');
     expect(html.match(/<header/g) || []).toHaveLength(0);
-    expect(html).toContain('id="home-vertical-levels"');
-    for (const level of [0, 1, 2, 3]) {
-      expect(html).toContain(`id="btn-level-${level}"`);
-    }
-    expect(html.match(/<button/g) || []).toHaveLength(4);
+    expect(html.match(/id="btn-level-/g) || []).toHaveLength(4);
   });
 
-  it('la HOME monta il globo, le due fasce gestuali e la rotaia dei livelli', () => {
-    const html = renderToString(
-      React.createElement(H2WProvider, null, React.createElement(App))
-    );
+  it('struttura esatta: 25 id in quest ordine, 15 schede, nessun comando di troppo', () => {
+    const html = renderHome();
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
-    expect(ids).toEqual([
-      'home-vertical-levels',
-      'btn-level-3',
-      'btn-level-2',
-      'btn-level-1',
-      'btn-level-0',
-      'inverted-t-page-home',
-      'inverted-t-globo-persistent-layer',
-      'inverted-t-band-top',
-      'inverted-t-band-bottom',
-    ]);
+    expect(ids).toEqual(HOME_IDS);
+  });
+
+  it('niente barra rotante in HOME: le schede sono pulsanti, non voci di lista', () => {
+    const html = renderHome();
+
+    expect(html).not.toContain('id="dock-page-');
+    expect(html).not.toContain('id="rotating-dock-handle"');
+    expect(html).not.toContain('role="listitem"');
+  });
+
+  it('ogni scheda ha la sua foto e un nome accessibile', () => {
+    const html = renderHome();
+
+    for (const id of ['soccorso', 'chat', 'geopolitico', 'mappa_3d', 'meteo', 'actionflow']) {
+      expect(html).toContain(`id="home-arc-card-${id}"`);
+    }
+    expect(html).toContain('aria-label="Apri Mappa 3D"');
+    expect(html).toContain('aria-label="Apri Meteo Live"');
+    expect(html).toContain('aria-label="Apri Geopolitico"');
   });
 });
 

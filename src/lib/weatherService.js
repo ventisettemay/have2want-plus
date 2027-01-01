@@ -398,38 +398,47 @@ export async function getRealtimeMarineWeather(lat, lng) {
 }
 
 const GLOBAL_WEATHER_HUBS = [
-  { id: 'roma', name: 'Roma', lat: 41.89, lng: 12.49 },
-  { id: 'milano', name: 'Milano', lat: 45.46, lng: 9.19 },
-  { id: 'palermo', name: 'Palermo', lat: 38.11, lng: 13.36 },
-  { id: 'parigi', name: 'Parigi', lat: 48.85, lng: 2.35 },
-  { id: 'madrid', name: 'Madrid', lat: 40.41, lng: -3.70 },
-  { id: 'londra', name: 'Londra', lat: 51.50, lng: -0.12 },
-  { id: 'berlino', name: 'Berlino', lat: 52.52, lng: 13.40 },
-  { id: 'oslo', name: 'Oslo', lat: 59.91, lng: 10.75 },
-  { id: 'reykjavik', name: 'Reykjavik', lat: 64.14, lng: -21.94 },
-  { id: 'atene', name: 'Atene', lat: 37.98, lng: 23.72 },
-  { id: 'cairo', name: 'Il Cairo', lat: 30.04, lng: 31.23 },
-  { id: 'newyork', name: 'New York', lat: 40.71, lng: -74.00 },
-  { id: 'tokyo', name: 'Tokyo', lat: 35.68, lng: 139.65 },
-  { id: 'sydney', name: 'Sydney', lat: -33.86, lng: 151.20 },
-  { id: 'saopaulo', name: 'San Paolo', lat: -23.55, lng: -46.63 },
-  { id: 'capetown', name: 'Città del Capo', lat: -33.92, lng: 18.42 },
+  { id: 'roma', name: 'Roma', lat: 41.89, lng: 12.49, country: 'IT' },
+  { id: 'milano', name: 'Milano', lat: 45.46, lng: 9.19, country: 'IT' },
+  { id: 'palermo', name: 'Palermo', lat: 38.11, lng: 13.36, country: 'IT' },
+  { id: 'parigi', name: 'Parigi', lat: 48.85, lng: 2.35, country: 'FR' },
+  { id: 'madrid', name: 'Madrid', lat: 40.41, lng: -3.70, country: 'ES' },
+  { id: 'londra', name: 'Londra', lat: 51.50, lng: -0.12, country: 'GB' },
+  { id: 'berlino', name: 'Berlino', lat: 52.52, lng: 13.40, country: 'DE' },
+  { id: 'oslo', name: 'Oslo', lat: 59.91, lng: 10.75, country: 'NO' },
+  { id: 'reykjavik', name: 'Reykjavik', lat: 64.14, lng: -21.94, country: 'IS' },
+  { id: 'atene', name: 'Atene', lat: 37.98, lng: 23.72, country: 'GR' },
+  { id: 'cairo', name: 'Il Cairo', lat: 30.04, lng: 31.23, country: 'EG' },
+  { id: 'newyork', name: 'New York', lat: 40.71, lng: -74.00, country: 'US' },
+  { id: 'tokyo', name: 'Tokyo', lat: 35.68, lng: 139.65, country: 'JP' },
+  { id: 'sydney', name: 'Sydney', lat: -33.86, lng: 151.20, country: 'AU' },
+  { id: 'saopaulo', name: 'San Paolo', lat: -23.55, lng: -46.63, country: 'BR' },
+  { id: 'capetown', name: 'Città del Capo', lat: -33.92, lng: 18.42, country: 'ZA' },
 ];
 
 let globalHubsWeatherCache = null;
 let globalHubsWeatherCacheTime = 0;
+let globalHubsWeatherCacheKey = null;
 
 /**
  * Recupera per gli hub globali le condizioni meteo reali tramite MET Norway proxy
  */
-export async function getGlobalHubWeatherSnapshots() {
+export async function getGlobalHubWeatherSnapshots(countryCode = null) {
+  const scope = typeof countryCode === 'string' && countryCode.trim() ? countryCode.trim().toUpperCase() : null;
+  const hubs = scope ? GLOBAL_WEATHER_HUBS.filter((hub) => hub.country === scope) : GLOBAL_WEATHER_HUBS;
+  if (hubs.length === 0) return [];
+  const cacheKey = scope || 'GLOBAL';
   const now = Date.now();
-  if (globalHubsWeatherCache && now - globalHubsWeatherCacheTime < 15 * 60 * 1000) {
+  if (
+    globalHubsWeatherCache &&
+    globalHubsWeatherCacheKey === cacheKey &&
+    now - globalHubsWeatherCacheTime < 15 * 60 * 1000
+  ) {
     return globalHubsWeatherCache;
   }
 
   try {
-    const hubPromises = GLOBAL_WEATHER_HUBS.map(async (hub) => {
+    const hubPromises = hubs.map(async (hub) => {
       try {
         const w = await getRealtimeWeather(hub.lat, hub.lng);
         if (!w) return null;
@@ -454,6 +463,7 @@ export async function getGlobalHubWeatherSnapshots() {
     if (results.length > 0) {
       globalHubsWeatherCache = results;
       globalHubsWeatherCacheTime = now;
+      globalHubsWeatherCacheKey = cacheKey;
       return results;
     }
     return [];

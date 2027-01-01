@@ -23,6 +23,9 @@ Nessun valore è scritto qui. Il repository è pubblico: i valori vivono solo in
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_UPLOAD_PRESET` | upload immagini | configurazione pubblica | da verificare |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | accesso Firestore lato server | solo secret del Worker | da verificare |
 | `FIREBASE_WEB_API_KEY` | lettura della collezione pubblica `shops` per la pagina negozio e il QR. Chiave web pubblica, non è un'autorizzazione | secret o variabile del Worker | da verificare |
+| `TURN_URL` | indirizzi del relay TURN separati da virgola, es. `turn:host:3478?transport=udp,turn:host:3478?transport=tcp` | secret del Worker | mancante |
+| `TURN_USERNAME` | utente del relay TURN, letto solo da `/api/rtc/ice` | secret del Worker | mancante |
+| `TURN_CREDENTIAL` | credenziale del relay TURN, mai nel bundle del browser | secret del Worker | mancante |
 | `APP_URL` | dominio definitivo usato negli indirizzi delle pagine negozio e dentro i QR. Se assente si usa l'origine della richiesta | variabile del Worker | consigliata |
 
 Comando: `npm run chiavi` mostra la stessa tabella con ✅ per le chiavi presenti e ❌ per quelle mancanti.

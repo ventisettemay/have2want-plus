@@ -3,7 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   GOOGLE_PUBLIC_STUN_SERVERS,
-  OPENRELAY_PUBLIC_FALLBACK_SERVERS,
+  PUBLIC_FALLBACK_STUN_SERVERS,
   resolveCreatorMediaSource,
   publishSyncMessage,
   subscribeSyncMessages,
@@ -13,12 +13,6 @@ import {
   getDynamicIceServers,
   clearTurnCache,
 } from '@/lib/turnService';
-import {
-  CONFIRMED_SATELLITES,
-  CONFIRMED_SATELLITE_TO_COMPONENT,
-  getConfirmedSatelliteById,
-} from '@/lib/confirmedSatellites';
-import { resolveSatelliteChannel } from '@/lib/satelliteModularEngine';
 import TextTailsBackdrop from '@/components/have2want/TextTailsBackdrop';
 import VideoBannerAndPin from '@/components/have2want/VideoBannerAndPin';
 import RadarProximityModal from '@/components/have2want/RadarProximityModal';
@@ -28,7 +22,7 @@ import ActionFlowHubModal from '@/components/have2want/ActionFlowHubModal';
 import MerchantDetailModal from '@/components/have2want/MerchantDetailModal';
 import { SalvavatuttoArchive } from '@/components/SalvavatuttoArchive';
 
-describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
+describe('Zero-Cost Client Services Suite', () => {
   beforeEach(() => {
     clearTurnCache();
     vi.restoreAllMocks();
@@ -37,7 +31,8 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
   it('configura correttamente STUN pubblici Google, media creator e BroadcastChannel', () => {
     expect(GOOGLE_PUBLIC_STUN_SERVERS.length).toBeGreaterThanOrEqual(2);
     expect(GOOGLE_PUBLIC_STUN_SERVERS[0].urls).toBe('stun:stun.l.google.com:19302');
-    expect(OPENRELAY_PUBLIC_FALLBACK_SERVERS.length).toBeGreaterThanOrEqual(2);
+    expect(PUBLIC_FALLBACK_STUN_SERVERS.length).toBeGreaterThanOrEqual(2);
+    expect(PUBLIC_FALLBACK_STUN_SERVERS.every((s) => !s.credential)).toBe(true);
 
     const archiveResolved = resolveCreatorMediaSource('https://archive.org/details/sample_clip');
     expect(archiveResolved).not.toBeNull();
@@ -80,40 +75,6 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
     const dynamicFallback = await getDynamicIceServers(200);
     expect(dynamicFallback.length).toBeGreaterThanOrEqual(GOOGLE_PUBLIC_STUN_SERVERS.length);
     expect(dynamicFallback.some((s) => String(s.urls).includes('stun.l.google.com'))).toBe(true);
-  });
-
-  it('mappa tutti i 13 satelliti confermati e instrada SOCCORSO_SAT, CREATOR_ADS_SAT e PUBLISH_STORE_SAT', () => {
-    expect(CONFIRMED_SATELLITES).toHaveLength(13);
-
-    const expectedIds = [
-      'MAP_SAT',
-      'METEO_SAT',
-      'KM0_SAT',
-      'GLOBAL_MARKET_SAT',
-      'WORLD_PRODUCTS_SAT',
-      'TRACKTRICK_SAT',
-      'PI_CHAT_SAT',
-      'SOCCORSO_SAT',
-      'DEFIANCE_PULSE_SAT',
-      'ACTIONFLOW_SAT',
-      'EXTERNAL_MARKET_SAT',
-      'CREATOR_ADS_SAT',
-      'PUBLISH_STORE_SAT',
-    ] as const;
-
-    for (const id of expectedIds) {
-      expect(CONFIRMED_SATELLITE_TO_COMPONENT[id]).toBeTruthy();
-      expect(getConfirmedSatelliteById(id)?.id).toBe(id);
-    }
-
-    expect(CONFIRMED_SATELLITE_TO_COMPONENT.PI_CHAT_SAT).toBe('PiChatUnifiedHub');
-    expect(CONFIRMED_SATELLITE_TO_COMPONENT.CREATOR_ADS_SAT).toBe('BusinessSponsorModal');
-    expect(CONFIRMED_SATELLITE_TO_COMPONENT.PUBLISH_STORE_SAT).toBe('MerchantDetailModal');
-    expect(CONFIRMED_SATELLITE_TO_COMPONENT.SOCCORSO_SAT).toBe('WorldEmergencyModal');
-
-    expect(resolveSatelliteChannel('SOCCORSO_SAT')).toBe('EMERGENCY');
-    expect(resolveSatelliteChannel('CREATOR_ADS_SAT')).toBe('CREATOR_ADS');
-    expect(resolveSatelliteChannel('PUBLISH_STORE_SAT')).toBe('PUBLISH_STORE');
   });
 
   it('renderizza correttamente TextTailsBackdrop con 6 code ondulate blu e oro', () => {
@@ -265,7 +226,7 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
       'utf8'
     );
     expect(mapContainerSrc).not.toContain('isNeutralGlobe');
-    expect(mapContainerSrc).toContain("verticalLevel === 3 ? 'WEATHER' : activeSatellite");
+    expect(mapContainerSrc).not.toMatch(/OrbitalSatellitesHub|resolveSatelliteToInvertedT/);
     expect(mapContainerSrc).toContain('listings={filteredListings}');
     expect(mapContainerSrc).not.toContain('<TextTailsBackdrop');
 
@@ -275,13 +236,6 @@ describe('Zero-Cost Client Services & 11 Confirmed Satellites Suite', () => {
     expect(appSrc).not.toContain('unified-horizontal-scroll-bar');
     expect(appSrc).toContain('invertedTNavigation');
     expect(appSrc).not.toContain('HomeFeedView');
-
-    const hubSrc = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/have2want/OrbitalSatellitesHub.tsx'),
-      'utf8'
-    );
-    expect(hubSrc).toContain('FLOTTA 13 SATELLITI');
-    expect(hubSrc).not.toContain('btn-orbital-radar-proximity');
 
     const marketSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/have2want/GlobalMarketplaceView.tsx'),

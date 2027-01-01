@@ -17,6 +17,7 @@ import AppTutorModal from '@/components/have2want/AppTutorModal';
 import InterruttoriRapidiModal from '@/components/have2want/InterruttoriRapidiModal';
 import AutoTutorPill from '@/components/have2want/AutoTutorPill';
 import RotatingDockBar from '@/components/have2want/RotatingDockBar';
+import HomePagesArcCarousel from '@/components/have2want/HomePagesArcCarousel';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import PageLogo from '@/components/have2want/PageLogo';
 import {
@@ -255,9 +256,6 @@ function Have2WantPlusMain() {
   const [showAuthorshipModal, setShowAuthorshipModal] = useState(false);
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [showCarpoolModal, setShowCarpoolModal] = useState(false);
-  const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
-  const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
-  const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
   const [showPiVerification, setShowPiVerification] = useState(false);
 
   // HAVE2WANT PLUS — Navigazione T rovesciata (Torta orizzontale continua + Ruota verticale da HOME)
@@ -629,7 +627,6 @@ function Have2WantPlusMain() {
   const handleOpenAdHub = () => {
     ensureGlobeMountedForAction();
     handleHorizontalIndexChange(1);
-    setActiveSatelliteChannel('PI_ADS');
   };
 
   const hasActiveModal = Boolean(
@@ -837,6 +834,23 @@ function Have2WantPlusMain() {
               );
             })}
           </nav>
+
+          {/* Arco scorrevole inferiore con tutte e 15 le schede: 6 pagine a
+              sinistra, Geopolitico / Mappa 3D / Meteo Live al centro, 6 a destra.
+              Visibile in HOME e al livello Geopolitico, come in AI Studio. */}
+          {(verticalLevel === 0 || verticalLevel === 1) && (
+            <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none">
+              <HomePagesArcCarousel
+                activeVerticalLevel={verticalLevel}
+                onSelectPage={(idx) => {
+                  ensureGlobeMountedForAction();
+                  handleHorizontalIndexChange(idx);
+                  setVerticalLevel(0);
+                }}
+                onSelectVerticalLevel={(lvl) => handleVerticalLevelChange(lvl)}
+              />
+            </div>
+          )}
         </>
       )}
 
@@ -1098,7 +1112,7 @@ function Have2WantPlusMain() {
       )}
 
       {/* =================================================================
-          AREA CENTRALE UNIFICATA: T ROVESCIATA (GLOBO · PIN · SATELLITI · MARKET)
+          AREA CENTRALE UNIFICATA: T ROVESCIATA (GLOBO · PIN · PAGINE · MARKET)
           ================================================================= */}
       <main className="w-full flex-1 min-h-0 relative overflow-hidden flex flex-col">
         <div className="w-full flex-1 min-h-0 relative flex flex-col">
@@ -1154,10 +1168,6 @@ function Have2WantPlusMain() {
             onSelectListing={() => {}}
             onOpenAdHub={handleOpenAdHub}
             onOpenTutor={() => setShowTutorModal(true)}
-            activeSatelliteChannel={activeSatelliteChannel}
-            onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-            focusedSatelliteId={focusedSatelliteId}
-            focusSatelliteTrigger={focusSatelliteTrigger}
             horizontalIndex={horizontalIndex}
             onHorizontalIndexChange={handleHorizontalIndexChange}
             verticalLevel={verticalLevel}

@@ -12,7 +12,7 @@ const TAIL_TEXTS = [
   { id: 'tail-3', text: 'TERRITORIO KM ZERO · BOTTEGHE LOCALI · ZERO BANCHE', color: '#1e3a8a', delay: '1.6s', top: '38%' },
   { id: 'tail-4', text: 'DEFIANCE PULSE · CREATOR · MUSICA · VIDEO', color: '#d4af37', delay: '2.4s', top: '54%' },
   { id: 'tail-5', text: 'GEOPRIVACY ATTIVA · PUNTI CERTIFICATI · STRETTA DI MANO', color: '#1e3a8a', delay: '3.2s', top: '70%' },
-  { id: 'tail-6', text: 'FLOTTA SATELLITARE · METEO REALE · SOCCORSO MONDIALE', color: '#d4af37', delay: '4s', top: '84%' },
+  { id: 'tail-6', text: 'METEO REALE · SOCCORSO MONDIALE · PAGINE VIVE', color: '#d4af37', delay: '4s', top: '84%' },
 ];
 
 export default function TextTailsBackdrop({
