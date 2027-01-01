@@ -76,6 +76,9 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
     }
     expect(html).toContain('aria-label="Pagine di HAVE2WANT"');
     expect(html).toContain('loading="lazy"');
+    // Le schede devono restare pulsanti: role="listitem" cancellerebbe il ruolo.
+    expect(html).not.toContain('role="listitem"');
+    expect(html).not.toContain('data-no-swipe');
   });
 });
 

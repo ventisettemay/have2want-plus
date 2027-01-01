@@ -37,9 +37,9 @@ describe('Arco delle pagine in HOME', () => {
     }
   });
 
-  it('centra la pagina attiva quando la si conosce, altrimenti la scheda di mezzo', () => {
-    expect(cards[centerIndexFor(cards, 9)]?.id).toBe('prodotti_mondo');
+  it('parte con la scheda di mezzo al centro', () => {
     const mezzo = centerIndexFor(cards);
     expect(mezzo).toBe(Math.floor((cards.length - 1) / 2));
+    expect(cards[mezzo]?.id).toBe('chat');
   });
 });

@@ -843,7 +843,6 @@ function Have2WantPlusMain() {
               verticali restano sulla rotaia qui a destra. */}
           <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none">
             <HomePagesArcCarousel
-              activePageIndex={horizontalIndex}
               onSelectPage={(idx) => {
                 ensureGlobeMountedForAction();
                 handleHorizontalIndexChange(idx);

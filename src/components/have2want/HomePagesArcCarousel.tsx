@@ -37,9 +37,8 @@ export function buildArcCards(
     }));
 }
 
-export function centerIndexFor(cards: ArcCard[], activePageIndex?: number): number {
-  const found = cards.findIndex((card) => card.targetIndex === activePageIndex);
-  return found >= 0 ? found : Math.floor((cards.length - 1) / 2);
+export function centerIndexFor(cards: ArcCard[]): number {
+  return Math.floor((cards.length - 1) / 2);
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -57,18 +56,11 @@ function usePrefersReducedMotion(): boolean {
 
 interface HomePagesArcCarouselProps {
   onSelectPage: (pageIndex: number) => void;
-  activePageIndex?: number;
 }
 
-export default function HomePagesArcCarousel({
-  onSelectPage,
-  activePageIndex,
-}: HomePagesArcCarouselProps) {
+export default function HomePagesArcCarousel({ onSelectPage }: HomePagesArcCarouselProps) {
   const cards = useMemo<ArcCard[]>(() => buildArcCards(), []);
-  const initialCenter = useMemo(
-    () => centerIndexFor(cards, activePageIndex),
-    [cards, activePageIndex]
-  );
+  const initialCenter = useMemo(() => centerIndexFor(cards), [cards]);
   const reduceMotion = usePrefersReducedMotion();
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -110,10 +102,17 @@ export default function HomePagesArcCarousel({
     window.requestAnimationFrame(recompute);
   }, [recompute]);
 
+  // La scheda al centro e' quella "in evidenza": nessun aria-current, perche'
+  // nessuna di queste pagine e' quella aperta.
+  const centeredIndex = offsets.reduce(
+    (best, distance, index) =>
+      Math.abs(distance) < Math.abs(offsets[best]) ? index : best,
+    0
+  );
+
   return (
     <div
       id="home-pages-arc-carousel"
-      data-no-swipe="true"
       className="absolute left-0 right-0 z-30 pointer-events-none select-none"
       style={{ bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))' }}
     >
@@ -121,17 +120,17 @@ export default function HomePagesArcCarousel({
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
-          role="list"
+          role="group"
           aria-label="Pagine di HAVE2WANT"
           className="flex items-end gap-2.5 overflow-x-auto snap-x snap-mandatory touch-pan-x scrollbar-none px-[calc(50%-67.5px)] pt-3 pb-2"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {cards.map((card, index) => {
             const distance = Math.min(3.2, Math.abs(offsets[index] ?? index - initialCenter));
-            const isActive = card.targetIndex === activePageIndex;
+            const isCentered = index === centeredIndex;
             const scale = reduceMotion ? 1 : Math.max(0.78, 0.94 - distance * 0.08);
             const drop = reduceMotion ? 0 : Math.min(18, distance * distance * 3.2);
-            const opacity = isActive || distance < 0.5 ? 1 : Math.max(0.72, 0.96 - distance * 0.1);
+            const opacity = isCentered || distance < 0.5 ? 1 : Math.max(0.72, 0.96 - distance * 0.1);
 
             return (
               <button
@@ -140,10 +139,8 @@ export default function HomePagesArcCarousel({
                   cardRefs.current[index] = element;
                 }}
                 type="button"
-                role="listitem"
                 id={`home-arc-card-${card.id}`}
                 aria-label={`Apri ${card.label}`}
-                aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectPage(card.targetIndex)}
                 className="relative shrink-0 snap-center rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00ff66]"
                 style={{
@@ -151,8 +148,8 @@ export default function HomePagesArcCarousel({
                   height: CARD_HEIGHT,
                   transform: `translateY(${drop.toFixed(1)}px) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(2)),
-                  borderColor: isActive ? card.accentColor : 'rgba(255,255,255,0.26)',
-                  boxShadow: isActive ? `0 0 18px ${card.accentColor}66` : undefined,
+                  borderColor: isCentered ? card.accentColor : 'rgba(255,255,255,0.26)',
+                  boxShadow: isCentered ? `0 0 18px ${card.accentColor}66` : undefined,
                 }}
               >
                 <img
