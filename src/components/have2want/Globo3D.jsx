@@ -183,6 +183,7 @@ export default function Globo3D({
   activeChatUsers = ACTIVE_CHAT_USERS,
   onSelectChatUser = null,
   isPaused = false,
+  showWeather = false,
 }) {
   const containerRef = useRef(null);
   const isPausedRef = useRef(isPaused);
@@ -270,8 +271,11 @@ export default function Globo3D({
   const zoomOutRef = useRef(null);
   const togglePoliticalRevealRef = useRef(null);
   const toggleWeatherRef = useRef(null);
+  useEffect(() => {
+    toggleWeatherRef.current?.(showWeather);
+  }, [showWeather]);
   const [isPoliticalRevealed, setIsPoliticalRevealed] = useState(false);
-  const [isWeatherActive, setIsWeatherActive] = useState(true);
+  const [isWeatherActive, setIsWeatherActive] = useState(showWeather);
   const [radarMeta, setRadarMeta] = useState({
     status: 'loading',
     source: 'RainViewer • Open-Meteo',
@@ -789,7 +793,7 @@ export default function Globo3D({
         uCameraWorldPos: { value: camera.position.clone() },
         uOpacity: { value: initialGeo ? 0.0 : 1.0 },
         uTime: { value: 0.0 },
-        uWeatherActive: { value: initialGeo ? 0.0 : 1.0 },
+        uWeatherActive: { value: initialGeo || !showWeather ? 0.0 : 1.0 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -1038,7 +1042,7 @@ export default function Globo3D({
       depthWrite: false,
     });
     const staticCloudsMesh = new THREE.Mesh(staticCloudsGeo, staticCloudsMat);
-    staticCloudsMesh.visible = !initialGeo;
+    staticCloudsMesh.visible = !initialGeo && showWeather;
     globeGroup.add(staticCloudsMesh);
 
     const cloudsGeo = new THREE.SphereGeometry(raggioGlobo + 0.65, 64, 48);
@@ -1135,7 +1139,7 @@ export default function Globo3D({
     const weatherMarkersGroup = new THREE.Group();
     const windStreamGroup = new THREE.Group();
     const precipParticlesGroup = new THREE.Group();
-    if (initialGeo) {
+    if (initialGeo || !showWeather) {
       weatherMarkersGroup.visible = false;
       windStreamGroup.visible = false;
       precipParticlesGroup.visible = false;
@@ -1145,7 +1149,7 @@ export default function Globo3D({
     globeGroup.add(precipParticlesGroup);
 
     // Weather state reference inside Three.js
-    let weatherEnabled = true;
+    let weatherEnabled = !initialGeo && showWeather;
     toggleWeatherRef.current = (forceValue) => {
       const next = typeof forceValue === 'boolean' ? forceValue : !weatherEnabled;
       weatherEnabled = next;
@@ -1833,7 +1837,7 @@ export default function Globo3D({
     });
 
     // E) BADGE METEO LIVE + FLUSSI VENTI & PRECIPITAZIONI 3D (☀️, ☁️, 🌧️, ❄️, ⛈️)
-    getGlobalHubWeatherSnapshots().then((snapshots) => {
+    getGlobalHubWeatherSnapshots(selectedCountryIdRef.current).then((snapshots) => {
       if (!isAlive || !Array.isArray(snapshots)) return;
       snapshots.forEach((snap, sIdx) => {
         if (!isValidCoord(snap.lat, snap.lng)) return;

@@ -1183,6 +1183,7 @@ export default function MapView3DContainer({
               onZoomModeChange={setZoomMode}
               onEnterUrban3D={handleExploreUrban3D}
               isGeoMode={verticalLevel === 1 || isGeoPage}
+              showWeather={isMeteoVisible}
               isPaused={!isGloboVisible}
               focusedSatelliteId={focusedSatelliteId}
               focusSatelliteTrigger={focusSatelliteTrigger}
