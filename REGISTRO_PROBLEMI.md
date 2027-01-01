@@ -5,6 +5,8 @@
 
 ## Aggiornamento Risoluzioni v3.0 (2027-01-01)
 
+**2027-01-01 — Satelliti eliminati dal progetto.** Rimossi `OrbitalSatellitesHub.tsx`, `SpacecraftInspectorModal.tsx`, `spacecraft3D/SpacecraftModelsBuilder.ts`, `satelliteModularEngine.ts`, `confirmedSatellites.ts`, `satelliteTrackingService.ts` e la rotta `GET /api/satellites/omm` (worker + server). Eliminati dal globo orbite, sprite, badge, telemetria e fly-to. Le funzioni sono ora sulle pagine: `resolvePageRoute()` in `invertedTNavigation.ts` instrada EMERGENCY→0, PROFILO→1, CREATOR_ADS→2, PUBLISH_STORE→3, DEFIANCE_PULSE→4, CHAT→5, MARKETPLACE→7, KM0→8, PRODOTTI→9, ESTERNI→10, TRACKTRICK→11, ACTIONFLOW→12, GEOPOLITICO→13, MAPPA→14, METEO→15. Il filtro annunci usa il canale derivato dalla pagina (`activePageChannel`). 4 file di test dei satelliti eliminati, 3 riscritti sul contratto a pagine. Verifica: `tsc` 0 errori, 78 file / 671 test verdi, build pulita, `npm run verifica` verde.
+
 | Area / ID | Stato v3.0 | Intervento eseguito e verificato |
 | --- | --- | --- |
 | ESLint JS/JSX (`26` errori `no-unused-vars`) | RISOLTO (`0` errori) | Rimossi simboli, handler e prop inutilizzati in `src/App.jsx`, `src/components/have2want/MeteoMapView.jsx`, `src/components/have2want/Urbano3D.jsx`, `src/components/have2want/VoiceNoteChat.jsx`. |

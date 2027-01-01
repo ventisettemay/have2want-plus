@@ -2838,47 +2838,6 @@ export async function handleWorkerRequest(
     }
   }
 
-  // 3c. GET /api/satellites/omm (CelesTrak GP/OMM proxy)
-  if (method === 'GET' && pathname === '/api/satellites/omm') {
-    const rawId = (url.searchParams.get('noradId') || url.searchParams.get('catnr') || '').trim();
-    if (!/^\d{1,9}$/.test(rawId) || Number(rawId) <= 0) {
-      return jsonResponse({ error: 'Parametro noradId numerico non valido' }, 400);
-    }
-
-    const celestrakUrl = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(rawId)}&FORMAT=json`;
-    const cache = getDefaultCache();
-    const cacheKey = new Request(celestrakUrl, { method: 'GET' });
-    if (cache) {
-      const cached = await cache.match(cacheKey);
-      if (cached) {
-        const clonedHeaders = new Headers(cached.headers);
-        Object.entries(PUBLIC_CORS_HEADERS).forEach(([k, v]) => clonedHeaders.set(k, v));
-        return new Response(cached.body, { status: cached.status, headers: clonedHeaders });
-      }
-    }
-
-    try {
-      const upstream = await fetch(celestrakUrl, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        redirect: 'error',
-      });
-      if (!upstream.ok) {
-        return jsonResponse({ error: `CelesTrak HTTP ${upstream.status}` }, upstream.status);
-      }
-      const data = await upstream.json();
-      const response = jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=900' });
-      if (cache) {
-        const putPromise = cache.put(cacheKey, response.clone());
-        if (ctx?.waitUntil) ctx.waitUntil(putPromise);
-        else await putPromise;
-      }
-      return response;
-    } catch (err: any) {
-      return jsonResponse({ error: err?.message || 'Errore proxy CelesTrak OMM' }, 502);
-    }
-  }
-
   // 3d. POST /api/osm/overpass (OpenStreetMap Overpass Proxy con cache 5 min e deduplicazione)
   if (method === 'POST' && pathname === '/api/osm/overpass') {
     const body = await parseJsonBody(request);

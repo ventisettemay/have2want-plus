@@ -11,13 +11,12 @@ import {
   wrapVerticalLevel,
   getHorizontalPage,
   getVerticalLevelDef,
-  resolveSatelliteToInvertedT,
+  resolvePageRoute,
   isSafeCoordinates,
   extractSafeCoords,
   resolveSafeGeoContext,
   classifySwipeDirection,
 } from '../src/lib/invertedTNavigation';
-import { CONFIRMED_SATELLITES } from '../src/lib/confirmedSatellites';
 
 describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
   it('defines exact 16 horizontal pages (0..15) with HOME at center index 6', () => {
@@ -62,41 +61,36 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(getVerticalLevelDef(3).id).toBe('METEO');
   });
 
-  it('routes all 11 confirmed satellites and sub-channels to exact Inverted-T positions', () => {
-    for (const sat of CONFIRMED_SATELLITES) {
-      const route = resolveSatelliteToInvertedT(sat.id);
+  it('routes every function to its own horizontal page, with no satellite in the middle', () => {
+    for (const page of HORIZONTAL_PAGES) {
+      const route = resolvePageRoute(page.id);
       expect(route.horizontalIndex).toBeGreaterThanOrEqual(0);
-      expect(route.horizontalIndex).toBeLessThanOrEqual(12);
+      expect(route.horizontalIndex).toBeLessThanOrEqual(15);
     }
 
-    expect(resolveSatelliteToInvertedT('SOCCORSO_SAT').horizontalIndex).toBe(0);
-    expect(resolveSatelliteToInvertedT('PUBLISH_STORE_SAT').horizontalIndex).toBe(3);
-    expect(resolveSatelliteToInvertedT('CREATOR_ADS_SAT').horizontalIndex).toBe(2);
-    expect(resolveSatelliteToInvertedT('CREATIVE_STUDIO')).toMatchObject({
-      horizontalIndex: 2,
-      subTab: 'STUDIO',
-    });
-    expect(resolveSatelliteToInvertedT('DEFIANCE_PULSE_SAT').horizontalIndex).toBe(4);
-    expect(resolveSatelliteToInvertedT('VIDEO_CREATOR')).toMatchObject({
-      horizontalIndex: 4,
-      subTab: 'VIDEO_CREATOR',
-    });
-    expect(resolveSatelliteToInvertedT('PI_CHAT_SAT').horizontalIndex).toBe(5);
-    expect(resolveSatelliteToInvertedT('MAP_SAT')).toMatchObject({
-      horizontalIndex: 6,
-      verticalLevel: 2,
-    });
-    expect(resolveSatelliteToInvertedT('METEO_SAT')).toMatchObject({
-      horizontalIndex: 6,
-      verticalLevel: 3,
-    });
-    expect(resolveSatelliteToInvertedT('GLOBAL_MARKET_SAT').horizontalIndex).toBe(7);
-    expect(resolveSatelliteToInvertedT('KM0_SAT').horizontalIndex).toBe(8);
-    expect(resolveSatelliteToInvertedT('WORLD_PRODUCTS_SAT').horizontalIndex).toBe(9);
-    expect(resolveSatelliteToInvertedT('EXTERNAL_MARKET_SAT').horizontalIndex).toBe(10);
-    expect(resolveSatelliteToInvertedT('TRACKTRICK_SAT').horizontalIndex).toBe(11);
-    expect(resolveSatelliteToInvertedT('ACTIONFLOW_SAT').horizontalIndex).toBe(12);
-    expect(resolveSatelliteToInvertedT('PROFILO').horizontalIndex).toBe(1);
+    expect(resolvePageRoute('EMERGENCY').horizontalIndex).toBe(0);
+    expect(resolvePageRoute('PROFILO').horizontalIndex).toBe(1);
+    expect(resolvePageRoute('CREATOR_ADS').horizontalIndex).toBe(2);
+    expect(resolvePageRoute('CREATIVE_STUDIO')).toMatchObject({ horizontalIndex: 2, subTab: 'STUDIO' });
+    expect(resolvePageRoute('PUBLISH_STORE').horizontalIndex).toBe(3);
+    expect(resolvePageRoute('DEFIANCE_PULSE').horizontalIndex).toBe(4);
+    expect(resolvePageRoute('VIDEO_CREATOR')).toMatchObject({ horizontalIndex: 4, subTab: 'VIDEO_CREATOR' });
+    expect(resolvePageRoute('CHAT').horizontalIndex).toBe(5);
+    expect(resolvePageRoute('GEOPOLITICO').horizontalIndex).toBe(13);
+    expect(resolvePageRoute('MAPPA').horizontalIndex).toBe(14);
+    expect(resolvePageRoute('METEO').horizontalIndex).toBe(15);
+    expect(resolvePageRoute('MARKETPLACE').horizontalIndex).toBe(7);
+    expect(resolvePageRoute('KM0').horizontalIndex).toBe(8);
+    expect(resolvePageRoute('WORLD_PRODUCTS').horizontalIndex).toBe(9);
+    expect(resolvePageRoute('EXTERNAL').horizontalIndex).toBe(10);
+    expect(resolvePageRoute('TRACKTRICK').horizontalIndex).toBe(11);
+    expect(resolvePageRoute('ACTIONFLOW').horizontalIndex).toBe(12);
+    expect(resolvePageRoute('SCONOSCIUTO')).toMatchObject({ horizontalIndex: HOME_HORIZONTAL_INDEX });
+  });
+
+  it('keeps no satellite reference in the navigation engine', () => {
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/invertedTNavigation.ts'), 'utf8');
+    expect(src).not.toMatch(/satellite/i);
   });
 
   it('guards targetCoords against null, NaN, (0,0), and preserves valid coordinates without Roma fallback', () => {

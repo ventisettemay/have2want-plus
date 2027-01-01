@@ -371,7 +371,7 @@ export default function MerchantDetailModal({
     );
   }
 
-  // VISTA 2: ELENCO SATELLITE BUSINESS_ADS_SAT (3 TIER DISTINTI)
+  // VISTA 2: ELENCO PUBBLICITÀ ESERCENTE (3 TIER DISTINTI)
   return (
     <div
       className={

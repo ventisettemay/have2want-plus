@@ -148,7 +148,8 @@ describe('Globo 3D & Politico - Matematica, Tocco Raycast & Dissolvenza a Sfogli
     expect(texture.image).toBeDefined();
   });
 
-  it('handleCountrySelection blinda le coordinate contro Null Island (0,0) e blocca fallback silenziosi su Roma', async () => {
+  // L'import del contenitore 3D supera i 5s su macchine lente: timeout dedicato, non un'attesa logica.
+  it('handleCountrySelection blinda le coordinate contro Null Island (0,0) e blocca fallback silenziosi su Roma', { timeout: 20000 }, async () => {
     const { handleCountrySelection } = await import('../src/lib/worldAtlas');
     const { resolveCountryData } = await import('../src/components/have2want/MapView3DContainer');
 

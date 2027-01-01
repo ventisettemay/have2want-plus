@@ -5,7 +5,7 @@ import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
   getHorizontalPage,
-  resolveSatelliteToInvertedT,
+  resolvePageRoute,
 } from '../src/lib/invertedTNavigation';
 
 const read = (relativePath: string) =>
@@ -27,11 +27,7 @@ describe('Track & Trick come pagina autonoma', () => {
     const page = getHorizontalPage(11);
     expect(page.accentColor).toBe('#fbbf24');
     expect(page.accentColor).not.toBe(getHorizontalPage(HOME_HORIZONTAL_INDEX).accentColor);
-    expect(page.satelliteId).toBe('TRACKTRICK_SAT');
-    expect(resolveSatelliteToInvertedT('TRACKTRICK_SAT')).toMatchObject({
-      horizontalIndex: 11,
-      satelliteChannel: 'TRACKTRICK',
-    });
+    expect(resolvePageRoute('TRACKTRICK')).toMatchObject({ horizontalIndex: 11 });
   });
 
   it('è montata in un contenitore di pagina dedicato dentro il motore di navigazione', () => {
@@ -73,9 +69,10 @@ describe('Track & Trick come pagina autonoma', () => {
     expect(container).toMatch(/onOpenExternalMarket=\{\(\) => setHorizontal\(10\)\}/);
   });
 
-  it('la flotta dei 13 satelliti non è più orfana: è collegata al livello METEO', () => {
+  it('la flotta dei satelliti è eliminata: il livello METEO resta senza hub orbitale', () => {
     const container = read('src/components/have2want/MapView3DContainer.jsx');
-    expect(container).toContain("import OrbitalSatellitesHub from './OrbitalSatellitesHub';");
-    expect(container).toMatch(/id="inverted-t-level-meteo"[\s\S]{0,2000}<OrbitalSatellitesHub/);
+    expect(container).not.toContain('OrbitalSatellitesHub');
+    expect(fs.existsSync(path.resolve(process.cwd(), 'src/components/have2want/OrbitalSatellitesHub.tsx'))).toBe(false);
+    expect(container).toContain('id="inverted-t-level-meteo"');
   });
 });

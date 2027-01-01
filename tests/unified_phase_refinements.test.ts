@@ -1,10 +1,4 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import {
-  INITIAL_SATELLITES_CATALOG,
-  SATELLITE_TO_CHANNEL,
-  SATELLITE_TO_COMPONENT,
-  resolveSatelliteChannel,
-} from '../src/lib/satelliteModularEngine';
 import { handleWorkerRequest, resetWorkerDeduplicationStateForTests } from '../worker';
 import {
   createMarketplaceOrder,
@@ -28,16 +22,6 @@ describe('Allineamento definitivo HAVE2WANT: 13 Satelliti, Zero Commissioni, Lis
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('SATELLITE_TO_CHANNEL e SATELLITE_TO_COMPONENT coprono esattamente tutti i 13 satelliti canonici', () => {
-    expect(INITIAL_SATELLITES_CATALOG).toHaveLength(13);
-    for (const sat of INITIAL_SATELLITES_CATALOG) {
-      expect(typeof SATELLITE_TO_CHANNEL[sat.id]).toBe('string');
-      expect(SATELLITE_TO_CHANNEL[sat.id].length).toBeGreaterThan(2);
-      expect(SATELLITE_TO_COMPONENT[sat.id]).toBe(sat.targetComponent);
-      expect(resolveSatelliteChannel(sat.id)).toBe(SATELLITE_TO_CHANNEL[sat.id]);
-    }
   });
 
   it('worker.ts espone POST /api/osm/overpass con validazione e cache', async () => {

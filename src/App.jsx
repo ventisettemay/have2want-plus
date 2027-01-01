@@ -256,9 +256,6 @@ function Have2WantPlusMain() {
   const [showAuthorshipModal, setShowAuthorshipModal] = useState(false);
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [showCarpoolModal, setShowCarpoolModal] = useState(false);
-  const [activeSatelliteChannel, setActiveSatelliteChannel] = useState(null);
-  const [focusedSatelliteId, setFocusedSatelliteId] = useState(null);
-  const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(0);
   const [showPiVerification, setShowPiVerification] = useState(false);
 
   // HAVE2WANT PLUS — Navigazione T rovesciata (Torta orizzontale continua + Ruota verticale da HOME)
@@ -630,7 +627,6 @@ function Have2WantPlusMain() {
   const handleOpenAdHub = () => {
     ensureGlobeMountedForAction();
     handleHorizontalIndexChange(1);
-    setActiveSatelliteChannel('PI_ADS');
   };
 
   const hasActiveModal = Boolean(
@@ -1116,7 +1112,7 @@ function Have2WantPlusMain() {
       )}
 
       {/* =================================================================
-          AREA CENTRALE UNIFICATA: T ROVESCIATA (GLOBO · PIN · SATELLITI · MARKET)
+          AREA CENTRALE UNIFICATA: T ROVESCIATA (GLOBO · PIN · PAGINE · MARKET)
           ================================================================= */}
       <main className="w-full flex-1 min-h-0 relative overflow-hidden flex flex-col">
         <div className="w-full flex-1 min-h-0 relative flex flex-col">
@@ -1172,10 +1168,6 @@ function Have2WantPlusMain() {
             onSelectListing={() => {}}
             onOpenAdHub={handleOpenAdHub}
             onOpenTutor={() => setShowTutorModal(true)}
-            activeSatelliteChannel={activeSatelliteChannel}
-            onActiveSatelliteChannelChange={setActiveSatelliteChannel}
-            focusedSatelliteId={focusedSatelliteId}
-            focusSatelliteTrigger={focusSatelliteTrigger}
             horizontalIndex={horizontalIndex}
             onHorizontalIndexChange={handleHorizontalIndexChange}
             verticalLevel={verticalLevel}

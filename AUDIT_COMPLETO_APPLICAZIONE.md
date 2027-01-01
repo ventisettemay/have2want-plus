@@ -73,6 +73,8 @@
 
 ---
 
+> **SUPERATO IL 2027-01-01.** I satelliti non esistono più: `OrbitalSatellitesHub`, `satelliteModularEngine`, `confirmedSatellites`, `satelliteTrackingService`, `SpacecraftInspectorModal`, `spacecraft3D/` e la rotta `GET /api/satellites/omm` sono stati eliminati. Le funzioni che i satelliti aprivano vivono ora nelle pagine orizzontali (vedi `resolvePageRoute` in `src/lib/invertedTNavigation.ts`). La sezione che segue resta come storico dell'audit precedente.
+
 ## 3. Verifica della struttura visiva e funzionale (T Rovesciata: 4 verticali, 13 pagine, 13 satelliti)
 
 ### 3.1 I 4 livelli verticali (`src/lib/invertedTNavigation.ts:59–64`)

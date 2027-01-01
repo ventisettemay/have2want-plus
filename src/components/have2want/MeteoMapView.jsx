@@ -41,7 +41,6 @@ import {
 } from '@/lib/rainViewerGlobeLayer';
 import { isValidCoord, WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import { ITALIAN_REGIONS } from '@/data/regions';
-import { satelliteEngine } from '@/lib/satelliteModularEngine';
 
 export default function MeteoMapView({
   place = null,
@@ -91,33 +90,6 @@ export default function MeteoMapView({
   const snowRequestRef = useRef(0);
   // Meteo isolato per default: nessun PIN/cluster sopra la mappa meteo finché non richiesto
   const [pinsEnabled, setPinsEnabled] = useState(true);
-  const [satelliteState, setSatelliteState] = useState(() => {
-    const init = {};
-    satelliteEngine.getAllSatellites().forEach((s) => {
-      init[s.id] = s.isActive;
-    });
-    return init;
-  });
-
-  useEffect(() => {
-    const unsub = satelliteEngine.subscribe((next) => {
-      setSatelliteState(next);
-      const anyPinSatActive = Boolean(
-        next?.GLOBAL_MARKET_SAT ||
-          next?.KM0_SAT ||
-          next?.PUBLISH_STORE_SAT ||
-          next?.CREATOR_ADS_SAT ||
-          next?.PI_CHAT_SAT
-      );
-      if (!anyPinSatActive) {
-        setPinsEnabled(false);
-      }
-    });
-    return () => {
-      if (typeof unsub === 'function') unsub();
-    };
-  }, []);
-
   const [weather, setWeather] = useState(null);
   const [marine, setMarine] = useState(null);
   const [isLoadingWeather, setIsLoadingWeather] = useState(false);
@@ -320,10 +292,10 @@ export default function MeteoMapView({
 
   const allPins = useMemo(() => {
     const out = [];
-    const showMarket = satelliteState?.GLOBAL_MARKET_SAT !== false;
-    const showKm0 = satelliteState?.KM0_SAT !== false;
-    const showBiz = satelliteState?.PUBLISH_STORE_SAT !== false || satelliteState?.CREATOR_ADS_SAT !== false;
-    const showChat = satelliteState?.PI_CHAT_SAT !== false;
+    const showMarket = true;
+    const showKm0 = true;
+    const showBiz = true;
+    const showChat = true;
 
     if (Array.isArray(listings)) {
       listings.slice(0, 60).forEach((item, idx) => {
@@ -375,7 +347,7 @@ export default function MeteoMapView({
       });
     }
     return out;
-  }, [listings, businesses, chatUsers, satelliteState]);
+  }, [listings, businesses, chatUsers]);
 
   // Inizializzazione singola del Globo 3D HD continuo (MapLibre GL projection: 'globe' + Esri World Imagery HD)
   useEffect(() => {

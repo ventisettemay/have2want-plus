@@ -18,7 +18,6 @@ import LiveWeatherModal from './LiveWeatherModal';
 import StreetView360Modal from './StreetView360Modal';
 import ActionFlowHubModal from './ActionFlowHubModal';
 import TrackTrickPage from './TrackTrickPage';
-import OrbitalSatellitesHub from './OrbitalSatellitesHub';
 import WorldEmergencyModal from './WorldEmergencyModal';
 import MerchantDetailModal from './MerchantDetailModal';
 import PuntoIncontro from './PuntoIncontro';
@@ -30,7 +29,6 @@ import {
   InvertedTNavigatorOverlay,
 } from './InvertedTPages';
 import ProfileWalletModal from './ProfileWalletModal';
-import { SATELLITE_TO_CHANNEL, resolveSatelliteChannel } from '@/lib/satelliteModularEngine';
 import { subscribeSyncMessages } from '@/lib/freeServicesConfig';
 import { COUNTRIES } from '@/data/countries';
 import { SPONSORED_BUSINESSES, ITALIAN_REGIONS } from '@/data/regions';
@@ -54,13 +52,13 @@ import {
   clampVerticalLevel,
   wrapHorizontalIndex,
   wrapVerticalLevel,
-  resolveSatelliteToInvertedT,
   isSafeCoordinates,
   extractSafeCoords,
   resolveSafeGeoContext,
   classifySwipeDirection,
   getHorizontalPage,
   getVerticalLevelDef,
+  resolvePageRoute,
   GEOPOLITICO_HORIZONTAL_INDEX,
   MAPPA_HORIZONTAL_INDEX,
   METEO_HORIZONTAL_INDEX,
@@ -316,10 +314,6 @@ export default function MapView3DContainer({
   onOpenCreateListing,
   onOpenGuides,
   onOpenTutor,
-  activeSatelliteChannel = null,
-  onActiveSatelliteChannelChange = null,
-  focusedSatelliteId: externalFocusedSatelliteId = null,
-  focusSatelliteTrigger: externalFocusSatelliteTrigger = 0,
   horizontalIndex: controlledHorizontalIndex,
   onHorizontalIndexChange,
   verticalLevel: controlledVerticalLevel,
@@ -472,10 +466,22 @@ export default function MapView3DContainer({
   const [isRadarModalOpen, setIsRadarModalOpen] = useState(false);
   const [videoChatTarget, setVideoChatTarget] = useState({ roomId: 'h2w_p2p', name: 'Contatto Pioneer' });
   const [selectedExternalPlace, setSelectedExternalPlace] = useState(null);
-  const [activeSatellite, setActiveSatellite] = useState(null);
+  // Il contesto di filtro deriva dalla pagina attiva: nessun satellite di mezzo.
+  const activePageChannel = useMemo(() => {
+    switch (horizontalIndex) {
+      case 8: return 'KMZERO';
+      case 15: return 'WEATHER';
+      case 14: return 'MAP';
+      case 7: return 'SUPERMARKET';
+      case 10: return 'EXTERNAL';
+      case 0: return 'EMERGENCY';
+      case 5: return 'CHAT';
+      case 2: return 'CREATOR_ADS';
+      case 3: return 'PUBLISH_STORE';
+      default: return null;
+    }
+  }, [horizontalIndex]);
   const [pickupRouteTarget, setPickupRouteTarget] = useState(null);
-  const [focusedSatelliteId, setFocusedSatelliteId] = useState(externalFocusedSatelliteId);
-  const [focusSatelliteTrigger, setFocusSatelliteTrigger] = useState(externalFocusSatelliteTrigger);
 
   const [externalSearchQuery, setExternalSearchQuery] = useState('offerte');
   const [externalCountryCode, setExternalCountryCode] = useState(
@@ -515,7 +521,7 @@ export default function MapView3DContainer({
 
   const navigateByInvertedTRoute = useCallback(
     (routeKey) => {
-      const target = resolveSatelliteToInvertedT(routeKey);
+      const target = resolvePageRoute(routeKey);
       setHorizontal(target.horizontalIndex);
       if (typeof target.verticalLevel === 'number') {
         setVertical(target.verticalLevel);
@@ -531,23 +537,9 @@ export default function MapView3DContainer({
       } else if (target.horizontalIndex === 1 && target.subTab) {
         setProfileInitialTab(target.subTab);
       }
-      if (target.satelliteChannel !== undefined) {
-        setActiveSatellite(target.satelliteChannel || null);
-        if (onActiveSatelliteChannelChange) {
-          onActiveSatelliteChannelChange(target.satelliteChannel || null);
-        }
-      }
     },
-    [setHorizontal, setVertical, onActiveSatelliteChannelChange]
+    [setHorizontal, setVertical]
   );
-
-  useEffect(() => {
-    if (externalFocusedSatelliteId) {
-      setHorizontal(HOME_HORIZONTAL_INDEX);
-      setFocusedSatelliteId(externalFocusedSatelliteId);
-      setFocusSatelliteTrigger((prev) => prev + 1);
-    }
-  }, [externalFocusedSatelliteId, externalFocusSatelliteTrigger, setHorizontal]);
 
   useEffect(() => {
     const unsubSync = subscribeSyncMessages('CREATOR_PROMO_PUBLISHED', (payload) => {
@@ -705,16 +697,6 @@ export default function MapView3DContainer({
     openForResolvedZone();
   }, [openZoneListingsTrigger, targetCoords, selectedCountry, savedUserCity]);
 
-  const prevSatelliteChannelRef = useRef(activeSatelliteChannel);
-  useEffect(() => {
-    const prevChannel = prevSatelliteChannelRef.current;
-    prevSatelliteChannelRef.current = activeSatelliteChannel;
-    if (activeSatelliteChannel) {
-      navigateByInvertedTRoute(activeSatelliteChannel);
-    } else if (prevChannel && !activeSatelliteChannel) {
-      setActiveSatellite(null);
-    }
-  }, [activeSatelliteChannel, navigateByInvertedTRoute]);
 
   const [voiceChatRecipient, setVoiceChatRecipient] = useState({
     name: 'Inserzionista / Negozio Pi',
@@ -782,54 +764,54 @@ export default function MapView3DContainer({
       isDiscreetMode,
     });
 
-    if (activeSatellite === 'KMZERO') {
+    if (activePageChannel === 'KMZERO') {
       result = result.filter((item) => {
         const cat = ((item.category || item.subcategory || '') + ' ' + (item.title || '')).toLowerCase();
         return cat.includes('km0') || cat.includes('agricol') || cat.includes('cibo') || cat.includes('fresco') || cat.includes('terra') || item.isKm0;
       });
-    } else if (activeSatellite === 'WEATHER' || activeSatellite === 'METEO') {
+    } else if (activePageChannel === 'WEATHER' || activePageChannel === 'METEO') {
       result = result.filter((item) => {
         const txt = ((item.category || '') + ' ' + (item.title || '') + ' ' + (item.have_description || '')).toLowerCase();
         return txt.includes('mare') || txt.includes('meteo') || txt.includes('barc') || txt.includes('agricol') || txt.includes('km0') || txt.includes('sport') || txt.includes('trasfert') || txt.includes('bici');
       });
-    } else if (activeSatellite === 'MAP') {
+    } else if (activePageChannel === 'MAP') {
       result = result.filter((item) => {
         const txt = ((item.category || '') + ' ' + (item.subcategory || '') + ' ' + (item.title || '')).toLowerCase();
         return txt.includes('mobilit') || txt.includes('bici') || txt.includes('auto') || txt.includes('strad') || txt.includes('trasfert') || txt.includes('carpool') || txt.includes('serviz');
       });
-    } else if (activeSatellite === 'SUPERMARKET') {
+    } else if (activePageChannel === 'SUPERMARKET') {
       result = result.filter((item) => {
         const intent = (item.intent || '').toUpperCase();
         const cat = ((item.category || '') + ' ' + (item.title || '')).toLowerCase();
         return intent === 'VENDO' || item.action_type === 'vendo' || cat.includes('tecnolog') || cat.includes('casa') || cat.includes('moda') || cat.includes('bricolage') || Boolean(item.piPrice);
       });
-    } else if (activeSatellite === 'EXTERNAL') {
+    } else if (activePageChannel === 'EXTERNAL') {
       result = result.filter((item) => {
         const txt = ((item.source || '') + ' ' + (item.category || '') + ' ' + (item.title || '')).toLowerCase();
         return Boolean(item.isExternal) || txt.includes('external') || txt.includes('ebay') || txt.includes('amazon') || txt.includes('tecnolog') || txt.includes('elettronic');
       });
-    } else if (activeSatellite === 'EMERGENCY') {
+    } else if (activePageChannel === 'EMERGENCY') {
       result = result.filter((item) => {
         const txt = ((item.category || '') + ' ' + (item.subcategory || '') + ' ' + (item.title || '')).toLowerCase();
         return txt.includes('emergenz') || txt.includes('soccors') || txt.includes('aiuto') || txt.includes('protezion');
       });
-    } else if (activeSatellite === 'LAVORO') {
+    } else if (activePageChannel === 'LAVORO') {
       result = result.filter((item) => {
         const cat = ((item.category || item.subcategory || '') + ' ' + (item.title || '')).toLowerCase();
         return cat.includes('lavor') || cat.includes('serviz') || cat.includes('artigian') || cat.includes('riparaz') || cat.includes('competenze');
       });
-    } else if (activeSatellite === 'CHAT') {
+    } else if (activePageChannel === 'CHAT') {
       result = [];
     } else if (
-      activeSatellite === 'PUBLISH_STORE' ||
-      activeSatellite === 'CREATOR_ADS' ||
-      activeSatellite === 'BUSINESS_ADS'
+      activePageChannel === 'PUBLISH_STORE' ||
+      activePageChannel === 'CREATOR_ADS' ||
+      activePageChannel === 'BUSINESS_ADS'
     ) {
       result = [];
     }
 
     return result;
-  }, [listings, filter, searchQuery, safeGeoContext.coords, proximityPreference, isDiscreetMode, activeSatellite]);
+  }, [listings, filter, searchQuery, safeGeoContext.coords, proximityPreference, isDiscreetMode, activePageChannel]);
 
   const handleZoneIdentified = (countryData) => {
     if (!countryData) return;
@@ -1160,7 +1142,6 @@ export default function MapView3DContainer({
                 setHorizontal(3);
                 toast.success(`🏪 Vetrina PIN: ${biz.name}`);
               }}
-              activeChannel={verticalLevel === 3 ? 'WEATHER' : activeSatellite}
               onSelectChatUser={(user) => {
                 setVoiceChatRecipient({
                   name: user.name,
@@ -1185,18 +1166,6 @@ export default function MapView3DContainer({
               isGeoMode={verticalLevel === 1 || isGeoPage}
               showWeather={isMeteoVisible}
               isPaused={!isGloboVisible}
-              focusedSatelliteId={focusedSatelliteId}
-              focusSatelliteTrigger={focusSatelliteTrigger}
-              onOpenSatellite={(satIdentifier) => {
-                if (satIdentifier === 'FLEET_CONTROLS') return;
-                const resolved = resolveSatelliteToInvertedT(satIdentifier);
-                navigateByInvertedTRoute(satIdentifier);
-                const label =
-                  typeof resolved.verticalLevel === 'number' && resolved.horizontalIndex === HOME_HORIZONTAL_INDEX
-                    ? getVerticalLevelDef(resolved.verticalLevel).label
-                    : getHorizontalPage(resolved.horizontalIndex).label;
-                toast.success(`🛰️ Apertura diretta: ${label}`);
-              }}
             />
           </div>
 
@@ -1374,7 +1343,6 @@ export default function MapView3DContainer({
                 countryName={selectedCountry?.name || safeGeoContext.label}
                 isFullscreen={isFullscreenMap}
                 onToggleFullscreen={handleToggleFullscreen}
-                activeChannel={activeSatellite}
                 placeData={
                   selectedCountry && isSafeCoordinates(safeGeoContext.coords?.lat, safeGeoContext.coords?.lng)
                     ? {
@@ -1438,23 +1406,6 @@ export default function MapView3DContainer({
                   toast.success(`Vetrina PIN: ${biz.name}`);
                 }}
                 onBackToGlobe={() => setVertical(0)}
-              />
-              <OrbitalSatellitesHub
-                onLaunchSatellite={(satId) => {
-                  navigateByInvertedTRoute(satId);
-                  const resolved = resolveSatelliteToInvertedT(satId);
-                  const label =
-                    typeof resolved.verticalLevel === 'number' &&
-                    resolved.horizontalIndex === HOME_HORIZONTAL_INDEX
-                      ? getVerticalLevelDef(resolved.verticalLevel).label
-                      : getHorizontalPage(resolved.horizontalIndex).label;
-                  toast.success(`🛰️ Canale aperto: ${label}`);
-                }}
-                onFocusSatelliteOnGlobe={(satId) => {
-                  setFocusedSatelliteId(satId);
-                  setFocusSatelliteTrigger((prev) => prev + 1);
-                  setVertical(0);
-                }}
               />
             </div>
           )}

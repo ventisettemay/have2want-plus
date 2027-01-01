@@ -27,14 +27,15 @@ function collectSourceFiles(dir: string): string[] {
 }
 
 describe('Guardia Non Rompere — Vincoli Permanenti HAVE2WANT PLUS', () => {
-  it('verifica che OrbitalSatellitesHub sia effettivamente montato in MapView3DContainer', () => {
+  it('verifica che i satelliti siano stati eliminati dal progetto', () => {
     const mapView =
       readIfExists('src/components/have2want/MapView3DContainer.tsx') ??
       readIfExists('src/components/have2want/MapView3DContainer.jsx');
 
     expect(mapView).not.toBeNull();
-    expect(mapView).toMatch(/import\s+OrbitalSatellitesHub\s+from\s+['"]\.\/OrbitalSatellitesHub['"]/);
-    expect(mapView).toMatch(/<OrbitalSatellitesHub[\s/>]/);
+    expect(mapView).not.toMatch(/OrbitalSatellitesHub/);
+    expect(readIfExists('src/components/have2want/OrbitalSatellitesHub.tsx')).toBeNull();
+    expect(readIfExists('src/lib/satelliteModularEngine.ts')).toBeNull();
   });
 
   it('vieta diciture obsolete "11 satelliti" o "12 satelliti" in src/ (devono essere 13)', () => {
