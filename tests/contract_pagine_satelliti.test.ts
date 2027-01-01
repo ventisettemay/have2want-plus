@@ -13,7 +13,7 @@ const PAGINE_ATTESE = [
   'Pubblicità',
   'Vetrina PIN',
   'DefiancePulse',
-  'Chat',
+  'Chat & Videochat',
   'HOME',
   'Marketplace',
   'Km0',

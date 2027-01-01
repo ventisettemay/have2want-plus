@@ -630,6 +630,43 @@ async function startServer() {
     });
   });
 
+  // Relay WebRTC: credenziali TURN solo dal server, mai nel bundle del browser.
+  app.get('/api/rtc/ice', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const turnUrls = String(process.env.TURN_URL || '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const username = String(process.env.TURN_USERNAME || '').trim();
+    const credential = String(process.env.TURN_CREDENTIAL || '').trim();
+    const iceServers: Array<{ urls: string[]; username?: string; credential?: string }> = [
+      {
+        urls: [
+          'stun:stun.l.google.com:19302',
+          'stun:stun1.l.google.com:19302',
+          'stun:stun2.l.google.com:19302',
+        ],
+      },
+    ];
+    const turnConfigured = turnUrls.length > 0 && Boolean(username) && Boolean(credential);
+    if (turnConfigured) {
+      iceServers.push({ urls: turnUrls, username, credential });
+    }
+    res.json({ success: true, turnConfigured, iceServers });
+  });
+
+  // Identità della build servita: dist/version.json scritto dal plugin h2w-build-version.
+  app.get('/api/version', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    const versionFile = path.join(process.cwd(), 'dist', 'version.json');
+    try {
+      const info = JSON.parse(fs.readFileSync(versionFile, 'utf8'));
+      return res.json({ success: true, source: 'dist/version.json', ...info });
+    } catch {
+      return res.json({ success: false, source: 'dist/version.json', note: 'version.json assente: build non ancora eseguita' });
+    }
+  });
+
   // apiKey Web Firebase per il client (chiave pubblica, non un segreto)
   app.get('/api/firebase-config', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');

@@ -1,8 +1,6 @@
 // CONFIGURAZIONE SERVIZI CLIENT-SIDE A COSTO ZERO — HAVE2WANT PLUS
-// Zero backend proprietario a pagamento: WebRTC STUN Google pubblico, TURN OpenRelay fallback,
-// risoluzione media creator (File locale via ObjectURL o URL remoto verificato), e sincronizzazione BroadcastChannel.
-
-import { randomHex } from './secureId';
+// Zero backend proprietario a pagamento: WebRTC STUN Google pubblico, relay TURN fornito dal
+// server quando configurato (/api/rtc/ice), media creator e sincronizzazione BroadcastChannel.
 
 export interface IceServerEntry {
   urls: string | string[];
@@ -16,21 +14,10 @@ export const GOOGLE_PUBLIC_STUN_SERVERS: IceServerEntry[] = [
   { urls: 'stun:stun2.l.google.com:19302' },
 ];
 
-export const OPENRELAY_TURN_FALLBACK_ENDPOINT =
-  'https://have2want.metered.live/api/v1/turn/credentials?apiKey=openrelayproject';
-
-export const OPENRELAY_PUBLIC_FALLBACK_SERVERS: IceServerEntry[] = [
+// Ripiego senza credenziali: solo STUN pubblici. Nessuna chiave demo nel bundle.
+export const PUBLIC_FALLBACK_STUN_SERVERS: IceServerEntry[] = [
   { urls: 'stun:stun.relay.metered.ca:80' },
-  {
-    urls: 'turn:standard.relay.metered.ca:80',
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
-  {
-    urls: 'turn:standard.relay.metered.ca:443',
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
+  { urls: 'stun:openrelay.metered.ca:80' },
 ];
 
 export type ResolvedMediaKind = 'object_url' | 'archive_embed' | 'direct_video' | 'direct_audio' | 'external_url' | 'invalid';
@@ -43,12 +30,6 @@ export interface ResolvedCreatorMedia {
 }
 
 const SAFE_URL_PROTOCOLS = new Set(['https:', 'http:', 'blob:']);
-
-const ARCHIVE_ORG_HOSTS = new Set(['archive.org', 'www.archive.org']);
-
-function isArchiveOrgHost(hostname: string): boolean {
-  return ARCHIVE_ORG_HOSTS.has(hostname.toLowerCase());
-}
 
 export function resolveCreatorMediaSource(
   input: File | string | null | undefined
@@ -85,18 +66,29 @@ export function resolveCreatorMediaSource(
     }
 
     const lowerHref = parsed.href.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase();
+    const isArchiveOrgHost =
+      hostname === 'archive.org' || hostname.endsWith('.archive.org');
     const isArchiveOrgDetails =
-      isArchiveOrgHost(parsed.hostname) && parsed.pathname.startsWith('/details/');
+      isArchiveOrgHost && parsed.pathname.startsWith('/details/');
     if (isArchiveOrgDetails) {
       const identifier = parsed.pathname.replace('/details/', '').replace(/^\/+|\/+$/g, '');
+      const segments = identifier.split('/').filter(Boolean);
+      if (
+        segments.length === 0 ||
+        segments.some((seg) => seg === '.' || seg === '..' || !/^[A-Za-z0-9._-]+$/.test(seg))
+      ) {
+        return null;
+      }
+      const safePath = segments.map((seg) => encodeURIComponent(seg)).join('/');
       return {
-        url: `https://archive.org/embed/${identifier}`,
+        url: `https://archive.org/embed/${safePath}`,
         kind: 'archive_embed',
         isEmbed: true,
       };
     }
 
-    if (isArchiveOrgHost(parsed.hostname) && parsed.pathname.startsWith('/embed/')) {
+    if (isArchiveOrgHost && parsed.pathname.startsWith('/embed/')) {
       return {
         url: parsed.href,
         kind: 'archive_embed',
@@ -145,7 +137,17 @@ export interface SyncMessage<T = unknown> {
   senderId: string;
 }
 
-const TAB_SENDER_ID = `h2w_tab_${randomHex(4)}`;
+function generateTabSenderId(): string {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') {
+    return `h2w_tab_${c.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+  }
+  const bytes = new Uint8Array(4);
+  c.getRandomValues(bytes);
+  return `h2w_tab_${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const TAB_SENDER_ID = generateTabSenderId();
 
 export function publishSyncMessage<T = unknown>(type: SyncEventType, payload: T): SyncMessage<T> {
   const message: SyncMessage<T> = {
