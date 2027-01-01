@@ -11,7 +11,11 @@
  * Zero EUR, zero USDT, zero punti e zero valute fiat tradizionali.
  */
 
-export type AdPlacementType = 'EXTERNAL_GLOBE_PIN' | 'INTERNAL_LISTING_AD' | 'CREATOR_PROMO';
+export type AdPlacementType =
+  | 'EXTERNAL_GLOBE_PIN'
+  | 'INTERNAL_LISTING_AD'
+  | 'CREATOR_PROMO'
+  | 'AUDIO_SPOT';
 export type AdDurationTier = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 export type CryptoPaymentMethod =
   | 'PI_SDK'
@@ -47,6 +51,13 @@ export const AD_PLACEMENT_CATALOG: Record<AdPlacementType, AdTypeCatalogMeta> = 
     shortLabel: 'Creator Pulse',
     description: 'Spinta audio/video e vetrina creator nelle 4 sezioni di Defiance Pulse.',
     marketMultiplier: 0.85,
+  },
+  AUDIO_SPOT: {
+    type: 'AUDIO_SPOT',
+    label: 'Spot Audio Radio Comunitaria H2W',
+    shortLabel: 'Spot Radio H2W',
+    description: 'Spot vocale AI con base musicale royalty-free in rotazione nella Radio Comunitaria H2W.',
+    marketMultiplier: 0.7,
   },
 };
 
@@ -199,6 +210,16 @@ const DURATION_META: Record<AdDurationTier, { days: number; label: string; facto
   WEEKLY: { days: 7, label: 'Settimanale (7 giorni)', factor: 1.0 },
   MONTHLY: { days: 30, label: 'Mensile (30 giorni)', factor: 3.6 },
 };
+
+/**
+ * Normalizza il codice paese usato per il listino: restituisce il codice a 2 lettere
+ * solo se esiste nel catalogo territoriale, altrimenti null (il chiamante usa GLOBAL).
+ */
+export function resolvePricingCountryCode(raw?: string | null): string | null {
+  const code = (raw || '').trim().toUpperCase();
+  if (!code) return null;
+  return COUNTRY_PRICING_CATALOG[code] ? code : null;
+}
 
 /**
  * Calcola il listino territoriale in Pi Coin (π) con sconto 50% di lancio (0.50).

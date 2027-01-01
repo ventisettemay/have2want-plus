@@ -243,7 +243,6 @@ export default function UnifiedAIStudio({
             onClose={() => setOverlay('NONE')}
             currentUserId={currentUserId}
             currentCity={currentCity}
-            countryCode={countryCode}
             onExport={(res) => {
               if (res?.dataUrl) {
                 setGraphicUrl(res.dataUrl);
@@ -278,7 +277,6 @@ export default function UnifiedAIStudio({
             embedded={true}
             onClose={() => setOverlay('NONE')}
             currentUserId={currentUserId}
-            countryCode={countryCode}
             onExport={(res) => {
               if (res?.blobUrl) {
                 setVideoUrl(res.blobUrl);

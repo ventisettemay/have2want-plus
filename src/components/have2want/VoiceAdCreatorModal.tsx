@@ -31,9 +31,8 @@ import {
   VoiceAdSynthesizer,
   saveVoiceAdToRadioPlaylist,
 } from '@/lib/voiceAdService';
-import { AdDurationTier } from '@/lib/countryAdvertisingPricing';
+import { AdDurationTier, resolvePricingCountryCode } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
-import { resolvePricingCountryCode } from '@/lib/priceLockClient';
 import { publishSyncMessage } from '@/lib/freeServicesConfig';
 
 interface VoiceAdCreatorModalProps {
