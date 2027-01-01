@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import AudioAdManager from './AudioAdManager';
 
 export type CreativeFormat = '300x250' | '728x90' | '320x50' | '1080x1080' | '1200x628' | 'custom';
 
@@ -871,6 +872,11 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({
               );
             })}
           </div>
+
+          <AudioAdManager
+            currentCity={currentCity}
+            currentBusinessName={currentBusinessName}
+          />
 
           <DisappearingAdBanner placement="creative_studio" sizeMode="compact" />
         </div>

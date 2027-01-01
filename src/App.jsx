@@ -67,6 +67,7 @@ export {
   filterVisibleListings,
 };
 import { listMarketplaceOrders } from '@/lib/marketplaceOrdersService';
+import AudioAdOverlay from './components/have2want/AudioAdOverlay';
 import {
   Globe,
   Plus,
@@ -1567,6 +1568,7 @@ export default function App() {
     <AuthProvider>
       <div className="w-full h-full min-h-0 flex flex-col overflow-hidden bg-black text-white relative selection:bg-[#00ff66]/30 selection:text-[#00ff66] font-sans antialiased">
         <Have2WantPlusMain />
+        <AudioAdOverlay />
         <Toaster 
           position="top-right" 
           richColors 

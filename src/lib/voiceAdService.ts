@@ -4,7 +4,7 @@
  * Motore di produzione audio vocale AI con identificazione della reale necessità,
  * toni vocali adattivi (calmo, energico, amichevole, professionale), basi musicali
  * di sottofondo 100% royalty-free procedurali con audio-ducking e programmazione
- * a listino ufficiale nella Radio Comunitaria H2W.
+ * a listino ufficiale nella Pubblicità Audio H2W.
  */
 
 import {
@@ -515,10 +515,10 @@ export class VoiceAdSynthesizer {
 }
 
 // ---------------------------------------------------------------------------
-// PLAYLIST RADIO COMUNITARIA H2W (Programmazione a rotazione)
+// PLAYLIST PUBBLICITÀ AUDIO H2W (spot AI in rotazione)
 // ---------------------------------------------------------------------------
 
-const DEFAULT_COMMUNITY_RADIO_ITEMS: VoiceAd[] = [
+const DEFAULT_AUDIO_AD_ITEMS: VoiceAd[] = [
   {
     id: 'ad_default_1',
     title: 'Farine & Pane di Grano Antico a Km 0',
@@ -585,25 +585,25 @@ const DEFAULT_COMMUNITY_RADIO_ITEMS: VoiceAd[] = [
   },
 ];
 
-export function getCommunityRadioPlaylist(): VoiceAd[] {
+export function getAudioAdPlaylist(): VoiceAd[] {
   try {
-    if (typeof localStorage === 'undefined') return DEFAULT_COMMUNITY_RADIO_ITEMS;
+    if (typeof localStorage === 'undefined') return DEFAULT_AUDIO_AD_ITEMS;
     const raw = localStorage.getItem(STORAGE_PLAYLIST_KEY);
-    if (!raw) return DEFAULT_COMMUNITY_RADIO_ITEMS;
+    if (!raw) return DEFAULT_AUDIO_AD_ITEMS;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return [...parsed, ...DEFAULT_COMMUNITY_RADIO_ITEMS.slice(parsed.length >= 3 ? 0 : 0)];
+      return [...parsed, ...DEFAULT_AUDIO_AD_ITEMS.slice(parsed.length >= 3 ? 0 : 0)];
     }
-    return DEFAULT_COMMUNITY_RADIO_ITEMS;
+    return DEFAULT_AUDIO_AD_ITEMS;
   } catch {
-    return DEFAULT_COMMUNITY_RADIO_ITEMS;
+    return DEFAULT_AUDIO_AD_ITEMS;
   }
 }
 
-export function saveVoiceAdToRadioPlaylist(ad: VoiceAd): void {
+export function saveAudioAdToPlaylist(ad: VoiceAd): void {
   try {
     if (typeof localStorage === 'undefined') return;
-    const current = getCommunityRadioPlaylist().filter((x) => x.id !== ad.id);
+    const current = getAudioAdPlaylist().filter((x) => x.id !== ad.id);
     const updated = [ad, ...current].slice(0, 50);
     localStorage.setItem(STORAGE_PLAYLIST_KEY, JSON.stringify(updated));
   } catch {

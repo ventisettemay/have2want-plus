@@ -5,7 +5,6 @@ import {
   Play,
   Square,
   Sparkles,
-  Radio,
   Volume2,
   CheckCircle2,
   ShieldCheck,
@@ -29,7 +28,7 @@ import {
   optimizeVoiceAdScript,
   calculateVoiceAdOfficialPricing,
   VoiceAdSynthesizer,
-  saveVoiceAdToRadioPlaylist,
+  saveAudioAdToPlaylist,
 } from '@/lib/voiceAdService';
 import { AdDurationTier, resolvePricingCountryCode } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
@@ -167,7 +166,7 @@ export const VoiceAdCreatorModal: React.FC<VoiceAdCreatorModalProps> = ({
         try {
           paymentResult = await executePiSdkPayment({
             amount: pricing.currentPricePi,
-            memo: `Spot Audio Radio H2W (${activeCountryCode}): ${title || 'Annuncio Vocale'} (${pricing.durationLabel})`,
+            memo: `Pubblicità Audio H2W (${activeCountryCode}): ${title || 'Annuncio Vocale'} (${pricing.durationLabel})`,
             metadata: {
               type: 'AUDIO_SPOT',
               category,
@@ -215,14 +214,14 @@ export const VoiceAdCreatorModal: React.FC<VoiceAdCreatorModalProps> = ({
         isFounderTrial,
       };
 
-      saveVoiceAdToRadioPlaylist(newAd);
+      saveAudioAdToPlaylist(newAd);
       publishSyncMessage('CREATOR_PROMO_PUBLISHED', {
         id: adId,
         title: adTitle,
         placement: 'AUDIO_SPOT',
         countryCode: activeCountryCode,
       });
-      toast.success('Spot Audio messo in onda su Radio H2W!');
+      toast.success('Pubblicità Audio aggiornata: spot in rotazione.');
       onClose();
     } catch {
       toast.error('Impossibile completare la programmazione dello spot.');
@@ -239,7 +238,7 @@ export const VoiceAdCreatorModal: React.FC<VoiceAdCreatorModalProps> = ({
         {/* Header compatto */}
         <div className="px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Radio className="w-4 h-4 text-[#00ff66] shrink-0" />
+            <Volume2 className="w-4 h-4 text-[#00ff66] shrink-0" />
             <h3 className="font-black text-white text-sm truncate">Spot Vocale AI · {activeCountryCode}</h3>
           </div>
           <button
@@ -453,7 +452,7 @@ export const VoiceAdCreatorModal: React.FC<VoiceAdCreatorModalProps> = ({
               disabled={isPublishing || !script.trim()}
               className="px-4 py-2 rounded-lg bg-[#00ff66] hover:bg-[#00e65c] text-black font-black text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Radio className="w-3.5 h-3.5" />
+              <Volume2 className="w-3.5 h-3.5" />
               <span>{isPublishing ? 'Attivazione...' : 'Metti in Onda'}</span>
             </button>
           </div>

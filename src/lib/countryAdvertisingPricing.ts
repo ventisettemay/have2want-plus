@@ -54,9 +54,9 @@ export const AD_PLACEMENT_CATALOG: Record<AdPlacementType, AdTypeCatalogMeta> = 
   },
   AUDIO_SPOT: {
     type: 'AUDIO_SPOT',
-    label: 'Spot Audio Radio Comunitaria H2W',
-    shortLabel: 'Spot Radio H2W',
-    description: 'Spot vocale AI con base musicale royalty-free in rotazione nella Radio Comunitaria H2W.',
+    label: 'Pubblicità Audio H2W',
+    shortLabel: 'Spot Audio AI',
+    description: 'Spot vocale AI con base musicale royalty-free in rotazione nella Pubblicità Audio H2W.',
     marketMultiplier: 0.7,
   },
 };

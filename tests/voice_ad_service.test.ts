@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   optimizeVoiceAdScript,
   calculateVoiceAdOfficialPricing,
-  getCommunityRadioPlaylist,
-  saveVoiceAdToRadioPlaylist,
+  getAudioAdPlaylist,
+  saveAudioAdToPlaylist,
   VOICE_AD_TONES_META,
   BACKGROUND_MUSIC_META,
   CATEGORIES_META,
@@ -17,7 +17,7 @@ describe('Voice Ad Studio Service & Community Radio', () => {
     expect(audioMeta).toBeDefined();
     expect(audioMeta.type).toBe('AUDIO_SPOT');
     expect(audioMeta.marketMultiplier).toBe(0.7);
-    expect(audioMeta.shortLabel).toBe('Spot Radio H2W');
+    expect(audioMeta.shortLabel).toBe('Spot Audio AI');
   });
 
   it('calculates official audio spot pricing consistently for Daily, Weekly, and Monthly tiers', () => {
@@ -91,7 +91,7 @@ describe('Voice Ad Studio Service & Community Radio', () => {
   });
 
   it('manages community radio playlist and supports saving new ads', () => {
-    const playlist = getCommunityRadioPlaylist();
+    const playlist = getAudioAdPlaylist();
     expect(Array.isArray(playlist)).toBe(true);
     expect(playlist.length).toBeGreaterThan(0);
 
@@ -115,8 +115,8 @@ describe('Voice Ad Studio Service & Community Radio', () => {
       expiresAt: new Date(Date.now() + 86400000).toISOString(),
     };
 
-    saveVoiceAdToRadioPlaylist(testAd);
-    const updated = getCommunityRadioPlaylist();
+    saveAudioAdToPlaylist(testAd);
+    const updated = getAudioAdPlaylist();
     const found = updated.find((a) => a.id === 'vad_test_custom_1');
     expect(found).toBeDefined();
     expect(found?.title).toBe('Test Spot Vocale Unit Test');
