@@ -140,20 +140,20 @@ describe('Soccorso negli altri Stati: i riquadri seguono il numero ufficiale', (
 });
 
 describe('Soccorso: copertura di tutti gli Stati dell’atlante', () => {
-  const optionsWithData = EMERGENCY_COUNTRY_OPTIONS.filter((option) => {
-    if (option.code === 'DEFAULT') return false;
-    const resolved = resolveEmergencyNumbers(option.code);
-    return Boolean(
-      resolved.universalEmergency || resolved.police || resolved.medicalEmergency || resolved.firefighters
-    );
-  });
+  const optionsWithData = EMERGENCY_COUNTRY_OPTIONS.filter(
+    (option) => option.code !== 'DEFAULT' && resolveEmergencyNumbers(option.code).hasData
+  );
 
   it('la tendina elenca tutti gli Stati dell’atlante più lo standard internazionale', () => {
     expect(EMERGENCY_COUNTRY_OPTIONS.length).toBe(WORLD_COUNTRIES.length + 1);
   });
 
-  it('almeno 230 Stati hanno numeri verificati', () => {
-    expect(optionsWithData.length).toBeGreaterThanOrEqual(230);
+  it('243 Stati su 250 hanno numeri, i sette territori disabitati no', () => {
+    expect(optionsWithData.length).toBe(243);
+    const withoutData = EMERGENCY_COUNTRY_OPTIONS.filter(
+      (option) => option.code !== 'DEFAULT' && !resolveEmergencyNumbers(option.code).hasData
+    ).map((option) => option.code).sort();
+    expect(withoutData).toEqual(['BV', 'HM', 'NF', 'PN', 'SJ', 'TF', 'UM']);
   });
 
   it('la Russia esce dall’elenco pubblico con 102, 103, 101 e il 112 unico', () => {

@@ -59,6 +59,7 @@ export const WORLD_EMERGENCY_NUMBERS: Record<string, WorldEmergencyNumbers> = {
   CF: { police: '117', ambulance: '1220', fire: '118', universal: '' },
   CG: { police: '117', ambulance: '', fire: '118', universal: '' },
   CH: { police: '117', ambulance: '144', fire: '118', universal: '' },
+  CI: { police: '110', ambulance: '185', fire: '180', universal: '' },
   CK: { police: '999', ambulance: '999', fire: '999', universal: '999' },
   CL: { police: '133', ambulance: '131', fire: '132', universal: '' },
   CM: { police: '112', ambulance: '112', fire: '112', universal: '112' },
