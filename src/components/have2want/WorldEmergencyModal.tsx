@@ -1,10 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PhoneCall, ExternalLink, X, Globe2, Lock } from 'lucide-react';
-import {
-  WORLD_EMERGENCY_SERVICES,
-  CountryEmergencyNumbers,
-  getEmergencyServicesForCountry
-} from '@/lib/externalGatewayServices';
+import { EMERGENCY_COUNTRY_OPTIONS, resolveEmergencyNumbers } from '@/lib/worldEmergency';
 import PageHeader from './PageHeader';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import CategoryPhotoGrid from './CategoryPhotoGrid';
@@ -26,9 +22,11 @@ export default function WorldEmergencyModal({
   defaultCountryCode = 'GLOBAL',
   embedded = false,
 }: WorldEmergencyModalProps) {
+  const knownCodes = useMemo(() => new Set(EMERGENCY_COUNTRY_OPTIONS.map((c) => c.code)), []);
+
   const resolveCode = (raw?: string) => {
     const upper = String(raw || '').trim().toUpperCase();
-    return WORLD_EMERGENCY_SERVICES[upper] ? upper : 'DEFAULT';
+    return knownCodes.has(upper) ? upper : 'DEFAULT';
   };
 
   const [selectedCountryCode, setSelectedCountryCode] = useState(() => resolveCode(defaultCountryCode));
@@ -37,16 +35,11 @@ export default function WorldEmergencyModal({
     if (isOpen || embedded) {
       setSelectedCountryCode(resolveCode(defaultCountryCode));
     }
-  }, [isOpen, embedded, defaultCountryCode]);
+  }, [isOpen, embedded, defaultCountryCode, knownCodes]);
 
   if (!isOpen && !embedded) return null;
 
-  const activeServices: CountryEmergencyNumbers =
-    selectedCountryCode === 'DEFAULT'
-      ? WORLD_EMERGENCY_SERVICES.DEFAULT
-      : getEmergencyServicesForCountry(selectedCountryCode);
-
-  const emergencyEntries = Object.entries(WORLD_EMERGENCY_SERVICES);
+  const activeServices = resolveEmergencyNumbers(selectedCountryCode);
 
   const soccorsoItems = buildSoccorsoCategoryItems(activeServices);
   const isItaly = activeServices.countryCode === 'IT';
@@ -97,9 +90,9 @@ export default function WorldEmergencyModal({
             onChange={(e) => setSelectedCountryCode(e.target.value)}
             className="flex-1 bg-zinc-900 border-0 text-slate-100 text-xs font-semibold px-3 py-2 focus:outline-none cursor-pointer"
           >
-            {emergencyEntries.map(([key, item]) => (
-              <option key={key} value={key}>
-                {item.flag} {item.countryName} ({item.universalEmergency})
+            {EMERGENCY_COUNTRY_OPTIONS.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.flag} {item.name}
               </option>
             ))}
           </select>
@@ -112,7 +105,9 @@ export default function WorldEmergencyModal({
             <h3 className="text-[11px] font-black uppercase tracking-wider text-red-300">
               {isItaly
                 ? 'Corpi e servizi di soccorso · Italia'
-                : `Servizi di emergenza · ${activeServices.countryName}`}
+                : activeServices.hasData
+                  ? `Servizi di emergenza · ${activeServices.countryName}`
+                  : 'Standard internazionale · 112'}
             </h3>
             <CategoryPhotoGrid
               items={soccorsoItems}
@@ -121,7 +116,8 @@ export default function WorldEmergencyModal({
             />
           </section>
 
-          {/* Numero Unico Europeo / 911 */}
+          {/* Numero unico di emergenza, solo dove esiste */}
+          {activeServices.universalEmergency && (
           <a
             href={`tel:${toDialablePhone(activeServices.universalEmergency)}`}
             className="group block p-4 rounded-xl bg-red-950/35 hover:bg-red-950/55 border-0 transition-colors"
@@ -145,19 +141,32 @@ export default function WorldEmergencyModal({
               </div>
             </div>
           </a>
+          )}
 
-          {/* Collegamento esterno UFFICIALE Protezione Civile / Portale Emergenze */}
-          <div className="pt-2">
-            <a
-              href={activeServices.officialEmergencyPortal}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border-0"
-            >
-              <span>Portale Istituzionale di Emergenza Ufficiale</span>
-              <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
-            </a>
-          </div>
+          {/* Portale ufficiale dove lo conosciamo, altrimenti la fonte dei numeri */}
+          {activeServices.officialEmergencyPortal && (
+            <div className="pt-2">
+              <a
+                href={activeServices.officialEmergencyPortal}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border-0"
+              >
+                <span>
+                  {activeServices.curated
+                    ? 'Portale Istituzionale di Emergenza Ufficiale'
+                    : 'Elenco pubblico dei numeri di emergenza'}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+              </a>
+            </div>
+          )}
+
+          {!activeServices.curated && activeServices.hasData && (
+            <p className="text-[10.5px] text-slate-500 leading-snug px-1">
+              Numeri dall'elenco pubblico Wikipedia (revisione 1391557776). Dove non risponde, componi 112.
+            </p>
+          )}
 
           {/* Spazio pubblicitario in coda: sotto i numeri e sotto il portale ufficiale */}
           <div className="pt-1">

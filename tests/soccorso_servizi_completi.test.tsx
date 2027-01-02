@@ -7,6 +7,8 @@ import { GlobalMarketplaceView } from '../src/components/have2want/GlobalMarketp
 import TrackTrickPage from '../src/components/have2want/TrackTrickPage';
 import ProdottiMondoPage from '../src/components/have2want/ProdottiMondoPage';
 import { getEmergencyServicesForCountry } from '../src/lib/externalGatewayServices';
+import { EMERGENCY_COUNTRY_OPTIONS, resolveEmergencyNumbers } from '../src/lib/worldEmergency';
+import { WORLD_COUNTRIES } from '../src/lib/worldAtlas';
 import {
   buildSoccorsoCategoryItems,
   toDialablePhone,
@@ -134,5 +136,63 @@ describe('Soccorso negli altri Stati: i riquadri seguono il numero ufficiale', (
     const items = buildSoccorsoCategoryItems(getEmergencyServicesForCountry('IT'));
     expect(items.length).toBe(12);
     expect(items.every((item) => Boolean(item.image))).toBe(true);
+  });
+});
+
+describe('Soccorso: copertura di tutti gli Stati dell’atlante', () => {
+  const optionsWithData = EMERGENCY_COUNTRY_OPTIONS.filter((option) => {
+    if (option.code === 'DEFAULT') return false;
+    const resolved = resolveEmergencyNumbers(option.code);
+    return Boolean(
+      resolved.universalEmergency || resolved.police || resolved.medicalEmergency || resolved.firefighters
+    );
+  });
+
+  it('la tendina elenca tutti gli Stati dell’atlante più lo standard internazionale', () => {
+    expect(EMERGENCY_COUNTRY_OPTIONS.length).toBe(WORLD_COUNTRIES.length + 1);
+  });
+
+  it('almeno 230 Stati hanno numeri verificati', () => {
+    expect(optionsWithData.length).toBeGreaterThanOrEqual(230);
+  });
+
+  it('la Russia esce dall’elenco pubblico con 102, 103, 101 e il 112 unico', () => {
+    const russia = resolveEmergencyNumbers('RU');
+    expect(russia.curated).toBe(false);
+    expect(russia.police).toBe('102');
+    expect(russia.medicalEmergency).toBe('103');
+    expect(russia.firefighters).toBe('101');
+    expect(russia.universalEmergency).toBe('112');
+  });
+
+  it('l’Irlanda e la Thailandia non inventano un numero unico', () => {
+    expect(resolveEmergencyNumbers('IE').universalEmergency).toBe('999');
+    const thai = resolveEmergencyNumbers('TH');
+    expect(thai.police).toBe('191');
+    expect(thai.universalEmergency).toBe('');
+  });
+
+  it('i 36 Stati curati mantengono le linee di ascolto', () => {
+    expect(resolveEmergencyNumbers('IT').crisisOrWomenHelpline).toBe('1522');
+    expect(resolveEmergencyNumbers('GB').crisisOrWomenHelpline).toBeTruthy();
+    expect(resolveEmergencyNumbers('RU').crisisOrWomenHelpline).toBe('');
+  });
+
+  it('uno Stato senza dati ricade sullo standard 112 dichiarandolo', () => {
+    const nowhere = resolveEmergencyNumbers('XX');
+    expect(nowhere.hasData).toBe(false);
+    expect(nowhere.universalEmergency).toBe('112');
+  });
+
+  it('la pagina del Soccorso mostra i servizi russi con il numero unico in evidenza', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(WorldEmergencyModal, { isOpen: true, embedded: true, defaultCountryCode: 'RU' })
+    );
+    expect(html).toContain('Servizi di emergenza · Russia');
+    expect(html).toContain('Soccorso sanitario');
+    expect(html).toContain('102');
+    expect(html).toContain('103');
+    expect(html).toContain('Elenco pubblico dei numeri di emergenza');
+    expect(html).not.toContain('Guardia Costiera');
   });
 });

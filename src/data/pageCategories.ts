@@ -200,7 +200,7 @@ export function buildSoccorsoCategoryItems(services: CountryEmergencyNumbers): S
     },
   ];
 
-  return items;
+  return items.filter((item) => Boolean(toDialablePhone(item.phone)));
 }
 
 /** Numero componibile: toglie spazi e trattini usati per leggibilità. */
