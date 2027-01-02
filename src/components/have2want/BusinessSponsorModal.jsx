@@ -8,6 +8,10 @@ import {
 } from '@/lib/countryAdvertisingPricing';
 import { executePiSdkPayment } from '@/lib/piSdkService';
 import { findCountryByNameOrCode, WORLD_COUNTRIES } from '@/lib/worldAtlas';
+import { sortByPiPriority } from '@/data/piNetworkPriority';
+
+// Prima l'Italia e i Paesi con la comunità Pi più numerosa, poi tutti gli altri.
+const COUNTRY_OPTIONS = sortByPiPriority(WORLD_COUNTRIES);
 import { spendMerchantPiBalance } from '@/lib/communityRewardsService';
 import { HAVE2WANT_COMMERCIAL_CHARTER } from '@/data/commercialCharter';
 import PriceLockCheckout from '@/components/have2want/PriceLockCheckout';
@@ -523,7 +527,7 @@ export default function BusinessSponsorModal({
                     className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white"
                   >
                     <option value="GLOBAL">Globale (π)</option>
-                    {WORLD_COUNTRIES.map((c) => (
+                    {COUNTRY_OPTIONS.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.flag} {c.name}
                       </option>

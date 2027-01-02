@@ -1,4 +1,9 @@
 import { WORLD_EMERGENCY_NUMBERS, WORLD_EMERGENCY_SOURCE } from '@/data/emergencyNumbersWorld';
+import {
+  groupByPiPriority,
+  compareByPiPriority,
+  type PiPriorityGroupId,
+} from '@/data/piNetworkPriority';
 import { WORLD_COUNTRIES } from '@/lib/worldAtlas';
 import {
   WORLD_EMERGENCY_SERVICES,
@@ -46,16 +51,46 @@ export function resolveEmergencyNumbers(code?: string): ResolvedEmergencyNumbers
   return { ...WORLD_EMERGENCY_SERVICES.DEFAULT, hasData: false, curated: false };
 }
 
-/** Stati selezionabili: tutti quelli dell'atlante più lo standard internazionale. */
-export const EMERGENCY_COUNTRY_OPTIONS: Array<{ code: string; flag: string; name: string }> = [
-  {
-    code: 'DEFAULT',
-    flag: WORLD_EMERGENCY_SERVICES.DEFAULT.flag,
-    name: WORLD_EMERGENCY_SERVICES.DEFAULT.countryName,
-  },
-  ...WORLD_COUNTRIES.map((country) => ({
-    code: country.code.toUpperCase(),
-    flag: country.flag,
-    name: country.name,
-  })).sort((a, b) => a.name.localeCompare(b.name, 'it')),
+export interface EmergencyCountryOption {
+  code: string;
+  flag: string;
+  name: string;
+}
+
+const INTERNATIONAL_OPTION: EmergencyCountryOption = {
+  code: 'DEFAULT',
+  flag: WORLD_EMERGENCY_SERVICES.DEFAULT.flag,
+  name: WORLD_EMERGENCY_SERVICES.DEFAULT.countryName,
+};
+
+/** Tutti gli Stati dell'atlante, ordinati per comunità Pi: il tuo Paese, la principale, la crescita, gli altri. */
+const ATLAS_OPTIONS: EmergencyCountryOption[] = WORLD_COUNTRIES.map((country) => ({
+  code: country.code.toUpperCase(),
+  flag: country.flag,
+  name: country.name,
+})).sort(compareByPiPriority);
+
+/**
+ * Stati selezionabili: tutti quelli dell'atlante più lo standard internazionale,
+ * che resta in coda perché è la riserva quando il Paese non è noto.
+ */
+export const EMERGENCY_COUNTRY_OPTIONS: EmergencyCountryOption[] = [
+  INTERNATIONAL_OPTION,
+  ...ATLAS_OPTIONS,
+];
+
+export interface EmergencyCountryGroup {
+  id: PiPriorityGroupId | 'international';
+  label: string;
+  options: EmergencyCountryOption[];
+}
+
+/** Stessi Stati, divisi nei gruppi mostrati nel selettore. */
+export const EMERGENCY_COUNTRY_GROUPS: EmergencyCountryGroup[] = [
+  ...groupByPiPriority(ATLAS_OPTIONS).map((group) => ({
+    id: group.id,
+    label: group.label,
+    options: group.items,
+  })),
+  { id: 'international', label: 'Standard internazionale', options: [INTERNATIONAL_OPTION] },
 ];

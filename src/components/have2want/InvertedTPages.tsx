@@ -28,6 +28,7 @@ import { ExternalListings } from './ExternalListings';
 import { getMarketplaces } from '@/lib/externalMarketplaces';
 import { pickPhoto } from '@/lib/categoryPhotos';
 import { WORLD_COUNTRIES } from '@/lib/worldAtlas';
+import { sortByPiPriority } from '@/data/piNetworkPriority';
 import {
   HOME_HORIZONTAL_INDEX,
   VERTICAL_GLOBE_LEVELS,
@@ -37,6 +38,9 @@ import {
   SWIPE_THRESHOLD_PX,
 } from '@/lib/invertedTNavigation';
 import { toSafeExternalUrl } from '@/lib/safeUrl';
+
+// Prima l'Italia e i Paesi con la comunità Pi più numerosa, poi tutti gli altri.
+const EXTERNAL_COUNTRY_OPTIONS = sortByPiPriority(WORLD_COUNTRIES);
 
 /* ============================================================================
    PAGINA 2: PUBBLICITÀ (accessi separati e visivi per ogni esigenza)
@@ -375,7 +379,7 @@ export function MarketEsterniPage({
             className="px-3.5 py-2.5 bg-zinc-900 border-0 text-xs font-bold text-white focus:outline-none sm:max-w-[200px]"
           >
             <option value="GLOBAL">Globale</option>
-            {WORLD_COUNTRIES.map((c) => (
+            {EXTERNAL_COUNTRY_OPTIONS.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.flag} {c.name}
               </option>

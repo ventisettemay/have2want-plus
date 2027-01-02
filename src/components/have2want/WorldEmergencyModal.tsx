@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PhoneCall, ExternalLink, X, Globe2, Lock } from 'lucide-react';
-import { EMERGENCY_COUNTRY_OPTIONS, resolveEmergencyNumbers } from '@/lib/worldEmergency';
+import {
+  EMERGENCY_COUNTRY_GROUPS,
+  EMERGENCY_COUNTRY_OPTIONS,
+  resolveEmergencyNumbers,
+} from '@/lib/worldEmergency';
 import PageHeader from './PageHeader';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import CategoryPhotoGrid from './CategoryPhotoGrid';
@@ -90,10 +94,14 @@ export default function WorldEmergencyModal({
             onChange={(e) => setSelectedCountryCode(e.target.value)}
             className="flex-1 bg-zinc-900 border-0 text-slate-100 text-xs font-semibold px-3 py-2 focus:outline-none cursor-pointer"
           >
-            {EMERGENCY_COUNTRY_OPTIONS.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.flag} {item.name}
-              </option>
+            {EMERGENCY_COUNTRY_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.label}>
+                {group.options.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.flag} {item.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
