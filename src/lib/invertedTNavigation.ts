@@ -19,7 +19,8 @@ export type HorizontalPageId =
   | 'profilo'
   | 'geopolitico'
   | 'mappa_3d'
-  | 'meteo';
+  | 'meteo'
+  | 'progressione';
 
 export type VerticalGlobeLevel = 0 | 1 | 2 | 3;
 
@@ -45,6 +46,7 @@ export const TRACKTRICK_HORIZONTAL_INDEX = 11;
 export const GEOPOLITICO_HORIZONTAL_INDEX = 13;
 export const MAPPA_HORIZONTAL_INDEX = 14;
 export const METEO_HORIZONTAL_INDEX = 15;
+export const PROGRESSIONE_HORIZONTAL_INDEX = 16;
 
 export const HORIZONTAL_PAGES: readonly HorizontalPageDef[] = [
   { index: 0, id: 'soccorso', label: 'Soccorso', shortLabel: 'Soccorso', accentColor: '#ef4444' },
@@ -63,6 +65,7 @@ export const HORIZONTAL_PAGES: readonly HorizontalPageDef[] = [
   { index: 13, id: 'geopolitico', label: 'Geopolitico', shortLabel: 'Geopolitico', accentColor: '#38bdf8' },
   { index: 14, id: 'mappa_3d', label: 'Mappa 3D', shortLabel: 'Mappa 3D', accentColor: '#f59e0b' },
   { index: 15, id: 'meteo', label: 'Meteo Live', shortLabel: 'Meteo Live', accentColor: '#0ea5e9' },
+  { index: 16, id: 'progressione', label: 'Progressione', shortLabel: 'Progressione', accentColor: '#22d3ee' },
 ] as const;
 
 // Disposizione dal basso (0) verso l'alto (3)
@@ -137,6 +140,26 @@ export function resolvePageRoute(rawKey: string | null | undefined): InvertedTRo
     case 'CREATOR_ADS':
     case 'CREATIVE_STUDIO':
       return { horizontalIndex: 2, subTab: key === 'CREATIVE_STUDIO' ? 'STUDIO' : 'SPONSOR' };
+
+    case 'AD_GRAFICA':
+    case 'GRAFICA':
+      return { horizontalIndex: 2, subTab: 'GRAFICA' };
+
+    case 'AD_VIDEO':
+    case 'VIDEO_SPOT':
+      return { horizontalIndex: 2, subTab: 'VIDEO' };
+
+    case 'AD_AUDIO':
+    case 'AUDIO_SPOT':
+      return { horizontalIndex: 2, subTab: 'AUDIO' };
+
+    case 'AD_CAMPAGNE':
+    case 'CAMPAGNE':
+      return { horizontalIndex: 2, subTab: 'CAMPAGNE' };
+
+    case 'AD_STUDIO':
+    case 'STUDIO_COMPLETO':
+      return { horizontalIndex: 2, subTab: 'STUDIO_COMPLETO' };
 
     case 'VETRINA_PIN':
     case 'PUBLISH_STORE':

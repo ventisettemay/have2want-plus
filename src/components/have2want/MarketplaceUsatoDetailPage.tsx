@@ -16,7 +16,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { toSafeExternalUrl } from '@/lib/urlSafety';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 import { HaveWantListing } from '@/types';
 import ShowcaseAutoBar, { type ShowcaseAutoBarItem } from './ShowcaseAutoBar';
 

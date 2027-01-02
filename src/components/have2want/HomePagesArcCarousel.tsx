@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
+  type HorizontalPageId,
   type VerticalGlobeLevel,
 } from '@/lib/invertedTNavigation';
+import { format, levelLabel, pageLabel, t, useLanguage } from '@/lib/i18n';
 import soccorsoImg from '@/assets/images/soccorso_emergenza_unica_1798653117784.jpg';
 import profiloImg from '@/assets/images/home_profilo_wallet_1798761601.jpg';
 import pubblicitaImg from '@/assets/images/home_pubblicita_creator_1798761602.jpg';
@@ -19,8 +21,9 @@ import actionFlowImg from '@/assets/images/home_actionflow_hub_1798761608.jpg';
 import geopoliticoImg from '@/assets/images/geopolitico_world_borders_1798806038434.jpg';
 import mappa3dImg from '@/assets/images/home_mappa_3d_strade_1798761610.jpg';
 import meteoLiveImg from '@/assets/images/meteo_live_radar_clouds_1798806037438.jpg';
+import progressioneImg from '@/assets/progressione_scala.svg';
 
-const PAGE_PREVIEW_IMAGES: Record<string, string> = {
+const PAGE_PREVIEW_IMAGES: Partial<Record<HorizontalPageId, string>> = {
   soccorso: soccorsoImg,
   profilo: profiloImg,
   pubblicita: pubblicitaImg,
@@ -35,7 +38,8 @@ const PAGE_PREVIEW_IMAGES: Record<string, string> = {
   actionflow: actionFlowImg,
   geopolitico: geopoliticoImg,
   mappa_3d: mappa3dImg,
-  meteo_live: meteoLiveImg,
+  meteo: meteoLiveImg,
+  progressione: progressioneImg,
 };
 
 interface ArcItem {
@@ -58,13 +62,14 @@ export default function HomePagesArcCarousel({
   onSelectVerticalLevel,
   activeVerticalLevel = 0,
 }: HomePagesArcCarouselProps) {
+  const language = useLanguage();
   const items = useMemo<ArcItem[]>(() => {
     const centerPageIds: string[] = ['geopolitico', 'mappa_3d', 'meteo'];
     const horizontalItems: ArcItem[] = HORIZONTAL_PAGES.filter(
       (p) => p.index !== HOME_HORIZONTAL_INDEX && !centerPageIds.includes(p.id)
     ).map((p) => ({
       id: p.id,
-      label: p.label,
+      label: pageLabel(p.id, language),
       accentColor: p.accentColor,
       imageSrc: PAGE_PREVIEW_IMAGES[p.id] || km0Img,
       kind: 'horizontal' as const,
@@ -74,7 +79,7 @@ export default function HomePagesArcCarousel({
     const globeLevelItems: ArcItem[] = [
       {
         id: 'geopolitico',
-        label: 'Geopolitico',
+        label: levelLabel(1, language),
         accentColor: '#38bdf8',
         imageSrc: PAGE_PREVIEW_IMAGES.geopolitico,
         kind: 'horizontal',
@@ -82,7 +87,7 @@ export default function HomePagesArcCarousel({
       },
       {
         id: 'mappa_3d',
-        label: 'Mappa 3D',
+        label: levelLabel(2, language),
         accentColor: '#f59e0b',
         imageSrc: PAGE_PREVIEW_IMAGES.mappa_3d,
         kind: 'horizontal',
@@ -90,9 +95,9 @@ export default function HomePagesArcCarousel({
       },
       {
         id: 'meteo',
-        label: 'Meteo Live',
+        label: levelLabel(3, language),
         accentColor: '#0ea5e9',
-        imageSrc: PAGE_PREVIEW_IMAGES.meteo_live,
+        imageSrc: PAGE_PREVIEW_IMAGES.meteo,
         kind: 'horizontal',
         targetIndex: 15,
       },
@@ -102,7 +107,7 @@ export default function HomePagesArcCarousel({
     const leftHalf = horizontalItems.slice(0, 6);
     const rightHalf = horizontalItems.slice(6);
     return [...leftHalf, ...globeLevelItems, ...rightHalf];
-  }, []);
+  }, [language]);
 
   const initialCenterIdx = 7; // Mappa 3D al centro tra Geopolitico e Meteo Live
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -116,7 +121,7 @@ export default function HomePagesArcCarousel({
     const rect = scroller.getBoundingClientRect();
     if (rect.width <= 0) return;
     const centerX = rect.left + rect.width / 2;
-    const step = 145; // 135px card width + 10px gap
+    const step = 164; // 154px card width + 10px gap
 
     let bestIdx = 0;
     let bestAbs = Number.POSITIVE_INFINITY;
@@ -184,7 +189,7 @@ export default function HomePagesArcCarousel({
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
-          className="flex items-end gap-2.5 overflow-x-auto snap-x snap-mandatory touch-pan-x scrollbar-none px-[calc(50%-67.5px)] pt-3 pb-2"
+          className="flex items-end gap-2.5 overflow-x-auto snap-x snap-mandatory touch-pan-x scrollbar-none px-[calc(50%-77px)] pt-2 pb-1.5"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {items.map((item, idx) => {
@@ -206,7 +211,7 @@ export default function HomePagesArcCarousel({
                 type="button"
                 id={`home-arc-card-${item.id}`}
                 onClick={() => handleActivate(item)}
-                className="relative shrink-0 snap-center w-[135px] h-[170px] rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus:outline-none"
+                className="relative shrink-0 snap-center w-[154px] h-[196px] rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus:outline-none"
                 style={{
                   transform: `translateY(${arcDropY.toFixed(1)}px) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(2)),
@@ -219,8 +224,8 @@ export default function HomePagesArcCarousel({
                   transition: 'transform 160ms ease-out, opacity 160ms ease-out, border-color 160ms ease-out',
                   transformOrigin: 'bottom center',
                 }}
-                aria-label={`Apri ${item.label}`}
-                title={`Apri ${item.label}`}
+                aria-label={format(t('aria.openPage', language), { name: item.label })}
+                title={format(t('aria.openPage', language), { name: item.label })}
               >
                 <img
                   src={item.imageSrc}
@@ -233,11 +238,11 @@ export default function HomePagesArcCarousel({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 px-2.5 py-2.5">
                   <span
-                    className="block w-6 h-0.5 rounded-full mb-1.5"
+                    className="block w-7 h-[3px] rounded-full mb-2"
                     style={{ backgroundColor: item.accentColor }}
                     aria-hidden="true"
                   />
-                  <span className="block text-[13px] font-black text-white leading-[1.15] whitespace-normal break-words drop-shadow">
+                  <span className="block text-[15px] font-black text-white leading-[1.2] whitespace-normal break-words drop-shadow">
                     {item.label}
                   </span>
                 </div>

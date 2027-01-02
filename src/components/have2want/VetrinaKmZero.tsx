@@ -11,6 +11,8 @@ import { executePiSdkPayment, checkIsPiBrowser } from '@/lib/piSdkService';
 import { formatLocalCurrency } from '@/lib/formatCurrency';
 import { fetchPricingQuote, type PricingQuote } from '@/lib/priceLockClient';
 import { getCategoryPhoto } from '@/lib/categoryPhotos';
+import CategoryPhotoGrid from './CategoryPhotoGrid';
+import { KM0_CATEGORY_ITEMS } from '@/data/pageCategories';
 import { X, Sprout, Navigation, Plus, Video, MessageCircle, MapPin, ShoppingBag, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 interface VetrinaKmZeroProps {
@@ -62,6 +64,7 @@ export default function VetrinaKmZero({
   });
 
   const [products, setProducts] = useState<any[]>([]);
+  const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [liveQuote, setLiveQuote] = useState<PricingQuote | null>(null);
 
   useEffect(() => {
@@ -105,9 +108,20 @@ export default function VetrinaKmZero({
     return Array.from(map.values());
   }, [products]);
 
-  const visibleProducts = selectedMerchant
+  const visibleProducts = (selectedMerchant
     ? products.filter((p) => String(p.merchantId || 'produttore_km0') === selectedMerchant)
-    : products;
+    : products
+  ).filter(
+    (p) =>
+      activeCategory === 'ALL' ||
+      activeCategory === 'OFFERTE_ZONA' ||
+      String(p.category || '') === activeCategory
+  );
+
+  const handleKm0Category = (id: string) => {
+    setActiveCategory((prev) => (prev === id ? 'ALL' : id));
+    setSelectedMerchant(null);
+  };
 
   const discountedDailyPi = liveQuote ? liveQuote.discountedAmountPi : acceptsPi ? 10 : 20;
   const localEquivalentLabel = liveQuote?.localEquivalent
@@ -263,6 +277,19 @@ export default function VetrinaKmZero({
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4">
           <DisappearingAdBanner placement="vetrina_km0" />
 
+          {/* Categorie Km 0: foto piena, nome e riga breve sopra la foto */}
+          <section className="space-y-2">
+            <h3 className="text-xs font-black uppercase tracking-wide text-[#00ff66]">
+              Categorie Km 0
+            </h3>
+            <CategoryPhotoGrid
+              items={KM0_CATEGORY_ITEMS}
+              onSelect={handleKm0Category}
+              activeId={activeCategory === 'ALL' ? null : activeCategory}
+              ariaLabel="Categorie Km 0"
+            />
+          </section>
+
           {showUploadForm && (
             <form onSubmit={handlePayAndPublish} className="bg-zinc-900/70 p-4 sm:p-5 border-0 space-y-4">
               <h3 className="text-sm font-black text-[#00ff66] uppercase">
@@ -283,10 +310,15 @@ export default function VetrinaKmZero({
                   className="p-2.5 text-sm bg-black border-0 text-white focus:outline-none"
                 >
                   <option value="ORTOFRUTTA">Ortofrutta Diretta dal Campo</option>
+                  <option value="FRUTTA">Frutta di Stagione</option>
                   <option value="PESCHERIA">Pescato Locale di Banchina</option>
+                  <option value="CROSTACEI">Crostacei e Molluschi</option>
                   <option value="CASEIFICIO">Formaggi e Latticini di Masseria</option>
                   <option value="MACELLERIA">Macelleria Tradizionale & Allevamenti</option>
                   <option value="MIELE_OLIO">Miele, Olio e Conserve Artigianali</option>
+                  <option value="OLIO_CONSERVE">Olio, Vino e Conserve</option>
+                  <option value="PANE">Pane, Forno e Farine</option>
+                  <option value="OFFERTE_ZONA">Offerte di Zona e Cesti Misti</option>
                 </select>
                 <input
                   type="text"

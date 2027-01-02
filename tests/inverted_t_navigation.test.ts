@@ -19,8 +19,8 @@ import {
 } from '../src/lib/invertedTNavigation';
 
 describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
-  it('defines exact 16 horizontal pages (0..15) with HOME at center index 6', () => {
-    expect(HORIZONTAL_PAGES).toHaveLength(16);
+  it('defines exact 17 horizontal pages (0..16) with HOME at center index 6', () => {
+    expect(HORIZONTAL_PAGES).toHaveLength(17);
     expect(HOME_HORIZONTAL_INDEX).toBe(6);
     expect(HORIZONTAL_PAGES[6].id).toBe('home');
 
@@ -41,6 +41,7 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
       'geopolitico',
       'mappa_3d',
       'meteo',
+      'progressione',
     ];
     expect(HORIZONTAL_PAGES.map((p) => p.id)).toEqual(expectedOrder);
   });
@@ -56,7 +57,7 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(clampVerticalLevel(-3)).toBe(0);
     expect(clampVerticalLevel(9)).toBe(3);
     expect(clampHorizontalIndex(-2)).toBe(0);
-    expect(clampHorizontalIndex(99)).toBe(15);
+    expect(clampHorizontalIndex(99)).toBe(16);
     expect(getHorizontalPage(6).id).toBe('home');
     expect(getVerticalLevelDef(3).id).toBe('METEO');
   });
@@ -65,7 +66,7 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     for (const page of HORIZONTAL_PAGES) {
       const route = resolvePageRoute(page.id);
       expect(route.horizontalIndex).toBeGreaterThanOrEqual(0);
-      expect(route.horizontalIndex).toBeLessThanOrEqual(15);
+      expect(route.horizontalIndex).toBeLessThanOrEqual(16);
     }
 
     expect(resolvePageRoute('EMERGENCY').horizontalIndex).toBe(0);
@@ -131,7 +132,7 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(classifySwipeDirection(60, 58)).toBeNull();
   });
 
-  it('keeps a single persistent <Globo3D instance and renders all 15 structural containers without legacy footer/top scroll bar', () => {
+  it('keeps a single persistent <Globo3D instance and renders all the structural containers without legacy footer/top scroll bar', () => {
     const mapSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/have2want/MapView3DContainer.jsx'),
       'utf8'
@@ -155,6 +156,7 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
       'inverted-t-page-km0',
       'inverted-t-page-actionflow',
       'inverted-t-page-profilo',
+      'inverted-t-page-progressione',
       'inverted-t-globo-persistent-layer',
     ];
     for (const id of expectedContainers) {
@@ -166,12 +168,12 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(appSrc).not.toContain('id="btn-toggle-autoscroll"');
   });
 
-  it('wraps horizontal pages (continuous pie 0..15) and vertical globe levels (continuous wheel 0..3)', () => {
-    expect(wrapHorizontalIndex(-1)).toBe(15);
-    expect(wrapHorizontalIndex(16)).toBe(0);
+  it('wraps horizontal pages (continuous pie 0..16) and vertical globe levels (continuous wheel 0..3)', () => {
+    expect(wrapHorizontalIndex(-1)).toBe(16);
+    expect(wrapHorizontalIndex(17)).toBe(0);
     expect(wrapHorizontalIndex(5)).toBe(5);
-    expect(getHorizontalPage(-1).id).toBe('meteo');
-    expect(getHorizontalPage(16).id).toBe('soccorso');
+    expect(getHorizontalPage(-1).id).toBe('progressione');
+    expect(getHorizontalPage(17).id).toBe('soccorso');
 
     expect(wrapVerticalLevel(-1)).toBe(3);
     expect(wrapVerticalLevel(4)).toBe(0);
@@ -216,7 +218,8 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(appSrc).not.toContain('HomeFeedView');
     expect(appSrc).not.toContain('ClassicEssentialView');
     expect(appSrc).not.toContain('DedicatedCategoryPage');
-    expect(appSrc).toContain('SCEGLI STATO');
+    // L'etichetta del selettore Stato vive nel dizionario multilingue.
+    expect(appSrc).toMatch(/SCEGLI STATO|header\.pickCountry/);
     expect(appSrc).toContain('w-full flex-1 min-h-0 relative overflow-hidden flex flex-col');
   });
 });

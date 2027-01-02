@@ -14,6 +14,8 @@ import {
 import { toast } from 'sonner';
 import { resolveApiUrl } from '@/lib/apiConfig';
 import { getClientAuthHeaders } from '@/lib/clientAuthHeaders';
+import CategoryPhotoGrid from './CategoryPhotoGrid';
+import { TRACKTRICK_CATEGORY_ITEMS } from '@/data/pageCategories';
 import {
   saveTrackTrickReportToCloud,
   subscribeToCloudKmZeroProducts,
@@ -309,6 +311,21 @@ export default function TrackTrickPage({
         )}
 
         <DisappearingAdBanner placement="tracktrick" showRewardBadge={false} />
+
+        {/* Categorie sotto esame: sedici riquadri fotografici, uno per tipologia */}
+        <section className="space-y-2">
+          <h3 className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+            Categorie sotto esame
+          </h3>
+          <CategoryPhotoGrid
+            items={TRACKTRICK_CATEGORY_ITEMS}
+            onSelect={(id) => {
+              const item = TRACKTRICK_CATEGORY_ITEMS.find((entry) => entry.id === id);
+              if (item) setQueryText(item.label);
+            }}
+            ariaLabel="Categorie sotto esame"
+          />
+        </section>
 
         {/* Input ricerca / entità o documento */}
         <form onSubmit={handleAnalyze} className="flex flex-col sm:flex-row gap-2">

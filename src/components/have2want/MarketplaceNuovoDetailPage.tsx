@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { GlobalProduct } from '@/lib/globalProductsCatalog';
-import { toSafeExternalUrl } from '@/lib/urlSafety';
+import { toSafeExternalUrl } from '@/lib/safeUrl';
 import ShowcaseAutoBar, { type ShowcaseAutoBarItem } from './ShowcaseAutoBar';
 
 import nuovoTechDeviceImg from '@/assets/images/nuovo_tech_device_1798276945895.jpg';

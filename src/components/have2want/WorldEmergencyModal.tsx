@@ -1,23 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { PhoneCall, ExternalLink, X, Globe2, Lock } from 'lucide-react';
 import {
-  PhoneCall,
-  ShieldAlert,
-  HeartPulse,
-  Flame,
-  UserCheck,
-  ExternalLink,
-  X,
-  ChevronRight,
-  Globe2,
-  Lock
-} from 'lucide-react';
-import {
-  WORLD_EMERGENCY_SERVICES,
-  CountryEmergencyNumbers,
-  getEmergencyServicesForCountry
-} from '@/lib/externalGatewayServices';
+  EMERGENCY_COUNTRY_GROUPS,
+  EMERGENCY_COUNTRY_OPTIONS,
+  resolveEmergencyNumbers,
+} from '@/lib/worldEmergency';
 import PageHeader from './PageHeader';
+import { format, t, useLanguage } from '@/lib/i18n';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import CategoryPhotoGrid from './CategoryPhotoGrid';
+import {
+  buildSoccorsoCategoryItems,
+  toDialablePhone,
+} from '@/data/pageCategories';
 
 interface WorldEmergencyModalProps {
   isOpen: boolean;
@@ -32,9 +27,12 @@ export default function WorldEmergencyModal({
   defaultCountryCode = 'GLOBAL',
   embedded = false,
 }: WorldEmergencyModalProps) {
+  const language = useLanguage();
+  const knownCodes = useMemo(() => new Set(EMERGENCY_COUNTRY_OPTIONS.map((c) => c.code)), []);
+
   const resolveCode = (raw?: string) => {
     const upper = String(raw || '').trim().toUpperCase();
-    return WORLD_EMERGENCY_SERVICES[upper] ? upper : 'DEFAULT';
+    return knownCodes.has(upper) ? upper : 'DEFAULT';
   };
 
   const [selectedCountryCode, setSelectedCountryCode] = useState(() => resolveCode(defaultCountryCode));
@@ -43,16 +41,20 @@ export default function WorldEmergencyModal({
     if (isOpen || embedded) {
       setSelectedCountryCode(resolveCode(defaultCountryCode));
     }
-  }, [isOpen, embedded, defaultCountryCode]);
+  }, [isOpen, embedded, defaultCountryCode, knownCodes]);
 
   if (!isOpen && !embedded) return null;
 
-  const activeServices: CountryEmergencyNumbers =
-    selectedCountryCode === 'DEFAULT'
-      ? WORLD_EMERGENCY_SERVICES.DEFAULT
-      : getEmergencyServicesForCountry(selectedCountryCode);
+  const activeServices = resolveEmergencyNumbers(selectedCountryCode);
 
-  const emergencyEntries = Object.entries(WORLD_EMERGENCY_SERVICES);
+  const soccorsoItems = buildSoccorsoCategoryItems(activeServices);
+  const isItaly = activeServices.countryCode === 'IT';
+
+  const callSoccorsoCategory = (id: string) => {
+    const item = soccorsoItems.find((entry) => entry.id === id);
+    const number = toDialablePhone(item?.phone || '');
+    if (number) window.location.href = `tel:${number}`;
+  };
 
   return (
     <div
@@ -87,27 +89,49 @@ export default function WorldEmergencyModal({
         {/* Selettore Nazione (36+ Paesi + Standard Internazionale 112) */}
         <div className="px-5 py-2.5 bg-zinc-950 border-0 flex items-center justify-between gap-3">
           <span className="text-xs text-slate-400 flex items-center gap-1.5 whitespace-nowrap font-medium">
-            <Globe2 className="w-3.5 h-3.5 text-sky-400" /> Nazione:
+            <Globe2 className="w-3.5 h-3.5 text-sky-400" /> {t('soccorso.countryLabel', language)}:
           </span>
           <select
             value={selectedCountryCode}
             onChange={(e) => setSelectedCountryCode(e.target.value)}
             className="flex-1 bg-zinc-900 border-0 text-slate-100 text-xs font-semibold px-3 py-2 focus:outline-none cursor-pointer"
           >
-            {emergencyEntries.map(([key, item]) => (
-              <option key={key} value={key}>
-                {item.flag} {item.countryName} ({item.universalEmergency})
-              </option>
+            {EMERGENCY_COUNTRY_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.label}>
+                {group.options.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.flag} {item.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
 
         {/* Elenco Numeri a Chiamata Diretta tel: */}
         <div className="p-5 space-y-3 overflow-y-auto flex-1">
-          <DisappearingAdBanner placement="soccorso" />
-          {/* Numero Unico Europeo / 911 */}
+          {/* Corpi e servizi di soccorso: un riquadro fotografico per tipologia */}
+          <section className="space-y-2">
+            <h3 className="text-[11px] font-black uppercase tracking-wider text-red-300">
+              {isItaly
+                ? t('soccorso.sectionItaly', language)
+                : activeServices.hasData
+                  ? format(t('soccorso.sectionCountry', language), { name: activeServices.countryName })
+                  : t('soccorso.sectionInternational', language)}
+            </h3>
+            <CategoryPhotoGrid
+              items={soccorsoItems}
+              onSelect={callSoccorsoCategory}
+              ariaLabel={
+                isItaly ? t('soccorso.ariaItaly', language) : t('soccorso.ariaCountry', language)
+              }
+            />
+          </section>
+
+          {/* Numero unico di emergenza, solo dove esiste */}
+          {activeServices.universalEmergency && (
           <a
-            href={`tel:${activeServices.universalEmergency}`}
+            href={`tel:${toDialablePhone(activeServices.universalEmergency)}`}
             className="group block p-4 rounded-xl bg-red-950/35 hover:bg-red-950/55 border-0 transition-colors"
           >
             <div className="flex items-center justify-between">
@@ -125,106 +149,40 @@ export default function WorldEmergencyModal({
                 </div>
               </div>
               <div className="px-3 py-1.5 rounded-lg bg-red-500 text-slate-950 text-xs font-bold flex items-center gap-1">
-                <PhoneCall className="w-3.5 h-3.5" /> Chiama
+                <PhoneCall className="w-3.5 h-3.5" /> {t('soccorso.call', language)}
               </div>
             </div>
           </a>
+          )}
 
-          {/* Emergenza Sanitaria */}
-          <a
-            href={`tel:${activeServices.medicalEmergency}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                  <HeartPulse className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-200">
-                    Soccorso Sanitario / Ambulanza ({activeServices.medicalEmergency})
-                  </h4>
-                  <p className="text-[11px] text-slate-400">Pronto intervento medico 24/7</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
+          {/* Portale ufficiale dove lo conosciamo, altrimenti la fonte dei numeri */}
+          {activeServices.officialEmergencyPortal && (
+            <div className="pt-2">
+              <a
+                href={activeServices.officialEmergencyPortal}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border-0"
+              >
+                <span>
+                  {activeServices.curated
+                    ? t('soccorso.officialPortal', language)
+                    : t('soccorso.publicList', language)}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+              </a>
             </div>
-          </a>
+          )}
 
-          {/* Forze dell'Ordine / Polizia */}
-          <a
-            href={`tel:${activeServices.police}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
-                  <ShieldAlert className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-200">
-                    Polizia / Carabinieri ({activeServices.police})
-                  </h4>
-                  <p className="text-[11px] text-slate-400">Sicurezza pubblica e ordine</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </a>
+          {!activeServices.curated && activeServices.hasData && (
+            <p className="text-[10.5px] text-slate-500 leading-snug px-1">
+              Numeri dall'elenco pubblico Wikipedia (revisione 1391557776). Dove non risponde, componi 112.
+            </p>
+          )}
 
-          {/* Vigili del Fuoco */}
-          <a
-            href={`tel:${activeServices.firefighters}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                  <Flame className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-200">
-                    Vigili del Fuoco ({activeServices.firefighters})
-                  </h4>
-                  <p className="text-[11px] text-slate-400">Soccorso tecnico urgente, incendi e allagamenti</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </a>
-
-          {/* Linea Antiviolenza e Aiuto */}
-          <a
-            href={`tel:${activeServices.crisisOrWomenHelpline}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
-                  <UserCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-purple-200">
-                    Centro Antiviolenza & Ascolto ({activeServices.crisisOrWomenHelpline})
-                  </h4>
-                  <p className="text-[11px] text-purple-300/70">Numero gratuito, anonimo e protetto</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-purple-400 group-hover:translate-x-0.5 transition-transform" />
-            </div>
-          </a>
-
-          {/* Collegamento esterno UFFICIALE Protezione Civile / Portale Emergenze */}
-          <div className="pt-2">
-            <a
-              href={activeServices.officialEmergencyPortal}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors border-0"
-            >
-              <span>Portale Istituzionale di Emergenza Ufficiale</span>
-              <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
-            </a>
+          {/* Spazio pubblicitario in coda: sotto i numeri e sotto il portale ufficiale */}
+          <div className="pt-1">
+            <DisappearingAdBanner placement="soccorso" />
           </div>
         </div>
 

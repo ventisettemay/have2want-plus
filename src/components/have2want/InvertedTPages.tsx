@@ -10,12 +10,17 @@ import {
   ExternalLink,
   ArrowLeft,
   X,
+  Mic,
+  Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import BusinessSponsorModal from './BusinessSponsorModal';
 import CreativeStudio from './CreativeStudio';
 import DefiancePulseHub from './DefiancePulseHub';
 import VideoCreator from './VideoCreator';
+import UnifiedAIStudio, { type SavedCommercialSpot } from './UnifiedAIStudio';
+import type { SpotPublishSettings } from './SpotPreviewModal';
+import { AudioAdManager } from './AudioAdManager';
 import MeteoMapView from './MeteoMapView';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import { TerritorialAdBanner } from './TerritorialAdBanner';
@@ -23,6 +28,7 @@ import { ExternalListings } from './ExternalListings';
 import { getMarketplaces } from '@/lib/externalMarketplaces';
 import { pickPhoto } from '@/lib/categoryPhotos';
 import { WORLD_COUNTRIES } from '@/lib/worldAtlas';
+import { sortByPiPriority } from '@/data/piNetworkPriority';
 import {
   HOME_HORIZONTAL_INDEX,
   VERTICAL_GLOBE_LEVELS,
@@ -33,29 +39,66 @@ import {
 } from '@/lib/invertedTNavigation';
 import { toSafeExternalUrl } from '@/lib/safeUrl';
 
+// Prima l'Italia e i Paesi con la comunità Pi più numerosa, poi tutti gli altri.
+const EXTERNAL_COUNTRY_OPTIONS = sortByPiPriority(WORLD_COUNTRIES);
+
 /* ============================================================================
-   PAGINA 2: PUBBLICITÀ (Schermata iniziale scura 2 scelte: Crea creatività | Promuovi attività)
+   PAGINA 2: PUBBLICITÀ (accessi separati e visivi per ogni esigenza)
+   Grafica · Video & Spot · Audio AI · Campagne · Studio completo
    ============================================================================ */
+type PubblicitaSubTab =
+  | 'HOME'
+  | 'GRAFICA'
+  | 'VIDEO'
+  | 'AUDIO'
+  | 'CAMPAGNE'
+  | 'STUDIO'
+  | 'STUDIO_COMPLETO';
+
+const PUBBLICITA_TOOLS: Array<{
+  id: PubblicitaSubTab;
+  label: string;
+  photoSeed: string;
+  icon: React.ReactNode;
+  accent: string;
+}> = [
+  { id: 'GRAFICA', label: 'Grafica', photoSeed: 'h2w-ad-grafica', icon: <Palette className="w-4 h-4" />, accent: 'text-[#00ff66]' },
+  { id: 'VIDEO', label: 'Video & Spot', photoSeed: 'h2w-ad-video', icon: <Video className="w-4 h-4" />, accent: 'text-sky-300' },
+  { id: 'AUDIO', label: 'Audio AI', photoSeed: 'h2w-ad-audio', icon: <Mic className="w-4 h-4" />, accent: 'text-emerald-300' },
+  { id: 'CAMPAGNE', label: 'Campagne', photoSeed: 'h2w-ad-campagne', icon: <Megaphone className="w-4 h-4" />, accent: 'text-amber-300' },
+  { id: 'STUDIO_COMPLETO', label: 'Studio AI', photoSeed: 'h2w-ad-studio', icon: <Sparkles className="w-4 h-4" />, accent: 'text-fuchsia-300' },
+];
+
 export function PubblicitaPage({
   onAddSponsoredBusiness,
   h2wCommercialAds = [],
   onAddCommercialAd,
+  publishedSpots = [],
+  onPublishSpot,
+  onRemoveSpot,
   currentLocation,
   currentUserId = 'current_user',
+  defaultSellerName = '',
   initialSubTab = 'HOME',
 }: {
   onAddSponsoredBusiness: (biz: any) => boolean | Promise<boolean> | void;
   h2wCommercialAds?: Array<{ id: string; title: string; mediaUrl: string; placement?: string }>;
   onAddCommercialAd: (ad: { id: string; title: string; mediaUrl: string; placement?: string }) => void;
+  publishedSpots?: SavedCommercialSpot[];
+  onPublishSpot?: (settings: SpotPublishSettings) => void;
+  onRemoveSpot?: (id: string) => void;
   currentLocation?: { lat?: number | null; lng?: number | null; city?: string; region?: string; countryCode?: string };
   currentUserId?: string;
-  initialSubTab?: 'HOME' | 'SPONSOR' | 'STUDIO';
+  defaultSellerName?: string;
+  initialSubTab?: PubblicitaSubTab;
 }) {
-  const [selectedFlow, setSelectedFlow] = useState<'HOME' | 'SPONSOR' | 'STUDIO'>(initialSubTab);
+  const [selectedFlow, setSelectedFlow] = useState<PubblicitaSubTab>(initialSubTab);
 
   React.useEffect(() => {
     setSelectedFlow(initialSubTab);
   }, [initialSubTab]);
+
+  const goHome = () => setSelectedFlow('HOME');
 
   return (
     <div className="w-full h-full flex flex-col bg-zinc-950 text-white overflow-hidden">
@@ -63,7 +106,7 @@ export function PubblicitaPage({
         <div className="flex items-center justify-end px-4 py-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setSelectedFlow('HOME')}
+            onClick={goHome}
             className="bg-transparent border-0 p-0 text-xs font-bold text-zinc-300 hover:text-[#00ff66] flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -74,70 +117,48 @@ export function PubblicitaPage({
 
       <div className="flex-1 min-h-0 overflow-hidden relative">
         {selectedFlow === 'HOME' && (
-          <div className="w-full h-full overflow-y-auto flex flex-col items-center justify-center p-5 bg-zinc-950 space-y-5">
-            <div className="w-full max-w-2xl">
-              <TerritorialAdBanner />
-            </div>
+          <div className="w-full h-full overflow-y-auto flex flex-col items-center p-4 bg-zinc-950 gap-4">
             <div className="w-full max-w-2xl">
               <DisappearingAdBanner placement="pubblicita_page" />
             </div>
-            <div className="w-full max-w-md grid grid-cols-1 gap-4">
-              <button
-                type="button"
-                id="btn-pubblicita-tab-studio"
-                onClick={() => setSelectedFlow('STUDIO')}
-                className="p-4 bg-zinc-900/70 hover:bg-zinc-900 border-0 text-left flex items-center gap-4 cursor-pointer transition-all"
-              >
-                <div className="w-11 h-11 rounded-full bg-[#00ff66]/15 text-[#00ff66] flex items-center justify-center shrink-0">
-                  <Palette className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-sm font-black text-white block">Crea creatività</span>
-                  <span className="text-xs text-zinc-400">Prepara locandine e grafiche per campagne</span>
-                </div>
-              </button>
 
-              <button
-                type="button"
-                id="btn-pubblicita-tab-sponsor"
-                onClick={() => setSelectedFlow('SPONSOR')}
-                className="p-4 bg-zinc-900/70 hover:bg-zinc-900 border-0 text-left flex items-center gap-4 cursor-pointer transition-all"
-              >
-                <div className="w-11 h-11 rounded-full bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
-                  <Megaphone className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-sm font-black text-white block">Promuovi attività</span>
-                  <span className="text-xs text-zinc-400">Banner a comparsa, scomparsa e spazi fissi</span>
-                </div>
-              </button>
+            <div className="w-full max-w-2xl grid grid-cols-2 gap-2.5">
+              {PUBBLICITA_TOOLS.map((tool) => (
+                <button
+                  key={tool.id}
+                  type="button"
+                  id={`btn-pubblicita-tool-${tool.id.toLowerCase()}`}
+                  onClick={() => setSelectedFlow(tool.id)}
+                  className="relative h-28 sm:h-32 overflow-hidden bg-zinc-900 cursor-pointer group text-left"
+                >
+                  <img
+                    src={pickPhoto(tool.photoSeed)}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:opacity-75 transition-opacity"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                  <div className={`absolute top-2 left-2 w-7 h-7 rounded-full bg-black/60 backdrop-blur flex items-center justify-center ${tool.accent}`}>
+                    {tool.icon}
+                  </div>
+                  <span className="absolute bottom-2 left-2 right-2 text-sm font-black text-white leading-tight">
+                    {tool.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="w-full max-w-2xl">
+              <TerritorialAdBanner />
             </div>
           </div>
         )}
 
-        {selectedFlow === 'SPONSOR' && (
-          <BusinessSponsorModal
-            isOpen={selectedFlow === 'SPONSOR'}
-            embedded={true}
-            onClose={() => setSelectedFlow('HOME')}
-            onAddSponsoredBusiness={onAddSponsoredBusiness as unknown as () => void}
-            onOpenCreativeStudio={() => setSelectedFlow('STUDIO')}
-            attachedCommercialBanner={(h2wCommercialAds[0] || null) as any}
-            currentLocation={{
-              lat: typeof currentLocation?.lat === 'number' ? currentLocation.lat : Number.NaN,
-              lng: typeof currentLocation?.lng === 'number' ? currentLocation.lng : Number.NaN,
-              city: currentLocation?.city || '',
-              region: currentLocation?.region || '',
-              countryCode: currentLocation?.countryCode || '',
-            }}
-          />
-        )}
-
-        {selectedFlow === 'STUDIO' && (
+        {(selectedFlow === 'GRAFICA' || selectedFlow === 'STUDIO') && (
           <CreativeStudio
-            isOpen={selectedFlow === 'STUDIO'}
+            isOpen={true}
             embedded={true}
-            onClose={() => setSelectedFlow('HOME')}
+            onClose={goHome}
             currentUserId={currentUserId}
             currentCity={currentLocation?.city || ''}
             onExport={(res) => {
@@ -149,9 +170,76 @@ export function PubblicitaPage({
                   placement: 'BANNER',
                 });
                 toast.success('Creatività pronta!');
-                setSelectedFlow('SPONSOR');
+                setSelectedFlow('CAMPAGNE');
               }
             }}
+          />
+        )}
+
+        {selectedFlow === 'VIDEO' && (
+          <VideoCreator
+            isOpen={true}
+            embedded={true}
+            currentUserId={currentUserId}
+            onClose={goHome}
+            onExport={(res) => {
+              if (res?.blobUrl) {
+                onAddCommercialAd({
+                  id: 'vc_' + Date.now(),
+                  title: 'Video spot H2W',
+                  mediaUrl: res.blobUrl,
+                  placement: 'VIDEO',
+                });
+                toast.success('Video spot pronto!');
+                setSelectedFlow('CAMPAGNE');
+              }
+            }}
+          />
+        )}
+
+        {selectedFlow === 'AUDIO' && (
+          <div className="w-full h-full overflow-y-auto p-4 flex justify-center">
+            <div className="w-full max-w-xl">
+              <AudioAdManager
+                currentCity={currentLocation?.city || ''}
+                currentBusinessName={defaultSellerName}
+                countryCode={currentLocation?.countryCode || ''}
+              />
+            </div>
+          </div>
+        )}
+
+        {selectedFlow === 'CAMPAGNE' && (
+          <BusinessSponsorModal
+            isOpen={true}
+            embedded={true}
+            onClose={goHome}
+            onAddSponsoredBusiness={onAddSponsoredBusiness as unknown as () => void}
+            onOpenCreativeStudio={() => setSelectedFlow('GRAFICA')}
+            attachedCommercialBanner={(h2wCommercialAds[0] || null) as any}
+            currentLocation={{
+              lat: typeof currentLocation?.lat === 'number' ? currentLocation.lat : Number.NaN,
+              lng: typeof currentLocation?.lng === 'number' ? currentLocation.lng : Number.NaN,
+              city: currentLocation?.city || '',
+              region: currentLocation?.region || '',
+              countryCode: currentLocation?.countryCode || '',
+            }}
+          />
+        )}
+
+        {selectedFlow === 'STUDIO_COMPLETO' && (
+          <UnifiedAIStudio
+            onClose={goHome}
+            onPublishSpot={(settings) => {
+              onPublishSpot?.(settings);
+              goHome();
+            }}
+            publishedSpots={publishedSpots}
+            onRemoveSpot={onRemoveSpot}
+            currentUserId={currentUserId}
+            currentCity={currentLocation?.city || ''}
+            countryCode={currentLocation?.countryCode || ''}
+            defaultSellerName={defaultSellerName}
           />
         )}
       </div>
@@ -291,7 +379,7 @@ export function MarketEsterniPage({
             className="px-3.5 py-2.5 bg-zinc-900 border-0 text-xs font-bold text-white focus:outline-none sm:max-w-[200px]"
           >
             <option value="GLOBAL">Globale</option>
-            {WORLD_COUNTRIES.map((c) => (
+            {EXTERNAL_COUNTRY_OPTIONS.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.flag} {c.name}
               </option>
@@ -320,25 +408,27 @@ export function MarketEsterniPage({
                       storeName: mp.name || 'Marketplace esterno',
                     });
                   }}
-                  className="bg-zinc-900/70 hover:bg-zinc-900 border-0 overflow-hidden flex flex-col cursor-pointer transition-colors"
+                  className="relative bg-zinc-900/70 hover:bg-zinc-900 border-0 overflow-hidden flex flex-col justify-end cursor-pointer transition-colors"
                 >
-                  <div className="w-full h-24 sm:h-28 overflow-hidden bg-zinc-900">
-                    <img
-                      src={photoUrl}
-                      alt={mp.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="p-2.5 space-y-1">
+                  <img
+                    src={photoUrl}
+                    alt={mp.name}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/10"
+                  />
+                  <div className="relative z-10 p-2.5 space-y-0.5 min-h-[112px] flex flex-col justify-end">
                     <div className="flex items-center justify-between gap-1 text-xs font-black text-white">
                       <span className="truncate">
                         {mp.flag || '🌐'} {mp.name}
                       </span>
                       <ExternalLink className="w-3 h-3 text-[#00ff66] shrink-0" />
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-snug line-clamp-2">
+                    <p className="text-[10.5px] font-semibold text-zinc-300 leading-snug line-clamp-2">
                       {mp.description}
                     </p>
                   </div>

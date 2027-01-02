@@ -9,18 +9,13 @@ import RotatingDockBar from '../src/components/have2want/RotatingDockBar';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
-describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
+describe('HOME pura: marchio, arco delle pagine, nessun selettore laterale', () => {
   const renderHome = () =>
     renderToString(React.createElement(H2WProvider, null, React.createElement(App)));
 
   // Struttura esatta della HOME, allineata a AI Studio: 15 schede fotografiche
   // (6 pagine, Geopolitico / Mappa 3D / Meteo Live, 6 pagine).
   const HOME_IDS = [
-    'home-vertical-levels',
-    'btn-level-3',
-    'btn-level-2',
-    'btn-level-1',
-    'btn-level-0',
     'home-pages-arc-carousel',
     'home-arc-card-soccorso',
     'home-arc-card-profilo',
@@ -37,21 +32,24 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
     'home-arc-card-market_esterni',
     'home-arc-card-tracktrick',
     'home-arc-card-actionflow',
+    'home-arc-card-progressione',
     'inverted-t-page-home',
     'inverted-t-globo-persistent-layer',
     'inverted-t-band-top',
     'inverted-t-band-bottom',
   ];
 
-  it('non ha header, mostra il marchio e i quattro livelli verticali', () => {
+  it('non ha header, mostra il marchio e nessun selettore testuale dei livelli', () => {
     const html = renderHome();
 
     expect(html).toContain('HAVE2WANT');
     expect(html.match(/<header/g) || []).toHaveLength(0);
-    expect(html.match(/id="btn-level-/g) || []).toHaveLength(4);
+    // I quattro livelli si aprono dalle schede in basso, non da etichette laterali sul globo.
+    expect(html).not.toContain('home-vertical-levels');
+    expect(html.match(/id="btn-level-/g) || []).toHaveLength(0);
   });
 
-  it('struttura esatta: 25 id in quest ordine, 15 schede, nessun comando di troppo', () => {
+  it('struttura esatta: 20 id in quest ordine, 15 schede, nessun comando di troppo', () => {
     const html = renderHome();
     const ids = Array.from(html.matchAll(/id="([^"]+)"/g)).map((match) => match[1]);
 
@@ -75,6 +73,22 @@ describe('HOME pura: marchio, quattro livelli, arco delle pagine', () => {
     expect(html).toContain('aria-label="Apri Mappa 3D"');
     expect(html).toContain('aria-label="Apri Meteo Live"');
     expect(html).toContain('aria-label="Apri Geopolitico"');
+  });
+
+  it('nessuna scheda ricicla la foto di un\'altra pagina', () => {
+    const html = renderHome();
+    const immagini = Array.from(html.matchAll(/src="([^"]+)"/g)).map((match) => match[1]);
+
+    // 16 schede: se una pagina non ha la sua foto, cade su quella di Km0 e si vede.
+    expect(immagini).toHaveLength(16);
+    expect(new Set(immagini).size).toBe(16);
+  });
+
+  it('la scheda Meteo mostra il radar, non una foto di cibo', () => {
+    const sorgente = read('src/components/have2want/HomePagesArcCarousel.tsx');
+
+    expect(sorgente).toContain('meteo: meteoLiveImg,');
+    expect(sorgente).not.toContain('meteo_live: meteoLiveImg,');
   });
 });
 

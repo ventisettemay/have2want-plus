@@ -20,6 +20,12 @@ import RotatingDockBar from '@/components/have2want/RotatingDockBar';
 import HomePagesArcCarousel from '@/components/have2want/HomePagesArcCarousel';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import PageLogo from '@/components/have2want/PageLogo';
+import LanguageSwitcher from '@/components/have2want/LanguageSwitcher';
+import { pageLabel, t, useLanguage } from '@/lib/i18n';
+import {
+  OPEN_COUNTRY_SELECTOR_EVENT,
+  OPEN_CREATE_LISTING_EVENT,
+} from '@/components/have2want/CategoryActionBar';
 import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
@@ -27,7 +33,6 @@ import {
   TRACKTRICK_HORIZONTAL_INDEX,
   wrapHorizontalIndex,
   wrapVerticalLevel,
-  VERTICAL_GLOBE_LEVELS,
 } from '@/lib/invertedTNavigation';
 import { detectUserIpGeo } from '@/lib/ipGeoService';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
@@ -67,6 +72,7 @@ export {
   filterVisibleListings,
 };
 import { listMarketplaceOrders } from '@/lib/marketplaceOrdersService';
+import AudioAdOverlay from './components/have2want/AudioAdOverlay';
 import {
   Globe,
   Plus,
@@ -82,6 +88,16 @@ import {
 } from 'lucide-react';
 
 // Le funzioni geoPrivacy e Visibility Manager sono centralizzate e re-esportate da @/lib/geoPrivacy.
+
+// Pagine con categorie fotografiche: Stato e Pubblica stanno dentro la categoria, non in testata.
+const PAGE_COMMANDS_INSIDE_CATEGORIES = [
+  'soccorso',
+  'marketplace',
+  'km0',
+  'prodotti_mondo',
+  'market_esterni',
+  'tracktrick',
+];
 
 function buildUserAgreementsBackupMarkdown({ listings = [], user }) {
   const nowIso = new Date().toISOString();
@@ -148,6 +164,7 @@ ${ordersSection}
    ========================================================================= */
 function Have2WantPlusMain() {
   const { user, updateUser } = useAuth();
+  const language = useLanguage();
 
   // 1. STATO CATEGORIE & ESIGENZE UTENTE (Filtri distinti per richiesta: VENDO, SCAMBIO, CERCO, TRASFERTE, SERVIZI, LIBRI)
   const [activeFilter, setActiveFilter] = useState(null); // null = "La bacheca e la mappa sono pulite"
@@ -552,11 +569,6 @@ function Have2WantPlusMain() {
     ensureGlobeMountedForAction();
     setOpenPiHubCount((prev) => prev + 1);
   };
-  const handleOpenAdModal = () => {
-    ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(2);
-    setOpenAdModalCount((prev) => prev + 1);
-  };
   const handleOpenVoiceChat = () => {
     ensureGlobeMountedForAction();
     handleHorizontalIndexChange(5);
@@ -646,6 +658,22 @@ function Have2WantPlusMain() {
     selectedHandshakeListing
   );
 
+  const currentPageId = getHorizontalPage(horizontalIndex).id;
+
+  // Comandi interni: Stato e Pubblica vivono dentro la categoria aperta, non in testata.
+  useEffect(() => {
+    const apriStato = () => setShowCountrySelector(true);
+    const apriPubblica = () => setShowCreateModal(true);
+    window.addEventListener(OPEN_COUNTRY_SELECTOR_EVENT, apriStato);
+    window.addEventListener(OPEN_CREATE_LISTING_EVENT, apriPubblica);
+    return () => {
+      window.removeEventListener(OPEN_COUNTRY_SELECTOR_EVENT, apriStato);
+      window.removeEventListener(OPEN_CREATE_LISTING_EVENT, apriPubblica);
+    };
+  }, []);
+
+  const pageHasOwnCommands = PAGE_COMMANDS_INSIDE_CATEGORIES.includes(currentPageId);
+
   return (
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
@@ -658,33 +686,38 @@ function Have2WantPlusMain() {
         id="main-app-header"
         className="fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out bg-black/75 backdrop-blur-md translate-y-0 opacity-100 pointer-events-none"
       >
-          {/* Controlli essenziali: Stato + Pubblica */}
+          {/* Controlli essenziali: Stato + Pubblica (solo dove le categorie non li ospitano) */}
           <div className="pointer-events-auto flex items-center justify-between gap-3 shrink-0 px-3 pt-1.5 pb-1">
             <PageLogo page={getHorizontalPage(horizontalIndex).id} compact className="shrink-0" />
+            {!pageHasOwnCommands && (
             <button
               type="button"
               id="btn-open-country-selector"
               onClick={() => setShowCountrySelector(true)}
               className="flex items-center gap-1 bg-transparent border-0 p-0 text-[11px] font-black uppercase text-zinc-200 hover:text-[#00ff66] cursor-pointer focus:outline-none"
-              title="Scegli Stato / Territorio"
+              title={t('header.pickCountryTitle', language)}
             >
               <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>
               <span className="hidden sm:inline font-mono">
-                {selectedCountry ? (selectedCountry.code || selectedCountry.name).toString().toUpperCase().slice(0, 8) : 'SCEGLI STATO'}
+                {selectedCountry ? (selectedCountry.code || selectedCountry.name).toString().toUpperCase().slice(0, 8) : t('header.pickCountry', language)}
               </span>
               <ChevronDown className="w-3 h-3 text-[#00ff66]" />
             </button>
+            )}
 
+            {!pageHasOwnCommands && (
             <button
               type="button"
               id="btn-create-listing"
               onClick={() => setShowCreateModal(true)}
               className="flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-black text-[#00ff66] hover:text-white cursor-pointer focus:outline-none"
-              title="Pubblica un nuovo annuncio (Privato · Commerciante · Creator)"
+              title={t('header.publishTitle', language)}
             >
               <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Pubblica</span>
+              <span>{t('header.publish', language)}</span>
             </button>
+            )}
+
           </div>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}
@@ -791,49 +824,14 @@ function Have2WantPlusMain() {
       )}
 
       {!isImmersivePage && (
-        <div className="fixed top-2 left-3 z-40 pointer-events-none">
+        <div className="fixed top-2 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
           <PageLogo page={getHorizontalPage(horizontalIndex).id} compact />
+          <LanguageSwitcher compact className="pointer-events-auto" />
         </div>
       )}
 
       {isPureHome && !isImmersivePage && (
         <>
-          <nav
-            id="home-vertical-levels"
-            aria-label="Livelli verticali HOME"
-            className="fixed right-2 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-2 pointer-events-auto"
-          >
-            {[...VERTICAL_GLOBE_LEVELS].reverse().map((def) => {
-              const active = def.level === verticalLevel;
-              return (
-                <button
-                  key={def.id}
-                  type="button"
-                  id={`btn-level-${def.level}`}
-                  onClick={() => handleVerticalLevelChange(def.level)}
-                  className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer focus:outline-none"
-                  title={def.label}
-                >
-                  <span
-                    className={`text-[9px] font-black uppercase tracking-wide ${active ? 'text-white' : 'text-zinc-400'}`}
-                    style={active ? { textShadow: `0 0 6px ${def.accentColor}` } : undefined}
-                  >
-                    {def.shortLabel}
-                  </span>
-                  <span
-                    className="block rounded-full transition-all"
-                    style={{
-                      width: active ? 10 : 7,
-                      height: active ? 10 : 7,
-                      backgroundColor: def.accentColor,
-                      opacity: active ? 1 : 0.45,
-                      boxShadow: active ? `0 0 8px ${def.accentColor}` : 'none',
-                    }}
-                  />
-                </button>
-              );
-            })}
-          </nav>
 
           {/* Arco scorrevole inferiore con tutte e 15 le schede: 6 pagine a
               sinistra, Geopolitico / Mappa 3D / Meteo Live al centro, 6 a destra.
@@ -872,7 +870,7 @@ function Have2WantPlusMain() {
             },
             ...HORIZONTAL_PAGES.filter((page) => page.index !== HOME_HORIZONTAL_INDEX).map((page) => ({
               id: `dock-page-${page.index}`,
-              label: page.shortLabel,
+              label: pageLabel(page.id, language, true),
               icon: (
                 <span
                   className="w-2 h-2 rounded-full"
@@ -890,21 +888,23 @@ function Have2WantPlusMain() {
             })),
             {
               id: 'btn-open-country-selector',
-              label: selectedCountry ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8) : 'Stato',
+              label: selectedCountry
+                ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8)
+                : t('dock.country', language),
               icon: <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>,
               onClick: () => setShowCountrySelector(true),
               accentColor: '#38bdf8',
             },
             {
               id: 'btn-create-listing',
-              label: 'Pubblica',
+              label: t('dock.publish', language),
               icon: <Plus className="w-3.5 h-3.5 stroke-[3]" />,
               onClick: () => setShowCreateModal(true),
               accentColor: '#f59e0b',
             },
             {
               id: 'btn-dock-search',
-              label: 'Cerca',
+              label: t('dock.search', language),
               icon: <Search className="w-3.5 h-3.5" />,
               onClick: () => setShowSearchBarPanel((prev) => !prev),
               accentColor: '#a855f7',
@@ -1551,7 +1551,6 @@ function Have2WantPlusMain() {
         onOpenCreateModal={() => setShowCreateModal(true)}
         onOpenVoiceChat={handleOpenVoiceChat}
         onOpenCarpool={() => setShowCarpoolModal(true)}
-        onOpenShops={handleOpenAdModal}
         onOpenTutor={() => setShowTutorModal(true)}
         onOpenLegalShield={() => setShowLegalShield(true)}
         onOpenSafePoints={() => setShowMeetingPoints(true)}
@@ -1567,6 +1566,7 @@ export default function App() {
     <AuthProvider>
       <div className="w-full h-full min-h-0 flex flex-col overflow-hidden bg-black text-white relative selection:bg-[#00ff66]/30 selection:text-[#00ff66] font-sans antialiased">
         <Have2WantPlusMain />
+        <AudioAdOverlay />
         <Toaster 
           position="top-right" 
           richColors 

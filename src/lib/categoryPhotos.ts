@@ -4,6 +4,17 @@
 
 import { REAL_CATEGORIES_MATRIX } from '@/categories';
 
+import km0PromoPhoto from '@/assets/images/km0_promo_basket_1798238317152.jpg';
+import km0OrtaggiPhoto from '@/assets/images/km0_ortaggi_verdure_1798238317961.jpg';
+import km0FruttaPhoto from '@/assets/images/km0_frutta_stagione_1798238316647.jpg';
+import km0CarnePhoto from '@/assets/images/km0_carne_salumi_1798275236138.jpg';
+import km0PescatoPhoto from '@/assets/images/km0_pescato_locale_1798238319245.jpg';
+import km0CrostaceiPhoto from '@/assets/images/km0_crostacei_molluschi_1798238319471.jpg';
+import km0FormaggiPhoto from '@/assets/images/km0_formaggi_latticini_1798275236720.jpg';
+import km0AllevamentoPhoto from '@/assets/images/km0_allevamento_apicoltura_1798238319893.jpg';
+import km0OlioPhoto from '@/assets/images/km0_olio_conserve_1798275236905.jpg';
+import km0PanePhoto from '@/assets/images/km0_pane_forno_1798275237970.jpg';
+
 const FALLBACK_PHOTO =
   'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=600&auto=format&fit=crop&q=80';
 
@@ -16,11 +27,16 @@ for (const category of REAL_CATEGORIES_MATRIX) {
 }
 
 Object.assign(photos, {
-  ORTOFRUTTA: photos.ortofrutta_fresca_stagione,
-  PESCHERIA: photos.pesce_ittico_locale,
-  CASEIFICIO: photos.formaggi_latticini_artigianali,
-  MACELLERIA: photos.carne_salumi_filiera,
-  MIELE_OLIO: photos.olio_vino_conserve,
+  ORTOFRUTTA: km0OrtaggiPhoto,
+  FRUTTA: km0FruttaPhoto,
+  PESCHERIA: km0PescatoPhoto,
+  CROSTACEI: km0CrostaceiPhoto,
+  CASEIFICIO: km0FormaggiPhoto,
+  MACELLERIA: km0CarnePhoto,
+  MIELE_OLIO: km0AllevamentoPhoto,
+  OLIO_CONSERVE: km0OlioPhoto,
+  PANE: km0PanePhoto,
+  OFFERTE_ZONA: km0PromoPhoto,
 });
 
 export const CATEGORY_PHOTOS = photos;

@@ -29,6 +29,7 @@ import {
   InvertedTNavigatorOverlay,
 } from './InvertedTPages';
 import ProfileWalletModal from './ProfileWalletModal';
+import ProgressionePage from './ProgressionePage';
 import { subscribeSyncMessages } from '@/lib/freeServicesConfig';
 import { COUNTRIES } from '@/data/countries';
 import { SPONSORED_BUSINESSES, ITALIAN_REGIONS } from '@/data/regions';
@@ -527,7 +528,7 @@ export default function MapView3DContainer({
         setVertical(target.verticalLevel);
       }
       if (target.horizontalIndex === 2 && target.subTab) {
-        setPubblicitaSubTab(target.subTab === 'STUDIO' ? 'STUDIO' : target.subTab === 'SPONSOR' ? 'SPONSOR' : 'HOME');
+        setPubblicitaSubTab(target.subTab);
       } else if (target.horizontalIndex === 4 && target.subTab) {
         setDefianceSubTab(target.subTab === 'VIDEO_CREATOR' ? 'VIDEO_CREATOR' : 'HUB');
       } else if (target.horizontalIndex === 5 && target.subTab) {
@@ -726,7 +727,26 @@ export default function MapView3DContainer({
     return true;
   };
 
-  // Fullscreen cartina 3D
+  // Spot pubblicato dallo Studio AI: entra subito in rotazione commerciale.
+  const handlePublishCommercialSpot = (settings) => {
+    const mediaUrl = settings?.mediaUrl || '';
+    const ad = {
+      id: `spot_${Date.now()}`,
+      title: settings?.title || 'Spot H2W',
+      mediaUrl,
+      videoUrl: settings?.mediaType === 'video' ? mediaUrl : undefined,
+      placement: settings?.distributionMode === 'ESTERNO' ? 'EXTERNAL' : 'INTERNAL',
+      distributionMode: settings?.distributionMode || 'INTERNO',
+      mediaType: settings?.mediaType || 'none',
+      audioTrackName: settings?.audioTrackName,
+      eventText: settings?.eventText,
+      ctaText: settings?.ctaText,
+      countryCode: selectedCountry?.code || 'GLOBAL',
+      createdAt: new Date().toISOString(),
+    };
+    setH2wCommercialAds((prev) => [ad, ...prev]);
+    toast.success(`Spot pubblicato: ${ad.title}`);
+  };
   const [isFullscreenMap, setIsFullscreenMap] = useState(false);
 
   const handleToggleFullscreen = () => {
@@ -1479,7 +1499,13 @@ export default function MapView3DContainer({
               initialSubTab={pubblicitaSubTab}
               onAddSponsoredBusiness={handleAddSponsoredBusiness}
               h2wCommercialAds={h2wCommercialAds}
-              onAddCommercialAd={(ad) => setH2wCommercialAds((prev) => [ad, ...prev.slice(0, 11)])}
+              onAddCommercialAd={(ad) => setH2wCommercialAds((prev) => [ad, ...prev])}
+              publishedSpots={h2wCommercialAds}
+              onPublishSpot={handlePublishCommercialSpot}
+              onRemoveSpot={(id) =>
+                setH2wCommercialAds((prev) => prev.filter((item) => item.id !== id))
+              }
+              defaultSellerName={currentProfile?.username || currentProfile?.name || ''}
               currentLocation={{
                 lat: safeGeoContext.coords?.lat ?? null,
                 lng: safeGeoContext.coords?.lng ?? null,
@@ -1698,6 +1724,18 @@ export default function MapView3DContainer({
               onClose={() => setHorizontal(HOME_HORIZONTAL_INDEX)}
               onOpenTrackTrickPage={() => setHorizontal(11)}
             />
+          </div>
+        )}
+
+        {/* ================================================================
+            PAGINA 16: PROGRESSIONE (la scala dei gradini, Paese per Paese)
+           ================================================================ */}
+        {visitedPages.has(16) && (
+          <div
+            id="inverted-t-page-progressione"
+            className={horizontalIndex === 16 ? 'absolute inset-0 z-10 overflow-hidden pt-0 pb-0 bg-black' : 'hidden'}
+          >
+            <ProgressionePage />
           </div>
         )}
 

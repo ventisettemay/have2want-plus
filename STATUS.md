@@ -3,12 +3,32 @@
 Aggiornato da `npm run stato`. La sezione generata non va modificata a mano.
 
 <!-- INIZIO GENERATO -->
-- Data: 2027-01-01T18:49:48.466Z
+- Data: 2027-01-02T01:03:32.870Z
 - Repository attivo: https://github.com/ventisettemay/have2want-plus.git
-- Ramo: `port-fase-a-produzione` | commit: `36679058` | origin/main: `fc7b26d6`
-- Ultimo commit: Arco: ruolo pulsante ripristinato, prop morta rimossa, linguette Chat riportate come prima, CHIAVI e STATUS aggiornati ()
-- Modifiche non committate: nessuna
-- Ultima verifica completa: tutto verde il 2027-01-01T18:48:18.120Z (6 controlli)
+- Ramo: `v3-integrazione-componenti` | commit: `94c7a8ef` | origin/main: `d196fbd9`
+- Ultimo commit: Pubblicità Audio: sovrimpressione globale e separazione dalla musica esterna ()
+- Modifiche non committate: 22 file
+  - M .env.example
+  -  M STATUS.md
+  -  M server/mediaStore.ts
+  -  M src/App.jsx
+  -  M src/components/have2want/Globo3D.jsx
+  -  M src/components/have2want/HomePagesArcCarousel.tsx
+  -  M src/components/have2want/InterruttoriRapidiModal.tsx
+  -  M src/components/have2want/InvertedTPages.tsx
+  -  M src/components/have2want/MapView3DContainer.jsx
+  -  M src/components/have2want/PageLogo.tsx
+  -  M src/components/have2want/UnifiedAIStudio.tsx
+  -  M src/components/have2want/WorldEmergencyModal.tsx
+  -  M src/lib/invertedTNavigation.ts
+  -  M tests/home_purity_and_dock.test.tsx
+  -  M worker.ts
+  - ?? server/r2Store.ts
+  - ?? server/storageRouter.ts
+  - ?? server/supabaseStorage.ts
+  - ?? server/tursoStore.ts
+  - ?? src/lib/localMediaStore.ts
+- Ultima verifica completa: tutto verde il 2027-01-01T22:30:36.053Z (6 controlli)
 - URL live dichiarato: https://have2want-plus.ventisettemay.workers.dev
 - Raggiungibilita live: HTTP 200
 - Identita della build online: HTTP 200

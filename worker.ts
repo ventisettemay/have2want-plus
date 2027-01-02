@@ -55,6 +55,19 @@ import { runAiAssist, isAiPromptTooLong, type AiAssistEnv } from './server/aiAss
 import { runMerchantAi } from './server/merchantAi';
 import { reconcileA2uWithdrawal } from './server/a2uReconciliation';
 import { loadAdsSnapshot, saveAdsRow, deleteAdsRow } from './server/adsStore';
+import {
+  storageAvailability,
+  storeMedia,
+  storeAdAssetMetadata,
+  purgeMedia,
+  storeCatalogRecord,
+  listCatalogRecords,
+  sweepExpiredAdAssets,
+  shouldKeepInCloud,
+  type StorageKind,
+  type StorageProvider,
+} from './server/storageRouter';
+import type { R2BucketLike } from './server/r2Store';
 import { putMedia, getMedia, MAX_MEDIA_BYTES } from './server/mediaStore';
 import {
   createHandshake,
@@ -91,6 +104,14 @@ export interface WorkerEnv
   CF_API_TOKEN?: string;
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_UPLOAD_PRESET?: string;
+  CLOUDINARY_API_KEY?: string;
+  CLOUDINARY_API_SECRET?: string;
+  // Router di stoccaggio multi-spazio: video su R2, audio su Supabase, cataloghi su Turso.
+  R2?: R2BucketLike;
+  R2_PUBLIC_BASE_URL?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_STORAGE_BUCKET?: string;
   GROQ_API_KEY?: string;
   PRICE_LOCK_HMAC_SECRET?: string;
   DB?: D1DatabaseLike;
@@ -1745,6 +1766,165 @@ export async function handleWorkerRequest(
       return jsonResponse({ success: false, error: result.error }, result.status, NO_CACHE_HEADERS);
     }
     return jsonResponse({ success: true, handshake: result.record }, result.status, NO_CACHE_HEADERS);
+  }
+
+  // ==================== Router di stoccaggio multi-spazio ====================
+  if (method === 'GET' && pathname === '/api/storage/status') {
+    return jsonResponse(
+      { success: true, providers: storageAvailability(env) },
+      200,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (method === 'POST' && pathname === '/api/storage/upload') {
+    const body = await parseJsonBody(request);
+    const kind = String(body?.kind || '').trim().toLowerCase();
+    if (kind !== 'image' && kind !== 'video' && kind !== 'audio') {
+      return jsonResponse(
+        { success: false, error: 'kind non valido: usa image, video o audio.' },
+        400,
+        NO_CACHE_HEADERS
+      );
+    }
+    const base64 = typeof body?.data === 'string' ? body.data : '';
+    const contentType = String(body?.contentType || '').trim() || 'application/octet-stream';
+    if (!base64) {
+      return jsonResponse(
+        { success: false, error: 'Campo obbligatorio: data (base64).' },
+        400,
+        NO_CACHE_HEADERS
+      );
+    }
+    const keepForRepeat = Boolean(body?.keepForRepeat);
+    const planActive = body?.planActive === undefined ? keepForRepeat : Boolean(body.planActive);
+    const expiresAt = typeof body?.expiresAt === 'number' ? body.expiresAt : null;
+    if (!shouldKeepInCloud({ keepForRepeat, planActive, expiresAt })) {
+      return jsonResponse(
+        {
+          success: false,
+          provider: 'local',
+          reason: 'conservazione-locale',
+          error: 'Contenuto personale o campagna scaduta: resta sul dispositivo, nessun caricamento cloud.',
+        },
+        200,
+        NO_CACHE_HEADERS
+      );
+    }
+
+    let bytes: Uint8Array;
+    try {
+      const binary = atob(base64.includes(',') ? base64.split(',').pop() || '' : base64);
+      bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    } catch {
+      return jsonResponse({ success: false, error: 'Payload base64 non valido.' }, 400, NO_CACHE_HEADERS);
+    }
+
+    const estensione = (contentType.split('/')[1] || 'bin').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8);
+    const key = `${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${estensione}`;
+    const stored = await storeMedia(env, {
+      kind: kind as StorageKind,
+      bytes,
+      contentType,
+      key,
+      keepForRepeat,
+      campaignId: String(body?.campaignId || '').trim(),
+      expiresAt,
+    });
+    if (!stored.success) {
+      const stato = stored.reason === 'nessuno-spazio-configurato' ? 503 : 400;
+      return jsonResponse(
+        { success: false, error: stored.error, reason: stored.reason },
+        stato,
+        NO_CACHE_HEADERS
+      );
+    }
+
+    const campaignId = String(body?.campaignId || '').trim();
+    if (campaignId) {
+      await storeAdAssetMetadata(env, {
+        campaignId,
+        kind: kind as StorageKind,
+        provider: stored.provider || 'd1',
+        url: stored.url || '',
+        publicId: stored.publicId || '',
+        bytes: stored.bytes || bytes.byteLength,
+        expiresAt,
+        keepForRepeat,
+      });
+    }
+
+    return jsonResponse(
+      {
+        success: true,
+        url: stored.url,
+        provider: stored.provider,
+        publicId: stored.publicId || null,
+        bytes: stored.bytes || bytes.byteLength,
+        fallback: Boolean(stored.fallback),
+      },
+      201,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (method === 'POST' && pathname === '/api/storage/purge') {
+    const body = await parseJsonBody(request);
+    const assets = Array.isArray(body?.assets) ? body.assets : [];
+    if (assets.length === 0) {
+      return jsonResponse({ success: true, results: [] }, 200, NO_CACHE_HEADERS);
+    }
+    const results = await purgeMedia(
+      env,
+      assets.map((asset: any) => ({
+        provider: String(asset?.provider || '') as StorageProvider,
+        id: String(asset?.id || ''),
+        kind: (asset?.kind as StorageKind) || 'image',
+      }))
+    );
+    return jsonResponse({ success: true, results }, 200, NO_CACHE_HEADERS);
+  }
+
+  if (method === 'POST' && pathname === '/api/storage/sweep') {
+    const esito = await sweepExpiredAdAssets(env);
+    return jsonResponse(
+      { success: true, checked: esito.checked, kept: esito.kept, purged: esito.purged },
+      200,
+      NO_CACHE_HEADERS
+    );
+  }
+
+  if (pathname === '/api/catalogs/shops') {
+    if (method === 'GET') {
+      const risultato = await listCatalogRecords(env, 'shops', 200);
+      return jsonResponse(
+        { success: true, provider: risultato.provider, fallback: risultato.fallback, shops: risultato.records },
+        200,
+        NO_CACHE_HEADERS
+      );
+    }
+    if (method === 'POST') {
+      const body = await parseJsonBody(request);
+      const shopId = String(body?.id || '').trim();
+      if (!shopId) {
+        return jsonResponse({ success: false, error: 'Campo obbligatorio: id.' }, 400, NO_CACHE_HEADERS);
+      }
+      const salvato = await storeCatalogRecord(env, 'shops', shopId, body);
+      if (!salvato.success) {
+        return jsonResponse(
+          {
+            success: false,
+            provider: salvato.provider,
+            fallback: true,
+            error: salvato.error,
+          },
+          503,
+          NO_CACHE_HEADERS
+        );
+      }
+      return jsonResponse({ success: true, provider: salvato.provider, fallback: false }, 201, NO_CACHE_HEADERS);
+    }
   }
 
   // ==================== Media: upload e lettura reali su D1 ====================

@@ -34,8 +34,19 @@ describe('Foto per categoria', () => {
   });
 
   it('gli alias delle produzioni Km 0 puntano a una foto reale', () => {
-    for (const alias of ['ORTOFRUTTA', 'PESCHERIA', 'CASEIFICIO', 'MACELLERIA', 'MIELE_OLIO']) {
-      expect(CATEGORY_PHOTOS[alias]).toMatch(/^https:\/\/images\.unsplash\.com\//);
+    for (const alias of [
+      'ORTOFRUTTA',
+      'FRUTTA',
+      'PESCHERIA',
+      'CROSTACEI',
+      'CASEIFICIO',
+      'MACELLERIA',
+      'MIELE_OLIO',
+      'OLIO_CONSERVE',
+      'PANE',
+      'OFFERTE_ZONA',
+    ]) {
+      expect(CATEGORY_PHOTOS[alias]).toMatch(/^(https:\/\/images\.unsplash\.com\/|\/src\/assets\/images\/.+\.jpg$)/);
     }
   });
 });

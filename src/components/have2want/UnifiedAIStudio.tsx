@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   X,
   ArrowLeft,
-  CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ShowcaseAutoBar, { ShowcaseAutoBarItem } from './ShowcaseAutoBar';
@@ -19,6 +18,8 @@ import SpotPreviewModal, { SpotPublishSettings } from './SpotPreviewModal';
 import CreativeStudio from './CreativeStudio';
 import VideoCreator from './VideoCreator';
 import VoiceAdCreatorModal from './VoiceAdCreatorModal';
+import AudioAdManager from './AudioAdManager';
+import { routeMediaUpload, runStorageRetentionSweep, MEDIA_LIMITS_KB } from '@/lib/mediaStorageRouter';
 
 type StudioTab = 'VIDEO_EVENTI' | 'AUDIO_VOCE';
 type StudioOverlay = 'NONE' | 'CREATIVE' | 'VIDEO_CREATOR';
@@ -75,23 +76,28 @@ export default function UnifiedAIStudio({
   const [videoUrl, setVideoUrl] = useState('');
   const [videoName, setVideoName] = useState('');
   const [graphicUrl, setGraphicUrl] = useState('');
-  const [audioUrl, setAudioUrl] = useState('');
-  const [audioName, setAudioName] = useState('');
+  const [musicUrl, setMusicUrl] = useState('');
+  const [musicName, setMusicName] = useState('');
+  const [spotAudioUrl, setSpotAudioUrl] = useState('');
   const [savedVoiceVol, setSavedVoiceVol] = useState(85);
   const [savedMusicVol, setSavedMusicVol] = useState(55);
   const [savedRate, setSavedRate] = useState(1);
 
   const videoInputRef = useRef<HTMLInputElement | null>(null);
-  const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const musicInputRef = useRef<HTMLInputElement | null>(null);
   const lastScrollTopRef = useRef(0);
   const videoObjectUrlRef = useRef<string | null>(null);
-  const audioObjectUrlRef = useRef<string | null>(null);
+  const musicObjectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
       if (videoObjectUrlRef.current) URL.revokeObjectURL(videoObjectUrlRef.current);
-      if (audioObjectUrlRef.current) URL.revokeObjectURL(audioObjectUrlRef.current);
+      if (musicObjectUrlRef.current) URL.revokeObjectURL(musicObjectUrlRef.current);
     };
+  }, []);
+
+  useEffect(() => {
+    void runStorageRetentionSweep();
   }, []);
 
   const handleBodyScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -105,7 +111,7 @@ export default function UnifiedAIStudio({
     lastScrollTopRef.current = nextTop;
   };
 
-  const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -113,23 +119,29 @@ export default function UnifiedAIStudio({
       toast.error('Seleziona un file video valido.');
       return;
     }
-    if (videoObjectUrlRef.current) URL.revokeObjectURL(videoObjectUrlRef.current);
-    const nextUrl = URL.createObjectURL(file);
-    videoObjectUrlRef.current = nextUrl;
-    setVideoUrl(nextUrl);
-    setVideoName(file.name);
-    if (!spotTitle.trim()) {
-      setSpotTitle(file.name.replace(/\.[^.]+$/, ''));
+    try {
+      const routed = await routeMediaUpload(file, 'video', {
+        keepForRepeat: true,
+        planActive: true,
+        fileName: file.name,
+      });
+      setVideoUrl(routed.url);
+      setVideoName(file.name);
+      if (!spotTitle.trim()) {
+        setSpotTitle(file.name.replace(/\.[^.]+$/, ''));
+      }
+      setActiveTab('VIDEO_EVENTI');
+      toast.success(
+        routed.provider === 'local'
+          ? `Video salvato sul dispositivo (${Math.round(routed.bytes / 1024)} KB).`
+          : `Video caricato su ${routed.provider.toUpperCase()} (${Math.round(routed.bytes / 1024)} KB).`
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Caricamento video non riuscito.');
     }
-    setActiveTab('VIDEO_EVENTI');
-    toast.success(
-      file.size > 1_500_000
-        ? 'Video pronto per anteprima e download in questa sessione.'
-        : 'Video caricato nell’anteprima.'
-    );
   };
 
-  const handleAudioFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMusicFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -137,32 +149,22 @@ export default function UnifiedAIStudio({
       toast.error('Seleziona un file audio valido.');
       return;
     }
-    if (audioObjectUrlRef.current) {
-      URL.revokeObjectURL(audioObjectUrlRef.current);
-      audioObjectUrlRef.current = null;
+    try {
+      const routed = await routeMediaUpload(file, 'audio', {
+        keepForRepeat: true,
+        planActive: true,
+        fileName: file.name,
+      });
+      setMusicUrl(routed.url);
+      setMusicName(file.name);
+      toast.success(
+        routed.provider === 'local'
+          ? `Brano salvato sul dispositivo (${Math.round(routed.bytes / 1024)} KB, limite ${MEDIA_LIMITS_KB.audio} KB).`
+          : `Brano caricato su ${routed.provider.toUpperCase()} (${Math.round(routed.bytes / 1024)} KB).`
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Caricamento audio non riuscito.');
     }
-    if (file.size <= 1_500_000) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setAudioUrl(reader.result);
-          setAudioName(file.name);
-          setActiveTab('AUDIO_VOCE');
-          toast.success('Brano salvato e pronto anche dopo il ricaricamento.');
-        }
-      };
-      reader.onerror = () => {
-        toast.error('Errore durante la lettura del file audio.');
-      };
-      reader.readAsDataURL(file);
-      return;
-    }
-    const nextUrl = URL.createObjectURL(file);
-    audioObjectUrlRef.current = nextUrl;
-    setAudioUrl(nextUrl);
-    setAudioName(file.name);
-    setActiveTab('AUDIO_VOCE');
-    toast.success('Brano caricato per questa sessione (oltre 1,5 MB).');
   };
 
   const previewMedia = useMemo<{
@@ -171,9 +173,9 @@ export default function UnifiedAIStudio({
   }>(() => {
     if (videoUrl) return { url: videoUrl, type: 'video' };
     if (graphicUrl) return { url: graphicUrl, type: 'image' };
-    if (audioUrl) return { url: audioUrl, type: 'audio' };
+    if (spotAudioUrl) return { url: spotAudioUrl, type: 'audio' };
     return { url: '', type: 'none' };
-  }, [videoUrl, graphicUrl, audioUrl]);
+  }, [videoUrl, graphicUrl, spotAudioUrl]);
 
   const barItems = useMemo<ShowcaseAutoBarItem[]>(() => {
     const items: ShowcaseAutoBarItem[] = [
@@ -243,13 +245,27 @@ export default function UnifiedAIStudio({
             onClose={() => setOverlay('NONE')}
             currentUserId={currentUserId}
             currentCity={currentCity}
-            countryCode={countryCode}
-            onExport={(res) => {
-              if (res?.dataUrl) {
-                setGraphicUrl(res.dataUrl);
-                setActiveTab('VIDEO_EVENTI');
+            onExport={async (res) => {
+              if (!res?.dataUrl) return;
+              setGraphicUrl(res.dataUrl);
+              setActiveTab('VIDEO_EVENTI');
+              setOverlay('NONE');
+              try {
+                const blob = res.dataUrl.startsWith('data:')
+                  ? await (await fetch(res.dataUrl)).blob()
+                  : null;
+                if (!blob) return;
+                const routed = await routeMediaUpload(blob, 'image', {
+                  keepForRepeat: true,
+                  planActive: true,
+                  fileName: `grafica-${Date.now()}.png`,
+                });
+                if (routed.url) setGraphicUrl(routed.url);
+                toast.success(
+                  `Grafica allegata (${Math.round(routed.bytes / 1024)} KB su ${routed.provider}).`
+                );
+              } catch {
                 toast.success('Grafica allegata allo spot.');
-                setOverlay('NONE');
               }
             }}
           />
@@ -278,7 +294,6 @@ export default function UnifiedAIStudio({
             embedded={true}
             onClose={() => setOverlay('NONE')}
             currentUserId={currentUserId}
-            countryCode={countryCode}
             onExport={(res) => {
               if (res?.blobUrl) {
                 setVideoUrl(res.blobUrl);
@@ -312,10 +327,10 @@ export default function UnifiedAIStudio({
         className="hidden"
       />
       <input
-        ref={audioInputRef}
+        ref={musicInputRef}
         type="file"
         accept="audio/*"
-        onChange={handleAudioFileChange}
+        onChange={handleMusicFileChange}
         className="hidden"
       />
 
@@ -385,7 +400,7 @@ export default function UnifiedAIStudio({
 
             <button
               type="button"
-              onClick={() => audioInputRef.current?.click()}
+              onClick={() => musicInputRef.current?.click()}
               className="min-h-[76px] p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/12 backdrop-blur-xl text-left flex items-center gap-3.5 cursor-pointer transition-colors"
             >
               <div className="w-11 h-11 rounded-xl bg-sky-400/18 text-sky-200 flex items-center justify-center shrink-0">
@@ -394,7 +409,7 @@ export default function UnifiedAIStudio({
               <div className="min-w-0">
                 <div className="text-sm font-bold text-white">Aggiungi Brano</div>
                 <div className="text-xs text-slate-300 truncate mt-0.5">
-                  {audioName || 'Allega musica o sottofondo audio'}
+                  {musicName || 'Musica per video ed eventi'}
                 </div>
               </div>
             </button>
@@ -493,21 +508,46 @@ export default function UnifiedAIStudio({
           )}
 
           {activeTab === 'AUDIO_VOCE' && (
-            <section className="rounded-2xl bg-white/[0.05] border border-white/12 backdrop-blur-xl p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-semibold text-white">Stato traccia audio</div>
-                {audioUrl ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{audioName || 'Brano allegato'}</span>
-                  </span>
-                ) : (
-                  <span className="text-xs text-slate-400">Nessun brano caricato</span>
+            <AudioAdManager
+              currentCity={currentCity}
+              currentBusinessName={defaultSellerName}
+              countryCode={countryCode}
+            />
+          )}
+
+          {activeTab === 'AUDIO_VOCE' && (
+            <section className="rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl p-4 space-y-2.5">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-white">
+                <Music className="w-4 h-4 text-sky-300" />
+                <span>Musica da link esterno</span>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Sottofondo per video ed eventi. È un flusso separato: non entra nella rotazione degli
+                spot e non viene mai riprodotto dalla Pubblicità Audio.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => musicInputRef.current?.click()}
+                  className="min-h-[36px] px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/12 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Music className="w-3.5 h-3.5 text-sky-300" />
+                  <span>{musicName || 'Allega un brano'}</span>
+                </button>
+                {musicUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMusicUrl('');
+                      setMusicName('');
+                    }}
+                    className="min-h-[36px] px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-xs font-semibold text-rose-200 cursor-pointer transition-colors"
+                  >
+                    Rimuovi brano
+                  </button>
                 )}
               </div>
-              {audioUrl && (
-                <audio src={audioUrl} controls className="w-full h-10" />
-              )}
+              {musicUrl && <audio src={musicUrl} controls className="w-full h-10" />}
             </section>
           )}
 
@@ -520,7 +560,8 @@ export default function UnifiedAIStudio({
               <div className="text-xs text-slate-300">
                 Modalità: {distributionMode === 'INTERNO' ? 'Interno' : 'Esterno'}
                 {videoUrl ? ' · Video pronto' : graphicUrl ? ' · Grafica pronta' : ''}
-                {audioUrl ? ' · Audio pronto' : ''}
+                {spotAudioUrl ? ' · Spot Audio pronto' : ''}
+                {musicUrl ? ' · Musica allegata' : ''}
               </div>
             </div>
             <button
@@ -566,7 +607,7 @@ export default function UnifiedAIStudio({
                           setSavedRate(typeof spot.playbackRate === 'number' ? spot.playbackRate : 1);
                           if (spot.mediaType === 'video' && spot.mediaUrl) setVideoUrl(spot.mediaUrl);
                           else if (spot.mediaType === 'image' && spot.mediaUrl) setGraphicUrl(spot.mediaUrl);
-                          else if (spot.mediaType === 'audio' && spot.mediaUrl) setAudioUrl(spot.mediaUrl);
+                          else if (spot.mediaType === 'audio' && spot.mediaUrl) setSpotAudioUrl(spot.mediaUrl);
                           setIsPreviewOpen(true);
                         }}
                         className="min-h-[34px] px-2.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white border border-white/12 cursor-pointer"
@@ -607,8 +648,8 @@ export default function UnifiedAIStudio({
         mediaUrl={previewMedia.url}
         mediaType={previewMedia.type}
         distributionMode={distributionMode}
-        audioTrackUrl={audioUrl}
-        audioTrackName={audioName}
+        audioTrackUrl={activeTab === 'VIDEO_EVENTI' ? musicUrl : ''}
+        audioTrackName={activeTab === 'VIDEO_EVENTI' ? musicName : ''}
         eventText={eventText}
         ctaText={ctaText}
         initialVoiceVolume={savedVoiceVol}
