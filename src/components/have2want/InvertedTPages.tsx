@@ -404,25 +404,27 @@ export function MarketEsterniPage({
                       storeName: mp.name || 'Marketplace esterno',
                     });
                   }}
-                  className="bg-zinc-900/70 hover:bg-zinc-900 border-0 overflow-hidden flex flex-col cursor-pointer transition-colors"
+                  className="relative bg-zinc-900/70 hover:bg-zinc-900 border-0 overflow-hidden flex flex-col justify-end cursor-pointer transition-colors"
                 >
-                  <div className="w-full h-24 sm:h-28 overflow-hidden bg-zinc-900">
-                    <img
-                      src={photoUrl}
-                      alt={mp.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="p-2.5 space-y-1">
+                  <img
+                    src={photoUrl}
+                    alt={mp.name}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/10"
+                  />
+                  <div className="relative z-10 p-2.5 space-y-0.5 min-h-[112px] flex flex-col justify-end">
                     <div className="flex items-center justify-between gap-1 text-xs font-black text-white">
                       <span className="truncate">
                         {mp.flag || '🌐'} {mp.name}
                       </span>
                       <ExternalLink className="w-3 h-3 text-[#00ff66] shrink-0" />
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-snug line-clamp-2">
+                    <p className="text-[10.5px] font-semibold text-zinc-300 leading-snug line-clamp-2">
                       {mp.description}
                     </p>
                   </div>

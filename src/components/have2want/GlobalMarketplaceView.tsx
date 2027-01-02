@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ShowcaseAutoBar, { type ShowcaseAutoBarItem } from './ShowcaseAutoBar';
+import CategoryPhotoGrid from './CategoryPhotoGrid';
+import { MARKETPLACE_CATEGORY_ITEMS } from '@/data/pageCategories';
 import {
   GlobalProduct,
   searchGlobalProducts,
@@ -273,6 +275,34 @@ export function GlobalMarketplaceView({
     },
   ];
 
+  const activeMarketCategoryId =
+    activeSection === 'CATALOGO'
+      ? 'catalogo'
+      : activeSection === 'COMPARATOR'
+        ? 'comparatore'
+        : activeSection === 'LAVORO'
+          ? 'lavoro'
+          : intentFilter === 'SCAMBIO'
+            ? 'baratto'
+            : 'annunci';
+
+  const handleMarketCategory = (id: string) => {
+    if (id === 'catalogo') {
+      setActiveSection('CATALOGO');
+      return;
+    }
+    if (id === 'comparatore') {
+      setActiveSection('COMPARATOR');
+      return;
+    }
+    if (id === 'lavoro') {
+      setActiveSection('LAVORO');
+      return;
+    }
+    setIntentFilter(id === 'baratto' ? 'SCAMBIO' : 'ALL');
+    setActiveSection('ANNUNCI_P2P');
+  };
+
   return (
     <div
       className={`w-full ${embedded ? 'h-full overflow-y-auto' : 'min-h-screen pt-14'} bg-black text-white flex flex-col`}
@@ -314,6 +344,18 @@ export function GlobalMarketplaceView({
       </div>
 
       <PriceComparator listings={listings} embedded={embedded} />
+
+      <section className="px-3 pt-2 pb-1 space-y-2">
+        <h3 className="text-[11px] font-black uppercase tracking-wider text-[#00ff66]">
+          Categorie del Market
+        </h3>
+        <CategoryPhotoGrid
+          items={MARKETPLACE_CATEGORY_ITEMS}
+          onSelect={handleMarketCategory}
+          activeId={activeMarketCategoryId}
+          ariaLabel="Categorie del Market"
+        />
+      </section>
 
       <ShowcaseAutoBar
         items={autoBarItems}

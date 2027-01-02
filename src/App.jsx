@@ -21,6 +21,10 @@ import HomePagesArcCarousel from '@/components/have2want/HomePagesArcCarousel';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import PageLogo from '@/components/have2want/PageLogo';
 import {
+  OPEN_COUNTRY_SELECTOR_EVENT,
+  OPEN_CREATE_LISTING_EVENT,
+} from '@/components/have2want/CategoryActionBar';
+import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
   getHorizontalPage,
@@ -82,6 +86,16 @@ import {
 } from 'lucide-react';
 
 // Le funzioni geoPrivacy e Visibility Manager sono centralizzate e re-esportate da @/lib/geoPrivacy.
+
+// Pagine con categorie fotografiche: Stato e Pubblica stanno dentro la categoria, non in testata.
+const PAGE_COMMANDS_INSIDE_CATEGORIES = [
+  'soccorso',
+  'marketplace',
+  'km0',
+  'prodotti_mondo',
+  'market_esterni',
+  'tracktrick',
+];
 
 function buildUserAgreementsBackupMarkdown({ listings = [], user }) {
   const nowIso = new Date().toISOString();
@@ -641,6 +655,22 @@ function Have2WantPlusMain() {
     selectedHandshakeListing
   );
 
+  const currentPageId = getHorizontalPage(horizontalIndex).id;
+
+  // Comandi interni: Stato e Pubblica vivono dentro la categoria aperta, non in testata.
+  useEffect(() => {
+    const apriStato = () => setShowCountrySelector(true);
+    const apriPubblica = () => setShowCreateModal(true);
+    window.addEventListener(OPEN_COUNTRY_SELECTOR_EVENT, apriStato);
+    window.addEventListener(OPEN_CREATE_LISTING_EVENT, apriPubblica);
+    return () => {
+      window.removeEventListener(OPEN_COUNTRY_SELECTOR_EVENT, apriStato);
+      window.removeEventListener(OPEN_CREATE_LISTING_EVENT, apriPubblica);
+    };
+  }, []);
+
+  const pageHasOwnCommands = PAGE_COMMANDS_INSIDE_CATEGORIES.includes(currentPageId);
+
   return (
     <div className="w-full flex-1 min-h-0 relative overflow-hidden bg-black text-white select-none flex flex-col font-sans">
       {/* =================================================================
@@ -653,9 +683,10 @@ function Have2WantPlusMain() {
         id="main-app-header"
         className="fixed top-0 left-0 right-0 z-40 flex flex-col transition-all duration-300 ease-out bg-black/75 backdrop-blur-md translate-y-0 opacity-100 pointer-events-none"
       >
-          {/* Controlli essenziali: Stato + Pubblica */}
+          {/* Controlli essenziali: Stato + Pubblica (solo dove le categorie non li ospitano) */}
           <div className="pointer-events-auto flex items-center justify-between gap-3 shrink-0 px-3 pt-1.5 pb-1">
             <PageLogo page={getHorizontalPage(horizontalIndex).id} compact className="shrink-0" />
+            {!pageHasOwnCommands && (
             <button
               type="button"
               id="btn-open-country-selector"
@@ -669,7 +700,9 @@ function Have2WantPlusMain() {
               </span>
               <ChevronDown className="w-3 h-3 text-[#00ff66]" />
             </button>
+            )}
 
+            {!pageHasOwnCommands && (
             <button
               type="button"
               id="btn-create-listing"
@@ -680,6 +713,7 @@ function Have2WantPlusMain() {
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>Pubblica</span>
             </button>
+            )}
           </div>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}

@@ -18,6 +18,8 @@ import {
 } from '@/lib/externalGatewayServices';
 import PageHeader from './PageHeader';
 import DisappearingAdBanner from './DisappearingAdBanner';
+import CategoryPhotoGrid from './CategoryPhotoGrid';
+import { SOCCORSO_CATEGORY_ITEMS } from '@/data/pageCategories';
 
 interface WorldEmergencyModalProps {
   isOpen: boolean;
@@ -53,6 +55,11 @@ export default function WorldEmergencyModal({
       : getEmergencyServicesForCountry(selectedCountryCode);
 
   const emergencyEntries = Object.entries(WORLD_EMERGENCY_SERVICES);
+
+  const callSoccorsoCategory = (id: string) => {
+    const item = SOCCORSO_CATEGORY_ITEMS.find((entry) => entry.id === id);
+    if (item?.phone) window.location.href = `tel:${item.phone}`;
+  };
 
   return (
     <div
@@ -104,6 +111,18 @@ export default function WorldEmergencyModal({
 
         {/* Elenco Numeri a Chiamata Diretta tel: */}
         <div className="p-5 space-y-3 overflow-y-auto flex-1">
+          {/* Corpi e servizi di soccorso: un riquadro fotografico per tipologia */}
+          <section className="space-y-2">
+            <h3 className="text-[11px] font-black uppercase tracking-wider text-red-300">
+              Corpi e servizi di soccorso · Italia
+            </h3>
+            <CategoryPhotoGrid
+              items={SOCCORSO_CATEGORY_ITEMS}
+              onSelect={callSoccorsoCategory}
+              ariaLabel="Corpi e servizi di soccorso"
+            />
+          </section>
+
           {/* Numero Unico Europeo / 911 */}
           <a
             href={`tel:${activeServices.universalEmergency}`}

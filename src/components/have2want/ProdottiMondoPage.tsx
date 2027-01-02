@@ -7,7 +7,11 @@ import {
   MapPin,
   X,
   ShoppingBag,
+  ChevronLeft,
 } from 'lucide-react';
+import CategoryPhotoGrid from './CategoryPhotoGrid';
+import CategoryActionBar from './CategoryActionBar';
+import { MONDO_CATEGORY_ITEMS, MONDO_SPECIALITA_ITEMS } from '@/data/pageCategories';
 import {
   GLOBAL_PHYSICAL_PRODUCTS,
   GlobalProduct,
@@ -28,6 +32,8 @@ interface ProdottiMondoPageProps {
   onVerifyProduct?: (product: GlobalProduct) => void;
   onOpenMarketplace?: () => void;
   onLocateOnMap?: () => void;
+  countryFlag?: string;
+  countryLabel?: string;
 }
 
 const CATEGORIES = [
@@ -48,9 +54,14 @@ export default function ProdottiMondoPage({
   onVerifyProduct,
   onOpenMarketplace,
   onLocateOnMap,
+  countryFlag = '🌍',
+  countryLabel = 'Scegli Stato',
 }: ProdottiMondoPageProps) {
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
   const [selectedCategory, setSelectedCategory] = useState(externalCategory || 'ALL');
+  const [showCategoryGrid, setShowCategoryGrid] = useState(
+    !externalSearchQuery && (!externalCategory || externalCategory === 'ALL')
+  );
   const [selectedProduct, setSelectedProduct] = useState<GlobalProduct | null>(null);
   const [orderTarget, setOrderTarget] = useState<MarketplaceOrderTarget | null>(null);
   const [pendingExternalTarget, setPendingExternalTarget] = useState<{
@@ -75,6 +86,24 @@ export default function ProdottiMondoPage({
   const products = useMemo(() => {
     return searchGlobalProducts(searchQuery, selectedCategory);
   }, [searchQuery, selectedCategory]);
+
+  const openSector = (id: string) => {
+    setSelectedCategory(id);
+    setShowCategoryGrid(false);
+  };
+
+  const openSpecialita = (id: string) => {
+    const item = MONDO_SPECIALITA_ITEMS.find((entry) => entry.id === id);
+    setSelectedCategory('ALL');
+    setSearchQuery(item?.label ?? '');
+    setShowCategoryGrid(false);
+  };
+
+  const backToCategories = () => {
+    setSelectedCategory('ALL');
+    setSearchQuery('');
+    setShowCategoryGrid(true);
+  };
 
   return (
     <div className="w-full h-full overflow-y-auto bg-zinc-950 text-white p-4 sm:p-6">
@@ -142,7 +171,44 @@ export default function ProdottiMondoPage({
           )}
         </div>
 
+        {showCategoryGrid ? (
+          <div className="space-y-4">
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                Specialità del Mondo
+              </h3>
+              <CategoryPhotoGrid
+                items={MONDO_SPECIALITA_ITEMS}
+                onSelect={openSpecialita}
+                ariaLabel="Specialità del Mondo"
+              />
+            </section>
+
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-[#00ff66]">
+                Settori del catalogo
+              </h3>
+              <CategoryPhotoGrid
+                items={MONDO_CATEGORY_ITEMS}
+                onSelect={openSector}
+                activeId={selectedCategory}
+                ariaLabel="Settori del catalogo"
+              />
+            </section>
+
+            <CategoryActionBar countryFlag={countryFlag} countryLabel={countryLabel} />
+          </div>
+        ) : (
+          <>
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={backToCategories}
+            className="px-2.5 py-1.5 rounded-xl bg-zinc-900 text-zinc-300 border border-zinc-800 hover:text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Categorie</span>
+          </button>
           {CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
             return (
@@ -264,6 +330,8 @@ export default function ProdottiMondoPage({
               );
             })}
           </div>
+        )}
+          </>
         )}
       </div>
 

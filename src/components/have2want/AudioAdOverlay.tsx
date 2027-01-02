@@ -23,22 +23,54 @@ export const AudioAdOverlay: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(true);
-  const [isVisible, setIsVisible] = useState(false);
 
   const synthesizerRef = useRef<VoiceAdSynthesizer | null>(null);
+
+  const currentItem = playlist[currentIndex] || playlist[0];
+
+  const stopPlayback = () => {
+    if (synthesizerRef.current) synthesizerRef.current.stop();
+    setIsPlaying(false);
+  };
+
+  // Lo spot finisce: la sovrimpressione sparisce da sola.
+  const playAd = (ad: VoiceAd | undefined) => {
+    if (!ad || isMuted) return;
+    if (!synthesizerRef.current) synthesizerRef.current = new VoiceAdSynthesizer();
+    setIsPlaying(true);
+    void Promise.resolve(
+      synthesizerRef.current.speakPreview(ad.script, ad.tone, ad.bgMusic, () => {
+        setIsPlaying(false);
+      })
+    ).catch(() => setIsPlaying(false));
+  };
+
+  const playAdRef = useRef(playAd);
+  playAdRef.current = playAd;
+  const currentItemRef = useRef(currentItem);
+  currentItemRef.current = currentItem;
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
 
   useEffect(() => {
     synthesizerRef.current = new VoiceAdSynthesizer();
     setPlaylist(getAudioAdPlaylist());
 
     const handleOpenAudioAd = () => {
-      setPlaylist(getAudioAdPlaylist());
-      setIsVisible(true);
+      const fresh = getAudioAdPlaylist();
+      setPlaylist(fresh);
       setIsCollapsed(false);
+      playAdRef.current(fresh[currentIndexRef.current] || fresh[0]);
     };
     const handleToggleAudioAd = () => {
-      setPlaylist(getAudioAdPlaylist());
-      setIsVisible((prev) => !prev);
+      if (isPlayingRef.current) {
+        synthesizerRef.current?.stop();
+        setIsPlaying(false);
+        return;
+      }
+      playAdRef.current(currentItemRef.current);
     };
     window.addEventListener(AUDIO_AD_OPEN_EVENT, handleOpenAudioAd);
     window.addEventListener(AUDIO_AD_TOGGLE_EVENT, handleToggleAudioAd);
@@ -52,61 +84,32 @@ export const AudioAdOverlay: React.FC = () => {
     };
   }, []);
 
-  const currentItem = playlist[currentIndex] || playlist[0];
-
-  const playCurrentAd = async () => {
-    if (!currentItem || isMuted) return;
-    try {
-      if (!synthesizerRef.current) synthesizerRef.current = new VoiceAdSynthesizer();
-      setIsPlaying(true);
-      await synthesizerRef.current.speakPreview(
-        currentItem.script,
-        currentItem.tone,
-        currentItem.bgMusic,
-        () => {
-          // Passaggio automatico al prossimo spot audio con breve pausa
-          setTimeout(() => {
-            setCurrentIndex((prev) => (prev + 1) % playlist.length);
-          }, 3500);
-        }
-      );
-    } catch {
-      setIsPlaying(false);
-    }
-  };
-
   const handleTogglePlay = () => {
     if (isPlaying) {
-      if (synthesizerRef.current) synthesizerRef.current.stop();
-      setIsPlaying(false);
-    } else {
-      playCurrentAd();
+      stopPlayback();
+      return;
     }
+    playAd(currentItem);
   };
 
   const handleNext = () => {
-    if (synthesizerRef.current) synthesizerRef.current.stop();
     setCurrentIndex((prev) => (prev + 1) % playlist.length);
   };
 
   const handleHide = () => {
-    if (synthesizerRef.current) synthesizerRef.current.stop();
-    setIsPlaying(false);
-    setIsVisible(false);
+    stopPlayback();
   };
 
-  // Quando cambia l'indice e stava suonando, riproduci il nuovo
+  // Cambio spot mentre suona: riparte il nuovo.
   useEffect(() => {
-    if (isPlaying && currentItem) {
-      playCurrentAd();
-    }
+    if (isPlaying && currentItem) playAd(currentItem);
   }, [currentIndex]);
 
   if (!currentItem) return null;
 
   return (
     <>
-      {isVisible && (
+      {isPlaying && (
       <div className="fixed bottom-16 right-3 sm:right-6 z-40 max-w-sm w-[calc(100vw-24px)] sm:w-80 transition-all duration-300">
         {isCollapsed ? (
           // Pillola mini-player Spot Audio discreta e non invasiva
@@ -116,7 +119,7 @@ export const AudioAdOverlay: React.FC = () => {
               onClick={() => setIsCollapsed(false)}
               className="flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer"
             >
-              <div className="w-2.5 h-2.5 rounded-full bg-[#00ff66] animate-pulse shrink-0" />
+              <Volume2 className="w-3.5 h-3.5 text-[#00ff66] shrink-0" />
               <div className="min-w-0">
                 <div className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Pubblicità Audio</div>
                 <div className="text-[11px] font-bold truncate text-zinc-200">{currentItem.title}</div>
@@ -156,7 +159,7 @@ export const AudioAdOverlay: React.FC = () => {
             {/* Top header Spot Audio */}
             <div className="flex items-center justify-between pb-1 border-b border-zinc-800/80">
               <div className="flex items-center gap-2">
-                <Volume2 className="w-4 h-4 text-[#00ff66] animate-pulse" />
+                <Volume2 className="w-4 h-4 text-[#00ff66]" />
                 <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400">
                   Pubblicità Audio · In Onda
                 </span>
