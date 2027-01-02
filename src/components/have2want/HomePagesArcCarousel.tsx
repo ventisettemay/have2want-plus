@@ -116,7 +116,7 @@ export default function HomePagesArcCarousel({
     const rect = scroller.getBoundingClientRect();
     if (rect.width <= 0) return;
     const centerX = rect.left + rect.width / 2;
-    const step = 145; // 135px card width + 10px gap
+    const step = 164; // 154px card width + 10px gap
 
     let bestIdx = 0;
     let bestAbs = Number.POSITIVE_INFINITY;
@@ -184,7 +184,7 @@ export default function HomePagesArcCarousel({
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
-          className="flex items-end gap-2.5 overflow-x-auto snap-x snap-mandatory touch-pan-x scrollbar-none px-[calc(50%-67.5px)] pt-3 pb-2"
+          className="flex items-end gap-2.5 overflow-x-auto snap-x snap-mandatory touch-pan-x scrollbar-none px-[calc(50%-77px)] pt-2 pb-1.5"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {items.map((item, idx) => {
@@ -206,7 +206,7 @@ export default function HomePagesArcCarousel({
                 type="button"
                 id={`home-arc-card-${item.id}`}
                 onClick={() => handleActivate(item)}
-                className="relative shrink-0 snap-center w-[135px] h-[170px] rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus:outline-none"
+                className="relative shrink-0 snap-center w-[154px] h-[196px] rounded-2xl overflow-hidden cursor-pointer border-2 bg-zinc-950 p-0 text-left focus:outline-none"
                 style={{
                   transform: `translateY(${arcDropY.toFixed(1)}px) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(2)),
@@ -233,11 +233,11 @@ export default function HomePagesArcCarousel({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 px-2.5 py-2.5">
                   <span
-                    className="block w-6 h-0.5 rounded-full mb-1.5"
+                    className="block w-7 h-[3px] rounded-full mb-2"
                     style={{ backgroundColor: item.accentColor }}
                     aria-hidden="true"
                   />
-                  <span className="block text-[13px] font-black text-white leading-[1.15] whitespace-normal break-words drop-shadow">
+                  <span className="block text-[15px] font-black text-white leading-[1.2] whitespace-normal break-words drop-shadow">
                     {item.label}
                   </span>
                 </div>

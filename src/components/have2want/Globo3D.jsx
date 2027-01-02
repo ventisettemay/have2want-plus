@@ -599,8 +599,8 @@ export default function Globo3D({
       : isInitialPortrait
       ? Math.max(1.2, (height / Math.max(width, 1)) * 0.62)
       : 1.0;
-    const defaultCameraPos = new THREE.Vector3(0, 14, 155 * initialMobileRatio);
-    const defaultCameraTarget = new THREE.Vector3(0, -2, 0);
+    const defaultCameraPos = new THREE.Vector3(0, 10, 178 * initialMobileRatio);
+    const defaultCameraTarget = new THREE.Vector3(0, -12, 0);
     camera.position.copy(defaultCameraPos);
 
     // 3. RENDERER WEBGL (con fallback sicuro anti-schermo nero)
@@ -2408,8 +2408,8 @@ export default function Globo3D({
         : port
         ? Math.max(1.2, (height / Math.max(width, 1)) * 0.62)
         : 1.0;
-      defaultCameraPos.set(0, 14, 155 * ratio);
-      defaultCameraTarget.set(0, -2, 0);
+      defaultCameraPos.set(0, 10, 178 * ratio);
+      defaultCameraTarget.set(0, -12, 0);
       if (
         !isUserInteracting &&
         !isFlying &&

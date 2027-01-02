@@ -19,6 +19,7 @@ import CreativeStudio from './CreativeStudio';
 import VideoCreator from './VideoCreator';
 import VoiceAdCreatorModal from './VoiceAdCreatorModal';
 import AudioAdManager from './AudioAdManager';
+import { routeMediaUpload, runStorageRetentionSweep, MEDIA_LIMITS_KB } from '@/lib/mediaStorageRouter';
 
 type StudioTab = 'VIDEO_EVENTI' | 'AUDIO_VOCE';
 type StudioOverlay = 'NONE' | 'CREATIVE' | 'VIDEO_CREATOR';
@@ -95,6 +96,10 @@ export default function UnifiedAIStudio({
     };
   }, []);
 
+  useEffect(() => {
+    void runStorageRetentionSweep();
+  }, []);
+
   const handleBodyScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const nextTop = e.currentTarget.scrollTop;
     const prevTop = lastScrollTopRef.current;
@@ -106,7 +111,7 @@ export default function UnifiedAIStudio({
     lastScrollTopRef.current = nextTop;
   };
 
-  const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -114,23 +119,29 @@ export default function UnifiedAIStudio({
       toast.error('Seleziona un file video valido.');
       return;
     }
-    if (videoObjectUrlRef.current) URL.revokeObjectURL(videoObjectUrlRef.current);
-    const nextUrl = URL.createObjectURL(file);
-    videoObjectUrlRef.current = nextUrl;
-    setVideoUrl(nextUrl);
-    setVideoName(file.name);
-    if (!spotTitle.trim()) {
-      setSpotTitle(file.name.replace(/\.[^.]+$/, ''));
+    try {
+      const routed = await routeMediaUpload(file, 'video', {
+        keepForRepeat: true,
+        planActive: true,
+        fileName: file.name,
+      });
+      setVideoUrl(routed.url);
+      setVideoName(file.name);
+      if (!spotTitle.trim()) {
+        setSpotTitle(file.name.replace(/\.[^.]+$/, ''));
+      }
+      setActiveTab('VIDEO_EVENTI');
+      toast.success(
+        routed.provider === 'local'
+          ? `Video salvato sul dispositivo (${Math.round(routed.bytes / 1024)} KB).`
+          : `Video caricato su ${routed.provider.toUpperCase()} (${Math.round(routed.bytes / 1024)} KB).`
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Caricamento video non riuscito.');
     }
-    setActiveTab('VIDEO_EVENTI');
-    toast.success(
-      file.size > 1_500_000
-        ? 'Video pronto per anteprima e download in questa sessione.'
-        : 'Video caricato nell’anteprima.'
-    );
   };
 
-  const handleMusicFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMusicFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -138,30 +149,22 @@ export default function UnifiedAIStudio({
       toast.error('Seleziona un file audio valido.');
       return;
     }
-    if (musicObjectUrlRef.current) {
-      URL.revokeObjectURL(musicObjectUrlRef.current);
-      musicObjectUrlRef.current = null;
+    try {
+      const routed = await routeMediaUpload(file, 'audio', {
+        keepForRepeat: true,
+        planActive: true,
+        fileName: file.name,
+      });
+      setMusicUrl(routed.url);
+      setMusicName(file.name);
+      toast.success(
+        routed.provider === 'local'
+          ? `Brano salvato sul dispositivo (${Math.round(routed.bytes / 1024)} KB, limite ${MEDIA_LIMITS_KB.audio} KB).`
+          : `Brano caricato su ${routed.provider.toUpperCase()} (${Math.round(routed.bytes / 1024)} KB).`
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Caricamento audio non riuscito.');
     }
-    if (file.size <= 1_500_000) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setMusicUrl(reader.result);
-          setMusicName(file.name);
-          toast.success('Brano salvato e pronto anche dopo il ricaricamento.');
-        }
-      };
-      reader.onerror = () => {
-        toast.error('Errore durante la lettura del file audio.');
-      };
-      reader.readAsDataURL(file);
-      return;
-    }
-    const nextUrl = URL.createObjectURL(file);
-    musicObjectUrlRef.current = nextUrl;
-    setMusicUrl(nextUrl);
-    setMusicName(file.name);
-    toast.success('Brano caricato per questa sessione (oltre 1,5 MB).');
   };
 
   const previewMedia = useMemo<{
@@ -242,12 +245,27 @@ export default function UnifiedAIStudio({
             onClose={() => setOverlay('NONE')}
             currentUserId={currentUserId}
             currentCity={currentCity}
-            onExport={(res) => {
-              if (res?.dataUrl) {
-                setGraphicUrl(res.dataUrl);
-                setActiveTab('VIDEO_EVENTI');
+            onExport={async (res) => {
+              if (!res?.dataUrl) return;
+              setGraphicUrl(res.dataUrl);
+              setActiveTab('VIDEO_EVENTI');
+              setOverlay('NONE');
+              try {
+                const blob = res.dataUrl.startsWith('data:')
+                  ? await (await fetch(res.dataUrl)).blob()
+                  : null;
+                if (!blob) return;
+                const routed = await routeMediaUpload(blob, 'image', {
+                  keepForRepeat: true,
+                  planActive: true,
+                  fileName: `grafica-${Date.now()}.png`,
+                });
+                if (routed.url) setGraphicUrl(routed.url);
+                toast.success(
+                  `Grafica allegata (${Math.round(routed.bytes / 1024)} KB su ${routed.provider}).`
+                );
+              } catch {
                 toast.success('Grafica allegata allo spot.');
-                setOverlay('NONE');
               }
             }}
           />

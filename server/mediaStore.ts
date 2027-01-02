@@ -72,6 +72,21 @@ export async function putMedia(
   }
 }
 
+export async function deleteMedia(env: MediaStoreEnv, id: string): Promise<boolean> {
+  const db = env?.DB;
+  if (!db) return false;
+  try {
+    await ensureTable(db);
+    await (db as unknown as LooseD1)
+      .prepare(`DELETE FROM ${TABLE} WHERE id = ?`)
+      .bind(id)
+      .run();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getMedia(
   env: MediaStoreEnv,
   id: string

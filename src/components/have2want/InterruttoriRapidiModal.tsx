@@ -8,7 +8,6 @@ import {
   Camera,
   Mic,
   Car,
-  Store,
   Handshake,
   ShieldCheck,
   Scale,
@@ -31,7 +30,6 @@ export interface InterruttoriRapidiModalProps {
   onOpenCreateModal: () => void;
   onOpenVoiceChat: () => void;
   onOpenCarpool: () => void;
-  onOpenShops: () => void;
   onOpenTutor: () => void;
   onOpenLegalShield: () => void;
   onOpenSafePoints: () => void;
@@ -48,7 +46,6 @@ export default function InterruttoriRapidiModal({
   onOpenCreateModal,
   onOpenVoiceChat,
   onOpenCarpool,
-  onOpenShops,
   onOpenTutor,
   onOpenLegalShield,
   onOpenSafePoints,
@@ -249,26 +246,6 @@ export default function InterruttoriRapidiModal({
                 <span className="text-xs font-bold text-zinc-400">Viaggia →</span>
               </button>
 
-              {/* Hotel, B&B & Negozi Pi */}
-              <button
-                id="panel-btn-shops"
-                onClick={() => {
-                  onClose();
-                  onOpenShops();
-                }}
-                className="p-3 rounded-2xl bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-between gap-3 transition-colors cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-                    <Store className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block">Hotel, B&B & Negozi</span>
-                    <span className="text-[10px] text-zinc-400">Vetrina 3D Gold (5.00 π)</span>
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-zinc-400">Vetrina →</span>
-              </button>
 
               {/* Punti Sicuri Incontro */}
               <button

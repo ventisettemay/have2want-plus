@@ -27,7 +27,6 @@ import {
   TRACKTRICK_HORIZONTAL_INDEX,
   wrapHorizontalIndex,
   wrapVerticalLevel,
-  VERTICAL_GLOBE_LEVELS,
 } from '@/lib/invertedTNavigation';
 import { detectUserIpGeo } from '@/lib/ipGeoService';
 import { CountrySelectorModal } from '@/components/CountrySelectorModal';
@@ -553,11 +552,6 @@ function Have2WantPlusMain() {
     ensureGlobeMountedForAction();
     setOpenPiHubCount((prev) => prev + 1);
   };
-  const handleOpenAdModal = () => {
-    ensureGlobeMountedForAction();
-    handleHorizontalIndexChange(2);
-    setOpenAdModalCount((prev) => prev + 1);
-  };
   const handleOpenVoiceChat = () => {
     ensureGlobeMountedForAction();
     handleHorizontalIndexChange(5);
@@ -799,42 +793,6 @@ function Have2WantPlusMain() {
 
       {isPureHome && !isImmersivePage && (
         <>
-          <nav
-            id="home-vertical-levels"
-            aria-label="Livelli verticali HOME"
-            className="fixed right-2 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-2 pointer-events-auto"
-          >
-            {[...VERTICAL_GLOBE_LEVELS].reverse().map((def) => {
-              const active = def.level === verticalLevel;
-              return (
-                <button
-                  key={def.id}
-                  type="button"
-                  id={`btn-level-${def.level}`}
-                  onClick={() => handleVerticalLevelChange(def.level)}
-                  className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer focus:outline-none"
-                  title={def.label}
-                >
-                  <span
-                    className={`text-[9px] font-black uppercase tracking-wide ${active ? 'text-white' : 'text-zinc-400'}`}
-                    style={active ? { textShadow: `0 0 6px ${def.accentColor}` } : undefined}
-                  >
-                    {def.shortLabel}
-                  </span>
-                  <span
-                    className="block rounded-full transition-all"
-                    style={{
-                      width: active ? 10 : 7,
-                      height: active ? 10 : 7,
-                      backgroundColor: def.accentColor,
-                      opacity: active ? 1 : 0.45,
-                      boxShadow: active ? `0 0 8px ${def.accentColor}` : 'none',
-                    }}
-                  />
-                </button>
-              );
-            })}
-          </nav>
 
           {/* Arco scorrevole inferiore con tutte e 15 le schede: 6 pagine a
               sinistra, Geopolitico / Mappa 3D / Meteo Live al centro, 6 a destra.
@@ -1552,7 +1510,6 @@ function Have2WantPlusMain() {
         onOpenCreateModal={() => setShowCreateModal(true)}
         onOpenVoiceChat={handleOpenVoiceChat}
         onOpenCarpool={() => setShowCarpoolModal(true)}
-        onOpenShops={handleOpenAdModal}
         onOpenTutor={() => setShowTutorModal(true)}
         onOpenLegalShield={() => setShowLegalShield(true)}
         onOpenSafePoints={() => setShowMeetingPoints(true)}

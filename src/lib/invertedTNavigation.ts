@@ -138,6 +138,26 @@ export function resolvePageRoute(rawKey: string | null | undefined): InvertedTRo
     case 'CREATIVE_STUDIO':
       return { horizontalIndex: 2, subTab: key === 'CREATIVE_STUDIO' ? 'STUDIO' : 'SPONSOR' };
 
+    case 'AD_GRAFICA':
+    case 'GRAFICA':
+      return { horizontalIndex: 2, subTab: 'GRAFICA' };
+
+    case 'AD_VIDEO':
+    case 'VIDEO_SPOT':
+      return { horizontalIndex: 2, subTab: 'VIDEO' };
+
+    case 'AD_AUDIO':
+    case 'AUDIO_SPOT':
+      return { horizontalIndex: 2, subTab: 'AUDIO' };
+
+    case 'AD_CAMPAGNE':
+    case 'CAMPAGNE':
+      return { horizontalIndex: 2, subTab: 'CAMPAGNE' };
+
+    case 'AD_STUDIO':
+    case 'STUDIO_COMPLETO':
+      return { horizontalIndex: 2, subTab: 'STUDIO_COMPLETO' };
+
     case 'VETRINA_PIN':
     case 'PUBLISH_STORE':
     case 'BUSINESS_ADS':

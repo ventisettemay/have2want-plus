@@ -104,7 +104,6 @@ export default function WorldEmergencyModal({
 
         {/* Elenco Numeri a Chiamata Diretta tel: */}
         <div className="p-5 space-y-3 overflow-y-auto flex-1">
-          <DisappearingAdBanner placement="soccorso" />
           {/* Numero Unico Europeo / 911 */}
           <a
             href={`tel:${activeServices.universalEmergency}`}
@@ -225,6 +224,11 @@ export default function WorldEmergencyModal({
               <span>Portale Istituzionale di Emergenza Ufficiale</span>
               <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
             </a>
+          </div>
+
+          {/* Spazio pubblicitario in coda: sotto i numeri e sotto il portale ufficiale */}
+          <div className="pt-1">
+            <DisappearingAdBanner placement="soccorso" />
           </div>
         </div>
 
