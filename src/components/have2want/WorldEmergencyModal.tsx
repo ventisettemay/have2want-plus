@@ -6,6 +6,7 @@ import {
   resolveEmergencyNumbers,
 } from '@/lib/worldEmergency';
 import PageHeader from './PageHeader';
+import { format, t, useLanguage } from '@/lib/i18n';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import CategoryPhotoGrid from './CategoryPhotoGrid';
 import {
@@ -26,6 +27,7 @@ export default function WorldEmergencyModal({
   defaultCountryCode = 'GLOBAL',
   embedded = false,
 }: WorldEmergencyModalProps) {
+  const language = useLanguage();
   const knownCodes = useMemo(() => new Set(EMERGENCY_COUNTRY_OPTIONS.map((c) => c.code)), []);
 
   const resolveCode = (raw?: string) => {
@@ -87,7 +89,7 @@ export default function WorldEmergencyModal({
         {/* Selettore Nazione (36+ Paesi + Standard Internazionale 112) */}
         <div className="px-5 py-2.5 bg-zinc-950 border-0 flex items-center justify-between gap-3">
           <span className="text-xs text-slate-400 flex items-center gap-1.5 whitespace-nowrap font-medium">
-            <Globe2 className="w-3.5 h-3.5 text-sky-400" /> Nazione:
+            <Globe2 className="w-3.5 h-3.5 text-sky-400" /> {t('soccorso.countryLabel', language)}:
           </span>
           <select
             value={selectedCountryCode}
@@ -112,15 +114,17 @@ export default function WorldEmergencyModal({
           <section className="space-y-2">
             <h3 className="text-[11px] font-black uppercase tracking-wider text-red-300">
               {isItaly
-                ? 'Corpi e servizi di soccorso · Italia'
+                ? t('soccorso.sectionItaly', language)
                 : activeServices.hasData
-                  ? `Servizi di emergenza · ${activeServices.countryName}`
-                  : 'Standard internazionale · 112'}
+                  ? format(t('soccorso.sectionCountry', language), { name: activeServices.countryName })
+                  : t('soccorso.sectionInternational', language)}
             </h3>
             <CategoryPhotoGrid
               items={soccorsoItems}
               onSelect={callSoccorsoCategory}
-              ariaLabel={isItaly ? 'Corpi e servizi di soccorso' : 'Servizi di emergenza dello Stato scelto'}
+              ariaLabel={
+                isItaly ? t('soccorso.ariaItaly', language) : t('soccorso.ariaCountry', language)
+              }
             />
           </section>
 
@@ -145,7 +149,7 @@ export default function WorldEmergencyModal({
                 </div>
               </div>
               <div className="px-3 py-1.5 rounded-lg bg-red-500 text-slate-950 text-xs font-bold flex items-center gap-1">
-                <PhoneCall className="w-3.5 h-3.5" /> Chiama
+                <PhoneCall className="w-3.5 h-3.5" /> {t('soccorso.call', language)}
               </div>
             </div>
           </a>
@@ -162,8 +166,8 @@ export default function WorldEmergencyModal({
               >
                 <span>
                   {activeServices.curated
-                    ? 'Portale Istituzionale di Emergenza Ufficiale'
-                    : 'Elenco pubblico dei numeri di emergenza'}
+                    ? t('soccorso.officialPortal', language)
+                    : t('soccorso.publicList', language)}
                 </span>
                 <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
               </a>

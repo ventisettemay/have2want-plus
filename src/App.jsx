@@ -20,6 +20,8 @@ import RotatingDockBar from '@/components/have2want/RotatingDockBar';
 import HomePagesArcCarousel from '@/components/have2want/HomePagesArcCarousel';
 import ProfileWalletModal from '@/components/have2want/ProfileWalletModal';
 import PageLogo from '@/components/have2want/PageLogo';
+import LanguageSwitcher from '@/components/have2want/LanguageSwitcher';
+import { pageLabel, t, useLanguage } from '@/lib/i18n';
 import {
   OPEN_COUNTRY_SELECTOR_EVENT,
   OPEN_CREATE_LISTING_EVENT,
@@ -162,6 +164,7 @@ ${ordersSection}
    ========================================================================= */
 function Have2WantPlusMain() {
   const { user, updateUser } = useAuth();
+  const language = useLanguage();
 
   // 1. STATO CATEGORIE & ESIGENZE UTENTE (Filtri distinti per richiesta: VENDO, SCAMBIO, CERCO, TRASFERTE, SERVIZI, LIBRI)
   const [activeFilter, setActiveFilter] = useState(null); // null = "La bacheca e la mappa sono pulite"
@@ -692,11 +695,11 @@ function Have2WantPlusMain() {
               id="btn-open-country-selector"
               onClick={() => setShowCountrySelector(true)}
               className="flex items-center gap-1 bg-transparent border-0 p-0 text-[11px] font-black uppercase text-zinc-200 hover:text-[#00ff66] cursor-pointer focus:outline-none"
-              title="Scegli Stato / Territorio"
+              title={t('header.pickCountryTitle', language)}
             >
               <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>
               <span className="hidden sm:inline font-mono">
-                {selectedCountry ? (selectedCountry.code || selectedCountry.name).toString().toUpperCase().slice(0, 8) : 'SCEGLI STATO'}
+                {selectedCountry ? (selectedCountry.code || selectedCountry.name).toString().toUpperCase().slice(0, 8) : t('header.pickCountry', language)}
               </span>
               <ChevronDown className="w-3 h-3 text-[#00ff66]" />
             </button>
@@ -708,12 +711,13 @@ function Have2WantPlusMain() {
               id="btn-create-listing"
               onClick={() => setShowCreateModal(true)}
               className="flex items-center gap-1 bg-transparent border-0 p-0 text-xs font-black text-[#00ff66] hover:text-white cursor-pointer focus:outline-none"
-              title="Pubblica un nuovo annuncio (Privato · Commerciante · Creator)"
+              title={t('header.publishTitle', language)}
             >
               <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Pubblica</span>
+              <span>{t('header.publish', language)}</span>
             </button>
             )}
+
           </div>
 
         {/* PANNELLO RICERCA & CATEGORIE ESPANDIBILE ON-DEMAND (Aperto dal Profilo -> Strumenti) */}
@@ -820,8 +824,9 @@ function Have2WantPlusMain() {
       )}
 
       {!isImmersivePage && (
-        <div className="fixed top-2 left-3 z-40 pointer-events-none">
+        <div className="fixed top-2 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
           <PageLogo page={getHorizontalPage(horizontalIndex).id} compact />
+          <LanguageSwitcher compact className="pointer-events-auto" />
         </div>
       )}
 
@@ -865,7 +870,7 @@ function Have2WantPlusMain() {
             },
             ...HORIZONTAL_PAGES.filter((page) => page.index !== HOME_HORIZONTAL_INDEX).map((page) => ({
               id: `dock-page-${page.index}`,
-              label: page.shortLabel,
+              label: pageLabel(page.id, language, true),
               icon: (
                 <span
                   className="w-2 h-2 rounded-full"
@@ -883,21 +888,23 @@ function Have2WantPlusMain() {
             })),
             {
               id: 'btn-open-country-selector',
-              label: selectedCountry ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8) : 'Stato',
+              label: selectedCountry
+                ? String(selectedCountry.code || selectedCountry.name).toUpperCase().slice(0, 8)
+                : t('dock.country', language),
               icon: <span>{selectedCountry ? selectedCountry.flag : '🌍'}</span>,
               onClick: () => setShowCountrySelector(true),
               accentColor: '#38bdf8',
             },
             {
               id: 'btn-create-listing',
-              label: 'Pubblica',
+              label: t('dock.publish', language),
               icon: <Plus className="w-3.5 h-3.5 stroke-[3]" />,
               onClick: () => setShowCreateModal(true),
               accentColor: '#f59e0b',
             },
             {
               id: 'btn-dock-search',
-              label: 'Cerca',
+              label: t('dock.search', language),
               icon: <Search className="w-3.5 h-3.5" />,
               onClick: () => setShowSearchBarPanel((prev) => !prev),
               accentColor: '#a855f7',

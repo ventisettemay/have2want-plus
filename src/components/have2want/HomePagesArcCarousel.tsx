@@ -4,6 +4,7 @@ import {
   HORIZONTAL_PAGES,
   type VerticalGlobeLevel,
 } from '@/lib/invertedTNavigation';
+import { format, levelLabel, pageLabel, t, useLanguage } from '@/lib/i18n';
 import soccorsoImg from '@/assets/images/soccorso_emergenza_unica_1798653117784.jpg';
 import profiloImg from '@/assets/images/home_profilo_wallet_1798761601.jpg';
 import pubblicitaImg from '@/assets/images/home_pubblicita_creator_1798761602.jpg';
@@ -58,13 +59,14 @@ export default function HomePagesArcCarousel({
   onSelectVerticalLevel,
   activeVerticalLevel = 0,
 }: HomePagesArcCarouselProps) {
+  const language = useLanguage();
   const items = useMemo<ArcItem[]>(() => {
     const centerPageIds: string[] = ['geopolitico', 'mappa_3d', 'meteo'];
     const horizontalItems: ArcItem[] = HORIZONTAL_PAGES.filter(
       (p) => p.index !== HOME_HORIZONTAL_INDEX && !centerPageIds.includes(p.id)
     ).map((p) => ({
       id: p.id,
-      label: p.label,
+      label: pageLabel(p.id, language),
       accentColor: p.accentColor,
       imageSrc: PAGE_PREVIEW_IMAGES[p.id] || km0Img,
       kind: 'horizontal' as const,
@@ -74,7 +76,7 @@ export default function HomePagesArcCarousel({
     const globeLevelItems: ArcItem[] = [
       {
         id: 'geopolitico',
-        label: 'Geopolitico',
+        label: levelLabel(1, language),
         accentColor: '#38bdf8',
         imageSrc: PAGE_PREVIEW_IMAGES.geopolitico,
         kind: 'horizontal',
@@ -82,7 +84,7 @@ export default function HomePagesArcCarousel({
       },
       {
         id: 'mappa_3d',
-        label: 'Mappa 3D',
+        label: levelLabel(2, language),
         accentColor: '#f59e0b',
         imageSrc: PAGE_PREVIEW_IMAGES.mappa_3d,
         kind: 'horizontal',
@@ -90,7 +92,7 @@ export default function HomePagesArcCarousel({
       },
       {
         id: 'meteo',
-        label: 'Meteo Live',
+        label: levelLabel(3, language),
         accentColor: '#0ea5e9',
         imageSrc: PAGE_PREVIEW_IMAGES.meteo_live,
         kind: 'horizontal',
@@ -102,7 +104,7 @@ export default function HomePagesArcCarousel({
     const leftHalf = horizontalItems.slice(0, 6);
     const rightHalf = horizontalItems.slice(6);
     return [...leftHalf, ...globeLevelItems, ...rightHalf];
-  }, []);
+  }, [language]);
 
   const initialCenterIdx = 7; // Mappa 3D al centro tra Geopolitico e Meteo Live
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -219,8 +221,8 @@ export default function HomePagesArcCarousel({
                   transition: 'transform 160ms ease-out, opacity 160ms ease-out, border-color 160ms ease-out',
                   transformOrigin: 'bottom center',
                 }}
-                aria-label={`Apri ${item.label}`}
-                title={`Apri ${item.label}`}
+                aria-label={format(t('aria.openPage', language), { name: item.label })}
+                title={format(t('aria.openPage', language), { name: item.label })}
               >
                 <img
                   src={item.imageSrc}

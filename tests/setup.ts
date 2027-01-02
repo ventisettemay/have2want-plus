@@ -1,4 +1,12 @@
 // Setup globale per ambiente di test
+import { beforeEach } from 'vitest';
+import { setLanguage } from '@/lib/i18n';
+
+// L'interfaccia segue la lingua del dispositivo: nei test si parte sempre dall'italiano,
+// così le attese non dipendono dalla lingua della macchina che esegue la suite.
+beforeEach(() => {
+  setLanguage('it');
+});
 class LocalStorageMock {
   private store: Record<string, string> = {};
 

@@ -216,7 +216,8 @@ describe('HAVE2WANT PLUS — Inverted-T (⊥) Navigation Architecture', () => {
     expect(appSrc).not.toContain('HomeFeedView');
     expect(appSrc).not.toContain('ClassicEssentialView');
     expect(appSrc).not.toContain('DedicatedCategoryPage');
-    expect(appSrc).toContain('SCEGLI STATO');
+    // L'etichetta del selettore Stato vive nel dizionario multilingue.
+    expect(appSrc).toMatch(/SCEGLI STATO|header\.pickCountry/);
     expect(appSrc).toContain('w-full flex-1 min-h-0 relative overflow-hidden flex flex-col');
   });
 });

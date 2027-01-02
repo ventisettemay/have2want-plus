@@ -1,5 +1,6 @@
 import React from 'react';
-import { HORIZONTAL_PAGES, type HorizontalPageId } from '@/lib/invertedTNavigation';
+import type { HorizontalPageId } from '@/lib/invertedTNavigation';
+import { pageLabel, useLanguage } from '@/lib/i18n';
 
 interface PageLogoBrand {
   from: string;
@@ -27,9 +28,9 @@ interface PageLogoProps {
  * Nome della pagina corrente: solo testo, leggibile, senza icone.
  */
 export default function PageLogo({ page, compact = false, className = '' }: PageLogoProps) {
-  const def = HORIZONTAL_PAGES.find((item) => item.id === page);
+  const language = useLanguage();
   const brand = PAGE_LOGOS[page];
-  const label = def?.label || 'HAVE2WANT PLUS';
+  const label = pageLabel(page, language) || 'HAVE2WANT PLUS';
 
   return (
     <span data-page-logo={page} className={`inline-flex items-center min-w-0 ${className}`}>
