@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   HOME_HORIZONTAL_INDEX,
   HORIZONTAL_PAGES,
+  type HorizontalPageId,
   type VerticalGlobeLevel,
 } from '@/lib/invertedTNavigation';
 import { format, levelLabel, pageLabel, t, useLanguage } from '@/lib/i18n';
@@ -20,8 +21,9 @@ import actionFlowImg from '@/assets/images/home_actionflow_hub_1798761608.jpg';
 import geopoliticoImg from '@/assets/images/geopolitico_world_borders_1798806038434.jpg';
 import mappa3dImg from '@/assets/images/home_mappa_3d_strade_1798761610.jpg';
 import meteoLiveImg from '@/assets/images/meteo_live_radar_clouds_1798806037438.jpg';
+import progressioneImg from '@/assets/progressione_scala.svg';
 
-const PAGE_PREVIEW_IMAGES: Record<string, string> = {
+const PAGE_PREVIEW_IMAGES: Partial<Record<HorizontalPageId, string>> = {
   soccorso: soccorsoImg,
   profilo: profiloImg,
   pubblicita: pubblicitaImg,
@@ -36,7 +38,8 @@ const PAGE_PREVIEW_IMAGES: Record<string, string> = {
   actionflow: actionFlowImg,
   geopolitico: geopoliticoImg,
   mappa_3d: mappa3dImg,
-  meteo_live: meteoLiveImg,
+  meteo: meteoLiveImg,
+  progressione: progressioneImg,
 };
 
 interface ArcItem {
@@ -94,7 +97,7 @@ export default function HomePagesArcCarousel({
         id: 'meteo',
         label: levelLabel(3, language),
         accentColor: '#0ea5e9',
-        imageSrc: PAGE_PREVIEW_IMAGES.meteo_live,
+        imageSrc: PAGE_PREVIEW_IMAGES.meteo,
         kind: 'horizontal',
         targetIndex: 15,
       },

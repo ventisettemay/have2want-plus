@@ -32,6 +32,7 @@ describe('HOME pura: marchio, arco delle pagine, nessun selettore laterale', () 
     'home-arc-card-market_esterni',
     'home-arc-card-tracktrick',
     'home-arc-card-actionflow',
+    'home-arc-card-progressione',
     'inverted-t-page-home',
     'inverted-t-globo-persistent-layer',
     'inverted-t-band-top',
@@ -72,6 +73,22 @@ describe('HOME pura: marchio, arco delle pagine, nessun selettore laterale', () 
     expect(html).toContain('aria-label="Apri Mappa 3D"');
     expect(html).toContain('aria-label="Apri Meteo Live"');
     expect(html).toContain('aria-label="Apri Geopolitico"');
+  });
+
+  it('nessuna scheda ricicla la foto di un\'altra pagina', () => {
+    const html = renderHome();
+    const immagini = Array.from(html.matchAll(/src="([^"]+)"/g)).map((match) => match[1]);
+
+    // 16 schede: se una pagina non ha la sua foto, cade su quella di Km0 e si vede.
+    expect(immagini).toHaveLength(16);
+    expect(new Set(immagini).size).toBe(16);
+  });
+
+  it('la scheda Meteo mostra il radar, non una foto di cibo', () => {
+    const sorgente = read('src/components/have2want/HomePagesArcCarousel.tsx');
+
+    expect(sorgente).toContain('meteo: meteoLiveImg,');
+    expect(sorgente).not.toContain('meteo_live: meteoLiveImg,');
   });
 });
 

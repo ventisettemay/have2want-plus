@@ -29,6 +29,7 @@ import {
   InvertedTNavigatorOverlay,
 } from './InvertedTPages';
 import ProfileWalletModal from './ProfileWalletModal';
+import ProgressionePage from './ProgressionePage';
 import { subscribeSyncMessages } from '@/lib/freeServicesConfig';
 import { COUNTRIES } from '@/data/countries';
 import { SPONSORED_BUSINESSES, ITALIAN_REGIONS } from '@/data/regions';
@@ -1723,6 +1724,18 @@ export default function MapView3DContainer({
               onClose={() => setHorizontal(HOME_HORIZONTAL_INDEX)}
               onOpenTrackTrickPage={() => setHorizontal(11)}
             />
+          </div>
+        )}
+
+        {/* ================================================================
+            PAGINA 16: PROGRESSIONE (la scala dei gradini, Paese per Paese)
+           ================================================================ */}
+        {visitedPages.has(16) && (
+          <div
+            id="inverted-t-page-progressione"
+            className={horizontalIndex === 16 ? 'absolute inset-0 z-10 overflow-hidden pt-0 pb-0 bg-black' : 'hidden'}
+          >
+            <ProgressionePage />
           </div>
         )}
 
