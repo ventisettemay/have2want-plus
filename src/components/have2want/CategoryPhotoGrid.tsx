@@ -4,8 +4,12 @@ export interface CategoryPhotoItem {
   id: string;
   label: string;
   subtitle?: string;
-  image: string;
+  image?: string;
   badge?: string;
+  /** Testo grande al posto della foto: numero di emergenza, importo, sigla. */
+  value?: string;
+  /** Colore del riquadro quando non c'è una foto da mostrare. */
+  accent?: string;
 }
 
 interface CategoryPhotoCardProps {
@@ -28,18 +32,37 @@ export function CategoryPhotoCard({ item, active = false, onSelect, large = fals
         active ? 'ring-2 ring-[#00ff66]' : ''
       }`}
     >
-      <img
-        src={item.image}
-        alt={item.label}
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-      />
+      {item.image ? (
+        <img
+          src={item.image}
+          alt={item.label}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background: `linear-gradient(135deg, ${item.accent || '#ef4444'}33 0%, #0a0a0a 62%)`,
+          }}
+        />
+      )}
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/10"
       />
+      {!item.image && item.value && (
+        <span
+          aria-hidden="true"
+          className="absolute right-3 top-2 z-10 text-[26px] font-black leading-none"
+          style={{ color: item.accent || '#fca5a5' }}
+        >
+          {item.value}
+        </span>
+      )}
       <span
         className={`relative z-10 flex flex-col justify-end gap-0.5 p-3 ${
           large ? 'min-h-[168px]' : 'min-h-[132px]'

@@ -1,16 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  PhoneCall,
-  ShieldAlert,
-  HeartPulse,
-  Flame,
-  UserCheck,
-  ExternalLink,
-  X,
-  ChevronRight,
-  Globe2,
-  Lock
-} from 'lucide-react';
+import { PhoneCall, ExternalLink, X, Globe2, Lock } from 'lucide-react';
 import {
   WORLD_EMERGENCY_SERVICES,
   CountryEmergencyNumbers,
@@ -19,7 +8,10 @@ import {
 import PageHeader from './PageHeader';
 import DisappearingAdBanner from './DisappearingAdBanner';
 import CategoryPhotoGrid from './CategoryPhotoGrid';
-import { SOCCORSO_CATEGORY_ITEMS } from '@/data/pageCategories';
+import {
+  buildSoccorsoCategoryItems,
+  toDialablePhone,
+} from '@/data/pageCategories';
 
 interface WorldEmergencyModalProps {
   isOpen: boolean;
@@ -56,9 +48,13 @@ export default function WorldEmergencyModal({
 
   const emergencyEntries = Object.entries(WORLD_EMERGENCY_SERVICES);
 
+  const soccorsoItems = buildSoccorsoCategoryItems(activeServices);
+  const isItaly = activeServices.countryCode === 'IT';
+
   const callSoccorsoCategory = (id: string) => {
-    const item = SOCCORSO_CATEGORY_ITEMS.find((entry) => entry.id === id);
-    if (item?.phone) window.location.href = `tel:${item.phone}`;
+    const item = soccorsoItems.find((entry) => entry.id === id);
+    const number = toDialablePhone(item?.phone || '');
+    if (number) window.location.href = `tel:${number}`;
   };
 
   return (
@@ -114,18 +110,20 @@ export default function WorldEmergencyModal({
           {/* Corpi e servizi di soccorso: un riquadro fotografico per tipologia */}
           <section className="space-y-2">
             <h3 className="text-[11px] font-black uppercase tracking-wider text-red-300">
-              Corpi e servizi di soccorso · Italia
+              {isItaly
+                ? 'Corpi e servizi di soccorso · Italia'
+                : `Servizi di emergenza · ${activeServices.countryName}`}
             </h3>
             <CategoryPhotoGrid
-              items={SOCCORSO_CATEGORY_ITEMS}
+              items={soccorsoItems}
               onSelect={callSoccorsoCategory}
-              ariaLabel="Corpi e servizi di soccorso"
+              ariaLabel={isItaly ? 'Corpi e servizi di soccorso' : 'Servizi di emergenza dello Stato scelto'}
             />
           </section>
 
           {/* Numero Unico Europeo / 911 */}
           <a
-            href={`tel:${activeServices.universalEmergency}`}
+            href={`tel:${toDialablePhone(activeServices.universalEmergency)}`}
             className="group block p-4 rounded-xl bg-red-950/35 hover:bg-red-950/55 border-0 transition-colors"
           >
             <div className="flex items-center justify-between">
@@ -145,90 +143,6 @@ export default function WorldEmergencyModal({
               <div className="px-3 py-1.5 rounded-lg bg-red-500 text-slate-950 text-xs font-bold flex items-center gap-1">
                 <PhoneCall className="w-3.5 h-3.5" /> Chiama
               </div>
-            </div>
-          </a>
-
-          {/* Emergenza Sanitaria */}
-          <a
-            href={`tel:${activeServices.medicalEmergency}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                  <HeartPulse className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-200">
-                    Soccorso Sanitario / Ambulanza ({activeServices.medicalEmergency})
-                  </h4>
-                  <p className="text-[11px] text-slate-400">Pronto intervento medico 24/7</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </a>
-
-          {/* Forze dell'Ordine / Polizia */}
-          <a
-            href={`tel:${activeServices.police}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
-                  <ShieldAlert className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-200">
-                    Polizia / Carabinieri ({activeServices.police})
-                  </h4>
-                  <p className="text-[11px] text-slate-400">Sicurezza pubblica e ordine</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </a>
-
-          {/* Vigili del Fuoco */}
-          <a
-            href={`tel:${activeServices.firefighters}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                  <Flame className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-200">
-                    Vigili del Fuoco ({activeServices.firefighters})
-                  </h4>
-                  <p className="text-[11px] text-slate-400">Soccorso tecnico urgente, incendi e allagamenti</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </a>
-
-          {/* Linea Antiviolenza e Aiuto */}
-          <a
-            href={`tel:${activeServices.crisisOrWomenHelpline}`}
-            className="group block p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border-0 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
-                  <UserCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-purple-200">
-                    Centro Antiviolenza & Ascolto ({activeServices.crisisOrWomenHelpline})
-                  </h4>
-                  <p className="text-[11px] text-purple-300/70">Numero gratuito, anonimo e protetto</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-purple-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
           </a>
 

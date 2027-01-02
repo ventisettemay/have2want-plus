@@ -1,5 +1,6 @@
 import type { CategoryPhotoItem } from '@/components/have2want/CategoryPhotoGrid';
 import { getCategoryPhoto } from '@/lib/categoryPhotos';
+import type { CountryEmergencyNumbers } from '@/lib/externalGatewayServices';
 
 import soccorsoEmergenzaUnica from '@/assets/images/soccorso_emergenza_unica_1798653117784.jpg';
 import soccorsoSanitario from '@/assets/images/soccorso_sanitario_ambulanza_1798653118196.jpg';
@@ -149,6 +150,63 @@ export const SOCCORSO_CATEGORY_ITEMS: SoccorsoCategoryItem[] = [
     phone: '1522',
   },
 ];
+
+/**
+ * Riquadri del Soccorso per lo Stato scelto.
+ * Per l'Italia sono i dodici corpi con le foto reali; per gli altri Stati i dati
+ * disponibili sono i cinque numeri ufficiali, quindi il riquadro mostra il numero
+ * invece di una foto: non abbiamo immagini verificate dei loro mezzi.
+ */
+export function buildSoccorsoCategoryItems(services: CountryEmergencyNumbers): SoccorsoCategoryItem[] {
+  if (services.countryCode === 'IT') return SOCCORSO_CATEGORY_ITEMS;
+
+  const flag = services.flag;
+  const items: SoccorsoCategoryItem[] = [
+    {
+      id: 'sanitario',
+      label: 'Soccorso sanitario',
+      subtitle: 'Ambulanza e pronto intervento medico',
+      badge: flag,
+      value: services.medicalEmergency,
+      accent: '#22c55e',
+      phone: services.medicalEmergency,
+    },
+    {
+      id: 'polizia',
+      label: 'Polizia',
+      subtitle: 'Ordine pubblico, denunce e soccorso',
+      badge: flag,
+      value: services.police,
+      accent: '#3b82f6',
+      phone: services.police,
+    },
+    {
+      id: 'pompieri',
+      label: 'Vigili del fuoco',
+      subtitle: 'Incendi, fughe di gas e soccorso tecnico',
+      badge: flag,
+      value: services.firefighters,
+      accent: '#f97316',
+      phone: services.firefighters,
+    },
+    {
+      id: 'antiviolenza',
+      label: 'Antiviolenza e ascolto',
+      subtitle: 'Linea di aiuto, anche in anonimo',
+      badge: flag,
+      value: services.crisisOrWomenHelpline,
+      accent: '#a855f7',
+      phone: services.crisisOrWomenHelpline,
+    },
+  ];
+
+  return items;
+}
+
+/** Numero componibile: toglie spazi e trattini usati per leggibilità. */
+export function toDialablePhone(phone: string): string {
+  return String(phone || '').replace(/[^0-9+]/g, '');
+}
 
 /** Km 0: una scheda per tipologia di prodotto locale. */
 export const KM0_CATEGORY_ITEMS: CategoryPhotoItem[] = [

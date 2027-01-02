@@ -6,7 +6,10 @@ import WorldEmergencyModal from '../src/components/have2want/WorldEmergencyModal
 import { GlobalMarketplaceView } from '../src/components/have2want/GlobalMarketplaceView';
 import TrackTrickPage from '../src/components/have2want/TrackTrickPage';
 import ProdottiMondoPage from '../src/components/have2want/ProdottiMondoPage';
+import { getEmergencyServicesForCountry } from '../src/lib/externalGatewayServices';
 import {
+  buildSoccorsoCategoryItems,
+  toDialablePhone,
   SOCCORSO_CATEGORY_ITEMS,
   KM0_CATEGORY_ITEMS,
   MARKETPLACE_CATEGORY_ITEMS,
@@ -39,7 +42,7 @@ describe('Soccorso 112 — tutti i corpi, non solo i cinque numeri base', () => 
   });
 
   it('la pagina Soccorso mostra i nuovi servizi', () => {
-    const html = renderToStaticMarkup(React.createElement(WorldEmergencyModal, { isOpen: true, embedded: true }));
+    const html = renderToStaticMarkup(React.createElement(WorldEmergencyModal, { isOpen: true, embedded: true, defaultCountryCode: 'IT' }));
 
     for (const label of ['Vigili Urbani', 'Forestale', 'Guardia Costiera', 'Soccorso Alpino', 'Guardia di Finanza']) {
       expect(html).toContain(label);
@@ -87,5 +90,49 @@ describe('Le pagine con categorie fotografiche si aprono senza errori', () => {
 
   it('Prodotti del Mondo si monta anche senza dati esterni', () => {
     expect(renderToStaticMarkup(React.createElement(ProdottiMondoPage, {} as never)).length).toBeGreaterThan(100);
+  });
+});
+
+describe('Soccorso negli altri Stati: i riquadri seguono il numero ufficiale', () => {
+  const usa = getEmergencyServicesForCountry('US');
+  const uk = getEmergencyServicesForCountry('GB');
+
+  it('gli Stati Uniti non mostrano i corpi italiani ma i loro quattro servizi', () => {
+    const items = buildSoccorsoCategoryItems(usa);
+    expect(items.map((item) => item.id)).toEqual(['sanitario', 'polizia', 'pompieri', 'antiviolenza']);
+    expect(items.map((item) => item.value)).toEqual(['911', '911', '911', '988']);
+    for (const item of items) {
+      expect(item.image).toBeUndefined();
+      expect(item.badge).toBe('🇺🇸');
+    }
+  });
+
+  it('il Regno Unito usa 999 e la linea antiviolenza nazionale', () => {
+    const items = buildSoccorsoCategoryItems(uk);
+    expect(items.find((item) => item.id === 'sanitario')?.value).toBe('111');
+    expect(items.find((item) => item.id === 'pompieri')?.value).toBe('999');
+    expect(items.find((item) => item.id === 'antiviolenza')?.value).toBe('0808 2000 247');
+    expect(toDialablePhone(items.find((item) => item.id === 'antiviolenza')!.phone)).toBe('08082000247');
+  });
+
+  it('lo Stato Internazionale ricade sullo standard 112', () => {
+    const items = buildSoccorsoCategoryItems(getEmergencyServicesForCountry('XY'));
+    expect(items.every((item) => item.value === '112')).toBe(true);
+  });
+
+  it('la pagina del Soccorso mostra i servizi dello Stato scelto', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(WorldEmergencyModal, { isOpen: true, embedded: true, defaultCountryCode: 'US' })
+    );
+    expect(html).toContain('Servizi di emergenza · Stati Uniti (USA)');
+    expect(html).toContain('Antiviolenza e ascolto');
+    expect(html).toContain('988');
+    expect(html).not.toContain('Guardia Costiera');
+  });
+
+  it('per l’Italia tornano i dodici corpi con le foto reali', () => {
+    const items = buildSoccorsoCategoryItems(getEmergencyServicesForCountry('IT'));
+    expect(items.length).toBe(12);
+    expect(items.every((item) => Boolean(item.image))).toBe(true);
   });
 });
